@@ -1114,7 +1114,7 @@ private lemma twoStar_concrete_16mode_witness :
     ring
   refine ⟨hCNe, hNorm, hOrth, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hBareEval, hNorm]; norm_num
-  · rw [hBareEval, dotProduct_neg, neg_dotProduct, hNorm]; norm_num
+  · rw [hBareEval, dotProduct_neg, neg_dotProduct, hNorm]; norm_num; linarith [hNorm]
   · rw [hGlobEval, hNorm]; norm_num
   · rw [hGlobEval, dotProduct_neg, hNorm]; norm_num
   · rw [hStarEval, hNorm]; norm_num
@@ -1494,22 +1494,14 @@ private lemma neumannChainBlock_spectral_decomp (a w : ℝ) :
     fin_cases i <;> fin_cases j <;> simp [neumannChainBlock]
   · ext i
     fin_cases i <;>
-      (simp only [neumannChainBlock, chainMode0, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul];
-       ring)
+      simp [neumannChainBlock, chainMode0, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+    ring
   · ext i
     fin_cases i <;>
-      (simp only [neumannChainBlock, chainMode1, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul];
-       ring)
+      simp [neumannChainBlock, chainMode1, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   · ext i
     fin_cases i <;>
-      (simp only [neumannChainBlock, chainMode2, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul];
-       ring)
+      (simp [neumannChainBlock, chainMode2, Matrix.mulVec, dotProduct, Fin.sum_univ_three]; ring)
   · simp only [dotProduct, Fin.sum_univ_three, chainMode0, chainMode1,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     ring

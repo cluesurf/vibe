@@ -105,7 +105,7 @@ Regime 3 & IBM BB12 ($p_{\mathrm{loss}} = 3\!\times\!10^{-3}$) & $216$ & $20.8$ 
 \begin{tikzpicture}[x=1cm, y=1cm]
   % Panel A: Clock Speed (Hz) vs Passive Memory Lifetime per Atom (log10 s/atom)
   \begin{scope}[shift={(0, 0)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.55) {A. Joint CSS Logical Clock vs Passive Memory ($\le 1{,}000$ Atoms)};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {A. Joint CSS Clock vs Passive Memory};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.80, 0.55) node[right, font=\tiny\bfseries] {$\tau/\text{atom}\;(\mathrm{s})$};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.20) node[above=2pt, font=\tiny\bfseries] {Clock (Hz)};
 
@@ -120,30 +120,31 @@ Regime 3 & IBM BB12 ($p_{\mathrm{loss}} = 3\!\times\!10^{-3}$) & $216$ & $20.8$ 
       \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
     }
 
-    % D4 V=9 Regime 1: tau=0.165 -> log10=-0.783 -> x=4.04, clk=259 -> y=3.60
+    % D4 V=9 Regime 1: tau=0.165 -> x=4.04, clk=259 -> y=3.60
     \fill[twEmerald] (4.04, 3.60) circle (2.8pt);
-    \node[anchor=west, font=\tiny\bfseries, text=twEmerald, align=left] at (4.16, 3.70) {$D_4$ $V\!=\!9$ ideal\\($259\,\mathrm{Hz}$, $42.7$ cyc/at)};
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald, align=left] at (4.16, 3.72) {$D_4$ $V\!=\!9$ ideal\\($259\,\mathrm{Hz}$, $42.7$ cyc/at)};
 
-    % D4 V=9 Regime 2: tau=0.0205 -> log10=-1.688 -> x=1.78, clk=229.3 -> y=3.25
+    % D4 V=9 Regime 2: tau=0.0205 -> x=1.78, clk=229.3 -> y=3.25
     \fill[twPink] (1.78, 3.25) circle (2.8pt);
     \draw[twPink, ->, line width=0.8pt, dashed] (3.92, 3.58) -- (1.92, 3.28);
-    \node[anchor=west, font=\tiny\bfseries, text=twPink, align=left] at (1.90, 2.75) {$D_4$ $V\!=\!9$ qutrit\\($229\,\mathrm{Hz}$, $H_X$ cliff)};
+    \node[anchor=west, font=\tiny\bfseries, text=twPink, align=left] at (2.00, 2.74) {$D_4$ $V\!=\!9$ qutrit\\($229\,\mathrm{Hz}$, $H_X$ cliff)};
 
-    % D4 V=16 Regime 1: tau=0.0553 -> log10=-1.257 -> x=2.86, clk=230.2 -> y=3.26
+    % D4 V=16 Regime 1: tau=0.0553 -> x=2.86, clk=230.2 -> y=3.26
     \draw[twEmerald, fill=white, line width=0.9pt] (2.86, 3.26) circle (2.4pt);
-    % D4 V=16 Regime 2: tau=0.0115 -> log10=-1.939 -> x=1.15, clk=206.4 -> y=2.98
+    % D4 V=16 Regime 2: tau=0.0115 -> x=1.15, clk=206.4 -> y=2.98
     \draw[twPink, fill=white, line width=0.9pt] (1.15, 2.98) circle (2.4pt);
-    \node[anchor=west, font=\tiny, text=twZinc] at (0.30, 2.65) {$V\!=\!16$ qutrit};
+    \node[anchor=west, font=\tiny, text=twZinc] at (0.30, 2.60) {$V\!=\!16$ qutrit};
 
-    % IBM BB12 R=6: tau > 0.516 -> log10=-0.287 -> x=5.28, clk=43.2 -> y=1.06
+    % IBM BB12 R=6: tau > 0.516 -> x=5.28, clk=43.2 -> y=1.06
     \fill[twBlue] (5.28, 1.06) circle (2.6pt);
     \draw[twBlue, ->, line width=0.65pt] (5.38, 1.06) -- (5.85, 1.06);
-    \node[anchor=east, font=\tiny, text=twBlue] at (5.16, 1.18) {BB12 $R\!=\!6$};
+    \node[anchor=east, font=\tiny, text=twBlue] at (5.12, 1.24) {BB12 $R\!=\!6$};
 
-    % IBM BB12 R=12: tau > 0.826 -> log10=-0.083 -> x=5.79, clk=21.6 -> y=0.80
+    % IBM BB12 R=12: tau > 0.826 -> x=5.79, clk=21.6 -> y=0.80
     \fill[twViolet] (5.79, 0.80) circle (2.8pt);
     \draw[twViolet, ->, line width=0.65pt] (5.89, 0.80) -- (6.36, 0.80);
-    \node[anchor=east, font=\tiny\bfseries, text=twViolet, align=right] at (5.68, 0.80) {BB12 $R\!=\!12$ ($21.6\,\mathrm{Hz}$,\\$>\!0.826\,\mathrm{s/at}$)};
+    \draw[twViolet, line width=0.5pt] (5.68, 0.80) -- (4.92, 0.80);
+    \node[anchor=east, font=\tiny\bfseries, text=twViolet, align=right] at (4.86, 0.84) {BB12 $R\!=\!12$ ($21.6\,\mathrm{Hz}$,\\$>\!0.826\,\mathrm{s/at}$)};
 
     % Surface d=7 (Regime 2): tau > 0.0123 -> x=1.22, clk=89.8 -> y=1.61
     \fill[twZinc] (1.22, 1.61) circle (2.2pt);
@@ -151,47 +152,47 @@ Regime 3 & IBM BB12 ($p_{\mathrm{loss}} = 3\!\times\!10^{-3}$) & $216$ & $20.8$ 
   \end{scope}
 
   % Panel B: Weight-8 H_X Bottleneck & 3-Arm Metacheck Ablation on D4 V=9
-  \begin{scope}[shift={(8.85, 0)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.55) {B. $D_4$ $V\!=\!9$ Sector Asymmetry \& $3$-Arm $H_X$ Ablation};
+  \begin{scope}[shift={(9.15, 0)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {B. $D_4$ $V\!=\!9$ Sector Asymmetry \& $H_X$ Ablation};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.80, 0.55);
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.20) node[above=2pt, font=\tiny\bfseries] {Failure Rate ($\%$)};
 
-    \foreach \lbl/\y in {0/0.55, 25/1.40, 50/2.25, 75/3.10, 100/3.95} {
+    \foreach \lbl/\y in {0/0.55, 25/1.35, 50/2.15, 75/2.95, 100/3.75} {
       \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
       \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
     }
 
-    % Bar height = 0.55 + pct * 0.034
+    % Bar height = 0.55 + pct * 0.032 (100% -> y = 3.75, leaving clean space for labels)
     % Left group: Regime 2 (qutrit penalty, 120 trials)
-    \node[font=\tiny\bfseries, text=twZincInk] at (1.15, 4.18) {Regime 2};
+    \node[font=\tiny\bfseries, text=twZincInk] at (1.15, 4.30) {Regime 2};
     % H_Z: 0/120 = 0%
     \fill[twEmerald!80] (0.45, 0.55) rectangle (1.05, 0.62);
     \node[font=\tiny\bfseries, text=twEmerald] at (0.75, 0.80) {$0\%$};
     \node[font=\tiny, text=twZinc, align=center] at (0.75, 0.25) {$H_Z$\\($w\!=\!4$)};
-    % H_X: 17/120 = 14.17% -> h = 0.482 -> y = 1.032
-    \fill[twPink!80] (1.25, 0.55) rectangle (1.85, 1.032);
-    \node[font=\tiny\bfseries, text=twPink] at (1.55, 1.22) {$14.2\%$};
+    % H_X: 17/120 = 14.17% -> y = 1.003
+    \fill[twPink!80] (1.25, 0.55) rectangle (1.85, 1.003);
+    \node[font=\tiny\bfseries, text=twPink] at (1.55, 1.18) {$14.2\%$};
     \node[font=\tiny, text=twZinc, align=center] at (1.55, 0.25) {$H_X$\\($w\!=\!8$)};
 
-    \draw[twZincRule, dashed, line width=0.6pt] (2.25, 0.55) -- (2.25, 4.05);
+    \draw[twZincRule, dashed, line width=0.6pt] (2.25, 0.55) -- (2.25, 4.20);
 
     % Right group: 3-arm H_X ablation (p_meas = 1.5e-2) + rushed shuttle
-    \node[font=\tiny\bfseries, text=twZincInk] at (4.55, 4.18) {$H_X$ Ablation ($p_{\mathrm{meas}} = 1.5\%$) \& Rushed};
+    \node[font=\tiny\bfseries, text=twZincInk] at (4.55, 4.30) {$H_X$ Ablation ($p_{\mathrm{meas}} = 1.5\%$) \& Rushed};
     % Arm 1: M_X OFF + Slack ON = 0/100
     \fill[twEmerald!80] (2.55, 0.55) rectangle (3.15, 0.62);
     \node[font=\tiny\bfseries, text=twEmerald] at (2.85, 0.80) {$0\%$};
     \node[font=\tiny, text=twZinc, align=center] at (2.85, 0.25) {Slack\\only};
-    % Arm 2: M_X ON + Slack ON = 4/100 -> y = 0.686
-    \fill[twBlue!80] (3.45, 0.55) rectangle (4.05, 0.686);
-    \node[font=\tiny\bfseries, text=twBlue] at (3.75, 0.88) {$4\%$};
+    % Arm 2: M_X ON + Slack ON = 4/100 -> y = 0.678
+    \fill[twBlue!80] (3.45, 0.55) rectangle (4.05, 0.678);
+    \node[font=\tiny\bfseries, text=twBlue] at (3.75, 0.86) {$4\%$};
     \node[font=\tiny, text=twZinc, align=center] at (3.75, 0.25) {Girth-$2$\\$M_X$};
-    % Arm 3: Direct H_X = 97/100 -> y = 3.848
-    \fill[twViolet!75] (4.35, 0.55) rectangle (4.95, 3.848);
-    \node[font=\tiny\bfseries, text=twViolet] at (4.65, 4.00) {$97\%$};
+    % Arm 3: Direct H_X = 97/100 -> y = 3.654
+    \fill[twViolet!75] (4.35, 0.55) rectangle (4.95, 3.654);
+    \node[font=\tiny\bfseries, text=twViolet] at (4.65, 3.84) {$97\%$};
     \node[font=\tiny, text=twZinc, align=center] at (4.65, 0.25) {Direct\\$H_X$};
-    % Rushed 0.4x shuttle = 100/100 -> y = 3.95
-    \fill[twPink!80] (5.35, 0.55) rectangle (5.95, 3.950);
-    \node[font=\tiny\bfseries, text=twPink] at (5.65, 4.00) {$100\%$};
+    % Rushed 0.4x shuttle = 100/100 -> y = 3.750
+    \fill[twPink!80] (5.35, 0.55) rectangle (5.95, 3.750);
+    \node[font=\tiny\bfseries, text=twPink] at (5.65, 3.94) {$100\%$};
     \node[font=\tiny, text=twZinc, align=center] at (5.65, 0.25) {Rushed\\$0.4\times$};
   \end{scope}
 \end{tikzpicture}}

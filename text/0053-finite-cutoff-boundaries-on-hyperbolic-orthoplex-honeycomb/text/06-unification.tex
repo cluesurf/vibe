@@ -163,7 +163,7 @@ Saturation ctrl ($k_{\mathrm{tot}} = 19$) & $(17, 2, -1)$ & $0.6989$ & $449.2$ &
 \begin{tikzpicture}[x=1cm, y=1cm]
   % Panel A: Discrete-to-Continuous Flavor Pareto Frontier
   \begin{scope}[shift={(0, 0)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.55) {A. Flavor Precision Pareto Frontier ($\chi^2$ vs $k_{\mathrm{tot}}$)};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {A. Flavor Precision Pareto Frontier ($\chi^2$ vs $k_{\mathrm{tot}}$)};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.70, 0.55) node[right, font=\tiny\bfseries] {$k_{\mathrm{tot}}$};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.20) node[above=2pt, font=\tiny\bfseries] {$\chi^2$ (log)};
 
@@ -191,9 +191,9 @@ Saturation ctrl ($k_{\mathrm{tot}} = 19$) & $(17, 2, -1)$ & $0.6989$ & $449.2$ &
     \foreach \x/\y in {0.80/3.40, 2.00/3.65, 3.20/2.81} {
       \fill[twBlue] (\x, \y) circle (2.3pt);
     }
-    \node[anchor=west, font=\tiny, text=twBlue] at (0.90, 3.28) {$\mathbb{Z}/24$ $P_6$};
-    \node[anchor=south, font=\tiny, text=twBlue] at (2.00, 3.70) {$P_9$};
-    \node[anchor=east, font=\tiny, text=twBlue] at (3.10, 2.66) {$P_{12}$ ($H_0$)};
+    \node[anchor=west, font=\tiny, text=twBlue] at (0.90, 3.24) {$\mathbb{Z}/24$ $P_6$};
+    \node[anchor=south, font=\tiny, text=twBlue] at (2.00, 3.71) {$P_9$};
+    \node[anchor=east, font=\tiny, text=twBlue] at (3.06, 2.85) {$P_{12}$ ($H_0$)};
 
     % Z/17 control P12: (3.20, 3.26)
     \node[diamond, fill=twZinc, inner sep=1.6pt] at (3.20, 3.26) {};
@@ -207,18 +207,18 @@ Saturation ctrl ($k_{\mathrm{tot}} = 19$) & $(17, 2, -1)$ & $0.6989$ & $449.2$ &
     \foreach \x/\y in {3.60/2.74, 4.00/2.64, 4.40/2.63, 4.40/2.36} {
       \fill[twViolet] (\x, \y) circle (2.2pt);
     }
-    \node[anchor=east, font=\tiny\bfseries, text=twViolet, align=right] at (4.30, 2.26) {$H_{12}$ ($18/18 \le 2\times$,\\$\chi^2 = 3{,}570$)};
+    \node[anchor=east, font=\tiny\bfseries, text=twViolet, align=right] at (4.26, 2.18) {$H_{12}$ ($18/18 \le 2\times$,\\$\chi^2 = 3{,}570$)};
 
     % Saturation controls: SAT18 (5.60, 2.52), SAT19 (6.00, 1.56)
     \fill[twPink] (5.60, 2.52) circle (2.3pt);
     \fill[twPink] (6.00, 1.56) circle (2.5pt);
     \draw[twPink, dashed, line width=0.8pt] (4.40, 2.36) -- (6.00, 1.56);
-    \node[anchor=east, font=\tiny\bfseries, text=twPink, align=right] at (5.88, 1.52) {Sat. $k_{\mathrm{tot}}\!=\!19$: $\chi^2\!=\!449$\\(flat $|F_{ij}|$ wall)};
+    \node[anchor=east, font=\tiny\bfseries, text=twPink, align=right] at (5.84, 1.32) {Sat. $k_{\mathrm{tot}}\!=\!19$: $\chi^2\!=\!449$\\(flat $|F_{ij}|$ wall)};
   \end{scope}
 
   % Panel B: 5D (-,+) X,Y KK Proton Lifetime vs theta_13
-  \begin{scope}[shift={(8.85, 0)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.55) {B. $5\mathrm{D}$ $(-,+)$ $X, Y$ KK Proton Lifetime ($L_5 = 34$)};
+  \begin{scope}[shift={(8.95, 0)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {B. $5\mathrm{D}$ $(-,+)$ $X, Y$ KK Proton Lifetime ($L_5 = 34$)};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.70, 0.55) node[right, font=\tiny\bfseries] {$\theta_{13}$};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.20) node[above=2pt, font=\tiny\bfseries] {$\log_{10}(\tau_p/\mathrm{yr})$};
 
@@ -237,7 +237,7 @@ Saturation ctrl ($k_{\mathrm{tot}} = 19$) & $(17, 2, -1)$ & $0.6989$ & $449.2$ &
     \fill[twPink!8] (0.00, 0.55) rectangle (6.46, 3.61);
     \fill[twEmerald!10] (0.00, 3.61) rectangle (6.46, 4.10);
     \draw[twEmerald, dashed, line width=0.8pt] (0.00, 3.61) -- (6.46, 3.61);
-    \node[anchor=east, font=\tiny\bfseries, text=twEmerald] at (6.42, 3.82) {Super-K $\ge 2.4\!\times\!10^{34}\,\mathrm{yr}$};
+    \node[anchor=east, font=\tiny\bfseries, text=twEmerald] at (6.42, 3.84) {Super-K $\ge 2.4\!\times\!10^{34}\,\mathrm{yr}$};
 
     % UV-pinned c(10_1) = 1.15 curve (twBlue)
     \draw[twBlue, line width=1.25pt]
@@ -245,8 +245,8 @@ Saturation ctrl ($k_{\mathrm{tot}} = 19$) & $(17, 2, -1)$ & $0.6989$ & $449.2$ &
     \foreach \x/\y in {0.38/3.91, 1.73/3.61, 4.18/1.91, 4.98/1.35, 5.47/1.01, 5.97/0.67} {
       \fill[twBlue] (\x, \y) circle (2.1pt);
     }
-    \node[anchor=west, font=\tiny\bfseries, text=twBlue, align=left] at (2.05, 3.10) {UV-pinned $c(10_1)\!=\!1.15$\\fails past $\theta_{\mathrm{crit}} = 6.0\!\times\!10^{-7}$};
-    \draw[twBlue, line width=0.55pt] (1.73, 3.58) -- (2.02, 3.16);
+    \node[anchor=west, font=\tiny\bfseries, text=twBlue, align=left] at (2.82, 3.12) {UV-pinned $c(10_1)\!=\!1.15$\\fails past $\theta_{\mathrm{crit}} = 6.0\!\times\!10^{-7}$};
+    \draw[twBlue, line width=0.55pt] (1.78, 3.58) -- (2.78, 3.16);
 
     % Warped flavor P12 c(10_1) = 0.625 curve (twPink)
     \draw[twPink, line width=1.2pt]
@@ -254,11 +254,11 @@ Saturation ctrl ($k_{\mathrm{tot}} = 19$) & $(17, 2, -1)$ & $0.6989$ & $449.2$ &
     \foreach \x/\y in {0.38/1.34, 4.18/1.34, 4.98/1.27, 5.47/1.00, 5.97/0.67} {
       \fill[twPink] (\x, \y) circle (2.0pt);
     }
-    \node[anchor=west, font=\tiny\bfseries, text=twPink, align=left] at (0.45, 1.82) {$P_{12}$ flavor $c(10_1)\!=\!0.625$\\($\tau_p = 0.81\,\mathrm{yr}$ even at $\theta_{13}\!=\!0$)};
+    \node[anchor=west, font=\tiny\bfseries, text=twPink, align=left] at (0.28, 1.84) {$P_{12}$ flavor $c(10_1)\!=\!0.625$\\($\tau_p = 0.81\,\mathrm{yr}$ even at $\theta_{13}\!=\!0$)};
 
     % Mark lambda^3
     \draw[twZinc, densely dotted, line width=0.65pt] (4.98, 0.55) -- (4.98, 3.61);
-    \node[anchor=west, font=\tiny, text=twZinc] at (5.03, 2.38) {$\theta_{13}\!=\!\lambda^3$};
+    \node[anchor=west, font=\tiny, text=twZinc] at (5.05, 2.30) {$\theta_{13}\!=\!\lambda^3$};
   \end{scope}
 \end{tikzpicture}}
 \caption{Left: discrete-to-continuous flavor precision Pareto frontier against $\mathrm{SM}_{18}$ ($\mathrm{BIC}_{\chi^2} = 52.03$), showing monotonic improvement across $\mathbb{Z}/24 \to \mathbb{Z}/72$ and hybrid $2T$ modular deformations up to an irreducible flat-modulus $|F_{ij}| = 1/\sqrt{3}$ wall. Right: five-dimensional $(-,+)$ $8.32\,\mathrm{TeV}$ $X, Y$ KK proton lifetime versus third-generation mixing $\theta_{13}$, demonstrating that TeV-KK warped $\mathrm{SU}(5)$ requires baryon symmetry or bulk-multiplet splitting~\cite{superk2020,pollard2026repo}.}

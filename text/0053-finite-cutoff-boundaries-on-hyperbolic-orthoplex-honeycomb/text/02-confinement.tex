@@ -157,7 +157,7 @@ Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root 
 \begin{tikzpicture}[x=1cm, y=1cm]
   % Panel A: Loopy D4 Binder cumulant U4 vs beta_horiz
   \begin{scope}[shift={(0, 0)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.60) {A. Loopy $D_4$ Horosphere Binder Cumulant ($z_h = 24$)};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {A. Loopy $D_4$ Horosphere Binder Cumulant ($z_h = 24$)};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.80, 0.55) node[right, font=\tiny\bfseries] {$\beta_{\mathrm{horiz}}$};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25) node[above=2pt, font=\tiny\bfseries] {$U_4$};
 
@@ -172,11 +172,11 @@ Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root 
 
     % Ordered limit U4 = 2/3 -> y = 3.883
     \draw[twZincRule, dashed, line width=0.6pt] (0.00, 3.883) -- (6.50, 3.883);
-    \node[anchor=east, font=\tiny, text=twZinc] at (6.50, 4.04) {$U_4 = 2/3$};
+    \node[anchor=east, font=\tiny, text=twZinc] at (6.50, 4.05) {$U_4 = 2/3$};
 
     % Bethe-Peierls threshold 0.859335 -> x = 1.483
     \draw[twPink, dashed, line width=0.8pt] (1.483, 0.55) -- (1.483, 4.00);
-    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (1.56, 0.90) {$\beta_{\mathrm{horiz}, c}^{\mathrm{BP}} = 0.8593$};
+    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (1.56, 0.82) {$\beta_{\mathrm{horiz}, c}^{\mathrm{BP}} = 0.8593$};
 
     % N = 16 D4 (twZinc)
     \draw[twZinc, line width=0.95pt, densely dotted]
@@ -194,25 +194,25 @@ Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root 
     \draw[twEmerald, line width=1.05pt, dashed]
       (0.50, 1.440) -- (1.483, 2.410) -- (2.25, 2.700) -- (3.00, 3.585) -- (4.00, 3.770) -- (6.25, 3.865);
 
-    % Crossing callout
+    % Crossing callout (cleanly below legend)
     \fill[twPink] (1.435, 2.16) circle (2.3pt);
-    \draw[twPink, line width=0.55pt] (1.435, 2.16) -- (2.55, 1.56);
-    \node[anchor=west, font=\tiny, text=twZincInk, align=left] at (2.60, 1.56) {$U_4(64\text{ vs }128) = 0.8574 \pm 0.0155$\\($0.12\sigma$ from Bethe--Peierls)};
+    \draw[twPink, line width=0.55pt] (1.435, 2.16) -- (2.65, 1.38);
+    \node[anchor=west, font=\tiny, text=twZincInk, align=left] at (2.72, 1.34) {$U_4(64\text{ vs }128) = 0.8574 \pm 0.0155$\\($0.12\sigma$ from Bethe--Peierls)};
 
-    % Legend
-    \draw[twViolet, line width=1.25pt] (3.45, 2.55) -- (3.95, 2.55);
-    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 2.55) {Simple $N\!=\!128$ $D_4$ ($4{,}096\;\triangle$)};
-    \draw[twEmerald, line width=1.05pt, dashed] (3.45, 2.25) -- (3.95, 2.25);
-    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 2.25) {Simple $N\!=\!128$ bipartite ($0\;\triangle$)};
-    \draw[twBlue, line width=1.05pt] (3.45, 1.95) -- (3.95, 1.95);
-    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 1.95) {Period-$2$ $N\!=\!64$ $D_4$};
-    \draw[twZinc, line width=0.95pt, densely dotted] (3.45, 1.65) -- (3.95, 1.65);
-    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 1.65) {Period-$2$ $N\!=\!16$ $D_4$};
+    % Legend (cleanly above crossing callout)
+    \draw[twViolet, line width=1.25pt] (3.45, 2.94) -- (3.95, 2.94);
+    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 2.94) {Simple $N\!=\!128$ $D_4$ ($4{,}096\;\triangle$)};
+    \draw[twEmerald, line width=1.05pt, dashed] (3.45, 2.66) -- (3.95, 2.66);
+    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 2.66) {Simple $N\!=\!128$ bipartite ($0\;\triangle$)};
+    \draw[twBlue, line width=1.05pt] (3.45, 2.38) -- (3.95, 2.38);
+    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 2.38) {Period-$2$ $N\!=\!64$ $D_4$};
+    \draw[twZinc, line width=0.95pt, densely dotted] (3.45, 2.10) -- (3.95, 2.10);
+    \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 2.10) {Period-$2$ $N\!=\!16$ $D_4$};
   \end{scope}
 
   % Panel B: Native D4 / Z4 Tomboulis spread ratio triad
-  \begin{scope}[shift={(8.85, 0)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.60) {B. Native $D_4 / \mathbb{Z}^4$ Tomboulis Spread Ratio Triad};
+  \begin{scope}[shift={(8.95, 0)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {B. Native $D_4 / \mathbb{Z}^4$ Tomboulis Spread Ratio Triad};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.70, 0.55) node[right, font=\tiny\bfseries] {$\beta_{D_4}$};
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25) node[above=2pt, font=\tiny\bfseries] {$\Delta f^{(D_4)} / \Delta f^{(\mathbb{Z}^4)}$};
 
@@ -227,7 +227,7 @@ Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root 
 
     % Asymptotes: 3.0 -> 3.790, 9/8 = 1.125 -> 1.765, 9/16 = 0.5625 -> 1.158
     \draw[twPink, dashed, line width=0.65pt] (0.00, 3.790) -- (6.40, 3.790);
-    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (0.15, 3.98) {Unit-covolume $2\beta$ asymptote $= 3$};
+    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (0.15, 4.00) {Unit-covolume $2\beta$ asymptote $= 3$};
     \draw[twViolet, dashed, line width=0.65pt] (0.00, 1.765) -- (6.40, 1.765);
     \node[anchor=west, font=\tiny\bfseries, text=twViolet] at (0.15, 2.15) {Same-$\beta$ asymptote $= 9/8$};
     \draw[twEmerald, dashed, line width=0.65pt] (0.00, 1.158) -- (6.40, 1.158);
@@ -252,8 +252,8 @@ Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root 
     \draw[twEmerald, line width=1.1pt]
       (1.00, 1.072) -- (2.00, 1.113) -- (3.00, 1.128) -- (4.00, 1.136) -- (6.00, 1.143);
 
-    \node[anchor=west, font=\tiny, text=twPink] at (3.25, 3.45) {$\mathrm{SU}(2)$ vol};
-    \node[anchor=west, font=\tiny, text=twBlue] at (3.25, 3.10) {$\mathrm{SU}(3)$ vol};
+    \node[anchor=east, font=\tiny\bfseries, text=twPink] at (2.85, 3.36) {$\mathrm{SU}(2)$ vol};
+    \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (3.25, 3.05) {$\mathrm{SU}(3)$ vol};
   \end{scope}
 \end{tikzpicture}}
 \caption{Left: Binder cumulant curves $U_4(\beta_{\mathrm{horiz}})$ on periodic $D_4$ horosphere strip complexes ($N = 16, 64, 128$) versus the strictly simple $N = 128$ triangle-free random bipartite control, confirming that $3$-cycle shifts at $z_h = 24$ remain within $\sim 1$--$2\%$ of the Bethe--Peierls threshold $\beta_{\mathrm{horiz}, c}^{\mathrm{BP}} = 0.859335$. Right: native $D_4 / \mathbb{Z}^4$ Tomboulis free-energy spread ratios across bare $\beta_{D_4}$, converging to the exact Theorem~\ref{thm:native-d4-blocking} triad $(9/16, 9/8, 3)$~\cite{pollard2026repo}.}
