@@ -3521,20 +3521,73 @@ function buildTwoStarKuhnTopology(subdivisionOrder: number): TwoStarKuhnTopology
 function buildTwoStarSphereEmbedding(curvatureParameterK: number): {
   readonly points5: readonly (readonly [number, number, number, number, number])[]
   readonly radiusTrue: number
+  readonly reflectionNormal5: readonly [number, number, number, number, number]
 } {
+  // Exact O(5)-isometric reflected regular spherical 16-cell 2-star on S^4(K):
+  //   - Star 1 (0, 2..9) is an exact B_4-regular spherical 16-cell centered at the North Pole
+  //     q_0 = (0, 0, 0, 0, R) matching Part A's single-star chord geometry identically.
+  //   - The great 3-sphere passing through the 4 shared seam vertices q_2..q_5 has exact unit
+  //     normal n_5 = (c, c, c, c, -s) / sqrt(4 c^2 + s^2) in R^5 (n_5 . q_a === 0 for a = 2..5).
+  //   - Star 2 (1, 2..5, 10..13) is the exact O(5) reflection R_5(q) = q - 2 (n_5 . q) n_5 of Star 1,
+  //     guaranteeing zero stereographic distortion, exact B_4 symmetry around BOTH centers 0 and 1,
+  //     and exact Z_2 reflection symmetry fixing [2, 3, 4, 5] pointwise!
   const radiusTrue = 1 / Math.sqrt(curvatureParameterK)
-  const points5 = TWO_STAR_FLAT_COORDS_14.map((pt) => {
-    const normSq = pt[0] * pt[0] + pt[1] * pt[1] + pt[2] * pt[2] + pt[3] * pt[3]
-    const denom = 1 + 0.25 * curvatureParameterK * normSq
+  const denom = 1 + 0.25 * curvatureParameterK
+  const s = 1 / denom
+  const c = (radiusTrue * (1 - 0.25 * curvatureParameterK)) / denom
+  const normN = Math.sqrt(4 * c * c + s * s)
+  const reflectionNormal5: readonly [number, number, number, number, number] = [
+    c / normN,
+    c / normN,
+    c / normN,
+    c / normN,
+    -s / normN,
+  ]
+  const reflect5 = (
+    p: readonly [number, number, number, number, number],
+  ): readonly [number, number, number, number, number] => {
+    const dot =
+      p[0] * reflectionNormal5[0] +
+      p[1] * reflectionNormal5[1] +
+      p[2] * reflectionNormal5[2] +
+      p[3] * reflectionNormal5[3] +
+      p[4] * reflectionNormal5[4]
     return [
-      pt[0] / denom,
-      pt[1] / denom,
-      pt[2] / denom,
-      pt[3] / denom,
-      (radiusTrue * (1 - 0.25 * curvatureParameterK * normSq)) / denom,
+      p[0] - 2 * dot * reflectionNormal5[0],
+      p[1] - 2 * dot * reflectionNormal5[1],
+      p[2] - 2 * dot * reflectionNormal5[2],
+      p[3] - 2 * dot * reflectionNormal5[3],
+      p[4] - 2 * dot * reflectionNormal5[4],
     ] as const
-  })
-  return { points5, radiusTrue }
+  }
+
+  const q0: readonly [number, number, number, number, number] = [0, 0, 0, 0, radiusTrue]
+  const q2: readonly [number, number, number, number, number] = [s, 0, 0, 0, c]
+  const q3: readonly [number, number, number, number, number] = [0, s, 0, 0, c]
+  const q4: readonly [number, number, number, number, number] = [0, 0, s, 0, c]
+  const q5: readonly [number, number, number, number, number] = [0, 0, 0, s, c]
+  const q6: readonly [number, number, number, number, number] = [-s, 0, 0, 0, c]
+  const q7: readonly [number, number, number, number, number] = [0, -s, 0, 0, c]
+  const q8: readonly [number, number, number, number, number] = [0, 0, -s, 0, c]
+  const q9: readonly [number, number, number, number, number] = [0, 0, 0, -s, c]
+
+  const points5: readonly (readonly [number, number, number, number, number])[] = [
+    q0,
+    reflect5(q0),
+    q2,
+    q3,
+    q4,
+    q5,
+    q6,
+    q7,
+    q8,
+    q9,
+    reflect5(q6),
+    reflect5(q7),
+    reflect5(q8),
+    reflect5(q9),
+  ]
+  return { points5, radiusTrue, reflectionNormal5 }
 }
 
 function buildInitialCoarsePairDistancesTwoStar(
@@ -3589,7 +3642,7 @@ function buildTwoStarIrreducibleBases(
   topologyM1: TwoStarKuhnTopology,
   curvatureParameterK: number,
 ): TwoStarIrreducibleBases {
-  const { points5, radiusTrue } = buildTwoStarSphereEmbedding(curvatureParameterK)
+  const { points5, reflectionNormal5 } = buildTwoStarSphereEmbedding(curvatureParameterK)
   const { initialCoarsePairs, fixedCircumRadiusSq } = buildInitialCoarsePairDistancesTwoStar(
     topologyM1,
     curvatureParameterK,
@@ -3598,22 +3651,28 @@ function buildTwoStarIrreducibleBases(
 
   // 1. Exact 16 x 8 infinitesimal vertex-translation Jacobian on S^4(K) for centers 0 and 1,
   //    related by exact O(5) reflection R_5(X_0) = X_1!
-  const a0 = points5[0]![0]!
-  const z0 = points5[0]![4]!
-  const halfZOverR = (0.5 * z0) / radiusTrue
-  const minusTwoAOverR = (-2 * a0) / radiusTrue
   const tangentsStar0: readonly (readonly [number, number, number, number, number])[] = [
-    [halfZOverR, halfZOverR, halfZOverR, halfZOverR, minusTwoAOverR],
-    [0.5, -0.5, 0.5, -0.5, 0],
-    [0.5, 0.5, -0.5, -0.5, 0],
-    [0.5, -0.5, -0.5, 0.5, 0],
+    [1, 0, 0, 0, 0],
+    [0, 1, 0, 0, 0],
+    [0, 0, 1, 0, 0],
+    [0, 0, 0, 1, 0],
   ]
-  const tangentsStar1: readonly (readonly [number, number, number, number, number])[] = [
-    [-halfZOverR, -halfZOverR, -halfZOverR, -halfZOverR, minusTwoAOverR],
-    [0.5, -0.5, 0.5, -0.5, 0],
-    [0.5, 0.5, -0.5, -0.5, 0],
-    [0.5, -0.5, -0.5, 0.5, 0],
-  ]
+  const tangentsStar1: readonly (readonly [number, number, number, number, number])[] =
+    tangentsStar0.map((t) => {
+      const dot =
+        t[0] * reflectionNormal5[0] +
+        t[1] * reflectionNormal5[1] +
+        t[2] * reflectionNormal5[2] +
+        t[3] * reflectionNormal5[3] +
+        t[4] * reflectionNormal5[4]
+      return [
+        t[0] - 2 * dot * reflectionNormal5[0],
+        t[1] - 2 * dot * reflectionNormal5[1],
+        t[2] - 2 * dot * reflectionNormal5[2],
+        t[3] - 2 * dot * reflectionNormal5[3],
+        t[4] - 2 * dot * reflectionNormal5[4],
+      ] as const
+    })
 
   const orthonormalizeColumns = (cols: number[][]): number[][] => {
     const out = cols.map((c) => c.slice())
@@ -5133,11 +5192,12 @@ function solveTwoStarManifold(
       }
       const stepBuf = new Float64Array(nRadial)
       let curLu = luHint
+      const radTol = nDof >= 60 ? 5e-12 : 1e-13
       for (let rIt = 0; rIt < 16; rIt += 1) {
         const ev = evaluateState(candC, zCur, false, true, false)
         const gRad = ev.gZ.slice(0, nRadial)
         const rNorm = computeEuclideanVectorNorm(gRad)
-        if (rNorm < 1e-13) return { dof: zCur, gC: ev.gC, gRadNorm: rNorm }
+        if (rNorm < radTol) return { dof: zCur, gC: ev.gC, gRadNorm: rNorm }
         if (curLu !== null && rNorm < 1e-3) {
           solveDenseLuSingleRhs(curLu, gRad, stepBuf)
           const zNext = new Float64Array(zCur)
@@ -5145,9 +5205,9 @@ function solveTwoStarManifold(
           try {
             const te = evaluateState(candC, zNext, false, true, false)
             const tNorm = computeEuclideanVectorNorm(te.gZ.slice(0, nRadial))
-            if (tNorm < rNorm * 0.35 || tNorm < 1e-13) {
+            if (tNorm < rNorm * 0.35 || tNorm < radTol) {
               zCur.set(zNext)
-              if (tNorm < 1e-13) return { dof: zCur, gC: te.gC, gRadNorm: tNorm }
+              if (tNorm < radTol) return { dof: zCur, gC: te.gC, gRadNorm: tNorm }
               continue
             }
           } catch {
@@ -5168,7 +5228,7 @@ function solveTwoStarManifold(
           try {
             const te = evaluateState(candC, zNext, false, false, false)
             const tNorm = computeEuclideanVectorNorm(te.gZ.slice(0, nRadial))
-            if (tNorm < rNorm * (1 - 1e-5) || tNorm < 1e-13) {
+            if (tNorm < rNorm * (1 - 1e-5) || tNorm < radTol) {
               zCur.set(zNext)
               accR = true
               break
@@ -5190,9 +5250,10 @@ function solveTwoStarManifold(
 
     let dirState = polishRadialDirichlet(working, dof, null)
     dof.set(dirState.dof)
+    const dirTol = nDof >= 60 ? 5e-12 : 1e-13
     for (let dIter = 0; dIter < 25; dIter += 1) {
       const gCNorm = computeEuclideanVectorNorm(dirState.gC)
-      if (dirState.gRadNorm < 1e-13 && gCNorm < 1e-13) break
+      if (dirState.gRadNorm < dirTol && gCNorm < dirTol) break
       const ev = evaluateState(working, dof, nRadial > 0, true, true)
       let stepC: number[]
       const stepRad = new Float64Array(nRadial)
@@ -5303,9 +5364,10 @@ function solveTwoStarManifold(
     let current = evaluateState(coarsePairs, dof, false, !needSchur, false)
     let lastLu: DenseLuFactorization | null = null
     const stepBuf = new Float64Array(nDof)
+    const intTol = nDof >= 60 ? 5e-12 : 1e-13
     for (let it = 0; it < 24; it += 1) {
       const gNorm = computeEuclideanVectorNorm(current.gZ)
-      if (gNorm < 1e-13) break
+      if (gNorm < intTol) break
       if (lastLu !== null && gNorm < 1e-4) {
         solveDenseLuSingleRhs(lastLu, current.gZ, stepBuf)
         const trial = new Float64Array(nDof)
@@ -5313,7 +5375,7 @@ function solveTwoStarManifold(
         try {
           const te = evaluateState(coarsePairs, trial, false, !needSchur, false)
           const tNorm = computeEuclideanVectorNorm(te.gZ)
-          if (tNorm < gNorm * 0.25 || tNorm < 1e-13) {
+          if (tNorm < gNorm * 0.25 || tNorm < intTol) {
             dof.set(trial)
             current = te
             continue
