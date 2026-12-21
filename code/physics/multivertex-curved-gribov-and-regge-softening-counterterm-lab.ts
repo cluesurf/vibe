@@ -1934,8 +1934,8 @@ function buildFineEdgeKinematicsGeneral(
 
 // Assemble exact on-shell Kuhn-Freudenthal state (action, gZ, gC, Hzz, Hzc, Hcc) supporting:
 //   - Arbitrary relaxation mode ('radial_only_1N', 'tangential_only_4N', 'full_spatial_5N')
-//   - Arbitrary Hamber-Williams R^2 counterterm coupling c_R >= 0!
-export function solveKuhnStarGeneral(
+//   - Integrated Starobinsky R^2 or local-hinge R^2 counterterm with coupling c_R >= 0!
+function solveKuhnStarGeneral(
   topology: KuhnExtendedTopology,
   curvatureParameterK: number,
   cosmologicalConstant: number,
@@ -1947,6 +1947,7 @@ export function solveKuhnStarGeneral(
     ? 'none'
     : 'integrated_starobinsky_r2',
   suppliedReferenceKappa0?: number,
+  warmStart?: { readonly coarsePairs: readonly number[]; readonly dof: Float64Array },
 ): {
   readonly fineGradientNorm: number
   readonly coarseGradientNorm: number
@@ -1958,6 +1959,8 @@ export function solveKuhnStarGeneral(
   readonly spectrum: ModeSpectralDecomposition
   readonly activeFineFreedomCount: number
   readonly onShellActionDensityKappa0: number
+  readonly solvedCoarsePairs: readonly number[]
+  readonly solvedDof: Float64Array
 } {
   const { initialCoarsePairs, fixedCircumRadiusSq } = buildInitialCoarsePairDistances(
     topology,
@@ -2840,7 +2843,8 @@ export function solveKuhnStarGeneral(
     }
 
     let current = evaluateState(coarsePairs, dof, false, false, false)
-    for (let iteration = 0; iteration < 22; iteration += 1) {
+    const maxInnerIterations = nDof >= 150 ? 10 : 22
+    for (let iteration = 0; iteration < maxInnerIterations; iteration += 1) {
       const gNorm = computeEuclideanVectorNorm(current.gZ)
       if (gNorm < 1e-12) break
       const withH = evaluateState(coarsePairs, dof, true, false, false)
@@ -2853,7 +2857,7 @@ export function solveKuhnStarGeneral(
         stepVec = stepMat.map((row) => row[0]!)
       } catch {
         const reg = withH.Hzz!.map((row, r) =>
-          row.map((entry, c) => (r === c ? entry + 1e-6 : entry)),
+          row.map((entry, c) => (r === c ? entry + 1e-5 : entry)),
         )
         const stepMat = solveDenseMultiRhsFast(
           reg,
@@ -2862,10 +2866,10 @@ export function solveKuhnStarGeneral(
         stepVec = stepMat.map((row) => row[0]!)
       }
       const maxEntry = stepVec.reduce((mx, entry) => Math.max(mx, Math.abs(entry)), 0)
-      const cap = relaxationMode === 'radial_only_1N' ? 0.015 : 0.02
+      const cap = relaxationMode === 'radial_only_1N' ? 0.015 : 0.012
       let damping = maxEntry > cap ? cap / maxEntry : 1.0
       let accepted = false
-      for (let bt = 0; bt < 12; bt += 1) {
+      for (let bt = 0; bt < 10; bt += 1) {
         const trial = new Float64Array(nDof)
         for (let i = 0; i < nDof; i += 1) trial[i] = dof[i]! + damping * stepVec[i]!
         try {
@@ -2914,11 +2918,13 @@ export function solveKuhnStarGeneral(
   }
 
   // Outer Newton solve on the 8 coarse rays
-  const working = initialCoarsePairs.slice()
-  let warmDof: Float64Array | null = null
+  const working = warmStart !== undefined ? warmStart.coarsePairs.slice() : initialCoarsePairs.slice()
+  let warmDof: Float64Array | null =
+    warmStart !== undefined && warmStart.dof.length === nDof ? new Float64Array(warmStart.dof) : null
   let currentCoarse = solveInteriorOnShell(working, warmDof, true)
   warmDof = currentCoarse.dof
-  for (let iteration = 0; iteration < 16; iteration += 1) {
+  const maxOuterIterations = nDof >= 150 ? 6 : 16
+  for (let iteration = 0; iteration < maxOuterIterations; iteration += 1) {
     const coarseNorm = computeEuclideanVectorNorm(currentCoarse.gC)
     if (coarseNorm < 1e-12) break
     const stepMat = solveDenseMultiRhsFast(
@@ -3003,7 +3009,7 @@ export function solveKuhnStarGeneral(
   }
 
   let minimumInteriorHessianEigenvalueModulus = Infinity
-  if (nDof > 0 && currentCoarse.Hzz !== null && nDof <= 160) {
+  if (nDof > 0 && currentCoarse.Hzz !== null && nDof <= 200) {
     const ldlZ = factorizeSymmetricLdlWithPivoting(currentCoarse.Hzz)
     minimumInteriorHessianEigenvalueModulus = Math.min(...ldlZ.pivots.map((entry) => Math.abs(entry)))
   } else if (nDof === 0) {
@@ -3064,6 +3070,8 @@ export function solveKuhnStarGeneral(
     spectrum: decomposeCoarseEightRayHessian(Heff),
     activeFineFreedomCount: nDof,
     onShellActionDensityKappa0,
+    solvedCoarsePairs: working,
+    solvedDof: currentCoarse.dof,
   }
 }
 
