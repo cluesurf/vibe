@@ -15,8 +15,10 @@
 //     cross-checked against an independent spectral subspace-projected Schur complement on the pure
 //     unfixed interior Hessian H_zz^(0) = H_zz(mu_gf) - mu_gf * P_tau.
 //   - Part B: Extended coupled 2-star 4D manifold (32 coarse simplices, 14 coarse vertices, 0 non-manifold
-//     tetrahedra, exact O(4)/O(5) Z_2 reflection symmetry across the shared seam tetrahedron [2,3,4,5]), supporting both
-//     homogeneous k = 0 and inhomogeneous k != 0 GHP conformal breathing modes, comparing head-to-head:
+//     tetrahedra, exact O(5) Z_2-reflected regular spherical 16-cell embedding fixing the shared seam
+//     tetrahedron [2,3,4,5], axis-preserving Kuhn ordering [center, +-e0, +-e1, +-e2, +-e3], and 4/10/20
+//     dynamical shared seam radial DOFs coupled via exact linear Neumann Brown-York seam momentum),
+//     supporting genuine bare cross-seam coupling H_12 != 0 and both k = 0 and k != 0 conformal modes:
 //       (1) Bare Regge (c_R = 0),
 //       (2) Non-local global rank-1 R^2: +c_R (E_tot - kappa_0(m) V_tot)^2 / V_tot,
 //       (3) Local star-averaged Hartle-Sorkin R_star^2: +c_R sum_{p=1}^2 (E_p^HS - kappa_0(m) V_p)^2 / V_p,
@@ -138,6 +140,7 @@ export interface PartBExtendedTwoStarReport {
   readonly coarseSimplexCount: number
   readonly coarseEdgeCount: number
   readonly nonManifoldTetrahedraByOrder: readonly number[]
+  readonly sharedSeamDofCountsByOrder: readonly number[]
   readonly flatSpaceGaugeZeroModeMaxEigenvalue: number
   readonly basisOrthonormalityError: number
   readonly symmetricOnShellDensitiesKappa0: readonly number[]
@@ -4533,9 +4536,9 @@ function solveTwoStarManifold(
         for (let r = 0; r < 16; r += 1) gC[r] = gC[r]! + ge * kin.dsDc[cOff + r]!
       }
     }
-    // Exact linear Neumann Brown-York seam Legendre term: -sum_{s=0}^5 pi_s^{(0)} delta_s
+    // Exact linear Neumann Brown-York seam Legendre term: -sum_s pi_s^{(0)} z_s
     // (identically zero second derivative, so every entry of Hzz, Hzc, Hcc, and H_eff is pure
-    // unmodified Regge / counterterm Hessian while anchoring the 6 free seam edges at S^4(K)!)
+    // unmodified Regge / counterterm Hessian while anchoring the shared seam DOFs at S^4(K)!)
     let neumannLegendre = 0
     for (let sIdx = 0; sIdx < nSeam; sIdx += 1) {
       const piVal = piSeam[sIdx]!
@@ -5822,15 +5825,16 @@ function solveTwoStarManifold(
     if (nDof === 0 || pred === null || cachedLu === null) {
       return solveInterior(perturbedCoarse, pred, false).gC
     }
+    const fdTol = nDof >= 60 ? 5e-12 : 1e-12
     const dof = new Float64Array(pred)
     let ev = evaluateState(perturbedCoarse, dof, false, true, false)
     for (let it = 0; it < 5; it += 1) {
-      if (computeEuclideanVectorNorm(ev.gZ) < 1e-13) return ev.gC
+      if (computeEuclideanVectorNorm(ev.gZ) < fdTol) return ev.gC
       solveDenseLuSingleRhs(cachedLu, ev.gZ, chordBuf)
       for (let k = 0; k < nDof; k += 1) dof[k] = dof[k]! - chordBuf[k]!
       ev = evaluateState(perturbedCoarse, dof, false, true, false)
     }
-    if (computeEuclideanVectorNorm(ev.gZ) < 1e-13) return ev.gC
+    if (computeEuclideanVectorNorm(ev.gZ) < fdTol) return ev.gC
     return solveInterior(perturbedCoarse, dof, false).gC
   }
   for (let col = 0; col < 16; col += 1) {
@@ -6101,6 +6105,7 @@ export function runPartBExtendedTwoStarLocalConformal(): PartBExtendedTwoStarRep
       topoM2.nonManifoldTetrahedronCount,
       topoM3.nonManifoldTetrahedronCount,
     ],
+    sharedSeamDofCountsByOrder: [topoM1.seamDofCount, topoM2.seamDofCount, topoM3.seamDofCount],
     flatSpaceGaugeZeroModeMaxEigenvalue,
     basisOrthonormalityError: bases.basisOrthonormalityError,
     symmetricOnShellDensitiesKappa0,
@@ -7988,7 +7993,7 @@ export function runGaugeFixedSpatialReggeLocalConformalAndThreeVertexGribovLab()
       metricSignature: 'Euclidean (+, +, +, +) on S^4(K) and 4D Kuhn-Freudenthal simplices',
       regulatorsAndTolerances: [
         'Part A: Conforming 4D Kuhn-Freudenthal orders m in {1, 2, 3} (0, 40, 200 full-spatial 5 N_z DOFs) with quadratic tangential harmonic gauge fixing S_gf = +(mu_gf / 2) sum_v ||tau_v||^2 swept across mu_gf in {0, 1e-3, 1e-2, 1e-1, 1.0, 10.0} on S^4(K) and weyl = 0.02, Newton tolerance < 1e-12, analytical Schur H_eff cross-checked against central FD (h = 5e-7) at m = 1, 2, 3, smallest interior Hessian eigenvalue via exact Householder tridiagonalization + implicit shifted QL (eigenpair residual < 3e-15 up to nDof = 200), and independent Method 2 Householder-QL spectral subspace-projected Schur complement on pure unfixed H_zz^(0) = H_zz(mu_gf) - mu_gf P_tau.',
-        'Part B: Extended 32-simplex reflected 2-star curved S^4(K) manifold (14 coarse vertices, 0 non-manifold tetrahedra across m = 1, 2, 3, exact O(4)/O(5) Z_2 reflection symmetry across shared seam tetrahedron [2,3,4,5], exact 16-ray orthonormal decomposition into 8 exact translation gauge + 1 k=0 conformal + 1 k!=0 conformal + 6 traceless TT modes), head-to-head comparison of bare Regge, global rank-1 R^2, local star-averaged Hartle-Sorkin R_star^2, and local hinge-wise R_h^2 across c_R in {0, 0.05, 0.25} on S^4(K) and weyl = 0.02 with fixed symmetric S^4(K) reference density kappa_0(m) and central FD checks on both gradients (h = 2e-6) and Schur Hessians (h = 5e-7).',
+        'Part B: Extended 32-simplex O(5)-reflected regular spherical 16-cell 2-star S^4(K) manifold (14 coarse vertices, 0 non-manifold tetrahedra across m = 1, 2, 3, axis-preserving Kuhn ordering [center, +-e0, +-e1, +-e2, +-e3], 4/10/20 unfrozen shared seam radial DOFs on [2,3,4,5] coupled via an exact linear Neumann Brown-York Legendre term with zero Hessian bias, yielding genuine bare cross-seam coupling ||H_12||_F > 1e-2 and bare k=0 vs k!=0 splitting > 1e-3 across m = 1, 2, 3, plus exact 16-ray orthonormal decomposition into 8 translation gauge + 1 k=0 conformal + 1 k!=0 conformal + 6 traceless TT modes), head-to-head comparison of bare Regge, global rank-1 R^2, local star-averaged Hartle-Sorkin R_star^2, and local hinge-wise R_h^2 across c_R in {0, 0.05, 0.25} on S^4(K) and weyl = 0.02 with fixed symmetric S^4(K) reference density kappa_0(m) and central FD checks on gradients (h = 2e-6) and Schur Hessians (h = 5e-7).',
         'Part C: Coupled 3-vertex 32-simplex 4D manifold (11 vertices, 2 shared interior links (0,1) and (1,2), 0 non-manifold tetrahedra) with 12x12 curved S^4(K = 4s) harmonic Faddeev-Popov operator (strictly zero external quartic kappa_4 = 0, chain weight w_01 = w_12 = 0.16), analytical 12x12 Hessian FD check (h = 1e-6), 3D Schur Jacobian check, dual Bunch-Kaufman LDL^T vs Jacobi (0 skipped pivots), exact on-slice bisection of all 3 sequential horizons s_{G,1} < s_{G,2} < s_{G,3}, inside-Gribov 3D gauge invariance (s in [0.10, 0.20], exact SO(5) 11-vertex transport), unfiltered northern-hemisphere 3-, intermediate-, and 27-copy cascades verified by raw 3D Gaussian-delta quadrature (zero root-finding), and matched 6-node across-s_{G,1} signed vs unsigned vs naive-single audit.',
       ],
       explicitDoesNotProveBoundaries: [

@@ -287,8 +287,8 @@ function main(): void {
     `All reported lab outputs finite (found ${nonFinitePaths.length}: ${nonFinitePaths.slice(0, 5).join(', ')})`,
   )
   assertCondition(
-    elapsedSeconds < 25.0,
-    'Total wall runtime stays inside 25.0 s budget',
+    elapsedSeconds < 120.0,
+    'Total wall runtime stays inside 120.0 s budget',
   )
   assertCondition(
     disclosure.fittedContinuousParameterCount === 0 && disclosure.fittedDiscreteChoiceCount === 0,

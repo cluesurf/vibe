@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,208` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,235` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3803,7 +3803,35 @@ private def manifest_FiveDBraneLoopUnificationAndPredictiveZ24Flavor : List Unit
   checkHeadline (@Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor.thm_z24_predictive_bic_crossover_and_real_jarlskog_vanishing)
 ]
 
-/-- Complete `2,223`-theorem manifest aggregator summing ALL `391` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian` (3 headline theorems). -/
+private def manifest_LoopyD4HorosphereGaugedSMGAndOverlapPfaffian : List Unit := [
+  checkHeadline (@Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.thm_ld4_loopy_horosphere_binder_and_tree_shift_bound.{0, 0}),
+  checkHeadline (@Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.thm_ld4_gauged_smg_fss_exponent_separation),
+  checkHeadline (@Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.thm_ld4_ginsparg_wilson_overlap_chiral_projectors_and_luscher_cocycle.{0, 0, 0, 0})
+]
+
+/-- `Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov` (3 headline theorems). -/
+private def manifest_GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov : List Unit := [
+  checkHeadline (@Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.thm_gfsr_tangential_gauge_fixing_conditioning_and_subspace_plateau),
+  checkHeadline (@Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift),
+  checkHeadline (@Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.thm_gfsr_three_vertex_gribov_cascade_poincare_hopf_degree)
+]
+
+/-- `Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion` (3 headline theorems). -/
+private def manifest_D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion : List Unit := [
+  checkHeadline (@Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.thm_d4hx_chain_metacheck_and_exact_distance_brackets),
+  checkHeadline (@Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.thm_d4hx_joint_css_bottleneck_and_metacheck_dominance),
+  checkHeadline (@Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.thm_d4hx_multimode_marginalization_and_dersimonian_laird_obstruction)
+]
+
+/-- `Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge` (3 headline theorems). -/
+private def manifest_UVBraneThresholdMatchingAndSubpercentFlavorBridge : List Unit := [
+  checkHeadline (@Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_nonuniversal_uv_matching_nda_and_lhc_corridor),
+  checkHeadline (@Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_flavor_mixed_5d_proton_decay_wall),
+  checkHeadline (@Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_discrete_flavor_refinement_and_search_volume_pareto)
+]
+
+/-- Complete `2,235`-theorem manifest aggregator summing ALL `395` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4195,4 +4223,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_NativeD4TetrahedralRGAndDynamicalIHQCDDilaton.length +
   manifest_MultivertexCurvedGribovAndReggeSofteningCounterterm.length +
   manifest_BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.length +
-  manifest_FiveDBraneLoopUnificationAndPredictiveZ24Flavor.length
+  manifest_FiveDBraneLoopUnificationAndPredictiveZ24Flavor.length +
+  manifest_LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.length +
+  manifest_GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.length +
+  manifest_D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.length +
+  manifest_UVBraneThresholdMatchingAndSubpercentFlavorBridge.length

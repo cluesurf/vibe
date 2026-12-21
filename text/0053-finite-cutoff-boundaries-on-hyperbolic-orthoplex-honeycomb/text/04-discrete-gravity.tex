@@ -1,21 +1,26 @@
 \section{Discrete Gravity}
 \label{sec:gravity}
 
-Simplicial Regge calculus~\cite{regge1961} on four-dimensional triangulations faces two structural hazards as edge lengths approach a curved continuum limit. First, conforming Kuhn--Freudenthal refinement suppresses unnormalized discrete diffeomorphism breaking cleanly through $4{,}096$ simplices yet develops a sharp tenfold spike in the dimensionless gauge-to-physical ratio $|\lambda_g|/|\lambda_{\mathrm{phys}}|$ at order $m = 4$~\cite{pollard2026closure}. Second, curved Faddeev--Popov gauge fixing encounters discrete Gribov horizons and multiple copies~\cite{faddeev1967,gribov1978,neuberger1987}, which earlier single-vertex studies probed only with an external quartic stabilizer $\kappa_4 > 0$. Here we diagnose the physical origin of the $m = 4$ softening spike, test curvature-squared counterterms against local hinge controls, and map unfiltered zero-quartic ($\kappa_4 = 0$) multi-vertex Gribov cascades on curved $S^4$.
+Simplicial Regge calculus~\cite{regge1961} on four-dimensional triangulations faces two structural hazards as edge lengths approach a curved continuum limit. First, conforming Kuhn--Freudenthal refinement suppresses unnormalized discrete diffeomorphism breaking through $4{,}096$ simplices while developing a sharp tenfold spike in the dimensionless gauge-to-physical ratio $|\lambda_g|/|\lambda_{\mathrm{phys}}|$ at order $m = 4$~\cite{pollard2026closure}. Second, curved Faddeev--Popov gauge fixing encounters discrete Gribov horizons and multiple copies~\cite{faddeev1967,gribov1978,neuberger1987}, which single-vertex quartic-stabilized slices ($\kappa_4 > 0$) cannot isolate from intrinsic curvature. Here we diagnose the $m = 4$ softening mode, test curvature-squared counterterms against local hinge controls, condition full-spatial interior relaxation, stabilize coupled inhomogeneous conformal modes at the coarse-star scale, and map unfiltered zero-quartic ($\kappa_4 = 0$) multi-vertex Gribov cascades on curved $S^4$.
 
 \subsection{Conformal Softening}
 \label{subsec:conformal-softening}
 
-Consider the conforming four-dimensional Kuhn--Freudenthal star on constant-curvature $S^4(K)$ ($K = 0.16174525$, $\Lambda = 3 K = 0.48523575$) across refinement orders $m = 1, \dots, 4$ ($S = 16, 256, 1{,}296, 4{,}096$ simplices, zero non-manifold tetrahedra) alongside an inhomogeneous Weyl perturbation ($\mathrm{weyl} = 0.02$). Eliminating the interior vertex variables $z$ via the on-shell Schur complement $H_{\mathrm{eff}} = H_{xx} - H_{xz} H_{zz}^{-1} H_{zx}$ (verified against central finite differences to $\le 4.4 \times 10^{-8}$) yields an $8 \times 8$ coarse Hessian acting on the $8$-ray boundary displacements.
+Consider the conforming four-dimensional Kuhn--Freudenthal star on constant-curvature $S^4(K)$ ($K = 0.16174525$, $\Lambda = 3 K = 0.48523575$) across refinement orders $m = 1, \dots, 4$ ($S = 16, 256, 1{,}296, 4{,}096$ simplices, zero non-manifold tetrahedra) alongside an inhomogeneous Weyl perturbation ($\mathrm{weyl} = 0.02$). Eliminating the interior vertex variables $z$ via the on-shell Schur complement
+\begin{equation}
+\label{eq:regge-schur}
+H_{\mathrm{eff}} \;=\; H_{xx} - H_{xz} H_{zz}^{-1} H_{zx}
+\end{equation}
+(verified against central finite differences to $\le 4.4 \times 10^{-8}$) yields an $8 \times 8$ coarse Hessian acting on the $8$-ray boundary displacements.
 
-On the symmetric $8$-ray star, the coarse displacement space $\mathbb{R}^8$ decomposes orthogonally into three irreducible subspaces: the four-dimensional translational diffeomorphism subspace, the one-dimensional uniform radial breathing ray corresponding to the Euclidean Gibbons--Hawking--Perry (GHP) conformal factor~\cite{gibbons1978}, and the three-dimensional traceless quadrupole subspace corresponding to physical transverse-traceless (TT) graviton modes. Evaluating the bare Einstein--Hilbert Regge action ($c_R = 0$) across $m = 1, \dots, 4$ resolves the $m = 4$ spike immediately:
+On the symmetric $8$-ray star, the coarse displacement space $\mathbb{R}^8$ decomposes orthogonally into three irreducible subspaces: the four-dimensional translational diffeomorphism subspace, the one-dimensional uniform radial breathing ray corresponding to the Euclidean Gibbons--Hawking--Perry (GHP) conformal factor~\cite{gibbons1978}, and the three-dimensional diagonal traceless quadrupole (spin-$2$ proxy) subspace corresponding to transverse-traceless (TT) graviton modes. Evaluating the bare Einstein--Hilbert Regge action ($c_R = 0$) across $m = 1, \dots, 4$ resolves the $m = 4$ spike directly:
 \begin{itemize}
 \item On $S^4(K)$, unnormalized diffeomorphism breaking $|\lambda_g|$ falls monotonically by $12.134\times$ ($1.972 \times 10^{-3} \to 1.625 \times 10^{-4}$), yet the conformal eigenvalue collapses toward zero ($\lambda_{\mathrm{conf}}: 6.02274 \to 3.07540 \to 1.04911 \to 0.06216$), accounting for $99.9937\%$ of the softest physical eigenvector at $m = 4$.
-\item All three TT graviton eigenvalues stiffen monotonically ($\min|\lambda_{\mathrm{TT}}|: 2.00495 \to 2.89434$), driving a clean $17.52\times$ monotonic drop in the physical graviton ratio $|\lambda_g|/|\lambda_{\mathrm{TT}}|$ ($9.837 \times 10^{-4} \to 5.616 \times 10^{-5}$).
-\item Under $\mathrm{weyl} = 0.02$, the conformal eigenvalue crosses zero directly between $m = 3$ ($+1.04799$) and $m = 4$ ($-0.44394$), confirming that interior refinement drives the bare Euclidean Regge action straight into the continuum GHP conformal-factor instability.
+\item All three TT graviton eigenvalues stiffen monotonically ($\min|\lambda_{\mathrm{TT}}|: 2.00495 \to 2.89434$), producing a $17.52\times$ monotonic drop in the physical graviton ratio $|\lambda_g|/|\lambda_{\mathrm{TT}}|$ ($9.837 \times 10^{-4} \to 5.616 \times 10^{-5}$).
+\item Under $\mathrm{weyl} = 0.02$, the conformal eigenvalue crosses zero between $m = 3$ ($+1.04799$) and $m = 4$ ($-0.44394$), confirming that interior refinement drives the bare Euclidean Regge action directly into the continuum GHP conformal-factor instability.
 \end{itemize}
 
-To rule out the possibility that freezing tangential interior coordinates induced this softening, we relax tangential-only ($4 N_z$ degrees of freedom) and full-spatial ($5 N_z$ degrees of freedom) interior variables on $m = 1, 2, 3$ against radial-only ($1 N_z$) relaxation. At $m = 2$, converged full-spatial relaxation ($40$ degrees of freedom, $|g_z| = 9.4 \times 10^{-14}$, Schur finite-difference error $3.5 \times 10^{-8}$) suppresses $|\lambda_g|$ by an additional $2.65\times$ ($5.490 \times 10^{-4} \to 2.071 \times 10^{-4}$, $9.52\times$ total) while leaving the conformal eigenvalue virtually unchanged ($3.07540 \to 3.02722$). Tangential freezing therefore did not cause the conformal collapse. Instead, freeing tangential coordinates exposes severe internal diffeomorphism ill-conditioning in $H_{zz}$: by $m = 3$, the smallest interior eigenvalue modulus drops to $\min|\lambda_i(H_{zz})| = 1.45 \times 10^{-5}$ on converged tangential-only relaxation ($160$ degrees of freedom, eigenpair residual $1.7 \times 10^{-10}$) and $3.70 \times 10^{-5}$ in an unconverged $200$-DOF full-spatial conditioning probe ($|g_z| = 1.1 \times 10^{-3}$), demonstrating that explicit interior gauge fixing is required before $m \ge 3$ full-spatial Schur elimination can be inverted without regularization.
+To test whether freezing tangential interior coordinates induced this softening, we relax tangential-only ($4 N_z$ degrees of freedom) and full-spatial ($5 N_z$) interior variables on $m = 1, 2, 3$ against radial-only ($1 N_z$) relaxation using a nested inner--outer damped Newton solver. At $m = 2$, converged full-spatial relaxation ($40$ degrees of freedom, $|g_z| < 10^{-13}$) suppresses $|\lambda_g|$ by an additional $2.65\times$ ($9.52\times$ total) while leaving $\lambda_{\mathrm{conf}}$ virtually unchanged ($3.075 \to 3.027$). Tangential freezing therefore did not cause the conformal collapse. Instead, freeing tangential coordinates exposes severe internal diffeomorphism ill-conditioning in $H_{zz}$: by $m = 3$, $\min|\lambda_i(H_{zz})|$ drops to $1.45 \times 10^{-5}$ on converged tangential-only relaxation ($160$ degrees of freedom) and $3.70 \times 10^{-5}$ in an unconverged $200$-DOF full-spatial conditioning probe that skips outer coarse equilibration. Explicit interior gauge fixing is therefore required before $m \ge 3$ full-spatial Schur elimination can be inverted without regularization.
 
 \subsection{Curvature Counterterms}
 \label{subsec:curvature-counterterms}
@@ -24,28 +29,34 @@ Because the $m = 4$ anomaly resides purely in the homogeneous conformal breathin
 \begin{equation}
 \label{eq:starobinsky-ct}
 S_{\mathrm{total}} \;=\; E - \Lambda V + \frac{c_R}{V}\bigl(E - \kappa_0(m)\,V\bigr)^2,
-\qquad
+\quad
 \kappa_0(m) \;=\; \frac{E_{S^4}^*(m)}{V_{S^4}^*(m)},
 \end{equation}
-where $E = \sum_h A_h \varepsilon_h$ is the Regge Einstein--Hilbert sum, $V$ is the total four-volume, and the $m$-dependent reference density $\kappa_0(m) \in \{45.969541, 42.428702, 41.518772, 41.150269\}$ is fixed strictly on symmetric bare $S^4(K)$ (never refit to Weyl perturbations), lifts the conformal instability cleanly without contaminating the spin-$2$ TT sector.
+where $E = \sum_h A_h \varepsilon_h$ is the Regge Einstein--Hilbert sum, $V$ is the total four-volume, and the $m$-dependent reference density $\kappa_0(m) \in \{45.969541, 42.428702, 41.518772, 41.150269\}$ is fixed strictly on symmetric bare $S^4(K)$ (never refit to Weyl perturbations), lifts the conformal instability without contaminating the spin-$2$ TT sector.
 
 \needspace{4\baselineskip}
-\begin{theorem}[Orthogonal Decomposition and Rank-One Conformal Lift]
+\begin{theorem}[Orthogonal Rank-One Conformal Lift]
 \label{thm:starobinsky-rank1}
-On the symmetric $8$-ray coarse star, the orthogonal change of basis $Q \in O(8)$ ($Q^T Q = Q Q^T = I_8$) separates $\mathbb{R}^8$ into the $4\mathrm{D}$ gauge, $1\mathrm{D}$ conformal breathing, and $3\mathrm{D}$ transverse-traceless subspaces. At any stationary solution of $S_{\mathrm{Regge}} = E - \Lambda V$ satisfying $E = \kappa_0 V$ with $V > 0$ and $c_R > 0$:
+On the symmetric $8$-ray coarse star, the orthogonal change of basis $Q \in O(8)$ ($Q^T Q = Q Q^T = I_8$) separates $\mathbb{R}^8$ into the $4\mathrm{D}$ gauge, $1\mathrm{D}$ conformal breathing, and $3\mathrm{D}$ transverse-traceless subspaces. At any stationary solution of $S_{\mathrm{Regge}} = E - \Lambda V$ satisfying $E = \kappa_0 V$ with $V > 0$, $c_R > 0$, and $u = \nabla E - \kappa_0 \nabla V \neq 0$:
 \begin{equation}
 \label{eq:starobinsky-hess}
 \nabla S_{\mathrm{total}} \;=\; \nabla S_{\mathrm{Regge}} \;=\; 0,
-\qquad
-\nabla^2 S_{\mathrm{total}} \;=\; \nabla^2 S_{\mathrm{Regge}} + \frac{2 c_R}{V}\,u u^T,
-\qquad
-u \;=\; \nabla E - \kappa_0 \nabla V.
+\quad
+\nabla^2 S_{\mathrm{total}} \;=\; \nabla^2 S_{\mathrm{Regge}} + \frac{2 c_R}{V}\,u u^T.
 \end{equation}
-Consequently, every orthogonal mode $v$ with $u \cdot v = 0$ (in particular every TT graviton mode when $u$ aligns with the conformal breathing ray) is strictly invariant with zero ghost injection, while the conformal eigenvalue increases strictly by $(2 c_R / V)\|u\|^2 > 0$.
+Consequently, every orthogonal mode $v$ with $u \cdot v = 0$ (in particular every TT graviton mode when $u$ aligns with the conformal breathing ray) is strictly invariant with zero ghost injection, every unit vector $v$ acquires the Rayleigh shift $(2 c_R / V)(u \cdot v)^2$, and when $u$ aligns with the conformal ray the conformal eigenvalue increases strictly by $(2 c_R / V)\|u\|^2 > 0$.
 \end{theorem}
 
 \begin{proof}
-Differentiating $\Phi(x) = (c_R / V)(E - \kappa_0 V)^2$ yields $\nabla\Phi = (2 c_R / V)(E - \kappa_0 V) u - (c_R / V^2)(E - \kappa_0 V)^2 \nabla V$, which vanishes identically whenever $E = \kappa_0 V$. Taking the second variation at $E = \kappa_0 V$ eliminates every term proportional to $(E - \kappa_0 V)$, leaving $\nabla^2\Phi = (2 c_R / V) u u^T$. Evaluating $v^T(\nabla^2 S_{\mathrm{total}}) v = v^T(\nabla^2 S_{\mathrm{Regge}}) v + (2 c_R / V)(u \cdot v)^2$ establishes exact orthogonal invariance and strict positive lift along $u$. Both the explicit $8 \times 8$ orthogonal basis $Q$ and the variation identities in~\eqref{eq:starobinsky-hess} are machine-checked in Lean~4~\cite{pollard2026repo}.
+Differentiating $\Phi(x) = (c_R / V)(E - \kappa_0 V)^2$ yields
+\[
+\nabla\Phi \;=\; \frac{2 c_R}{V}(E - \kappa_0 V)\,u - \frac{c_R}{V^2}(E - \kappa_0 V)^2\,\nabla V,
+\]
+which vanishes identically whenever $E = \kappa_0 V$. Taking the second variation at $E = \kappa_0 V$ eliminates every term proportional to $(E - \kappa_0 V)$, leaving $\nabla^2\Phi = (2 c_R / V) u u^T$. Evaluating the quadratic form
+\[
+v^T(\nabla^2 S_{\mathrm{total}}) v \;=\; v^T(\nabla^2 S_{\mathrm{Regge}}) v + \frac{2 c_R}{V}(u \cdot v)^2
+\]
+establishes orthogonal invariance for $u \cdot v = 0$, the general Rayleigh shift, and the exact eigenvalue lift $(2 c_R / V)\|u\|^2 > 0$ along an aligned conformal ray $v = u / \|u\|$. Both the explicit $8 \times 8$ orthogonal basis $Q$ and the variation identities in~\eqref{eq:starobinsky-hess} are machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{table}[tb]
@@ -69,35 +80,35 @@ Starobinsky ($c_R = 0.25$), $\mathrm{weyl} = 0.02$ & $m = 4$ ($4{,}096$) & $1.47
 \midrule
 Local hinge $+c_R R^2$ ($0.01$), $S^4(K)$ & $m = 2$ ($256$) & $2.203\!\times\!10^{-2}$ & $0.299\times$ & $+54.4783$ & $12.0095$ & $1.834\!\times\!10^{-3}$ & $40.1\times$ worse vs bare \\
 Local hinge $+c_R R^2$ ($0.25$), $\mathrm{weyl} = 0.02$ & $m = 2$ ($256$) & $5.607\!\times\!10^{-1}$ & $0.223\times$ & $+1272.94$ & $356.895$ & $1.571\!\times\!10^{-3}$ & $1{,}076\times$ worse vs bare \\
-Matched $1$--$5$ Pachner, $\mathrm{weyl} = 0.02$ & $L = 3$ ($2{,}000$) & $3.748\!\times\!10^{-3}$ & $0.518\times$ & $+5.9875$ & $1.997$ & $1.877\!\times\!10^{-3}$ & $6.20\times$ pancake fail \\
+Matched $1$--$5$ Pachner, $\mathrm{weyl} = 0.02$ & $L = 3$ ($2{,}000$) & $3.748\!\times\!10^{-3}$ & $0.518\times$ & $+5.9875$ & n/a & n/a & $6.20\times$ degeneracy fail \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:regge-counterterm} pairs the integrated Starobinsky sweep against two strict negative controls. At $c_R = 0.25$, the integrated counterterm restores monotonic dimensionless ratio decay through $m = 4$ on both $S^4(K)$ ($12.434\times$ ratio suppression, curing the $m = 4$ spike by $33.0\times$) and $\mathrm{weyl} = 0.02$ ($13.931\times$ suppression) with zero coarse spin-$2$ ghosts (Schur finite-difference error $\le 6.9 \times 10^{-7}$). By contrast, an apples-to-apples positive local hinge-wise action centered at the exact symmetric on-shell hinge densities $\kappa_{h,0}(m)$,
+Table~\ref{tab:regge-counterterm} pairs the integrated Starobinsky sweep against two negative controls. At $c_R = 0.25$, the counterterm restores monotonic dimensionless ratio decay through $m = 4$ on both $S^4(K)$ (curing the $m = 4$ spike by $33.0\times$) and $\mathrm{weyl} = 0.02$ with zero coarse spin-$2$ ghosts (Schur finite-difference error $\le 6.9 \times 10^{-7}$). By contrast, an apples-to-apples positive local hinge-wise action centered at the symmetric on-shell hinge densities $\kappa_{h,0}(m)$,
 \begin{equation}
 \label{eq:local-hinge-r2}
 S_{\mathrm{local}} \;=\; E - \Lambda V + c_R \sum_{h} \frac{\bigl(A_h \varepsilon_h - \kappa_{h,0}(m)\,V_h\bigr)^2}{V_h},
 \end{equation}
-fails catastrophically on anisotropic Kuhn--Freudenthal meshes: individual hinge gradients break both translational gauge symmetry and TT orthogonality, degrading $|\lambda_g|$ at $m = 2$ by $40.1\times$--$953\times$ on $S^4(K)$ ($45.2\times$--$1{,}076\times$ on $\mathrm{weyl} = 0.02$) while inflating $\min|\lambda_{\mathrm{TT}}|$ to $356.9$. Meanwhile, a truly matched $\mathrm{weyl} = 0.02, \Lambda = 3 K$ barycenter $1$--$5$ Pachner ladder reproduces bare Level~$0$ to $8.8 \times 10^{-15}$ and breaks down $6.20\times$ at Level~$3$. In scope, the integrated counterterm~\eqref{eq:starobinsky-ct} is a non-local global-average (rank-$1$) operator that lifts only the homogeneous $k = 0$ breathing mode on a single-star patch. Stabilizing inhomogeneous $k \neq 0$ conformal modes on extended manifolds requires genuinely local conformal machinery.
+degrades gauge preservation severely on anisotropic Kuhn--Freudenthal meshes: individual hinge gradients break translational invariance and TT orthogonality by $40.1\times$--$953\times$ on $S^4(K)$ ($45.2\times$--$1{,}076\times$ on $\mathrm{weyl} = 0.02$) at $m = 2$. Meanwhile, a matched barycenter $1$--$5$ Pachner ladder reproduces bare Level~$0$ to $8.8 \times 10^{-15}$ and breaks down $6.20\times$ at Level~$3$. In scope,~\eqref{eq:starobinsky-ct} is a global rank-$1$ operator lifting only the homogeneous $k = 0$ breathing mode, so stabilizing inhomogeneous $k \neq 0$ conformal modes requires a localized term.
 
 \subsection{Multivertex Gribov}
 \label{subsec:multivertex-gribov}
 
-To remove both the single-vertex restriction and the external quartic stabilizer ($\kappa_4 = 0.5$) of earlier Gribov sweeps~\cite{pollard2026closure}, we construct a coupled $2$-vertex four-dimensional manifold ($V = 10$ vertices, $S = 24$ simplices, $E = 39$ edges, $15$ interior edges including the shared interior link $(0, 1)$, zero non-manifold tetrahedra) with strictly zero external quartic ($\kappa_4 = 0$). Solving $\nabla S_{\mathrm{Regge}}(\xi_0, \xi_1; s) = 0$ strictly on-shell ($|g| \le 1.7 \times 10^{-14}$, $\Lambda = 3 K = 12 s$) along curved $S^4(K = 4 s)$ vertex orbits verifies exact flat-space ($s = 0$) zero modes and bisects exact intrinsic pure-Regge Hessian horizons $\det(H_{\mathrm{Regge}}) = 0$ at $s_H = 0.2919054069$ (single-vertex $16$-cell) and $s_H = 0.5971016232$ (coupled $2$-vertex complex), locating two distinct on-shell stationary pure-Regge copies with opposite Hessian determinant signs at $s = 0.30$. Intrinsic nonlinear curved Regge geometry alone therefore generates genuine horizons and multiple stationary copies with $\kappa_4 = 0$.
+To move beyond single-vertex quartic-stabilized ($\kappa_4 = 0.5$) slices~\cite{pollard2026closure}, we construct a coupled $2$-vertex four-dimensional manifold ($V = 10$ vertices, $S = 24$ simplices, $E = 39$ edges, $15$ interior edges including the shared interior link $(0, 1)$, zero non-manifold tetrahedra) with strictly zero external quartic ($\kappa_4 = 0$). Solving $\nabla S_{\mathrm{Regge}}(\xi_0, \xi_1; s) = 0$ strictly on-shell ($|g| \le 1.7 \times 10^{-14}$, $\Lambda = 3 K = 12 s$) along curved $S^4(K = 4 s)$ vertex orbits verifies exact flat-space ($s = 0$) zero modes and bisects exact intrinsic pure-Regge Hessian horizons $\det(H_{\mathrm{Regge}}) = 0$ at $s_H = 0.2919054069$ (single-vertex $16$-cell) and $s_H = 0.5971016232$ (coupled $2$-vertex complex), locating two distinct on-shell stationary pure-Regge copies with opposite Hessian determinant signs at $s = 0.30$. Intrinsic nonlinear curved Regge geometry alone therefore generates genuine horizons and multiple stationary copies with $\kappa_4 = 0$.
 
 For the coupled $2$-vertex $8 \times 8$ harmonic-map Faddeev--Popov operator $\Delta_{\mathrm{FP}}$ ($\kappa_4 = 0$) on a $\mathbb{Z}_2 \times \mathbb{Z}_2$-symmetric boundary frame, the central equilibrium $(\xi_0, \xi_1) = (0, 0)$ stays identically on-slice ($\|\chi\| = 0$) across all $s \ge 0$ while its six transverse modes remain strictly positive definite. Along that single continuous branch, the coupled symmetric and antisymmetric polar modes cross zero sequentially at two bisected Gribov horizons,
 \begin{equation}
 \label{eq:coupled-gribov-horizons}
 s_{G,1} \;=\; 0.3003703155 \;\; (K = 1.20148126),
-\qquad
+\quad
 s_{G,2} \;=\; 0.3278677108,
 \end{equation}
 verified by dual Bunch--Kaufman $LDL^T$ versus Jacobi determinants to $3.86 \times 10^{-16}$ (zero skipped pivots, analytical Hessian finite-difference error $2.95 \times 10^{-10}$, $2\mathrm{D}$ Schur Jacobian identity error $1.21 \times 10^{-11}$).
 
 \begin{table}[tb]
 \centering
-\caption{Zero-quartic ($\kappa_4 = 0$) coupled $2$-vertex curved $S^4$ Faddeev--Popov audit: inside-Gribov gauge invariance, unfiltered northern-hemisphere copy cascades, matched across-horizon sign restoration, and compact $S^1$ Neuberger cancellation~\cite{pollard2026repo}.}
+\caption{Zero-quartic ($\kappa_4 = 0$) coupled $2$-vertex curved $S^4$ Faddeev--Popov audit using composite Gauss--Legendre (GL) and composite Simpson (Simp) quadrature: inside-Gribov gauge invariance, unfiltered northern-hemisphere copy cascades, matched across-horizon sign restoration, and compact $S^1$ Neuberger cancellation~\cite{pollard2026repo}.}
 \label{tab:multivertex-gribov}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
@@ -117,12 +128,428 @@ Compact $S^1$ great circle ($s = 0.85$) & $4$ & $0$ & $(4.50\!\times\!10^{-8},\;
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:multivertex-gribov} summarizes the multi-vertex topological structure across all regimes (with the $2$-vertex complex, block Schur determinant factorization, general saddle-node Poincar\'e--Hopf invariance $W_{\mathrm{signed}} = +1$, and compact $S^1$ Neuberger cancellation $W_{\mathrm{signed}} = 0$ machine-checked in Lean~4~\cite{pollard2026repo}). Inside the first Gribov region, exact $SO(5)$ transport across two inequivalent $2\mathrm{D}$ gauge slices preserves $\langle V_4 \rangle$, $\langle A_h \rangle$, and $\langle l_{01}^2 \rangle$ to $\le 9.27 \times 10^{-13}$ (versus $43.80\%$ error omitting $|\det\Delta_{\mathrm{FP}}|$). Past $s_{G,1}$ and $s_{G,2}$, zero-quartic copies bifurcate cleanly with zero ad-hoc filtering (every copy strictly inside the northern hemisphere $|\xi| < 1/\sqrt{s}$ with $H_\perp > 0$) into $3$-copy, compact $5$-copy, and $9$-copy cascades ($4$ index-$0$ minima, $4$ index-$1$ saddles, $1$ index-$2$ maximum, exact Poincar\'e--Hopf degree $1 - 4 + 4 = +1$). Straddling $s_{G,1}$ on matched $6$-node quadrature restores multi-vertex gauge invariance to $0.028\%$ under signed $\det(\Delta_{\mathrm{FP}})$ while unsigned ($15.76\%$) and naive single-branch ($457.74\%$) controls fail severely. Along a closed compact $S^1$ great circle on $S^4$ ($\chi(S^1) = 0$), however, four alternating copies produce exact Neuberger $0/0$ cancellation ($W_{\mathrm{signed}} = 0$ versus $W_{\mathrm{unsigned}} = 4$), proving that compact global gauge orbits cannot be weighted without restriction to a non-compact fundamental modular domain.
+Table~\ref{tab:multivertex-gribov} summarizes the multi-vertex topological structure across all regimes (the $2$-vertex complex, block Schur determinant factorization, saddle-node Poincar\'e--Hopf invariance $W_{\mathrm{signed}} = +1$, and compact $S^1$ Neuberger cancellation $W_{\mathrm{signed}} = 0$ are machine-checked in Lean~4~\cite{pollard2026repo}). Inside the first Gribov region, exact $SO(5)$ transport across inequivalent $2\mathrm{D}$ slices preserves $\langle V_4 \rangle$, $\langle A_h \rangle$, and $\langle l_{01}^2 \rangle$ to $\le 9.27 \times 10^{-13}$ (failing when $|\det\Delta_{\mathrm{FP}}|$ is omitted). Past $s_{G,1}$ and $s_{G,2}$, zero-quartic copies bifurcate without filtering (every copy inside $|\xi| < 1/\sqrt{s}$ with $H_\perp > 0$) through $3$-, $5$-, and $9$-copy cascades with exact degree $1 - 4 + 4 = +1$. Straddling $s_{G,1}$ restores gauge invariance under signed $\det(\Delta_{\mathrm{FP}})$ while unsigned and single-branch controls fail. Along a closed compact $S^1$ great circle ($\chi(S^1) = 0$), four alternating copies cancel to $W_{\mathrm{signed}} = 0$, proving compact orbits require restriction to a non-compact fundamental modular domain.
 
-% WAVE2-STUDY-B-PLACEHOLDER
-\subsection{Local Extensions}
-\label{subsec:local-extensions}
+\subsection{Gauge-Fixed Refinement}
+\label{subsec:gauge-fixed-refinement}
 
-Extending these finite-patch results beyond a rank-$1$ global conformal counterterm and $2$-vertex slices requires explicit interior gauge fixing of the $m \ge 3$ tangential near-zero modes, genuinely local conformal stabilization across inhomogeneous $k \neq 0$ fluctuations, and $3$-vertex curved Gribov censuses. Those local gauge-fixed extensions sit directly at the boundary between finite-complex discrete gravity and continuum four-dimensional path-integral measures.
+Freeing all five coordinates per interior vertex in Section~\ref{subsec:conformal-softening} established that tangential freezing did not cause the $m = 4$ conformal softening, yet exposed near-zero internal tangential diffeomorphism modes in $H_{zz}$. In the gauge-fixing ladder below (Table~\ref{tab:gauge-fixed-spatial}), we apply a simultaneous coupled $(z, c)$ block Schur--Newton solver across $\mu_{\mathrm{gf}} \ge 0$ at $m = 2$ and $m = 3$. Without inner damping, this simultaneous solver stalls at unfixed $\mu_{\mathrm{gf}} = 0$ at $m = 2$ (in contrast to Section~\ref{subsec:conformal-softening}'s nested inner--outer damped solve), and the direct zero-outer-iteration conditioning probe at unfixed $m = 3$ ($200$ interior degrees of freedom) drives $\min|\lambda_i(H_{zz})|$ down to the $10^{-5}$ scale on both backgrounds (Table~\ref{tab:gauge-fixed-spatial}). Physically, sliding an interior vertex tangentially along the curved $S^4(K)$ leaf approximates a continuum coordinate reparametrization that leaves intrinsic curvature nearly invariant, so finer triangulations inevitably accumulate nearly flat tangential directions inside $H_{zz}$.
+
+To condition those interior tangential modes without constraining radial dynamics or the eight coarse boundary rays, we add a quadratic tangential harmonic gauge-fixing term acting strictly on the four tangential coordinates $\tau_v \in \mathbb{R}^4$ of each interior vertex $v$,
+\begin{equation}
+\label{eq:tangential-gf}
+S_{\mathrm{total}}(z, c) \;=\; E - \Lambda V + \frac{\mu_{\mathrm{gf}}}{2}\sum_{v \in \mathrm{int}} \|\tau_v\|^2,
+\quad
+H_{zz}(\mu_{\mathrm{gf}}) \;=\; H_{zz}^{(0)} + \mu_{\mathrm{gf}}\,P_\tau,
+\end{equation}
+where $P_\tau$ is the symmetric idempotent projector onto the $4 N_z$ interior tangential subspace. Because $\mu_{\mathrm{gf}} > 0$ pulls the curved equilibrium toward $\tau_z = 0$ and freezes tangential relaxation back to the radial-only ($1 N_z$) limit as $\mu_{\mathrm{gf}} \to \infty$, physical reliability requires checking sensitivity across $\mu_{\mathrm{gf}}$ together with an independent unfixed spectral projection.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Tangential Gauge Fixing and Block-Schur Plateau]
+\label{thm:tangential-gauge-fixing}
+Consider a symmetric block interior Hessian
+\begin{equation}
+\label{eq:block-interior-hessian}
+H_{zz}^{(0)} \;=\;
+\begin{pmatrix}
+A & B \\
+B^T & D
+\end{pmatrix},
+\end{equation}
+with radial block $A = A^T$ satisfying $v_r^T A v_r \ge c_r \|v_r\|^2$ ($c_r > 0$), tangential block $D = D^T$ bounded by $|v_\tau^T D v_\tau| \le \varepsilon \|v_\tau\|^2$ ($\varepsilon \ge 0$), and radial--tangential coupling $\|B^T v_r\| \le \beta \|v_r\|$. For every $\mu > \varepsilon$:
+\begin{enumerate}
+\item Adding $\mu P_\tau$ leaves pure radial quadratic forms invariant, shifts every tangential eigenvalue into $[\mu - \varepsilon, \mu + \varepsilon]$, renders $D + \mu I$ invertible with $\det H_{zz}(\mu) = \det(D + \mu I)\det S_r(\mu)$, and bounds the radial Schur complement $S_r(\mu) = A - B(D + \mu I)^{-1} B^T$ by
+\begin{equation}
+\label{eq:schur-plateau-bound}
+0 \;\le\; v_r^T\bigl(A - S_r(\mu)\bigr)v_r \;\le\; \frac{\beta^2}{\mu - \varepsilon}\,\|v_r\|^2,
+\end{equation}
+preserving strict radial positivity whenever $\beta^2 < c_r(\mu - \varepsilon)$.
+\item Across any plateau interval $\varepsilon < \mu_1 \le \mu_2$, the radial Schur complement shifts monotonically with bounded drift
+\begin{equation}
+\label{eq:schur-monotone-drift}
+0 \;\le\; v_r^T\bigl(S_r(\mu_2) - S_r(\mu_1)\bigr)v_r \;\le\; \frac{(\mu_2 - \mu_1)\,\beta^2}{(\mu_1 - \varepsilon)(\mu_2 - \varepsilon)}\,\|v_r\|^2.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Symmetry and idempotency of $P_\tau$ give $P_\tau (v_r, 0)^T = 0$ and
+\[
+(0, v_\tau)\,H_{zz}(\mu)\,(0, v_\tau)^T \;=\; v_\tau^T D v_\tau + \mu \|v_\tau\|^2 \;\in\; \bigl[(\mu - \varepsilon)\|v_\tau\|^2,\; (\mu + \varepsilon)\|v_\tau\|^2\bigr],
+\]
+so $D + \mu I$ is strictly positive definite with $\|(D + \mu I)^{-1}\| \le (\mu - \varepsilon)^{-1}$. Applying the block determinant identity and substituting $w = B^T v_r$ into $v_r^T(A - S_r(\mu))v_r = w^T(D + \mu I)^{-1} w$ yields~\eqref{eq:schur-plateau-bound}. For $\varepsilon < \mu_1 \le \mu_2$, the resolvent identity
+\[
+(D + \mu_1 I)^{-1} - (D + \mu_2 I)^{-1} \;=\; (\mu_2 - \mu_1)(D + \mu_1 I)^{-1}(D + \mu_2 I)^{-1}
+\]
+is positive semidefinite with operator norm at most $(\mu_2 - \mu_1)/[(\mu_1 - \varepsilon)(\mu_2 - \varepsilon)]$, giving~\eqref{eq:schur-monotone-drift}. Both bounds and an explicit rational witness are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Gauge-fixed full-spatial ($5 N_z$) Kuhn--Freudenthal Schur elimination across $m = 1, 2, 3$ ($0, 40, 200$ interior DOFs) on $S^4(K)$ and $\mathrm{weyl} = 0.02$, paired with the radial-only ($1 N_z$) baseline and independent Householder--QL spectral subspace projection on unfixed $H_{zz}^{(0)}$~\cite{pollard2026repo}.}
+\label{tab:gauge-fixed-spatial}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Background and regime & $m$ (DOF) & $\mu_{\mathrm{gf}}$ / cut & Status & $|\lambda_g|$ (supp) & $\lambda_{\mathrm{conf}}$ & $\min|\lambda_{\mathrm{TT}}|$ & $\min|\lambda(H_{zz})|$ & $\max|\tau|$ & $|g_z|$ / Schur FD \\
+\midrule
+$S^4(K)$, radial $1 N_z$ & $1$ ($0$) & $\infty$ & conv. & $1.972\!\times\!10^{-3}$ ($1.00\times$) & $6.02274$ & $2.00495$ & $0.00$ & $0.00$ & $0.0$ / $8.5\!\times\!10^{-10}$ \\
+$S^4(K)$, radial $1 N_z$ & $2$ ($8$) & $\infty$ & conv. & $5.490\!\times\!10^{-4}$ ($3.59\times$) & $3.07540$ & $2.35776$ & $1.00\!\times\!10^{1}$ & $0.00$ & $5.4\!\times\!10^{-14}$ / $1.4\!\times\!10^{-8}$ \\
+$S^4(K)$, radial $1 N_z$ & $3$ ($40$) & $\infty$ & conv. & $2.732\!\times\!10^{-4}$ ($7.22\times$) & $1.04911$ & $2.64623$ & $2.68$ & $0.00$ & $3.1\!\times\!10^{-13}$ / $1.2\!\times\!10^{-8}$ \\
+\midrule
+$S^4(K)$, full $5 N_z$ & $2$ ($40$) & $0$ & unconv. & $1.681\!\times\!10^{-3}$ ($1.17\times$) & $3.04548$ & $2.04496$ & $8.49\!\times\!10^{-4}$ & $1.60\!\times\!10^{-1}$ & $5.7\!\times\!10^{-3}$ / skipped \\
+$S^4(K)$, full $5 N_z$ & $2$ ($40$) & $10^{-2}$ & conv. & $4.841\!\times\!10^{-4}$ ($4.07\times$) & $3.30110$ & $2.10795$ & $1.04\!\times\!10^{-2}$ & $8.71\!\times\!10^{-2}$ & $9.9\!\times\!10^{-14}$ / $1.6\!\times\!10^{-8}$ \\
+$S^4(K)$, full $5 N_z$ & $2$ ($40$) & $10^{-1}$ & conv. & $5.313\!\times\!10^{-4}$ ($3.71\times$) & $3.14230$ & $2.30016$ & $9.97\!\times\!10^{-2}$ & $1.67\!\times\!10^{-2}$ & $7.7\!\times\!10^{-14}$ / $1.6\!\times\!10^{-8}$ \\
+$S^4(K)$, full $5 N_z$ & $3$ ($200$) & $0$ & unconv. & $1.720\!\times\!10^{-3}$ ($1.15\times$) & $1.08303$ & $2.45828$ & $2.27\!\times\!10^{-5}$ & $7.00\!\times\!10^{-2}$ & $1.0\!\times\!10^{-3}$ / skipped \\
+$S^4(K)$, full $5 N_z$ & $3$ ($200$) & $10^{-3}$ & conv. & $1.880\!\times\!10^{-4}$ ($10.49\times$) & $1.75458$ & $2.34452$ & $8.65\!\times\!10^{-4}$ & $9.91\!\times\!10^{-2}$ & $1.9\!\times\!10^{-13}$ / $2.7\!\times\!10^{-8}$ \\
+$S^4(K)$, full $5 N_z$ & $3$ ($200$) & $10^{-2}$ & conv. & $2.511\!\times\!10^{-4}$ ($7.85\times$) & $1.27597$ & $2.55768$ & $9.62\!\times\!10^{-3}$ & $2.12\!\times\!10^{-2}$ & $2.0\!\times\!10^{-13}$ / $2.7\!\times\!10^{-8}$ \\
+$S^4(K)$, full $5 N_z$ & $3$ ($200$) & $10^{-1}$ & conv. & $2.702\!\times\!10^{-4}$ ($7.30\times$) & $1.07824$ & $2.63506$ & $9.95\!\times\!10^{-2}$ & $2.48\!\times\!10^{-3}$ & $2.6\!\times\!10^{-13}$ / $4.0\!\times\!10^{-8}$ \\
+$S^4(K)$, full $5 N_z$ & $3$ ($200$) & $1.0$ & conv. & $2.729\!\times\!10^{-4}$ ($7.23\times$) & $1.05211$ & $2.64509$ & $9.99\!\times\!10^{-1}$ & $2.53\!\times\!10^{-4}$ & $2.5\!\times\!10^{-13}$ / $2.4\!\times\!10^{-8}$ \\
+$S^4(K)$, full $5 N_z$ & $3$ ($200$) & $10.0$ & conv. & $2.731\!\times\!10^{-4}$ ($7.22\times$) & $1.04941$ & $2.64612$ & $2.68$ & $2.54\!\times\!10^{-5}$ & $2.7\!\times\!10^{-13}$ / $2.9\!\times\!10^{-8}$ \\
+\midrule
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $2$ ($40$) & $0$ & unconv. & $1.291\!\times\!10^{-3}$ ($1.50\times$) & $2.86064$ & $2.19464$ & $3.48\!\times\!10^{-4}$ & $1.60\!\times\!10^{-1}$ & $6.8\!\times\!10^{-3}$ / skipped \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $2$ ($40$) & $10^{-3}$ & unconv. & $3.026\!\times\!10^{-4}$ ($6.41\times$) & $0.02096$ & $2.36418$ & $3.72\!\times\!10^{-4}$ & $2.03\!\times\!10^{-1}$ & $6.1\!\times\!10^{-4}$ / skipped \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $2$ ($40$) & $10^{-2}$ & conv. & $4.476\!\times\!10^{-4}$ ($4.34\times$) & $3.30583$ & $2.11867$ & $1.05\!\times\!10^{-2}$ & $8.29\!\times\!10^{-2}$ & $9.5\!\times\!10^{-14}$ / $1.4\!\times\!10^{-8}$ \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $2$ ($40$) & $10^{-1}$ & conv. & $5.040\!\times\!10^{-4}$ ($3.85\times$) & $3.14203$ & $2.30764$ & $9.98\!\times\!10^{-2}$ & $1.61\!\times\!10^{-2}$ & $6.4\!\times\!10^{-14}$ / $2.0\!\times\!10^{-8}$ \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $3$ ($200$) & $0$ & unconv. & $1.482\!\times\!10^{-3}$ ($1.31\times$) & $2.48969$ & $2.61379$ & $1.57\!\times\!10^{-5}$ & $6.77\!\times\!10^{-2}$ & $1.3\!\times\!10^{-3}$ / skipped \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $3$ ($200$) & $10^{-3}$ & unconv. & $1.080\!\times\!10^{-4}$ ($17.97\times$) & $-0.10477$ & $2.69322$ & $1.04\!\times\!10^{-5}$ & $1.03\!\times\!10^{-1}$ & $4.9\!\times\!10^{-4}$ / skipped \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $3$ ($200$) & $10^{-2}$ & conv. & $2.268\!\times\!10^{-4}$ ($8.56\times$) & $1.29266$ & $2.56188$ & $9.21\!\times\!10^{-3}$ & $2.11\!\times\!10^{-2}$ & $2.6\!\times\!10^{-13}$ / $2.8\!\times\!10^{-8}$ \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $3$ ($200$) & $10^{-1}$ & conv. & $2.492\!\times\!10^{-4}$ ($7.79\times$) & $1.07870$ & $2.63678$ & $9.92\!\times\!10^{-2}$ & $2.52\!\times\!10^{-3}$ & $2.2\!\times\!10^{-13}$ / $2.7\!\times\!10^{-8}$ \\
+$\mathrm{weyl} = 0.02$, full $5 N_z$ & $3$ ($200$) & $10.0$ & conv. & $2.524\!\times\!10^{-4}$ ($7.69\times$) & $1.04831$ & $2.64781$ & $2.64$ & $2.59\!\times\!10^{-5}$ & $3.0\!\times\!10^{-13}$ / $2.2\!\times\!10^{-8}$ \\
+\midrule
+Subspace proj. $H_{zz}^{(0)}$ & $2$ ($40$) & $10^{-3}$ ($4$ m.) & defl. & $1.670\!\times\!10^{-4}$ ($68.56\%$) & $2.98984$ ($4.85\%$) & $2.32846$ ($1.23\%$) & $3.03\!\times\!10^{-4}$ & $1.67\!\times\!10^{-2}$ & defl. $1.5\!\times\!10^{-15}$ \\
+Subspace proj. $H_{zz}^{(0)}$ & $3$ ($200$) & $10^{-3}$ ($90$ m.) & defl. & $2.579\!\times\!10^{-4}$ ($4.58\%$) & $0.90050$ ($16.48\%$) & $2.67716$ ($1.60\%$) & $5.63\!\times\!10^{-6}$ & $2.48\!\times\!10^{-3}$ & defl. $5.4\!\times\!10^{-15}$ \\
+Subspace proj. $H_{zz}^{(0)}$ & $3$ ($200$) & $10^{-2}$ ($160$ m.) & defl. & $2.715\!\times\!10^{-4}$ ($0.47\%$) & $1.08382$ ($0.52\%$) & $2.63372$ ($0.05\%$) & $5.63\!\times\!10^{-6}$ & $2.48\!\times\!10^{-3}$ & defl. $5.4\!\times\!10^{-15}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:gauge-fixed-spatial} reports the gauge-fixing ladder across $m = 1, 2, 3$. On $S^4(K)$, every $\mu_{\mathrm{gf}} > 0$ solve through $200$ interior degrees of freedom converges to $|g_z| \le 2.7 \times 10^{-13}$ (eigenpair residuals $\le 2.42 \times 10^{-15}$, Schur finite-difference error $\le 3.99 \times 10^{-8}$). On $\mathrm{weyl} = 0.02$, a negative tangential mode near $-10^{-3}$ causes $\mu_{\mathrm{gf}} = 10^{-3}$ to stall, whereas every $\mu_{\mathrm{gf}} \ge 10^{-2}$ solve converges to $|g_z| \le 3.0 \times 10^{-13}$.
+
+No $\mu_{\mathrm{gf}}$-independent conformal plateau exists below $\mu_{\mathrm{gf}} = 10^{-2}$. At $m = 3$, $\lambda_{\mathrm{conf}}$ shifts by $62.7\%$ between $\mu_{\mathrm{gf}} = 10^{-1}$ and $10^{-3}$ on $S^4(K)$ and retains a $16.8\%$--$18.1\%$ drift across $[10^{-2}, 10^{-1}]$ on both backgrounds, whereas $\min|\lambda_{\mathrm{TT}}|$ stabilizes within $3.0\%$ and $|\lambda_g|$ within $7.3\%$. Spectral deflation of unfixed $H_{zz}^{(0)}$ at $z^*(10^{-1})$ explains this drift directly (Table~\ref{tab:gauge-fixed-spatial}): all $160$ interior tangential modes at $m = 3$ lie below $10^{-2}$, separated by a $> 250\times$ gap from the $40$ radial modes ($\ge 2.68$). Deflating only the modes below $10^{-3}$ leaves large gauge and conformal gaps, whereas deflating all $160$ tangential modes projects back onto the near-frozen radial subspace and matches $\mu_{\mathrm{gf}} = 10^{-1}$ within $0.52\%$.
+
+\subsection{Local Stabilization}
+\label{subsec:local-stabilization}
+
+Stabilizing a single star via~\eqref{eq:starobinsky-ct} leaves an immediate physical question open: a global average over the whole complex is rank-$1$ and cannot lift spatially varying ($k \neq 0$) conformal fluctuations, whereas hinge-wise squaring~\eqref{eq:local-hinge-r2} degrades translational gauge symmetry by up to three orders of magnitude. Testing whether a coarse-star-averaged (mesoscopic) curvature counterterm resolves both walls simultaneously requires an extended manifold coupling adjacent stars across a shared three-dimensional seam.
+
+We construct an exact $O(5)$-isometric $\mathbb{Z}_2$-reflected two-star manifold on $S^4(K)$ by taking a $B_4$-regular spherical $16$-cell centered at the North Pole $(0, 0, 0, 0, R)$ and reflecting it across the great $3$-sphere passing through the shared seam tetrahedron $[2, 3, 4, 5]$. The resulting complex has $V = 14$ coarse vertices, $S = 32$ coarse simplices, $E = 58$ coarse edges, and zero non-manifold tetrahedra across Kuhn--Freudenthal refinement orders $m = 1, 2, 3$ ($S = 32, 512, 2{,}592$) under axis-preserving vertex ordering $[\mathrm{center}, \pm e_0, \pm e_1, \pm e_2, \pm e_3]$. We perform radial-only relaxation over interior and shared-seam vertices ($4$, $10$, and $20$ dynamical radial $S^4(K)$ seam degrees of freedom across $m = 1, 2, 3$) and anchor the symmetric on-shell equilibrium with an external linear Neumann Brown--York seam Legendre term~\cite{brown1993},
+\begin{equation}
+\label{eq:brown-york-seam}
+S_{\mathrm{bare}}^{(2\star)} \;=\; E_{\mathrm{tot}} - \Lambda V_{\mathrm{tot}} - \sum_{s \in \mathrm{seam}} \pi_s^{(0)}\,z_s,
+\end{equation}
+whose fixed symmetric seam momenta $\pi_s^{(0)}$ contribute identically zero second derivative, so every entry of $H_{zz}$, $H_{zc}$, $H_{cc}$, and $H_{\mathrm{eff}}$ is unmodified Regge or counterterm Hessian. Eliminating the interior and seam variables produces nonzero bare cross-seam coupling $\|H_{12}^{\mathrm{bare}}\|_F \in [2.24 \times 10^{-2}, 3.51 \times 10^{-1}]$ and bare $k = 0$ versus $k \neq 0$ conformal splitting $[6.93 \times 10^{-1}, 3.16 \times 10^{-2}, 7.05 \times 10^{-3}]$ across $m = 1, 2, 3$. The $16$-ray coarse boundary space splits orthogonally (orthonormality error $3.33 \times 10^{-16}$, flat-space gauge zero-mode bound $1.00 \times 10^{-11}$) into $8$ translation gauge modes, $1$ homogeneous $k = 0$ breathing mode ($\delta r_1 = +\delta r_2$), $1$ inhomogeneous $k \neq 0$ antisymmetric breathing mode ($\delta r_1 = -\delta r_2$), and $6$ traceless TT modes ($< 10^{-13}$ trace residual).
+
+To localize curvature-squared stabilization at the coarse-star (mesoscopic) scale without breaking star-level isotropy, we partition the total Einstein--Hilbert sum via the exact Hartle--Sorkin boundary decomposition~\cite{hartle1981},
+\begin{equation}
+\label{eq:hartle-sorkin-star}
+E_p^{\mathrm{HS}} \;=\; \sum_{h} A_h \Biggl(\theta_{h,p}^{\mathrm{target}} - \sum_{\sigma \subset p,\, h \subset \sigma} \theta_{h,\sigma}\Biggr),
+\quad
+E_1^{\mathrm{HS}} + E_2^{\mathrm{HS}} \;=\; E_{\mathrm{tot}},
+\end{equation}
+where hinges touching only Star $p \in \{1, 2\}$ keep their full target angle ($2\pi$ interior, $\pi$ boundary) and shared seam hinges split their target angle equally ($\pi + \pi = 2\pi$ interior, $\pi/2 + \pi/2 = \pi$ boundary), verified to $< 10^{-13}$. Comparing the coarse-star-averaged counterterm against global rank-$1$ and local hinge-wise controls gives
+\begin{equation}
+\label{eq:local-star-r2}
+S_{\mathrm{star}} \;=\; S_{\mathrm{bare}}^{(2\star)} + c_R \sum_{p \in \{1, 2\}} \frac{\bigl(E_p^{\mathrm{HS}} - \kappa_0(m)\,V_p\bigr)^2}{V_p},
+\quad
+S_{\mathrm{glob}} \;=\; S_{\mathrm{bare}}^{(2\star)} + \frac{c_R}{V_{\mathrm{tot}}}\bigl(E_{\mathrm{tot}} - \kappa_0(m)\,V_{\mathrm{tot}}\bigr)^2,
+\end{equation}
+with fixed symmetric $S^4(K)$ reference densities $\kappa_0(m) \in \{37.351376, 34.475886, 33.737119\}$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Two-Star Hadamard Lift]
+\label{thm:two-star-local-r2}
+Consider a $\mathbb{Z}_2$-symmetric coupled two-star manifold at a symmetric stationary point $E_1 = E_2 = \kappa_0 V_0$ ($V_1 = V_2 = V_0 > 0$, $c_R > 0$) under the idealized per-star variation ansatz $d_p = \delta E_p^{\mathrm{HS}} - \kappa_0 \delta V_p = g \cdot \delta x_p$ (omitting shared-seam cross-derivatives), with bare block Hessian $H_{\mathrm{bare}}$ ($C \neq 0$) and orthogonal Hadamard basis $U$ separating homogeneous ($k = 0$) from antisymmetric ($k \neq 0$) modes,
+\begin{equation}
+\label{eq:two-star-bare-hadamard}
+H_{\mathrm{bare}} \;=\;
+\begin{pmatrix}
+A & C \\
+C & A
+\end{pmatrix},
+\quad
+U \;=\; \frac{1}{\sqrt{2}}
+\begin{pmatrix}
+I & I \\
+I & -I
+\end{pmatrix}.
+\end{equation}
+Conjugating the global and coarse-star counterterm Hessians by $U$ yields
+\begin{align}
+\label{eq:two-star-hadamard}
+U^T(H_{\mathrm{bare}} + H_{\mathrm{glob}})U &\;=\; \diag\!\left(A + C + \frac{2 c_R}{V_0}\,g g^T,\;\; A - C\right), \\
+U^T(H_{\mathrm{bare}} + H_{\mathrm{star}})U &\;=\; \diag\!\left(A + C + \frac{2 c_R}{V_0}\,g g^T,\;\; A - C + \frac{2 c_R}{V_0}\,g g^T\right). \nonumber
+\end{align}
+Consequently, $S_{\mathrm{glob}}$ leaves the coupled $k \neq 0$ sector $A - C$ strictly unlifted. For any per-star mode vector $v$ with $\|v\| = 1$ and $g \cdot v \neq 0$, $S_{\mathrm{star}}$ lifts both unit-normalized Hadamard modes $\hat{u}_\pm = (v, \pm v)/\sqrt{2}$ by the Rayleigh eigenvalue shift $(2 c_R / V_0)(g \cdot v)^2 > 0$ (equivalently $(4 c_R / V_0)(g \cdot v)^2$ as the quadratic form $u_\pm^T H_{\mathrm{star}} u_\pm$ on unnormalized $u_\pm = (v, \pm v)$ with $\|u_\pm\|^2 = 2$), while annihilating every orthogonal TT mode $(v_1, v_2)$ with $g \cdot v_1 = g \cdot v_2 = 0$ identically.
+\end{theorem}
+
+\begin{proof}
+Differentiating~\eqref{eq:local-star-r2} at $E_1 = E_2 = \kappa_0 V_0$ eliminates all first variations and yields second variations
+\[
+\delta^2 S_{\mathrm{glob}} - \delta^2 S_{\mathrm{bare}}^{(2\star)} \;=\; \frac{c_R}{V_0}(d_1 + d_2)^2,
+\quad
+\delta^2 S_{\mathrm{star}} - \delta^2 S_{\mathrm{bare}}^{(2\star)} \;=\; \frac{2 c_R}{V_0}\bigl(d_1^2 + d_2^2\bigr),
+\]
+giving the block counterterm Hessians
+\begin{equation}
+\label{eq:two-star-ct-blocks}
+H_{\mathrm{glob}} \;=\; \frac{c_R}{V_0}
+\begin{pmatrix}
+g g^T & g g^T \\
+g g^T & g g^T
+\end{pmatrix},
+\quad
+H_{\mathrm{star}} \;=\; \frac{2 c_R}{V_0}\diag\bigl(g g^T,\; g g^T\bigr).
+\end{equation}
+Conjugating $H_{\mathrm{bare}}$, $H_{\mathrm{glob}}$, and $H_{\mathrm{star}}$ by $U$ yields~\eqref{eq:two-star-hadamard} directly. Evaluating
+\[
+\hat{u}_\pm^T H_{\mathrm{star}} \hat{u}_\pm \;=\; \frac{1}{2}\,u_\pm^T H_{\mathrm{star}} u_\pm \;=\; \frac{2 c_R}{V_0}(g \cdot v)^2 \;>\; 0
+\]
+establishes the unit-normalized eigenvalue lift, and $g \cdot v_1 = g \cdot v_2 = 0$ forces both $H_{\mathrm{glob}}(v_1, v_2)^T$ and $H_{\mathrm{star}}(v_1, v_2)^T$ to vanish. Both the variational derivatives and the coupled Hadamard diagonalization with explicit $16$-mode witness are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Head-to-head coupled two-star counterterm audit across $m = 1, 2, 3$ ($S = 32, 512, 2{,}592$, unfrozen seam radial DOFs $4, 10, 20$) on $S^4(K)$ and $\mathrm{weyl} = 0.02$ with fixed symmetric reference densities $\kappa_0(m)$ and seam momenta $\pi_s^{(0)}$~\cite{pollard2026repo}.}
+\label{tab:two-star-local-r2}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Background and action & $c_R$ & $m$ ($S$) & $\|H_{12}\|_F$ & $|\lambda_g|$ (ratio vs bare) & $\lambda_{k=0}$ ($\Delta$) & $\lambda_{k\neq 0}$ ($\Delta$) & $\min|\lambda_{\mathrm{TT}}|$ & Schur FD \\
+\midrule
+$S^4(K)$, bare Regge & $0.00$ & $1$ ($32$) & $3.51\!\times\!10^{-1}$ & $1.972\!\times\!10^{-3}$ ($1.000\times$) & $5.3299$ ($0.0000$) & $6.0227$ ($0.0000$) & $2.0049$ & $3.2\!\times\!10^{-9}$ \\
+$S^4(K)$, bare Regge & $0.00$ & $2$ ($512$) & $5.30\!\times\!10^{-2}$ & $5.482\!\times\!10^{-4}$ ($1.000\times$) & $3.0438$ ($0.0000$) & $3.0754$ ($0.0000$) & $2.3578$ & $2.7\!\times\!10^{-8}$ \\
+$S^4(K)$, bare Regge & $0.00$ & $3$ ($2{,}592$) & $2.24\!\times\!10^{-2}$ & $2.730\!\times\!10^{-4}$ ($1.000\times$) & $1.0421$ ($0.0000$) & $1.0491$ ($0.0000$) & $2.6462$ & $3.0\!\times\!10^{-8}$ \\
+\midrule
+$S^4(K)$, global rank-$1$ $R^2$ & $0.25$ & $1$ ($32$) & $8.40\!\times\!10^{1}$ & $1.972\!\times\!10^{-3}$ ($1.000\times$) & $173.981$ ($+168.651$) & $6.0227$ ($0.0000$) & $2.0049$ & $2.2\!\times\!10^{-8}$ \\
+$S^4(K)$, local star $R_\star^2$ & $0.05$ & $1$ ($32$) & $3.31\!\times\!10^{-1}$ & $1.972\!\times\!10^{-3}$ ($1.000\times$) & $47.4130$ ($+42.0830$) & $48.0644$ ($+42.0417$) & $2.0049$ & $3.5\!\times\!10^{-8}$ \\
+$S^4(K)$, local star $R_\star^2$ & $0.25$ & $1$ ($32$) & $2.11\!\times\!10^{1}$ & $1.972\!\times\!10^{-3}$ ($1.000\times$) & $173.981$ ($+168.651$) & $216.231$ ($+210.209$) & $2.0049$ & $7.4\!\times\!10^{-8}$ \\
+$S^4(K)$, local hinge $R_h^2$ & $0.05$ & $1$ ($32$) & $2.47\!\times\!10^{1}$ & $2.508\!\times\!10^{-2}$ ($12.715\times$) & $28.8971$ ($+23.5672$) & $76.8722$ ($+70.8494$) & $17.2498$ & $5.7\!\times\!10^{-9}$ \\
+$S^4(K)$, local hinge $R_h^2$ & $0.25$ & $1$ ($32$) & $1.77\!\times\!10^{2}$ & $1.175\!\times\!10^{-1}$ ($59.569\times$) & $41.0957$ ($+35.7658$) & $360.270$ ($+354.247$) & $41.2893$ & $5.3\!\times\!10^{-9}$ \\
+\midrule
+$S^4(K)$, global rank-$1$ $R^2$ & $0.25$ & $2$ ($512$) & $1.31$ & $5.482\!\times\!10^{-4}$ ($1.000\times$) & $5.6825$ ($+2.6387$) & $3.0754$ ($0.0000$) & $2.3578$ & $3.9\!\times\!10^{-7}$ \\
+$S^4(K)$, local star $R_\star^2$ & $0.05$ & $2$ ($512$) & $7.88\!\times\!10^{-2}$ & $5.482\!\times\!10^{-4}$ ($1.000\times$) & $5.2465$ ($+2.2027$) & $5.3675$ ($+2.2921$) & $2.3578$ & $2.0\!\times\!10^{-7}$ \\
+$S^4(K)$, local star $R_\star^2$ & $0.25$ & $2$ ($512$) & $1.06\!\times\!10^{-1}$ & $5.482\!\times\!10^{-4}$ ($1.000\times$) & $5.6825$ ($+2.6387$) & $5.8695$ ($+2.7940$) & $2.3578$ & $4.8\!\times\!10^{-7}$ \\
+$S^4(K)$, local hinge $R_h^2$ & $0.05$ & $2$ ($512$) & $1.33\!\times\!10^{1}$ & $1.053\!\times\!10^{-1}$ ($192.16\times$) & $231.702$ ($+228.659$) & $257.434$ ($+254.359$) & $66.1726$ & $1.0\!\times\!10^{-7}$ \\
+$S^4(K)$, local hinge $R_h^2$ & $0.25$ & $2$ ($512$) & $9.66\!\times\!10^{1}$ & $5.048\!\times\!10^{-1}$ ($920.95\times$) & $1086.81$ ($+1083.76$) & $1271.86$ ($+1268.78$) & $324.644$ & $1.2\!\times\!10^{-7}$ \\
+\midrule
+$S^4(K)$, global rank-$1$ $R^2$ & $0.25$ & $3$ ($2{,}592$) & $9.08\!\times\!10^{-1}$ & $2.730\!\times\!10^{-4}$ ($1.000\times$) & $2.8593$ ($+1.8172$) & $1.0491$ ($0.0000$) & $2.6462$ & $1.0\!\times\!10^{-6}$ \\
+$S^4(K)$, local star $R_\star^2$ & $0.25$ & $3$ ($2{,}592$) & $3.06\!\times\!10^{-2}$ & $2.730\!\times\!10^{-4}$ ($1.000\times$) & $2.8593$ ($+1.8172$) & $2.8173$ ($+1.7682$) & $2.6462$ & $1.3\!\times\!10^{-6}$ \\
+\midrule
+$\mathrm{weyl} = 0.02$, bare Regge & $0.00$ & $1$ ($32$) & $3.51\!\times\!10^{-1}$ & $1.972\!\times\!10^{-3}$ ($1.000\times$) & $5.3300$ ($0.0000$) & $6.0228$ ($0.0000$) & $2.0022$ & $2.9\!\times\!10^{-9}$ \\
+$\mathrm{weyl} = 0.02$, local star $R_\star^2$ & $0.25$ & $1$ ($32$) & $2.11\!\times\!10^{1}$ & $1.978\!\times\!10^{-3}$ ($1.003\times$) & $173.975$ ($+168.646$) & $216.229$ ($+210.206$) & $2.0019$ & $3.6\!\times\!10^{-8}$ \\
+$\mathrm{weyl} = 0.02$, local hinge $R_h^2$ & $0.25$ & $1$ ($32$) & $1.77\!\times\!10^{2}$ & $1.175\!\times\!10^{-1}$ ($59.575\times$) & $41.0967$ ($+35.7668$) & $360.275$ ($+354.252$) & $41.2021$ & $5.1\!\times\!10^{-9}$ \\
+$\mathrm{weyl} = 0.02$, bare Regge & $0.00$ & $2$ ($512$) & $5.30\!\times\!10^{-2}$ & $5.491\!\times\!10^{-4}$ ($1.000\times$) & $3.0438$ ($0.0000$) & $3.0754$ ($0.0000$) & $2.3571$ & $2.9\!\times\!10^{-8}$ \\
+$\mathrm{weyl} = 0.02$, global rank-$1$ $R^2$ & $0.25$ & $2$ ($512$) & $1.31$ & $5.497\!\times\!10^{-4}$ ($1.001\times$) & $5.6828$ ($+2.6390$) & $3.0754$ ($0.0000$) & $2.3570$ & $2.3\!\times\!10^{-7}$ \\
+$\mathrm{weyl} = 0.02$, local star $R_\star^2$ & $0.25$ & $2$ ($512$) & $1.06\!\times\!10^{-1}$ & $5.508\!\times\!10^{-4}$ ($1.003\times$) & $5.6828$ ($+2.6390$) & $5.8697$ ($+2.7943$) & $2.3569$ & $5.2\!\times\!10^{-7}$ \\
+$\mathrm{weyl} = 0.02$, local hinge $R_h^2$ & $0.25$ & $2$ ($512$) & $9.66\!\times\!10^{1}$ & $5.049\!\times\!10^{-1}$ ($919.57\times$) & $1086.75$ ($+1083.71$) & $1271.85$ ($+1268.78$) & $324.684$ & $1.2\!\times\!10^{-7}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:two-star-local-r2} and Figure~\ref{fig:two-star-gribov}A confirm Theorem~\ref{thm:two-star-local-r2} on the curved complex (Newton gradients $\le 5.96 \times 10^{-11}$, Schur residuals $\le 1.27 \times 10^{-6}$). Squaring individual hinges magnifies directional anisotropies across unequal Kuhn triangles, breaking translational invariance and coupling heavily into TT quadrupoles, whereas averaging over each complete star via Hartle--Sorkin boundaries restores discrete $B_4$ isotropy at the mesoscopic scale. Global rank-$1$ $R^2$ leaves $k \neq 0$ unlifted ($\max|\Delta\lambda_{k\neq 0}| = 5.11 \times 10^{-15}$), whereas coarse-star $R_\star^2$ lifts both $k = 0$ and $k \neq 0$ across every $m$ while preserving $|\lambda_g|$ ($1.000\times$--$1.003\times$, outperforming hinge $R_h^2$ by $12.7\times$--$920.9\times$) and $\min|\lambda_{\mathrm{TT}}|$ ($< 0.02\%$ shift on $\mathrm{weyl} = 0.02$). Shared-seam cross-derivatives omitted in Theorem~\ref{thm:two-star-local-r2}'s idealized ansatz produce the $25\%$ lift asymmetry at $m = 1$, narrowing to $5.9\%$ at $m = 2$ and $2.7\%$ at $m = 3$. Extending this mesoscopic construction (using fixed $\kappa_0(m)$, radial-only relaxation, and external Neumann Brown--York seam momenta) to arbitrary $N$-star periodic manifolds remains open.
+
+\subsection{Three-Vertex Cascades}
+\label{subsec:three-vertex-cascades}
+
+Moving from a coupled $2$-vertex complex to a $3$-vertex chain tests whether multi-horizon Gribov cascades and exact signed Poincar\'e--Hopf cancellation persist as the active gauge-slice dimension grows beyond planar $2\mathrm{D}$ topology. We build a coupled $3$-vertex four-dimensional manifold ($V = 11$ vertices, $S = 32$ simplices, $E = 46$ edges, $E_{\mathrm{int}} = 22$ interior edges including the two chain links $(0, 1)$ and $(1, 2)$, zero non-manifold tetrahedra) with chain weight $w_{\mathrm{chain}} = 0.16$ and strictly zero external quartic ($\kappa_4 = 0$). To maintain exact $\mathbb{Z}_3$-uniformity along the $3$-vertex chain, the symmetric reference harmonic gauge functional anchors all three interior vertices ($0, 1, 2$) uniformly to all eight boundary vertices ($3, \dots, 10$) on $S^4(K)$, which includes four non-simplicial interior--boundary pairs $(0, 10)$, $(1, 9)$, $(1, 10)$, and $(2, 9)$ outside the $22$ simplicial interior edges.
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % Panel A: Coupled Two-Star Conformal Lift vs Gauge Preservation
+  \begin{scope}[shift={(0, 0)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 5.12) {A. Two-Star $k \neq 0$ Lift vs Gauge Preservation};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.65) -- (6.75, 0.65) node[right, font=\tiny\bfseries] {$\Delta\lambda_{k\neq 0}$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.65) -- (0.00, 4.30) node[above=2pt, font=\tiny\bfseries] {$|\lambda_g|/|\lambda_g^{\mathrm{bare}}|$};
+
+    % X = 0.45 + log10(1 + Delta) * 1.90
+    \foreach \lbl/\x in {0/0.45, 1/1.02, 10/2.43, 10^2/4.26, 10^3/6.15} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.65) -- (\x, 0.55);
+      \node[font=\tiny, text=twZinc] at (\x, 0.30) {$\lbl$};
+    }
+    % Y = 0.70 + log10(ratio) * 1.08
+    \foreach \lbl/\y in {1\times/0.70, 10\times/1.78, 10^2\times/2.86, 10^3\times/3.94} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
+    }
+
+    % Ideal gauge-preservation floor y = 0.70
+    \draw[twEmerald, dashed, line width=0.75pt] (0.00, 0.70) -- (6.50, 0.70);
+
+    % Global rank-1 R^2 (m = 1, 2, 3): Delta = 0, ratio = 1.000
+    \node[diamond, fill=twBlue, inner sep=2.0pt] at (0.45, 0.70) {};
+    \draw[twBlue, line width=0.55pt] (0.45, 0.80) -- (0.78, 2.38);
+    \node[anchor=west, font=\tiny\bfseries, text=twBlue, align=left] at (0.58, 2.66) {Global rank-$1$ $R^2$\\($\Delta_{k\neq 0} \le 5.1\!\times\!10^{-15}$)};
+
+    % Local star R_star^2 (c_R = 0.25, S^4(K)): m=3 (1.29, 0.70), m=2 (1.55, 0.70), m=1 (4.87, 0.70)
+    \draw[twEmerald, line width=1.25pt] (1.29, 0.70) -- (4.87, 0.70);
+    \foreach \x in {1.29, 1.55, 4.87} {
+      \fill[twEmerald] (\x, 0.70) circle (2.5pt);
+    }
+    \node[font=\tiny\bfseries, text=twEmerald] at (1.42, 0.98) {$m\!=\!3,2$};
+    \node[font=\tiny\bfseries, text=twEmerald] at (4.87, 0.98) {$m\!=\!1$};
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald, align=left] at (1.98, 1.38) {Coarse star $R_\star^2$ ($1.000\times$--$1.003\times$,\\beats hinge by $12.7\times$--$920.9\times$)};
+
+    % Local hinge R_h^2 (S^4(K)): (3.98, 1.89), (5.30, 2.62), (5.02, 3.17), (6.35, 3.90)
+    \draw[twPink, line width=1.05pt, dashed] (3.98, 1.89) -- (5.30, 2.62);
+    \draw[twPink, line width=1.15pt] (5.02, 3.17) -- (6.35, 3.90);
+    \foreach \x/\y in {3.98/1.89, 5.30/2.62, 5.02/3.17, 6.35/3.90} {
+      \fill[twPink] (\x, \y) circle (2.4pt);
+    }
+    \node[anchor=east, font=\tiny\bfseries, text=twPink, align=right] at (4.84, 3.44) {Local hinge $R_h^2$ ($m\!=\!2$,\\$192\times$--$921\times$ worse)};
+    \node[anchor=west, font=\tiny, text=twPink, align=left] at (4.68, 2.10) {$m\!=\!1$ hinge\\($12.7\times$--$59.6\times$)};
+  \end{scope}
+
+  % Panel B: Coupled 3-Vertex 12x12 Curved S^4 Gribov Cascade
+  \begin{scope}[shift={(9.05, 0)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 5.12) {B. Coupled $3$-Vertex $12\!\times\!12$ Gribov Cascade ($\kappa_4 = 0$)};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.65) -- (6.50, 0.65) node[right, font=\tiny\bfseries] {$s$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.65) -- (0.00, 4.30) node[above=2pt, font=\tiny\bfseries] {Polar $\lambda_k$};
+
+    % X = (s - 0.270) * 60.0 -> 0.28:0.60, 0.30:1.80, 0.32:3.00, 0.34:4.20, 0.36:5.40
+    \foreach \lbl/\x in {0.28/0.60, 0.30/1.80, 0.32/3.00, 0.34/4.20, 0.36/5.40} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.65) -- (\x, 0.55);
+      \node[font=\tiny, text=twZinc] at (\x, 0.30) {$\lbl$};
+    }
+    % Y = 2.45 + lam * 1.65 -> -1.0:0.80, -0.5:1.625, 0.0:2.45, +0.5:3.275, +1.0:4.10
+    \foreach \lbl/\y in {-1.0/0.80, -0.5/1.625, 0.0/2.45, +0.5/3.275, +1.0/4.10} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
+    }
+
+    % Zero line
+    \draw[twZincRule, dashed, line width=0.7pt] (0.00, 2.45) -- (6.20, 2.45);
+
+    % Sequential Gribov horizons: s_G1 = 0.3004 (1.82), s_G2 = 0.3102 (2.41), s_G3 = 0.3304 (3.63)
+    \draw[twPink, dashed, line width=0.75pt] (1.82, 0.65) -- (1.82, 4.08);
+    \draw[twPink, dashed, line width=0.75pt] (2.41, 0.65) -- (2.41, 4.08);
+    \draw[twPink, dashed, line width=0.75pt] (3.63, 0.65) -- (3.63, 4.08);
+
+    % Inertia & copy zone annotations along top (non-overlapping)
+    \node[font=\tiny\bfseries, text=twZincInk] at (0.95, 4.24) {$p\!=\!12$ ($1$)};
+    \node[font=\tiny\bfseries, text=twViolet] at (2.11, 4.24) {$11$ ($3$)};
+    \node[font=\tiny\bfseries, text=twBlue] at (3.02, 4.24) {$10$ ($5$)};
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (3.72, 4.24) {$p\!=\!9$ ($27$, $W_{\mathrm{sgn}}\!=\!+1$)};
+
+    % Eigenvalue curves (exact Table data)
+    \draw[twViolet, line width=1.2pt]
+      (0.60, 3.008) -- (1.82, 2.450) -- (2.10, 2.326) -- (3.00, 1.929) -- (4.20, 1.412) -- (5.70, 0.784);
+    \draw[twBlue, line width=1.15pt]
+      (0.60, 3.272) -- (2.10, 2.590) -- (2.41, 2.450) -- (3.00, 2.193) -- (4.20, 1.676) -- (5.70, 1.049);
+    \draw[twEmerald, line width=1.15pt]
+      (0.60, 3.800) -- (2.10, 3.118) -- (3.00, 2.721) -- (3.63, 2.450) -- (4.20, 2.204) -- (5.70, 1.577);
+
+    \foreach \x/\y in {1.82/2.450, 2.41/2.450, 3.63/2.450} {
+      \fill[twPink] (\x, \y) circle (2.3pt);
+    }
+    \node[anchor=east, font=\tiny\bfseries, text=twPink] at (1.76, 1.02) {$s_{G,1}$};
+    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (2.46, 1.02) {$s_{G,2}$};
+    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (3.68, 1.02) {$s_{G,3}$};
+
+    % Curve labels at right edge
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (5.74, 1.58) {$\lambda_2$};
+    \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (5.74, 1.05) {$\lambda_1$};
+    \node[anchor=west, font=\tiny\bfseries, text=twViolet] at (5.74, 0.78) {$\lambda_0$};
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: coupled two-star $k \neq 0$ conformal lift versus gauge degradation $|\lambda_g|/|\lambda_g^{\mathrm{bare}}|$ on $S^4(K)$, showing global rank-$1$ $R^2$ stuck at zero $k \neq 0$ lift, local hinge $R_h^2$ amplifying gauge breaking up to $921\times$, and coarse-star $R_\star^2$ lifting $k \neq 0$ while keeping $|\lambda_g|$ on the $1.000\times$ floor. Right: coupled $3$-vertex $12 \times 12$ curved $S^4$ polar eigenvalues crossing zero at $s_{G,1}, s_{G,2}, s_{G,3}$ with exact $1 : 2$ fixed-$s$ Neumann spacing ($w_{\mathrm{chain}} = 0.16$), Sylvester positive inertia $p = 12 \to 11 \to 10 \to 9$, and unfiltered $1 \to 3 \to 5 \to 27$ copy cascades~\cite{pollard2026repo}.}
+\label{fig:two-star-gribov}
+\end{figure}
+
+Along the continuous central on-slice equilibrium $(\xi_0, \xi_1, \xi_2) = (0, 0, 0)$ ($\|\chi\| = 0$), the $9 \times 9$ transverse block remains strictly positive definite ($H_\perp \ge 1.539$ through $s = 0.365$) while the $3 \times 3$ active polar Schur block takes the exact Neumann path-Laplacian form
+\begin{equation}
+\label{eq:neumann-chain-block}
+M_{\mathrm{chain}}(a, w) \;=\; a I_3 + w L_{\mathrm{chain}} \;=\;
+\begin{pmatrix}
+a + w & -w & 0 \\
+-w & a + 2 w & -w \\
+0 & -w & a + w
+\end{pmatrix},
+\end{equation}
+with mutually orthogonal eigenvectors $(1, 1, 1)$, $(1, 0, -1)$, and $(1, -2, 1)$ and eigenvalues $a$, $a + w$, and $a + 3 w$. At every fixed curvature $s$, this exact $1 : 2$ polar spacing ($\lambda_1 - \lambda_0 = w_{\mathrm{chain}} = 0.16$, $\lambda_2 - \lambda_1 = 2 w_{\mathrm{chain}} = 0.32$) is a property of the $\mathbb{Z}_3$-uniform harmonic gauge functional rather than the simplicial Regge action itself, driving three sequential zero crossings (bisected to $< 10^{-13}$, eigenpair residuals $\le 8.0 \times 10^{-14}$),
+\begin{equation}
+\label{eq:three-vertex-horizons}
+s_{G,1} \;=\; 0.3003703155,
+\quad
+s_{G,2} \;=\; 0.3102453655,
+\quad
+s_{G,3} \;=\; 0.3304207896,
+\end{equation}
+whose nonlinear $S^4$ gap ratio $(s_{G,3} - s_{G,2}) / (s_{G,2} - s_{G,1}) = 2.043$ tracks the linearized $1 : 2$ law up to mild curvature nonlinearity in $a(s)$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Three-Vertex Horizons and Morse Degree]
+\label{thm:three-vertex-gribov}
+Let $\Delta_{\mathrm{FP}}(s)$ be a $12 \times 12$ symmetric block operator with strictly positive definite $9 \times 9$ transverse block $H_\perp > 0$ and linearized $3 \times 3$ polar Schur pencil $P(s) = (\alpha_0 - \kappa s) I_3 + w L_{\mathrm{chain}}$ ($\alpha_0, w, \kappa > 0$). Then:
+\begin{enumerate}
+\item The three sequential horizons
+\begin{equation}
+\label{eq:three-vertex-linear-horizons}
+s_{G,1} \;=\; \frac{\alpha_0}{\kappa} \;<\; s_{G,2} \;=\; \frac{\alpha_0 + w}{\kappa} \;<\; s_{G,3} \;=\; \frac{\alpha_0 + 3 w}{\kappa}
+\end{equation}
+satisfy the exact $1 : 2$ spacing $(s_{G,3} - s_{G,2}) = 2(s_{G,2} - s_{G,1})$, stepping the unique Sylvester positive inertia $12 \to 11 \to 10 \to 9$ with alternating determinant signs $(+, -, +, -)$.
+\item Across any $n$-vertex product-pitchfork bifurcation cascade with Morse index counts $c_k = \binom{n}{k} 2^{n-k}$, the alternating Poincar\'e--Hopf degree and total unsigned copy count satisfy
+\begin{equation}
+\label{eq:pitchfork-binomial}
+W_{\mathrm{signed}} \;=\; \sum_{k=0}^{n} (-1)^k \binom{n}{k} 2^{n-k} \;=\; (2 - 1)^n \;=\; +1,
+\quad
+W_{\mathrm{unsigned}} \;=\; \sum_{k=0}^{n} \binom{n}{k} 2^{n-k} \;=\; 3^n,
+\end{equation}
+yielding $8 - 12 + 6 - 1 = +1$ versus $27$ copies at $n = 3$, while every adjacent-index saddle-node creation preserves $W_{\mathrm{signed}} = +1$ and shifts $W_{\mathrm{unsigned}} \mapsto W_{\mathrm{unsigned}} + 2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct multiplication verifies that $(1, 1, 1)$, $(1, 0, -1)$, and $(1, -2, 1)$ are mutually orthogonal eigenvectors of~\eqref{eq:neumann-chain-block} with eigenvalues $a$, $a + w$, and $a + 3 w$, giving
+\[
+\det M_{\mathrm{chain}}(a, w) \;=\; a(a + w)(a + 3 w),
+\quad
+\det\Delta_{\mathrm{FP}}(s) \;=\; \det(H_\perp)\,\det P(s).
+\]
+Setting $a = \alpha_0 - \kappa s$ establishes~\eqref{eq:three-vertex-linear-horizons}, the exact $1 : 2$ gap ratio, and the unique Sylvester inertia transitions $12 \to 11 \to 10 \to 9$. Expanding $(2 - 1)^n$ and $(2 + 1)^n$ proves~\eqref{eq:pitchfork-binomial}, and incrementing $(c_k, c_{k+1}) \mapsto (c_k + 1, c_{k+1} + 1)$ leaves $\sum_j (-1)^j c_j$ invariant since $(-1)^k + (-1)^{k+1} = 0$. All statements and an explicit $12 \times 12$ rational witness are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Coupled $3$-vertex ($12 \times 12$, $\kappa_4 = 0$) curved $S^4$ Faddeev--Popov cascade audit: continuous-branch Sylvester inertia (top, where at flat $s = 0.000$ the $12$ eigenvalues form three $4$-fold clusters $\{6.80^{\times 4}, 6.96^{\times 4}, 7.28^{\times 4}\}$, so the lowest three are $(6.80, 6.80, 6.80)$ while the polar modes are $(6.80, 6.96, 7.28)$), inside-Gribov $3\mathrm{D}$ gauge invariance and matched $6$-node across-$s_{G,1}$ restoration (middle), and unfiltered northern-hemisphere $3$-, $5$-, and $27$-copy cascades verified by raw $3\mathrm{D}$ quadrature without root-finding (bottom)~\cite{pollard2026repo}.}
+\label{tab:three-vertex-gribov}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Continuous branch $s$ & $\langle\varepsilon\rangle$ (rad) & Lowest $3$ $(\lambda_0, \lambda_1, \lambda_2)$ & $\min H_\perp$ & $\det(\Delta_{\mathrm{FP}})$ & Positive (Jac / LDL) & Verification note \\
+\midrule
+$0.000$ & $0.000$ & $(6.80,\; 6.80,\; 6.80)$ & $6.800$ & $+1.41\!\times\!10^{10}$ & $12 / 12$ & Flat reference \\
+$0.280$ & $0.522$ & $(0.338,\; 0.498,\; 0.818)$ & $2.446$ & $+9.74\!\times\!10^{2}$ & $12 / 12$ & Inside first Gribov \\
+$0.305$ & $0.543$ & $(-0.0753,\; 0.0847,\; 0.405)$ & $2.168$ & $-6.83$ & $11 / 11$ & Past $s_{G,1} = 0.300370$ \\
+$0.320$ & $0.555$ & $(-0.316,\; -0.156,\; 0.164)$ & $2.006$ & $+1.14\!\times\!10^{1}$ & $10 / 10$ & Past $s_{G,2} = 0.310245$ \\
+$0.340$ & $0.570$ & $(-0.629,\; -0.469,\; -0.149)$ & $1.795$ & $-2.54\!\times\!10^{1}$ & $9 / 9$ & Past $s_{G,3} = 0.330421$ \\
+$0.365$ & $0.587$ & $(-1.01,\; -0.849,\; -0.529)$ & $1.539$ & $-7.77\!\times\!10^{1}$ & $9 / 9$ & Deep post-$s_{G,3}$ \\
+\midrule
+$3\mathrm{D}$ gauge-invariance window & Metric / slices & $\langle V_4\rangle$ error & $\langle A_h\rangle$ error & $\langle l_{\mathrm{links}}^2\rangle$ error & Dual / isometry err & Negative control verdict \\
+\midrule
+Inside Gribov ($s \in [0.10, 0.20]$) & With $|\det\Delta_{\mathrm{FP}}|$ & $8.19\!\times\!10^{-10}$ & $2.68\!\times\!10^{-10}$ & $2.41\!\times\!10^{-8}$ & GL $8.23\!\times\!10^{-9}$ & No-det: $8.12\%, 3.13\%, 42.00\%$ \\
+Across $s_{G,1}$ ($s \in [0.291, 0.309]$) & Signed $\det(\Delta_{\mathrm{FP}})$ & $0.017\%$ & $0.008\%$ & $0.009\%$ & Matched $6$-node & Unsgn $11.33\%$, single $716.07\%$ \\
+\midrule
+Unfiltered cascade ($0$ filtered) & $s$ (box / $R_{\mathrm{eq}}$) & Copies, Morse $[0,1,2,3]$ & Exact $W_{\mathrm{sgn}}$ & $\max|\xi|/R_{\mathrm{eq}}$ & $\min H_\perp$ (res.) & Raw $3\mathrm{D}$ GL $(W_{\mathrm{sgn}}, W_{\mathrm{unsgn}})$ \\
+\midrule
+Post-$s_{G,1}$ $3$-copy & $0.309$ ($0.95 / 1.799$) & $3$, $[2, 1, 0, 0]$ & $+1$ & $0.232$ & $1.921$ ($1.9\!\times\!10^{-16}$) & $(0.99677,\; 2.94509)$ \\
+Post-$s_{G,2}$ $5$-copy & $0.322$ ($1.10 / 1.762$) & $5$, $[2, 2, 1, 0]$ & $+1$ & $0.362$ & $1.575$ ($2.2\!\times\!10^{-14}$) & $(0.95557,\; 5.06260)$ \\
+Post-$s_{G,3}$ $27$-copy & $0.400$ ($1.35 / 1.581$) & $27$, $[8, 12, 6, 1]$ & $+1$ & $0.723$ & $0.520$ ($9.6\!\times\!10^{-16}$) & $(0.99872,\; 26.93022)$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:three-vertex-gribov} and Figure~\ref{fig:two-star-gribov}B confirm every structural prediction on the $11$-vertex complex (analytical Hessian finite-difference error $3.46 \times 10^{-10}$, $12\mathrm{D}$-to-$3\mathrm{D}$ Schur Jacobian error $5.77 \times 10^{-12}$, Bunch--Kaufman $LDL^T$ versus Jacobi match $5.67 \times 10^{-16}$, $SO(5)$ isometry error $5.33 \times 10^{-15}$). Inside the first Gribov region, two inequivalent $3\mathrm{D}$ slices agree to $\le 2.41 \times 10^{-8}$ once $|\det\Delta_{\mathrm{FP}}|$ is included, versus up to $42.0\%$ error without it. Beyond the horizons, unfiltered northern-hemisphere $3\mathrm{D}$ quadrature recovers $W_{\mathrm{signed}} = +1$ directly without root-finding across the $3$-copy (Simpson dual difference $6.56 \times 10^{-3}$), $5$-copy, and $27$-copy regimes, and signed $\det(\Delta_{\mathrm{FP}})$ restores across-$s_{G,1}$ invariance to $0.008\%$--$0.017\%$ while unsigned and single-branch controls fail. Together, gauge-fixed refinement, mesoscopic Hartle--Sorkin stabilization, and $3$-vertex cascades fix the finite-complex boundary of simplicial gravity while leaving arbitrary-$N$ continuum measures and compact-orbit fundamental modular domains open.
 
 Section~\ref{sec:empirical} turns from gravitational path integrals to direct experimental and observational stress tests: four-dimensional $D_4$ ternary quantum error-correcting codes and multi-mode gravitational-wave dispersion.

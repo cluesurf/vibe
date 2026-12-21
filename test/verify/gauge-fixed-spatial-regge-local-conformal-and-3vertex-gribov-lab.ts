@@ -52,7 +52,7 @@ function formatGaugeFixedRow(row: GaugeFixedSpatialSweepRow): string {
 }
 
 function formatTwoStarRow(row: TwoStarComparisonRow): string {
-  return `  ${row.countertermKind.padEnd(15)} | ${row.curvatureSquaredCoupling.toFixed(2)} | m=${row.subdivisionOrder} (${String(row.simplexCount).padStart(4)}) | ${row.spectrum.gaugeQuadraticMean.toExponential(3)} (${row.gaugeDegradationVersusBare.toFixed(3).padStart(6)}x) | k0=${row.spectrum.conformalK0Eigenvalue.toFixed(4).padStart(8)} (d=${row.deltaConformalK0VersusBare.toFixed(4).padStart(8)}) | k!=0=${row.spectrum.conformalKNonZeroEigenvalue.toFixed(4).padStart(8)} (d=${row.deltaConformalKNonZeroVersusBare.toFixed(4).padStart(8)}) | TT=${row.spectrum.transverseTracelessMinimumModulus.toFixed(4).padStart(7)} | |g|=(${row.fineGradientNorm.toExponential(1)},${row.coarseGradientNorm.toExponential(1)}) | gFD=${row.actionGradientVsFiniteDifferenceError.toExponential(1)} | sFD=${row.schurVsFiniteDifferenceError.toExponential(1)}`
+  return `  ${row.countertermKind.padEnd(15)} | ${row.curvatureSquaredCoupling.toFixed(2)} | m=${row.subdivisionOrder} (${String(row.simplexCount).padStart(4)}) | |H12|=${row.spectrum.crossSeamCouplingFrobeniusNorm.toExponential(2)} | ${row.spectrum.gaugeQuadraticMean.toExponential(3)} (${row.gaugeDegradationVersusBare.toFixed(3).padStart(6)}x) | k0=${row.spectrum.conformalK0Eigenvalue.toFixed(4).padStart(8)} (d=${row.deltaConformalK0VersusBare.toFixed(4).padStart(8)}) | k!=0=${row.spectrum.conformalKNonZeroEigenvalue.toFixed(4).padStart(8)} (d=${row.deltaConformalKNonZeroVersusBare.toFixed(4).padStart(8)}) | TT=${row.spectrum.transverseTracelessMinimumModulus.toFixed(4).padStart(7)} | |g|=(${row.fineGradientNorm.toExponential(1)},${row.coarseGradientNorm.toExponential(1)}) | gFD=${row.actionGradientVsFiniteDifferenceError.toExponential(1)} | sFD=${row.schurVsFiniteDifferenceError.toExponential(1)}`
 }
 
 function printReport(
@@ -103,7 +103,7 @@ function printReport(
 
   console.log('\n--- PART B: EXTENDED COUPLED 2-STAR PATCH (k = 0 & k != 0 CONFORMAL) & LOCAL R_STAR^2 ---')
   console.log(
-    `Coarse 2-star complex: V=${partB.coarseVertexCount}, S=${partB.coarseSimplexCount}, E=${partB.coarseEdgeCount}, nonManifoldTets(m=1,2,3)=[${partB.nonManifoldTetrahedraByOrder.join(',')}], flatGaugeMaxEig=${partB.flatSpaceGaugeZeroModeMaxEigenvalue.toExponential(2)}, basisOrthoErr=${partB.basisOrthonormalityError.toExponential(2)}`,
+    `Coarse 2-star complex: V=${partB.coarseVertexCount}, S=${partB.coarseSimplexCount}, E=${partB.coarseEdgeCount}, nonManifoldTets(m=1,2,3)=[${partB.nonManifoldTetrahedraByOrder.join(',')}], seamDofs(m=1,2,3)=[${partB.sharedSeamDofCountsByOrder.join(',')}], flatGaugeMaxEig=${partB.flatSpaceGaugeZeroModeMaxEigenvalue.toExponential(2)}, basisOrthoErr=${partB.basisOrthonormalityError.toExponential(2)}`,
   )
   console.log(
     `Symmetric S^4(K) on-shell densities kappa_0(m=1..3) = [${partB.symmetricOnShellDensitiesKappa0.map((v, i) => `m=${i + 1}:${v.toFixed(6)}`).join(', ')}]`,
@@ -122,7 +122,7 @@ function printReport(
   console.log('\nRefined m = 3 (S = 2592) S^4(K) counterterm check (c_R = 0.25):')
   for (const row of partB.refinementCountertermRows) console.log(formatTwoStarRow(row))
   console.log(
-    `Summary on S^4(K): global rank-1 max |Delta conf_{k!=0}| = ${partB.globalR2MaxKNonZeroShiftOnS4.toExponential(2)}, local R_star^2 min Delta conf_{k!=0} = ${partB.localStarR2MinKNonZeroLiftOnS4.toFixed(4)}, local R_star^2 max |lam_g| ratio = ${partB.localStarR2MaxGaugeDegradationOnS4.toFixed(3)}x vs local hinge R_h^2 min |lam_g| ratio = ${partB.localHingeR2MinGaugeDegradationOnS4.toFixed(2)}x`,
+    `Summary on S^4(K): bare min ||H_12||_F = ${partB.bareMinCrossSeamCouplingFrobeniusNorm.toExponential(3)}, bare min |k0 - k!=0| = ${partB.bareMinConformalSplitting.toExponential(3)}, global rank-1 max |Delta conf_{k!=0}| = ${partB.globalR2MaxKNonZeroShiftOnS4.toExponential(2)}, local R_star^2 min Delta conf_{k!=0} = ${partB.localStarR2MinKNonZeroLiftOnS4.toFixed(4)}, local R_star^2 max |lam_g| ratio = ${partB.localStarR2MaxGaugeDegradationOnS4.toFixed(3)}x vs local hinge R_h^2 min |lam_g| ratio = ${partB.localHingeR2MinGaugeDegradationOnS4.toFixed(2)}x`,
   )
 
   console.log('\n--- PART C: COUPLED 3-VERTEX (12x12 DELTA_FP) CURVED S^4 GRIBOV CASCADE (kappa_4 = 0) ---')
@@ -333,6 +333,24 @@ function main(): void {
   const bareM2 = partB.bareRefinementRows[1]!
   const bareM3 = partB.bareRefinementRows[2]!
   assert(
+    partB.bareMinCrossSeamCouplingFrobeniusNorm > 1e-2 &&
+      partB.bareMinConformalSplitting > 1e-3 &&
+      partB.bareRefinementRows.every(
+        (r) =>
+          r.spectrum.crossSeamCouplingFrobeniusNorm > 1e-2 &&
+          r.spectrum.conformalSplittingModulus > 1e-3,
+      ),
+    'Part B: Bare Regge exhibits genuine nonzero cross-seam coupling ||H_12||_F > 1e-2 and bare k = 0 vs k != 0 conformal splitting > 1e-3 across all m = 1, 2, 3',
+    `||H_12||_F=[${partB.bareRefinementRows.map((r) => r.spectrum.crossSeamCouplingFrobeniusNorm.toExponential(2)).join(', ')}], split=[${partB.bareRefinementRows.map((r) => r.spectrum.conformalSplittingModulus.toExponential(2)).join(', ')}]`,
+  )
+  assert(
+    bareM3.spectrum.gaugeQuadraticMean < bareM2.spectrum.gaugeQuadraticMean &&
+      bareM2.spectrum.gaugeQuadraticMean < bareM1.spectrum.gaugeQuadraticMean &&
+      bareM3.spectrum.gaugeQuadraticMean < 5e-4,
+    'Part B: Axis-preserving O(5)-reflected Kuhn ordering decays bare |lam_g| strictly monotonically across m = 1 -> 2 -> 3 with zero m = 2 blow-up',
+    `|lam_g|=(${bareM1.spectrum.gaugeQuadraticMean.toExponential(3)} -> ${bareM2.spectrum.gaugeQuadraticMean.toExponential(3)} -> ${bareM3.spectrum.gaugeQuadraticMean.toExponential(3)})`,
+  )
+  assert(
     bareM3.spectrum.conformalK0Eigenvalue < bareM2.spectrum.conformalK0Eigenvalue &&
       bareM2.spectrum.conformalK0Eigenvalue < bareM1.spectrum.conformalK0Eigenvalue &&
       bareM3.spectrum.conformalKNonZeroEigenvalue < bareM2.spectrum.conformalKNonZeroEigenvalue &&
@@ -341,8 +359,8 @@ function main(): void {
     `k0=(${bareM1.spectrum.conformalK0Eigenvalue.toFixed(3)}->${bareM2.spectrum.conformalK0Eigenvalue.toFixed(3)}->${bareM3.spectrum.conformalK0Eigenvalue.toFixed(3)}), k!=0=(${bareM1.spectrum.conformalKNonZeroEigenvalue.toFixed(3)}->${bareM2.spectrum.conformalKNonZeroEigenvalue.toFixed(3)}->${bareM3.spectrum.conformalKNonZeroEigenvalue.toFixed(3)})`,
   )
   assert(
-    partB.globalR2MaxKNonZeroShiftOnS4 < 1e-11,
-    'Part B Negative Control: Non-local global rank-1 R^2 leaves inhomogeneous k != 0 conformal mode strictly unlifted on symmetric S^4(K) (|Delta conf_{k!=0}| < 1e-11)',
+    partB.globalR2MaxKNonZeroShiftOnS4 < 1e-12,
+    'Part B Negative Control: Non-local global rank-1 R^2 leaves inhomogeneous k != 0 conformal mode strictly unlifted on symmetric S^4(K) (|Delta conf_{k!=0}| < 1e-12)',
     `maxShift=${partB.globalR2MaxKNonZeroShiftOnS4.toExponential(2)}`,
   )
   const m2WeylStar025 = partB.comparisonRows.find(

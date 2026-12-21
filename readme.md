@@ -335,7 +335,20 @@ alongside open continuum walls):
   `Λ_UV = M_Pl,red = 4.329 k` (`Δ_unif = 0.0035`, `sin²θ_W = 0.23131` at
   `+0.5σ` bare and `+0.09σ` propagated, `τ_p = 3.72 × 10³⁷ yr`, while
   disclosing `M_GUT = k / 15.44` and 5D `8.32 TeV` `X, Y` KK
-  localization). On the deep electroweak funnel,
+  localization). Extending that UV audit across `L₅ ∈ [28, 38]` shows
+  `M1` at `L₅ = 34` closes unification strictly below 5D strong coupling
+  (`Λ_UV ≤ M₅ = 2.656 k`) with `L_∞`-minimal traceless UV splitting
+  `Δδ_UV = 0.0425` (`0.53×` single-mode 1-loop NDA `1/(4π)`), whereas
+  direct `μ = k` matching fails NDA (`9.2×–10.5× SU(5)` NDA) and
+  lowering `k = M_GUT` raises the true gravity cutoff to
+  `M₅/k = 16.47` (`spread = 1.42–1.72` at LHC-safe `L₅ = 30, 31`).
+  Simultaneously, unprotected 5D `(-,+)` `8.32 TeV` `X, Y` KK exchange
+  falsifies realistic warped flavor localization `c(10₁) = 0.625` even
+  at `θ₁₃ = 0` (`τ_p = 0.809 yr` conservative, requiring unmixed
+  `c(10₁) ≥ 0.97194`), and even UV-pinned `c(10₁) = 1.15` fails
+  Super-Kamiokande for any `θ₁₃ > 5.998 × 10⁻⁷` into `c(10₃) = 0`,
+  proving TeV-KK 5D `SU(5)` requires `ℤ₃^B` baryon-number parity or
+  bulk-split `10`. On the deep electroweak funnel,
   opposite-sign `SO(5)/SO(4)` `MCHM₅` double-tuning suppression lowers
   electroweak tuning to `Δ_BG = 30.3` (`2.45 TeV` two-funnel) and
   `63.8` (`3.46 TeV` canonical) while clearing LHC Run-3 and electroweak
@@ -351,7 +364,15 @@ alongside open continuum walls):
   `SM₁₈` factor-of-2 `BIC` `40.02–44.38` vs `52.03` with out-of-sample
   generalization on `CV_P6`/`CV_P9`, while candidly retaining an
   irreducible sub-percent `χ²/dof = 1,925.8` precision floor below
-  `SM₁₈` exact PDG `BIC_χ²`). Unimodular
+  `SM₁₈` exact PDG `BIC_χ²`). Mapping the discrete-to-continuous flavor
+  Pareto frontier (`ℤ/17 → ℤ/24 → ℤ/48 → ℤ/72` drops `P12` RMS
+  `0.3306 → 0.1943 → 0.1638 → 0.1602 dex`) under zero-leakage CV
+  exposes `P12` split overfitting (`1.14–1.17 dex` vs `0.55–0.57 dex` on
+  `H6_P8/P5`), shows matched stars-and-bars nulls saturating in-sample
+  `p_adj = 1.00` while held-out `P9` CV retains `p = 1.80 × 10⁻²` to
+  `4.00 × 10⁻³`, and proves even over-parameterized continuous fluxes
+  (`k_tot = 19`) cannot beat `SM₁₈` `BIC_χ² = 52.03` under rigid
+  `|F_ij| = 1/√3` UV textures. Unimodular
   Fibonacci KNP 2-axion alignment achieves `R_CH = 1.0000` and DESI DR2
   95% CL `χ² = 3.85` (contrasted against Strong WGC and non-phantom
   `w ≥ −1` walls), while discrete global Kaloper-Padilla sequestering
@@ -365,7 +386,8 @@ alongside open continuum walls):
   [`ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.lean`](code/proof/Vibe/ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.lean),
   [`DiscreteOrthoplexUnificationYukawaAndSequestering.lean`](code/proof/Vibe/DiscreteOrthoplexUnificationYukawaAndSequestering.lean),
   [`Unified3DD4ScatteringBLKTAndCyclotomicFlavor.lean`](code/proof/Vibe/Unified3DD4ScatteringBLKTAndCyclotomicFlavor.lean),
-  [`FiveDBraneLoopUnificationAndPredictiveZ24Flavor.lean`](code/proof/Vibe/FiveDBraneLoopUnificationAndPredictiveZ24Flavor.lean)).
+  [`FiveDBraneLoopUnificationAndPredictiveZ24Flavor.lean`](code/proof/Vibe/FiveDBraneLoopUnificationAndPredictiveZ24Flavor.lean),
+  [`UVBraneThresholdMatchingAndSubpercentFlavorBridge.lean`](code/proof/Vibe/UVBraneThresholdMatchingAndSubpercentFlavorBridge.lean)).
 - **5D BKLS fluid-gravity, Picard-Lefschetz thimbles, inhomogeneous perfect Regge gravity, Faddeev-Popov measure, and horizon entanglement.**
   Projecting the `24` `D₄` roots onto three dimensions produces
   isotropic `D3Q19` lattice hydrodynamics whose deterministic flows
@@ -425,7 +447,30 @@ alongside open continuum walls):
   inside `Ω`, unfiltered northern-hemisphere `3`-, `5`-, and `9`-copy
   cascades (`W_signed = +1`), `0.028%` signed across-horizon restoration
   (vs `15.76%` unsigned and `457.74%` single-branch), and an exact
-  compact `S¹` Neuberger `0/0` witness (`W_signed = 0` vs `4`)
+  compact `S¹` Neuberger `0/0` witness (`W_signed = 0` vs `4`).
+  Adding explicit tangential gauge fixing `+(μ_gf / 2) ∑ ‖τ_z‖²`
+  converges `200`-DOF `m = 3` `full_spatial_5N` (`|g_z| ≤ 3.0 × 10⁻¹³`,
+  `SchurFD ≤ 3.41 × 10⁻⁸`, lifting `min |λ(H_zz)|` from
+  `2.27 × 10⁻⁵`/`1.57 × 10⁻⁵` to `2.68`) and matches Householder-QL
+  projection within `0.05%–0.52%` at `μ_gf = 10⁻¹` (while disclosing
+  `16.80%–18.05%` `conf` drift across `[10⁻², 10⁻¹]`). On an exact
+  `O(5)`-reflected `B₄`-regular 2-star with dynamically unfrozen shared
+  seam vertices (`seamDofs = [4, 10, 20]`, `0` non-manifold tets,
+  Hartle-Sorkin `< 10⁻¹³`, monotone bare `|λ_g|`
+  `1.972 × 10⁻³ → 5.482 × 10⁻⁴ → 2.730 × 10⁻⁴`, bare
+  `‖H₁₂‖_F ∈ [2.24 × 10⁻², 3.51 × 10⁻¹]`), `global_rank1_r2` leaves
+  `k ≠ 0` unlifted (`≤ 5.11 × 10⁻¹⁵`), whereas `local_star_r2` lifts
+  both `k = 0` and `k ≠ 0` cleanly (`min |TT|` untouched `< 0.02%`,
+  `|λ_g| ≤ 1.003×` bare, beating `local_hinge_r2` by `12.7×` to
+  `920.9×`). Coupled 3-vertex (`12 × 12` `Δ_FP`, `κ₄ = 0`) curved `S⁴`
+  Neumann graph-Laplacian cascades resolve sequential horizons
+  `s_{G,1} = 0.300370`, `s_{G,2} = 0.310245`, and `s_{G,3} = 0.330421`
+  (`1 : 2` gap ratio, inertia `12 → 11 → 10 → 9`), inside-Gribov 3D
+  invariance `≤ 2.41 × 10⁻⁸` (vs `42.00%` without `|det Δ_FP|`),
+  unfiltered `3`-, `5`-, and `27`-copy (`[8, 12, 6, 1]`,
+  `W_signed = +1`, raw 3D GL `(0.9987, 26.930)`) cascades, and matched
+  6-node across-`s_{G,1}` signed restoration `0.008%–0.017%` (vs
+  `11.33%` unsigned and `716.07%` naive-1)
   ([`FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.lean`](code/proof/Vibe/FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.lean),
   [`UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.lean`](code/proof/Vibe/UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.lean),
   [`TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.lean`](code/proof/Vibe/TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.lean),
@@ -436,7 +481,8 @@ alongside open continuum walls):
   [`Interacting4DD4ReggePicardLefschetzThimbleFlow.lean`](code/proof/Vibe/Interacting4DD4ReggePicardLefschetzThimbleFlow.lean),
   [`InhomogeneousPerfectReggeFaddeevPopovMeasure.lean`](code/proof/Vibe/InhomogeneousPerfectReggeFaddeevPopovMeasure.lean),
   [`BackreactingD4HorizonAndLevel3ReggeGribov.lean`](code/proof/Vibe/BackreactingD4HorizonAndLevel3ReggeGribov.lean),
-  [`MultivertexCurvedGribovAndReggeSofteningCounterterm.lean`](code/proof/Vibe/MultivertexCurvedGribovAndReggeSofteningCounterterm.lean)).
+  [`MultivertexCurvedGribovAndReggeSofteningCounterterm.lean`](code/proof/Vibe/MultivertexCurvedGribovAndReggeSofteningCounterterm.lean),
+  [`GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.lean`](code/proof/Vibe/GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.lean)).
 - **Hurwitz fractal blocking, warped hard-wall YM and Tomboulis bounds, curved `AdS₅` Hodge calibration, and unquenched chiral orbifolds.**
   Left quaternion multiplication by `π = 1 + i` generates a
   bidirectional `λ = √2` self-similar blocking tower on `D₄` preserving
@@ -508,7 +554,26 @@ alongside open continuum walls):
   `β_rotor ≤ −2.0`, and generic `U(1)_Y` Pfaffian dispersion confirms
   anomaly cancellation (`O(g₁⁵)` pure `U(1)_Y`, `O(g₁³)` in
   `SU(2)_L × U(1)_Y`) yet quantifies an `O(1)` non-perturbative sign
-  obstruction (`⟨cos θ⟩ = 0.097..0.666`) on strong and Haar links
+  obstruction (`⟨cos θ⟩ = 0.097..0.666`) on strong and Haar links.
+  Testing real loopy `D₄` 3-cycles on the strictly simple 2-cycle-free
+  `[4, 4, 4, 4]` `N = 128` quotient (`4,096` simple triangles, `0`
+  2-cycles) against a simple triangle-free `N = 128` `z_h = 24`
+  bipartite control (Wolff + overrelaxation, `hot-cold ≤ 0.0212`)
+  places the `64v128` Binder crossing at `0.8574 ± 0.0155` (within
+  `0.12σ` of Bethe-Peierls `0.859335`, with small `~1–2%` 3-cycle
+  suppression `|m| = 0.1640` vs `0.1917`). Root-triangle-weighted
+  dynamical `SU(2)_L`-gauged `N = 8, 16, 32` `Spin(7)` SMG FSS keeps
+  all `18/18` SMG rows `O(1)` paramagnetic (`|α_L| ≤ 0.08`,
+  `|α_sL| ≤ 0.06`, converged overrelaxed Landau fixing `< 10⁻⁷`,
+  5-copy orbit spread `≤ 1.21 × 10⁻⁷`), cleanly separated from Higgs FM
+  (`+0.39..+0.58`) and AF Néel (`+0.39..+0.70`), while exact massless
+  Ginsparg-Wilson Neuberger overlap (`GW ≤ 7.99 × 10⁻¹⁴` on
+  `[2, 2, 1, 1]` and `[3, 3, 1, 1]`) eliminates `O(g₁¹)` tadpoles,
+  verifies `SM 16_L` `g₁^4.71` and curved Lüscher `s^4.99` vs anomalous
+  `s^3.03`, confirms gauge-covariant `K_C(U)` and `K_VL(U)` Kramers
+  reality (`⟨cos⟩ = 1.000000000000`), and candidly confirms
+  volume-growing rough-Haar `U(1)_Y` phase dispersion (`RMS = 0.0843`
+  at `V = 4` to `0.315` at `V = 9`)
   ([`FractalHurwitzD4TowerAndBranching5DSU3RG.lean`](code/proof/Vibe/FractalHurwitzD4TowerAndBranching5DSU3RG.lean),
   [`FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.lean`](code/proof/Vibe/FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.lean),
   [`D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.lean`](code/proof/Vibe/D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.lean),
@@ -518,7 +583,8 @@ alongside open continuum walls):
   [`SoftWallDilatonGlueballsAndFPPolymerBridge.lean`](code/proof/Vibe/SoftWallDilatonGlueballsAndFPPolymerBridge.lean),
   [`BranchingOrthoplexChiralSMGAndKramersPfaffian.lean`](code/proof/Vibe/BranchingOrthoplexChiralSMGAndKramersPfaffian.lean),
   [`NativeD4TetrahedralRGAndDynamicalIHQCDDilaton.lean`](code/proof/Vibe/NativeD4TetrahedralRGAndDynamicalIHQCDDilaton.lean),
-  [`IsometricBranchingGaugeAndThermodynamicD4SMG.lean`](code/proof/Vibe/IsometricBranchingGaugeAndThermodynamicD4SMG.lean)).
+  [`IsometricBranchingGaugeAndThermodynamicD4SMG.lean`](code/proof/Vibe/IsometricBranchingGaugeAndThermodynamicD4SMG.lean),
+  [`LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.lean`](code/proof/Vibe/LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.lean)).
 - **Real-data GWOSC O1-O4b gravitational-wave stack and physical optical-tweezer qLDPC shootout.**
   A SHA-256-pinned offline stack of `26` coincident H1+L1 binary black
   hole mergers across GWOSC O1 through O4b sets a power-constrained
@@ -552,9 +618,25 @@ alongside open continuum walls):
   leakage regimes and `0/160` (`p₁ < 4.92 × 10⁻⁴`) under nonzero atom
   loss `p_loss ∈ {10⁻³, 3 × 10⁻³}` on `V = 9` at `221–259 Hz`
   (`10.6×–12.0×` faster clock than IBM BB12 while IBM BB12 retains
-  higher passive idle `τ/atom`)
+  higher passive idle `τ/atom`). Exact algorithmic minimum-distance
+  certification locks direct 4D `D₄` `{3,3,4,3}` at **`[[288, 6, 6]]₃`**
+  (`V = 9`, `d_Z = 6` exact, `d_X ∈ [11, 18]`) and **`[[512, 6, 8]]₃`**
+  (`V = 16`, `d_Z = 8` exact, `d_X ∈ [11, 24]`), while joint CSS
+  (`H_X + H_Z`) circuit-level `GF(3)` BP-OSD-2 exposes weight-8 `H_X`
+  as the physical bottleneck (`2/120` ideal, `17/120` under `1.5×`
+  qutrit penalty + leakage vs `0/120` `H_Z`, with IBM BB12 `0/80`
+  beating `D₄` on passive lifetime and cycles/atom while `D₄` retains
+  `10.6×` logical clock speed, and 3-arm `H_X` ablation isolating
+  Stage-2 `[H_X | I]` slack on girth-2 `V = 9`). Upgrading the `12`
+  heavy GWOSC mergers to a causal `+atan` 9-parameter `IMRPhenomD`-style
+  + `(3,3)` model (`max split R̂ = 1.0082`, `min ESS = 2,520`) cuts
+  heavy-merger `Q₄/df` from `10.816` to `5.378` (`Q₄ = 59.15`, combined
+  26-BBH `Q₄/df = 3.101`) yet remains candidly uncalibrated
+  (`τ_excess / SE = 8.54 ≥ 7.25`), keeping the `14` inspiral-valid BBHs
+  (`E_QG,4 = 1.9660 × 10⁻⁸ eV`) as the sole calibrated headline bound
   ([`GWOSCO4StackAndTweezerQLDPCShootout.lean`](code/proof/Vibe/GWOSCO4StackAndTweezerQLDPCShootout.lean),
-  [`BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.lean`](code/proof/Vibe/BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.lean)).
+  [`BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.lean`](code/proof/Vibe/BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.lean),
+  [`D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.lean`](code/proof/Vibe/D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.lean)).
 
 ## Interactive Playgrounds
 
@@ -616,12 +698,12 @@ bridges or unsolved physics walls:
 
 | Boundary                                                            | Status             | Certified Fact or Open Target                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | :------------------------------------------------------------------ | :----------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fixed-clock 3+1D Lorentz symmetry and signature selection           | Open wall          | A four-test operational sieve isolates `(3, 1)` uniquely inside `L₅,₂`, `W(B₃)` plus `λ₁ ∈ SO⁺(3,1;ℤ)` collapses rank-2 and rank-4 tensors uniquely to `c η` and `A (−x₀² + x₁² + x₂² + x₃²)²`, Euclidean `W(F₄)` plus the forward tube `T₊` protects dim-4 and dim-6 operators to all loops, interacting 4D `D₄` 2-body bound states obey `E = √(M_bound² + P²)` and `1/γ` contraction (`16,413×` below 4D `ℤ⁴`), conductor-360 `ℤ[ζ₃₆₀][1/30]` local 3+1D FCC QCA `U_*` verifies strict-lightcone two-body scattering (`|S₀ − 1|` up to `1.9958`, optical theorem `≤ 4.44 × 10⁻¹⁴`), 4D Rieffel-BLS wedges verify boost-invariant interacting scattering (`|S − 1|` up to `1.994`), and 14 inspiral-valid GWOSC O1-O4b BBHs set 6-parameter Bayesian marginalized `E_QG,4 = 1.9660 × 10⁻⁸ eV` (Laplace) / `1.9706 × 10⁻⁸ eV` (4-chain MCMC, `1.2324 × 10⁻⁸ eV` flat-prior, alongside fixed-catalog `2.5593 × 10⁻⁸ eV`, while aligned-spin `C¹` IMR fails calibration on the `12` heavy mergers at `Q₄/df = 10.816`). Yet `4 · 5^m` hyperboloid orbits forbid finite-degree exact `SO⁺(3,1;ℤ)` stencils, fixed-clock `O_h × ℤ_t` stepping still leaves radiative speed splitting more than `10` orders of magnitude above Crab Nebula bounds, double-cone intersection for 4D interacting AQFT remains open, bare 0-frame `U₀` cannot nucleate an internal 12-frame `A₄` orbit without recoil coupling, and nonperturbative dynamical `(3, 1)` slicing inside `L₅,₂` remains open. |
+| Fixed-clock 3+1D Lorentz symmetry and signature selection           | Open wall          | A four-test operational sieve isolates `(3, 1)` uniquely inside `L₅,₂`, `W(B₃)` plus `λ₁ ∈ SO⁺(3,1;ℤ)` collapses rank-2 and rank-4 tensors uniquely to `c η` and `A (−x₀² + x₁² + x₂² + x₃²)²`, Euclidean `W(F₄)` plus the forward tube `T₊` protects dim-4 and dim-6 operators to all loops, interacting 4D `D₄` 2-body bound states obey `E = √(M_bound² + P²)` and `1/γ` contraction (`16,413×` below 4D `ℤ⁴`), conductor-360 `ℤ[ζ₃₆₀][1/30]` local 3+1D FCC QCA `U_*` verifies strict-lightcone two-body scattering (`|S₀ − 1|` up to `1.9958`, optical theorem `≤ 4.44 × 10⁻¹⁴`), 4D Rieffel-BLS wedges verify boost-invariant interacting scattering (`|S − 1|` up to `1.994`), and 14 inspiral-valid GWOSC O1-O4b BBHs set 6-parameter Bayesian marginalized `E_QG,4 = 1.9660 × 10⁻⁸ eV` (Laplace) / `1.9706 × 10⁻⁸ eV` (4-chain MCMC, `1.2324 × 10⁻⁸ eV` flat-prior, alongside fixed-catalog `2.5593 × 10⁻⁸ eV`, while causal `+atan` 9-parameter `IMRPhenomD`-style + `(3,3)` cuts heavy-merger `Q₄/df` from `10.816` to `5.378` / combined `3.101` yet remains uncalibrated at `τ_excess / SE = 8.54 ≥ 7.25`, leaving the 14 inspiral BBHs as the sole calibrated bound). Yet `4 · 5^m` hyperboloid orbits forbid finite-degree exact `SO⁺(3,1;ℤ)` stencils, fixed-clock `O_h × ℤ_t` stepping still leaves radiative speed splitting more than `10` orders of magnitude above Crab Nebula bounds, double-cone intersection for 4D interacting AQFT remains open, bare 0-frame `U₀` cannot nucleate an internal 12-frame `A₄` orbit without recoil coupling, and nonperturbative dynamical `(3, 1)` slicing inside `L₅,₂` remains open. |
 | Bare 0-link gauge fields, spinors, and Bell violation               | Proved obstruction | Unmodified 0-link `U₀` hits `ℤ₂²¹⁶` line-parity (no dynamical spin-1 gauge bosons), odd-dimension `3^k` determinant parity (no spin-1/2 spinors), and isotropic port dilution (`CHSH ≤ 1.8417 < 2`). Gauge fields, spinors, and Bell violation require link-bearing `U_*` and guided channels. |
-| Continuum Yang-Mills mass gap and chiral lattice gauge theory       | Open frontier      | Strong-coupling `D₄` Dobrushin (`SU(2) β ≤ 0.346`, `SU(3) β ≤ 0.635`), exact `D₄` Fernández-Procacci multi-plaquette (`0.03128` / `0.04989`, heat-kernel `0.30923` / `0.68088`), and weak-coupling Balaban UV bounds remain separated across intermediate coupling. Native 4D `D₄` tetrahedral blocking (`β^(ℤ⁴) = 2 β^(D₄)`, `q_tri = 4`, `ζ_D4 = 4`, `4`-family `A₂` cover `η_D4 = 1/4`) replaces the `ℤ⁴` proxy while `Δf_D4 / σ_dec` still diverges exponentially (`2.01×` to `2.93×` wider per 4-volume), and dynamical 5D Einstein-dilaton (IHQCD) gravity generates `Φ(z) ~ c z²` (`R² = 0.9996`), `0++`/`2++` splitting (`1.0730` at `c₁ = 1.0`, `1.3985` at `c₁ = 18`), and linear Regge trajectories (`R² ≥ 0.9989`) surviving `{3,3,3,4,3}` modulation (`≤ 0.33%`). On exact isometric `{3,3,3,4,3}` radial complexes, free-leaf trees stay Haar-disordered independent of `b` (`1 − u₅ = 0.981954`) while `D₄` horosphere rigidity orders IR holonomy above the Bethe-Peierls cavity threshold `β_horiz,c(D₄) = 0.859335` (`W_IR(6) → 0.975`), periodic 4D `D₄` `Spin(7)` SMG stays `O(1)` paramagnetic through `N = 32` (`β_rotor ∈ [−1.0, 0.0]`) and survives dynamical `SU(2)_L` links on `N = 16` while exposing an AF Néel boundary at `β_rotor ≤ −2.0`, and generic `U(1)_Y` Pfaffian dispersion confirms perturbative anomaly cancellation (`O(g₁⁵)` pure `U(1)_Y`, `O(g₁³)` `SU(2)_L × U(1)_Y`) yet exposes an `O(1)` non-perturbative sign obstruction (`⟨cos θ⟩ = 0.097..0.666`) on strong and Haar links. Continuum `a → 0` Yang-Mills, full many-body `V₄ → ∞` chiral SMG, and sign-problem-free non-perturbative chiral `U(1)_Y` remain open. |
-| Dynamical nonlinear 4D quantum gravity and black holes              | Open frontier      | Conforming 4D Kuhn-Freudenthal Level-3 on-shell radial domes suppress curved diffeomorphism breaking `12.134×` (`S⁴`) and `13.398×` (Weyl), with `99.9937%` of `m = 4` softening identified as the GHP conformal mode and cured by the non-local global-average (rank-1) integrated Starobinsky `R²` counterterm (`12.434×` `S⁴`, `13.931×` Weyl monotonic ratio decay at `c_R = 0.25`, `0` coarse spin-2 ghosts, vs `40×–1,076×` positive local hinge-`R²` degradation). On coupled 2-vertex 24-simplex curved `S⁴` orbits with strictly zero external quartic (`κ₄ = 0`), intrinsic pure-Regge horizons (`0.2919` 1v, `0.5971` 2v), sequential `8 × 8` harmonic Gribov horizons (`s_{G,1} = 0.3004`, `s_{G,2} = 0.3279`), `≤ 9.27 × 10⁻¹³` 2D gauge invariance inside `Ω`, unfiltered `3/5/9`-copy cascades (`W_signed = +1`), `0.028%` signed across-horizon restoration (vs `15.76%` unsigned), and an exact `S¹` Neuberger `0/0` witness (`W_signed = 0` vs `4`) are verified, alongside zero-regulator (`α = 0`) multi-sheet `R₂` continuation past `A_h = 0` and `V₄ = 0` (`≤ 1.48 × 10⁻⁹`), periodic `D₄` torus Ward identities (`1.03 × 10⁻¹⁵`) with strictly `2` massless spin-2 helicities and zero trace ghost, a 10-qubit backreacting `D₄`/`ℤ[ζ₉]` Page circuit advancing `t_Page` by `10.91%`, and `26` GWOSC O1-O4b BBHs setting `A_95 = 0.02562` (`p = 0.6064`). General multi-modulus multi-sheet Regge continuation, macroscopic `N`-vertex Faddeev-Popov censuses, an inhomogeneous `a → 0` quantum gravity fixed point, coupled 3+1D gravitational evaporation, and exact `1/4` Bekenstein-Hawking entropy from unitary beats remain open. |
+| Continuum Yang-Mills mass gap and chiral lattice gauge theory       | Open frontier      | Strong-coupling `D₄` Dobrushin (`SU(2) β ≤ 0.346`, `SU(3) β ≤ 0.635`), exact `D₄` Fernández-Procacci multi-plaquette (`0.03128` / `0.04989`, heat-kernel `0.30923` / `0.68088`), and weak-coupling Balaban UV bounds remain separated across intermediate coupling. Native 4D `D₄` tetrahedral blocking (`β^(ℤ⁴) = 2 β^(D₄)`, `q_tri = 4`, `ζ_D4 = 4`, `4`-family `A₂` cover `η_D4 = 1/4`) replaces the `ℤ⁴` proxy while `Δf_D4 / σ_dec` still diverges exponentially (`2.01×` to `2.93×` wider per 4-volume), and dynamical 5D Einstein-dilaton (IHQCD) gravity generates `Φ(z) ~ c z²` (`R² = 0.9996`), `0++`/`2++` splitting (`1.0730` at `c₁ = 1.0`, `1.3985` at `c₁ = 18`), and linear Regge trajectories (`R² ≥ 0.9989`) surviving `{3,3,3,4,3}` modulation (`≤ 0.33%`). On strictly simple 2-cycle-free `[4,4,4,4]` `N = 128` `D₄` (`4,096` simple triangles) vs triangle-free bipartite `N = 128`, the `64v128` Binder crossing sits at `0.8574 ± 0.0155` (within `0.12σ` of Bethe-Peierls `0.859335`, `~1–2%` 3-cycle suppression `|m| = 0.1640` vs `0.1917`), root-triangle-weighted dynamical `SU(2)_L`-gauged `N = 8, 16, 32` `Spin(7)` SMG FSS keeps all `18/18` SMG rows `O(1)` paramagnetic (`|α_L| ≤ 0.08`, Landau `< 10⁻⁷`, 5-copy spread `≤ 1.21 × 10⁻⁷`) separated from Higgs FM and AF Néel, and massless Ginsparg-Wilson Neuberger overlap (`GW ≤ 7.99 × 10⁻¹⁴` on `[2,2,1,1]` & `[3,3,1,1]`) removes `O(g₁¹)` tadpoles, verifies `SM 16_L` `g₁^4.71` / Lüscher `s^4.99` vs anomalous `s^3.03`, confirms exact `K_C(U)` / `K_VL(U)` Kramers reality (`⟨cos⟩ = 1.000000000000`), and quantifies volume-growing rough-Haar `U(1)_Y` phase dispersion (`RMS = 0.0843 → 0.315`). Continuum `a → 0` Yang-Mills, full many-body `V₄ → ∞` chiral SMG, and sign-problem-free non-perturbative chiral `U(1)_Y` remain open. |
+| Dynamical nonlinear 4D quantum gravity and black holes              | Open frontier      | Conforming 4D Kuhn-Freudenthal Level-3 on-shell radial domes suppress curved diffeomorphism breaking `12.134×` (`S⁴`) and `13.398×` (Weyl), with tangential gauge fixing `+(μ_gf/2) ∑ ‖τ_z‖²` converging `200`-DOF `m = 3` `full_spatial_5N` (`|g_z| ≤ 3.0 × 10⁻¹³`, lifting `min |λ(H_zz)|` from `2.27 × 10⁻⁵` to `2.68`, matching Householder-QL projection within `0.05%–0.52%`, disclosing `16.80%–18.05%` `conf` drift across `[10⁻², 10⁻¹]`). On dynamically coupled `O(5)`-reflected 2-star manifolds (`seamDofs = [4, 10, 20]`, bare `‖H₁₂‖_F ∈ [2.24 × 10⁻², 3.51 × 10⁻¹]`, monotone bare `|λ_g|` `1.972 × 10⁻³ → 2.730 × 10⁻⁴`), `local_star_r2` lifts both `k = 0` and `k ≠ 0` GHP conformal modes cleanly (`< 0.02%` TT shift, `|λ_g| ≤ 1.003×` bare, beating `local_hinge_r2` by `12.7×` to `920.9×`, whereas `global_rank1_r2` leaves `k ≠ 0` unlifted `≤ 5.11 × 10⁻¹⁵`). Coupled 3-vertex (`12 × 12` `Δ_FP`, `κ₄ = 0`) curved `S⁴` cascades resolve sequential horizons `0.300370, 0.310245, 0.330421` (`1 : 2` gap ratio, inertia `12 → 11 → 10 → 9`), inside-Gribov 3D invariance `≤ 2.41 × 10⁻⁸` (vs `42.00%` without `|det Δ_FP|`), unfiltered `3/5/27`-copy cascades (`W_signed = +1`), `0.008%–0.017%` signed across-`s_{G,1}` restoration (vs `11.33%` unsigned / `716.07%` naive-1), and compact `S¹` Neuberger `0/0`, alongside zero-regulator multi-sheet `R₂` continuation (`≤ 1.48 × 10⁻⁹`), periodic `D₄` torus Ward identities (`1.03 × 10⁻¹⁵`), a 10-qubit backreacting `D₄`/`ℤ[ζ₉]` Page circuit, and `26` GWOSC O1-O4b BBHs setting `A_95 = 0.02562`. General multi-modulus multi-sheet Regge continuation, macroscopic `N`-vertex Faddeev-Popov censuses, an inhomogeneous `a → 0` quantum gravity fixed point, coupled 3+1D gravitational evaporation, and exact `1/4` Bekenstein-Hawking entropy from unitary beats remain open. |
 | Single-shot measurement actualization                               | Postulate / No-go  | Finite-ring unitary evolution over `ℤ[ζ₉][1/6]` preserves positive survival weight on atypical branches and cannot derive single-outcome collapse or unweighted Born sampling from typicality alone. The Born rule remains posited. |
-| Standard Model UV parameters, little hierarchy, and dark energy WGC | Open frontier      | On the shallow warped funnel, `54_H` `(20', 1, 1)_R` scalars achieve FRG-safe Pati-Salam unification (`N_S = 44 < 47.65625`, `τ_p = 30×` Super-K at depths `(4, 10)`), and dynamical 5D warped orbifold one-loop UV brane-kinetic plus exact Bessel KK thresholds at `L₅ = 34` (`M_KK = 3.46 TeV`, `m₁^{(+,+)} = 8.49 TeV`, eliminating the `1.98 TeV` IR-BLKT LHC resonance tension) close all three couplings inside propagated `1σ` across `Λ_UV/k ∈ [2.84, 7.32]` and inside bare `1σ` at `Λ_UV = M_Pl,red = 4.329 k` (`Δ_unif = 0.0035`, `sin²θ_W = 0.23131` at `+0.5σ` bare / `+0.09σ` propagated, `τ_p = 3.72 × 10³⁷ yr`, with `M_GUT = k / 15.44` UV-brane matching gap and 5D `X,Y` KK localization caveat). On the deep funnel, opposite-sign `MCHM₅` double-tuning suppression lowers electroweak tuning to `Δ_BG = 30.3` (`2.45 TeV`) and `63.8` (`3.46 TeV`, clearing LHC Run-3 and EWPT via 1-loop `ΔT_ferm > 0`), off-diagonal `WL7` `E₂₁` (`k = 1`) collapses `18`-observable PDG flavor `χ²` to `4.89` (`δ_CKM = 65.71°`) and modular `τ = ω + ε` hits `3.94`, while strictly under-parameterized predictive (`k_c = 0`, `k_d ∈ {6, 9, 12} < 18`) `ℤ/24` bulk-flux and native `ℤ[ζ₉]` textures hit `0.1943 dex` all-18 RMS (`P12`, `16/18` within `2×`, `p = 2.00 × 10⁻⁴`, beating `SM₁₈` factor-of-2 `BIC` and generalizing out-of-sample on `CV_P6`/`CV_P9`, while failing exact PDG `BIC_χ²` at `χ²/dof = 1,925.8`), unimodular KNP alignment hits `R_CH = 1.0000` and DESI DR2 `χ² = 3.85`, and discrete Kaloper-Padilla sequestering cancels radiative vacuum shifts across `120` orders of magnitude alongside `φ¹⁶ + φ⁻¹⁶ = 2,207` seesaw step rigidity. Microscopic UV-brane matching, `E₂₁` VEV selection, sub-percent zero-parameter flavor, zero-parameter `α`, bare `Λ`, Strong WGC, and non-phantom DESI DR2 walls remain open. |
+| Standard Model UV parameters, little hierarchy, and dark energy WGC | Open frontier      | On the shallow warped funnel, `54_H` `(20', 1, 1)_R` scalars achieve FRG-safe Pati-Salam unification (`N_S = 44 < 47.65625`, `τ_p = 30×` Super-K at depths `(4, 10)`), and `M1` at `L₅ = 34` (`M_KK = 3.46 TeV`, `m₁^{(+,+)} = 8.49 TeV`) closes two-loop unification strictly below 5D strong coupling (`Λ_UV ≤ M₅ = 2.656 k`) with `L_∞`-minimal traceless UV spread `Δδ_UV = 0.0425` (`0.53×` single-mode `1/(4π)` NDA, vs direct `μ = k` failing NDA at `9.2×–10.5× SU(5)` NDA and lowered `k = M_GUT` true `M₅/k = 16.47` spread `1.42–1.72` at LHC-safe `L₅ = 30, 31`). Unprotected 5D `(-,+)` `8.32 TeV` `X, Y` KK exchange falsifies `c(10₁) = 0.625` even at `θ₁₃ = 0` (`τ_p = 0.809 yr`, requiring `c(10₁) ≥ 0.97194` or `θ₁₃ ≤ 5.998 × 10⁻⁷` at `c(10₁) = 1.15`), proving TeV-KK 5D `SU(5)` requires `ℤ₃^B` baryon-number parity or bulk-split `10`. On the deep funnel, opposite-sign `MCHM₅` lowers electroweak tuning to `Δ_BG = 30.3` (`2.45 TeV`) and `63.8` (`3.46 TeV`), off-diagonal `WL7` `E₂₁` (`k = 1`) hits `χ² = 4.89` (`δ_CKM = 65.71°`) and modular `τ = ω + ε` hits `3.94`, while the discrete-to-continuous flavor Pareto frontier (`ℤ/17 → ℤ/24 → ℤ/48 → ℤ/72` drops `P12` RMS `0.3306 → 0.1943 → 0.1638 → 0.1602 dex`) exposes `P12` split overfitting under zero-leakage CV (`1.14–1.17 dex` vs `0.55–0.57 dex` on `H6_P8/P5`), saturates in-sample matched stars-and-bars nulls (`p_adj = 1.00`) while held-out `P9` CV retains `p = 1.80 × 10⁻²` to `4.00 × 10⁻³`, and proves rigid `|F_ij| = 1/√3` UV textures cannot beat `SM₁₈` `BIC_χ² = 52.03` even at `k_tot = 19`. Unimodular KNP alignment hits `R_CH = 1.0000` and DESI DR2 `χ² = 3.85`, and discrete Kaloper-Padilla sequestering cancels radiative vacuum shifts across `120` orders of magnitude. Explicit `ℤ₃^B`/bulk-split proton protection, microscopic UV-brane matching, relaxed continuous `O(1)` Yukawa textures, `E₂₁` VEV selection, zero-parameter `α`, bare `Λ`, Strong WGC, and non-phantom DESI DR2 walls remain open. |
 
 Primary repository ledgers and inventories:
 
@@ -702,6 +784,27 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
+- _Finite-Cutoff Boundaries on the Five-Dimensional Hyperbolic
+  Orthoplex Honeycomb_
+  ([source](text/0053-finite-cutoff-boundaries-on-hyperbolic-orthoplex-honeycomb/),
+  [PDF](text/0053-finite-cutoff-boundaries-on-hyperbolic-orthoplex-honeycomb/paper.pdf)).
+  Native 4D `D₄` tetrahedral blocking versus dynamical 5D
+  Einstein-dilaton glueball Regge trajectories, strictly simple
+  2-cycle-free `N = 128` loopy `D₄` horosphere ordering versus
+  Bethe-Peierls bounds, root-triangle-weighted dynamical `SU(2)_L`-gauged
+  `Spin(7)` SMG finite-size scaling (`N = 8, 16, 32`) and massless
+  Ginsparg-Wilson Neuberger overlap chiral determinants with
+  volume-growing rough-Haar `U(1)_Y` phase dispersion, tangential
+  gauge-fixed `200`-DOF full-spatial Kuhn-Freudenthal Regge refinement,
+  dynamically coupled 2-star local star-averaged `R_star²` stabilization
+  of `k = 0` and `k ≠ 0` conformal modes, coupled 3-vertex `12 × 12`
+  zero-quartic curved `S⁴` Gribov cascades through `27` signed copies,
+  exact `[[288, 6, 6]]₃` and `[[512, 6, 8]]₃` direct `D₄` qLDPC
+  distances and weight-8 `H_X` joint CSS bottlenecks, causal `+atan`
+  9-parameter `IMRPhenomD`-style + `(3,3)` GWOSC heavy-merger
+  heterogeneity bounds, sub-`M₅` minimal non-universal UV-brane matching
+  versus 5D `(-,+)` `8.32 TeV` `X, Y` KK proton-decay falsification, and
+  the discrete-to-continuous flavor precision Pareto frontier.
 - _Nonperturbative Closure Tests on the Five-Dimensional Hyperbolic
   Orthoplex Honeycomb_
   ([source](text/0052-nonperturbative-closure-tests-on-hyperbolic-orthoplex-honeycomb/)).

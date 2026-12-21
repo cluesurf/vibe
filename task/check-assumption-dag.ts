@@ -530,6 +530,10 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.MultivertexCurvedGribovAndReggeSofteningCounterterm',
   'Vibe.BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion',
   'Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor',
+  'Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian',
+  'Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov',
+  'Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion',
+  'Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

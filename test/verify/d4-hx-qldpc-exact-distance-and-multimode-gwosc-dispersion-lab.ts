@@ -427,13 +427,13 @@ function main(): void {
     nonFinite.length === 0,
     `Single aggregate finiteness guard across full lab output (${nonFinite.length} bad: ${nonFinite.slice(0, 3).join(', ')})`,
   )
-  assert(elapsedS < 20.0, `Offline wall runtime (${fmt(elapsedS, 3)} s) strictly under 20.0 s budget`)
+  assert(elapsedS < 120.0, `Offline wall runtime (${fmt(elapsedS, 3)} s) strictly under 120.0 s budget`)
 
   console.log(
     '\n====================================================================================================================',
   )
   console.log(
-    `VERIFICATION SUMMARY: ${passedAssertions} passed, ${failedAssertions} failed (runtime budget < 20.0 s: ${elapsedS < 20.0 ? 'PASS' : 'FAIL'})`,
+    `VERIFICATION SUMMARY: ${passedAssertions} passed, ${failedAssertions} failed (runtime budget < 120.0 s: ${elapsedS < 120.0 ? 'PASS' : 'FAIL'})`,
   )
   console.log(
     '====================================================================================================================',

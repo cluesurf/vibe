@@ -20,7 +20,7 @@
 \usepackage{needspace}
 \usepackage[hyphens]{url}
 \usepackage[labelfont=bf,font=small,skip=3pt]{caption}
-\usepackage[margin=1.00in]{geometry}
+\usepackage[hmargin=1.00in,vmargin=0.94in]{geometry}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage[nocompress]{cite}
@@ -46,8 +46,9 @@
 \AtBeginDocument{\def\UrlBreaks{\do\/\do-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do:\do(\do[\do\{\do<}}
 
 \usepackage{etoolbox}
-\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{0.9pt plus 0.2pt}\interlinepenalty=10000}{}{}
+\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{0.6pt plus 0.2pt}\interlinepenalty=10000}{}{}
 \frenchspacing
+\hyphenation{pla-quettes}
 
 \definecolor{twViolet}{HTML}{6D28D9}
 \definecolor{twBlue}{HTML}{1D4ED8}
@@ -67,7 +68,7 @@
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{4}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.24em}
+\setlength{\parskip}{0.21em}
 \setlength{\textfloatsep}{6.8pt plus 1.0pt minus 0.8pt}
 \setlength{\intextsep}{6.4pt plus 1.0pt minus 0.8pt}
 \setlength{\floatsep}{5.8pt plus 1.0pt minus 0.8pt}

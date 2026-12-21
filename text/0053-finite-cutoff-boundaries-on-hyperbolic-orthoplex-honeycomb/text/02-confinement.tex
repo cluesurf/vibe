@@ -1,19 +1,23 @@
 \section{Confinement}
 \label{sec:conf}
 
-Pure gauge theory on $\{3, 3, 3, 4, 3\}$ and its four-dimensional $D_4$ horospheres faces three distinct finite-cutoff questions left unresolved by hypercubic surrogates and external soft-wall profiles~\cite{pollard2026closure}. First, replacing the $\mathbb{Z}^4$ square Migdal--Kadanoff proxy with native four-dimensional $D_4$ triangular-plaquette blocking tests whether exact $A_2$-plane combinatorics tighten the Tomboulis free-energy remainder~\cite{migdal1975,kadanoff1976,tomboulis1983}. Second, replacing externally prescribed quadratic soft-wall dilatons with coupled five-dimensional Einstein--dilaton gravity tests whether linear glueball Regge trajectories arise dynamically~\cite{karch2006,gursoy2008}. Third, simulating strictly simple $D_4$ horospheres with isometric warped radial couplings tests whether horizontal equilateral $3$-cycles suppress infrared disorder near the Bethe--Peierls tree bound.
+Pure gauge theory on $\{3, 3, 3, 4, 3\}$ and its four-dimensional $D_4$ horospheres raises three finite-cutoff questions beyond square-lattice decimation proxies and externally prescribed soft walls~\cite{pollard2026closure}. First, native four-dimensional $D_4$ triangular-plaquette blocking tests whether exact $A_2$-plane combinatorics tighten or widen the Tomboulis free-energy remainder~\cite{migdal1975,kadanoff1976,tomboulis1983}. Second, coupled five-dimensional Einstein--dilaton gravity tests whether linear glueball Regge trajectories arise dynamically without an imposed quadratic background~\cite{karch2006,gursoy2008}. Third, strictly simple $D_4$ horosphere strip complexes with isometric warped radial couplings test whether horizontal equilateral $3$-cycles suppress infrared disorder near the Bethe--Peierls tree bound.
 
 \subsection{Tetrahedral Blocking}
 \label{subsec:tetrahedral-blocking}
 
-On the integer checkerboard lattice $D_4 = \{x \in \mathbb{Z}^4 : \sum_\mu x_\mu \equiv 0 \pmod 2\}$ of covolume $V_{\mathrm{cell}}(D_4) = 2$, minimal Wilson plaquettes are equilateral triangles spanned by pairs of the $24$ minimal root vectors of squared norm $2$ with inner product $u \cdot v = 1$~\cite{celmaster1982,conway1999}. Direct integer enumeration counts $96$ origin-incident triangles and $32$ triangles per lattice site, each of squared area $A_{\mathrm{tri}}^2 = 3/4$ in integer coordinates ($3/8$ after rescaling to unit covolume $V_{\mathrm{cell}} = 1$), compared with $6$ unit squares per site on $\mathbb{Z}^4$.
+On the integer checkerboard lattice $D_4 \subset \mathbb{Z}^4$ of even coordinate sum and covolume $V_{\mathrm{cell}}(D_4) = 2$, minimal Wilson plaquettes are equilateral triangles spanned by pairs of the $24$ minimal root vectors of squared norm $2$ with inner product $u \cdot v = 1$~\cite{celmaster1982,conway1999}. Direct integer enumeration counts $96$ origin-incident triangles and $32$ triangles per lattice site, each of squared area $A_{\mathrm{tri}}^2 = 3/4$ in integer coordinates ($3/8$ after rescaling to unit covolume $V_{\mathrm{cell}} = 1$), compared with $6$ unit squares per site on $\mathbb{Z}^4$.
 
 Expanding a smooth Yang--Mills field strength $F_{\mu\nu}$ over all plaquettes per site defines the scale-invariant $6 \times 6$ flux Gram matrix in $\Lambda^2(\mathbb{R}^4)$,
 \begin{equation}
 \label{eq:flux-gram}
 G_{(\mu\nu),(\rho\sigma)}^{(\Lambda)} \;=\; \frac{1}{V_{\mathrm{cell}}(\Lambda)}\sum_{p \text{ per site}} \Phi_{p,(\mu\nu)}\Phi_{p,(\rho\sigma)},
-\qquad
-\Phi_{p,(\mu\nu)} \;=\; \frac{1}{2}\bigl(u_\mu v_\nu - u_\nu v_\mu\bigr).
+\quad
+\Phi_{p,(\mu\nu)} \;=\;
+\begin{cases}
+\frac{1}{2}(u_\mu v_\nu - u_\nu v_\mu), & \Lambda = D_4 \text{ (triangles)}, \\
+u_\mu v_\nu - u_\nu v_\mu, & \Lambda = \mathbb{Z}^4 \text{ (squares)}.
+\end{cases}
 \end{equation}
 Both lattices are strictly $O(4)$-isotropic, with $G^{(D_4)} = 2 I_6$ (numerical deviation $1.33 \times 10^{-15}$) and $G^{(\mathbb{Z}^4)} = I_6$. Matching the tree-level continuum action $\beta^{(\Lambda)} c_{\mathrm{lat}}(\Lambda) = 2 N_c / g_0^2$ fixes the exact bare-coupling conversion
 \begin{equation}
@@ -22,7 +26,7 @@ Both lattices are strictly $O(4)$-isotropic, with $G^{(D_4)} = 2 I_6$ (numerical
 \end{equation}
 At fixed bare gauge coupling $1/g_0^2$, a $D_4$ triangular plaquette carries half the single-plaquette coupling of a $\mathbb{Z}^4$ square because $32$ triangles per unit covolume cover twice the integrated squared flux density of $6$ unit squares.
 
-Blocking $D_4$ onto its index-$16$ coarse sublattice $2 D_4 \subset D_4$ ($b = 2$) decomposes a coarse equilateral triangle $T = \{0, 2u, 2v\}$ in two exact geometric steps. Connecting the three edge midpoints tiles $T$ into $q_{\mathrm{tri}} = 4$ fine equilateral $D_4$ triangles (three corner triangles plus one inverted central triangle $t_4$) sharing three interior links. Integrating those interior links sends each Peter--Weyl character weight $u_r \mapsto u_r^4$, verified independently of character orthogonality by direct two-stage $\mathrm{SU}(2)$ group convolution across $\beta \in \{1.0, 2.5, 4.0\}$ (maximum pointwise error $4.04 \times 10^{-15}$ against the $j = 0, \dots, 24$ sum and $3.11 \times 10^{-15}$ on individual $j = 0, \dots, 6$ projections)~\cite{pollard2026repo}. In four dimensions, three coarse regular tetrahedra share $T$, each subdividing into four fine corner tetrahedra and one central regular octahedron resting on $t_4$. Together with three opposite-normal fine tetrahedra glued to $t_4$, exactly six transverse four-dimensional cells surround $T$, projecting into a regular hexagon of squared radius $r_\perp^2 = 4/3$ and $60^\circ$ angular steps in the orthogonal plane $\Pi^\perp$ (symmetry error $6.66 \times 10^{-16}$).
+Blocking $D_4$ onto its index-$16$ coarse sublattice $2 D_4 \subset D_4$ ($b = 2$) subdivides a coarse equilateral triangle $T = \{0, 2u, 2v\}$ by connecting edge midpoints into $q_{\mathrm{tri}} = 4$ fine triangles (three corners plus an inverted central triangle $t_4$) sharing three interior links. Integrating those links sends each Peter--Weyl weight $u_r \mapsto u_r^4$, cross-checked by direct two-stage $\mathrm{SU}(2)$ group convolution across $\beta \in \{1.0, 2.5, 4.0\}$ (error $\le 4.04 \times 10^{-15}$)~\cite{pollard2026repo}. In four dimensions, three coarse regular tetrahedra share $T$, each splitting into four fine corner tetrahedra and a central octahedron resting on $t_4$. Together with three opposite-normal fine tetrahedra glued to $t_4$, six transverse cells surround $T$ in a regular hexagon of squared radius $r_\perp^2 = 4/3$ in $\Pi^\perp$ (symmetry error $6.66 \times 10^{-16}$).
 
 \needspace{4\baselineskip}
 \begin{theorem}[Native $D_4$ Blocking and Tomboulis Spread Triad]
@@ -33,7 +37,7 @@ On the four-dimensional checkerboard lattice $D_4$ under $b = 2$ coarsening $2 D
 \begin{equation}
 \label{eq:d4-zeta}
 \zeta_{D_4} \;=\; \frac{[D_4 : 2 D_4]}{[A_2 : 2 A_2]} \;=\; \frac{16}{4} \;=\; 4,
-\qquad
+\quad
 q_{\mathrm{tri}}\,\zeta_{D_4} \;=\; 16 \;=\; b^4.
 \end{equation}
 \item All $16$ distinct $A_2$ root planes of $D_4$ partition into $m_{D_4} = 4$ families of four pairwise link-disjoint $A_2$ planes (covering all $24$ minimal links once per family, fraction $\eta_{D_4} = 1/4 < 1/3 = \eta_{\mathbb{Z}^4}$), yielding per-plaquette free-energy bounds
@@ -47,10 +51,33 @@ where $c_0(\beta)$ is the trivial Haar character coefficient.
 \end{theorem}
 
 \begin{proof}
-Index computations give $[D_4 : 2 D_4] = 2^4 = 16$ and $[A_2 : 2 A_2] = 2^2 = 4$, establishing~\eqref{eq:d4-zeta}. Direct combinatorial search partitions the $16$ $A_2$ orientations into four link-disjoint quadruples, each factorizing into decoupled two-dimensional triangular gauge theories of exact free energy $-\ln c_0(\beta)$ per triangle. Applying H\"older and Jensen inequalities across the four families yields~\eqref{eq:d4-tomboulis-bounds}. At large $\beta$, $-\ln c_0(\alpha\beta) \sim -\alpha\beta + O(\ln\beta)$, so $\Delta f^{(D_4)}(\beta) \sim (3/4)\beta$ whereas $\Delta f^{(\mathbb{Z}^4)}(\beta) \sim (2/3)\beta$ (from $m_{\mathbb{Z}^4} = 3$ orthogonal-plane pairs). Dividing gives $(3/4)/(2/3) = 9/8$ at equal $\beta$, $(3/4)/(4/3) = 9/16$ per plaquette at $\beta^{(\mathbb{Z}^4)} = 2\beta^{(D_4)}$, and $(32/6)(9/16) = 3$ per unit four-volume at unit covolume. All lattice combinatorics, flux Gram isotropy, and spread ratios are machine-checked in Lean~4~\cite{pollard2026repo}.
+Index computations give $[D_4 : 2 D_4] = 2^4 = 16$ and $[A_2 : 2 A_2] = 2^2 = 4$, establishing~\eqref{eq:d4-zeta}. Direct combinatorial search partitions the $16$ $A_2$ orientations into four link-disjoint quadruples, each factorizing into decoupled two-dimensional triangular gauge theories of exact free energy $-\ln c_0(\beta)$ per triangle. Applying H\"older and Jensen inequalities across the four families yields~\eqref{eq:d4-tomboulis-bounds}. At large $\beta$, $-\ln c_0(\alpha\beta) \sim -\alpha\beta + O(\ln\beta)$, so the four-family $D_4$ and three-family $\mathbb{Z}^4$ spreads obey
+\[
+\Delta f^{(D_4)}(\beta) \;\sim\; \frac{3}{4}\beta,
+\quad
+\Delta f^{(\mathbb{Z}^4)}(\beta) \;\sim\; \frac{2}{3}\beta,
+\]
+yielding the three asymptotic ratios
+\[
+\left.\frac{\Delta f^{(D_4)}}{\Delta f^{(\mathbb{Z}^4)}}\right|_{\text{same }\beta} \to \frac{3/4}{2/3} = \frac{9}{8},
+\quad
+\left.\frac{\Delta f^{(D_4)}}{\Delta f^{(\mathbb{Z}^4)}}\right|_{2\beta\text{ plq}} \to \frac{3/4}{4/3} = \frac{9}{16},
+\quad
+\left.\frac{\Delta f^{(D_4)}}{\Delta f^{(\mathbb{Z}^4)}}\right|_{2\beta\text{ vol}} \to \frac{32}{6}\cdot\frac{9}{16} = 3.
+\]
+All lattice combinatorics, flux Gram isotropy, and spread ratios are machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Because both $D_4$ and $\mathbb{Z}^4$ realize $q = 4, \zeta = 4$, the symmetrized Migdal--Kadanoff operator $B_2 \circ \mathcal{D}_4 \circ B_2$ lowers $\beta$ by the identical weak-coupling Casimir shift $\Delta\beta_{\mathrm{sym}} = N^2 / 8$ per $b = 2$ step ($\Delta\beta_{\mathrm{Kadanoff}} = N^2 / 16$, $\Delta\beta_{\mathrm{Migdal}} = N^2 / 4$), cross-checked against Cartan-torus quadrature at $\beta = 2 \times 10^6$ to relative error $\le 3.79 \times 10^{-7}$. Iterating from Balaban ultraviolet floors~\cite{balaban1989} ($298.0$ for $\mathrm{SU}(2)$, $516.0$ for $\mathrm{SU}(3)$) into certified $D_4$ multi-plaquette Fern\'andez--Procacci balls ($0.03128$ and $0.04989$)~\cite{fernandez2007,pollard2026closure} requires $595$ steps for $\mathrm{SU}(2)$ and $458$ for $\mathrm{SU}(3)$, compared with $1{,}191$ and $917$ steps on tree-level-matched $\mathbb{Z}^4$. That factor-of-two gap exposes a lattice-dependent artifact of bond-moving recursion: matching $\Delta\beta = N^2/8$ in bare $\beta$ runs twice as fast in physical $1/g_0^2$ on $D_4$ as on $\mathbb{Z}^4$, and neither reproduces the continuum one-loop beta function $11 N / (24\pi^2)$.
+Because both $D_4$ and $\mathbb{Z}^4$ realize $q = 4$ and $\zeta = 4$, the symmetrized Migdal--Kadanoff operator $B_2 \circ \mathcal{D}_4 \circ B_2$ produces the identical weak-coupling Casimir shifts per $b = 2$ step,
+\begin{equation}
+\label{eq:mk-casimir-drop}
+\Delta\beta_{\mathrm{sym}} \;=\; \frac{N^2}{8},
+\quad
+\Delta\beta_{\mathrm{Kadanoff}} \;=\; \frac{N^2}{16},
+\quad
+\Delta\beta_{\mathrm{Migdal}} \;=\; \frac{N^2}{4},
+\end{equation}
+cross-checked against Cartan-torus quadrature at $\beta = 2 \times 10^6$ to relative error $\le 3.79 \times 10^{-7}$. Iterating from Balaban ultraviolet floors~\cite{balaban1989} ($298.0$ for $\mathrm{SU}(2)$, $516.0$ for $\mathrm{SU}(3)$) into certified $D_4$ multi-plaquette Fern\'andez--Procacci balls ($0.03128$ and $0.04989$)~\cite{fernandez2007,pollard2026closure} requires $595$ steps for $\mathrm{SU}(2)$ and $458$ for $\mathrm{SU}(3)$, compared with $1{,}191$ and $917$ steps on tree-level-matched $\mathbb{Z}^4$. That factor-of-two gap exposes a lattice-dependent artifact of bond-moving recursion: matching $\Delta\beta = N^2/8$ in bare $\beta$ runs twice as fast in physical $1/g_0^2$ on $D_4$ as on $\mathbb{Z}^4$, and neither reproduces the continuum one-loop beta function $11 N / (24\pi^2)$.
 
 \begin{table}[tb]
 \centering
@@ -79,38 +106,56 @@ $\mathrm{SU}(3)$ & $12.0$ & $24.0$ & $7.63415$ & $6.55986$ & $1.1638$ & $0.5248$
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:native-d4-tomboulis} delivers an unambiguous verdict on the continuum crossover wall. While paired negative controls verify that the native $D_4$ operator cleanly separates four-dimensional non-Abelian confinement from four-dimensional Abelian $\mathrm{U}(1)$ deconfinement ($\beta_c = 1.3251$) and five-dimensional $\zeta = 8$ deconfinement ($\beta_c = 1.0282$ for $\mathrm{SU}(2)$ and $2.5863$ for $\mathrm{SU}(3)$), moving from $\mathbb{Z}^4$ to native $D_4$ makes the Tomboulis spread $1.14\times$--$1.40\times$ wider at identical bare $\beta$ and $2.01\times$--$2.93\times$ wider per unit four-volume at matched $1/g_0^2$. Regardless of normalization, $\Delta f_{D_4}/\sigma_{\mathrm{dec}}$ diverges exponentially with $\beta$, leaving the unconditional four-dimensional $D_4$ Wilson crossover windows $[0.03128, 298.0]$ and $[0.04989, 516.0]$ strictly open.
+Table~\ref{tab:native-d4-tomboulis} fixes the continuum crossover scaling directly. Paired negative controls confirm that the native $D_4$ operator separates four-dimensional non-Abelian confinement from four-dimensional Abelian $\mathrm{U}(1)$ deconfinement ($\beta_c = 1.3251$) and five-dimensional $\zeta = 8$ deconfinement ($\beta_c = 1.0282$ for $\mathrm{SU}(2)$ and $2.5863$ for $\mathrm{SU}(3)$). Nevertheless, moving from $\mathbb{Z}^4$ to native $D_4$ widens the Tomboulis spread by $1.14\times$--$1.40\times$ at identical bare $\beta$ and by $2.01\times$--$2.93\times$ per unit four-volume at matched $1/g_0^2$. Regardless of normalization, $\Delta f_{D_4}/\sigma_{\mathrm{dec}}$ diverges exponentially with $\beta$, leaving the unconditional four-dimensional $D_4$ Wilson crossover windows $[0.03128, 298.0]$ and $[0.04989, 516.0]$ strictly open.
 
 \subsection{Dynamical Dilaton}
 \label{subsec:dynamical-dilaton}
 
-An external quadratic soft-wall dilaton $\Phi(z) = c z^2$ restores linear glueball Regge trajectories~\cite{karch2006,pollard2026closure}, yet leaves the background metric and dilaton put in by hand. To test whether linear confinement and scalar-to-tensor splitting emerge from five-dimensional gravitational dynamics, we solve the coupled nonlinear Einstein--dilaton system of improved holographic QCD~\cite{gursoy2008} in conformal metric $ds^2 = e^{2 A(z)}(dz^2 + \eta_{\mu\nu} dx^\mu dx^\nu)$ with $\lambda = e^\Phi$ and signature $(-, +, +, +, +)$:
+An external quadratic Karch--Katz--Son--Stephanov (KKSS) soft-wall dilaton $\Phi(z) = c z^2$ produces linear glueball Regge trajectories~\cite{karch2006,pollard2026closure}, yet leaves both the background metric and the dilaton prescribed by hand. To test whether linear confinement and scalar-to-tensor splitting emerge from five-dimensional gravitational dynamics, we solve the coupled nonlinear Einstein--dilaton system of improved holographic QCD (IHQCD)~\cite{gursoy2008} in conformal metric $ds^2 = e^{2 A(z)}(dz^2 + \eta_{\mu\nu} dx^\mu dx^\nu)$ with $\lambda = e^\Phi$ and signature $(-, +, +, +, +)$:
 \begin{align}
 \label{eq:ihqcd-eom}
 S_5 &\;=\; M_p^3 N_c^2 \int d^5x\,\sqrt{-g}\left[R - \frac{4}{3}(\partial\Phi)^2 + V(\Phi)\right], \\
 12(A')^2 - \frac{4}{3}(\Phi')^2 &\;=\; e^{2 A} V(\Phi),
-\qquad
+\quad
 A'' - (A')^2 \;=\; -\frac{4}{9}(\Phi')^2,
-\qquad
+\quad
 \Phi'' + 3 A'\Phi' \;=\; -\frac{3}{8} e^{2 A}\frac{dV}{d\Phi}. \nonumber
 \end{align}
-Generating $V(\Phi) = 12 W(\Phi)^2 - (27/4)(W'(\Phi))^2$ from the confining superpotential
-\begin{equation}
+The confining potential and superpotential are given by
+\begin{align}
 \label{eq:ihqcd-superpotential}
-W(\Phi) \;=\; (1 + e^\Phi)^Q \Bigl[1 + c_1 \ln\!\bigl(1 + c_2 e^{2\Phi}\bigr)\Bigr]^\alpha,
-\qquad
+V(\Phi) &\;=\; 12 W(\Phi)^2 - \frac{27}{4}\bigl(W'(\Phi)\bigr)^2, \\
+W(\Phi) &\;=\; (1 + e^\Phi)^Q \Bigl[1 + c_1 \ln\!\bigl(1 + c_2 e^{2\Phi}\bigr)\Bigr]^\alpha,
+\quad
 Q \;=\; \frac{2}{3},
-\qquad
-\alpha \;=\; \frac{1}{4}
+\quad
+\alpha \;=\; \frac{1}{4}, \nonumber
+\end{align}
+which enforces infrared confinement $V(\lambda) \sim \lambda^{4/3}(\ln\lambda)^{1/2}$ while remaining unconditionally Gubser-safe ($d\ln W / d\Phi < 7/6 < 4/3$ for all $c_1 > 0$). Matching ultraviolet running to two-loop pure $\mathrm{SU}(3)$ Yang--Mills locks the ratio $\bar{b}_1 / \bar{b}_0^2 = 102/121$ ($b_1/b_0^2 = 51/121$) and fixes the superpotential product identically,
+\begin{equation}
+\label{eq:ihqcd-uv-lock}
+c_1 c_2 \;=\; 2\!\left(\frac{2}{3} + \frac{51}{121}\right) \;=\; \frac{790}{363}.
 \end{equation}
-guarantees the confining infrared asymptotics $V(\lambda) \sim \lambda^{4/3}(\ln\lambda)^{1/2}$ while remaining unconditionally Gubser-safe ($d\ln W / d\Phi < 7/6 < 4/3$ for all $c_1 > 0$). Matching ultraviolet running to two-loop pure $\mathrm{SU}(3)$ Yang--Mills locks the ratio $\bar{b}_1 / \bar{b}_0^2 = 102/121$ ($b_1/b_0^2 = 51/121$), fixing the superpotential product $c_1 c_2 = 2(2/3 + 51/121) = 790/363$ identically. Both the first-integral conservation of~\eqref{eq:ihqcd-eom} from~\eqref{eq:ihqcd-superpotential} and the critical confinement trichotomy are machine-checked in Lean~4~\cite{pollard2026repo}.
+Both the first-integral conservation of~\eqref{eq:ihqcd-eom} from~\eqref{eq:ihqcd-superpotential} and the critical confinement trichotomy are machine-checked in Lean~4~\cite{pollard2026repo}.
 
-Integrating~\eqref{eq:ihqcd-eom} in the nonsingular log-conformal coordinate $s = \ln z$ with anchor $\Phi(0) = 0$ via fourth-order Runge--Kutta confirms fourth-order step-doubling convergence (ratios $15.789$ for $A$ and $15.779$ for $\Phi$), preserves the five-dimensional Hamiltonian constraint to $2.79 \times 10^{-13}$, matches backward second-order integration to $2.20 \times 10^{-11}$, recovers the two-loop ultraviolet ratio $102/121$ dynamically to $3.20 \times 10^{-5}$, and dynamically generates an infrared quadratic dilaton $\Phi(z) \sim c z^2$ ($R^2 = 0.999592$). Gauge-invariant bulk glueball fluctuations satisfy $-\psi''(z) + V_{\mathrm{ch}}(z)\psi(z) = m^2\psi(z)$ with
+Integrating~\eqref{eq:ihqcd-eom} in $s = \ln z$ with anchor $\Phi|_{s=0} = 0$ ($\Phi(z = 1) = 0$) via fourth-order Runge--Kutta confirms $O(h^4)$ step-doubling convergence (ratios $15.79$ and $15.78$), preserves the Hamiltonian constraint to $2.79 \times 10^{-13}$, matches backward integration to $2.20 \times 10^{-11}$, recovers the two-loop ratio $102/121$ dynamically to $3.20 \times 10^{-5}$, and generates an infrared quadratic dilaton $\Phi(z) \sim c z^2$ ($R^2 = 0.999592$). Bulk glueball fluctuations satisfy $-\psi''(z) + V_{\mathrm{ch}}(z)\psi(z) = m^2\psi(z)$ with
 \begin{equation}
 \label{eq:ihqcd-schrodinger}
 V_{\mathrm{ch}}(z) \;=\; B_{\mathrm{ch}}''(z) + \bigl(B_{\mathrm{ch}}'(z)\bigr)^2 + M_{\mathrm{ch}}^2 e^{2 A(z)} + \frac{\varepsilon_{\mathrm{cell}}}{z^2}\cos\!\left(\frac{2\pi\ln z}{d_{\mathrm{cell}}}\right),
 \end{equation}
-where $B_T = (3/2) A$ for the tensor $2^{++}$, $B_S = (3/2) A + \ln|X|$ ($X = \Phi'/(3 A')$) for the Mukhanov--Sasaki scalar $0^{++}$, $B_P = (3/2) A + (1/2)\ln(1 + c_a e^{4\Phi})$ for the pseudoscalar $0^{-+}$, $B_2 = -(1/2) A - (4/3)\Phi$ ($M_2^2 = 16$) for the Kalb--Ramond $1^{+-}$, and $B_1 = (1/2) A - (2/3)\Phi$ ($M_1^2 \in \{15, 35\}$) for the $\Delta \in \{6, 8\}$ odderon $1^{--}$. Independent uniform-$z$ tridiagonal finite differences ($N_z = 480$, Richardson ratio $3.870$) and Langer $s = \ln z$ fourth-order Cooley--Numerov shooting ($N_s = 960$) agree to $\le 5.67 \times 10^{-4}$ across all channels and radial modes $n = 0, \dots, 4$.
+where the channel factors for the tensor ($2^{++}$), Mukhanov--Sasaki scalar ($0^{++}$), pseudoscalar ($0^{-+}$), Kalb--Ramond ($1^{+-}$), and $\Delta \in \{6, 8\}$ odderon ($1^{--}$) towers are
+\begin{align}
+\label{eq:ihqcd-channels}
+B_T &\;=\; \frac{3}{2} A,
+\qquad
+B_S \;=\; \frac{3}{2} A + \ln\left|\frac{\Phi'}{3 A'}\right|,
+\qquad
+B_P \;=\; \frac{3}{2} A + \frac{1}{2}\ln\bigl(1 + c_a e^{4\Phi}\bigr), \\
+B_2 &\;=\; -\frac{1}{2} A - \frac{4}{3}\Phi \;\; (M_2^2 = 16),
+\qquad
+B_1 \;=\; \frac{1}{2} A - \frac{2}{3}\Phi \;\; (M_1^2 \in \{15, 35\}). \nonumber
+\end{align}
+Independent uniform-$z$ tridiagonal finite differences ($N_z = 480$, Richardson ratio $3.870$) and Langer $s = \ln z$ fourth-order Cooley--Numerov shooting ($N_s = 960$) agree to $\le 5.67 \times 10^{-4}$ across all channels and radial modes $n = 0, \dots, 4$.
 
 \begin{table}[tb]
 \centering
@@ -135,12 +180,19 @@ Quenched $\mathrm{SU}(3)$ lattice QCD~\cite{morningstar1999} & ref. & $1.39$--$1
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:ihqcd-glueballs} establishes two results simultaneously. With zero continuous tuning ($c_1 = 1.0$), five-dimensional Einstein gravity dynamically breaks the minimal KKSS $0^{++}/2^{++}$ degeneracy ($1.0000 \to 1.0730$) and locks universal linear Regge slopes ($1.3553$ versus $1.3555$, $R^2 \ge 0.999775$), while $\{3, 3, 3, 4, 3\}$ shell modulation up to $\varepsilon_{\mathrm{cell}} = 0.30$ shifts $2^{++}/0^{++}$ by at most $0.33\%$. Three paired negative controls confirm that linear trajectories rely strictly on the critical infrared asymptotics: pure $\mathrm{AdS}_5$ ($Q = \alpha = 0$) recovers exact Bessel zeros ($j_{2,1}$ error $6.01 \times 10^{-9}$) with quadratic spacing ($R^2 = 0.975773$), sub-critical $2 Q = 1 < 4/3$ collapses box ground states by $0.2730\times$ when doubling the infrared box, and critical power without logarithms ($2 Q = 4/3, \alpha = 0$) produces a gapped continuum whose first discrete spacing collapses by $0.2402\times$. Yet scanning the single shape parameter $c_1$ exposes an honest tension: $c_1 = 6.0$ matches $0^{++*}/0^{++} = 1.5538$ while undershooting $2^{++}/0^{++}$, whereas $c_1 = 18.0$ hits $2^{++}/0^{++} = 1.3985$ while overshooting $0^{++*}/0^{++} = 1.8862$ and $0^{-+}/0^{++} = 1.9349$ at un-tuned $c_a = 1$. Moreover, the bulk Einstein--dilaton action remains an effective holographic model rather than a derivation from the four-dimensional lattice measure.
+Table~\ref{tab:ihqcd-glueballs} establishes two results. With zero continuous tuning ($c_1 = 1.0$), five-dimensional gravity dynamically breaks the minimal KKSS $0^{++}/2^{++}$ degeneracy ($1.0000 \to 1.0730$) and locks universal linear Regge slopes ($R^2(0^{++}) \ge 0.9995$, all-channel minimum $R^2(2^{++}) \ge 0.9989$), while shell modulation up to $\varepsilon_{\mathrm{cell}} = 0.30$ shifts $2^{++}/0^{++}$ by at most $0.33\%$. Three paired negative controls verify that linearity depends strictly on critical infrared asymptotics: pure $\mathrm{AdS}_5$ ($Q = \alpha = 0$) gives exact quadratic Bessel zeros ($R^2 = 0.975773$, $j_{2,1}$ error $6.01 \times 10^{-9}$), sub-critical $2 Q = 1 < 4/3$ collapses ground states by $0.2730\times$ under box doubling, and critical power without logarithms ($2 Q = 4/3, \alpha = 0$) yields a gapped continuum whose spacing collapses by $0.2402\times$. Yet scanning $c_1$ exposes a one-parameter tension ($c_1 = 6.0$ matches $0^{++*}/0^{++}$ while undershooting $2^{++}/0^{++}$, whereas $c_1 = 18.0$ hits $2^{++}/0^{++}$ while overshooting $0^{++*}/0^{++}$ and $0^{-+}/0^{++}$ at $c_a = 1$), and the Einstein--dilaton action remains an effective holographic model rather than a derivation from the four-dimensional lattice measure.
 
 \subsection{Loopy Horospheres}
 \label{subsec:loopy-horospheres}
 
-Earlier hyperbolic radial branching models suppressed infrared gauge disorder using an input coupling boost $\beta_{\mathrm{eff}}(y, b) \propto (b/\varphi^2)^y$ past $b_c = \varphi^2$~\cite{pollard2026closure}. Replacing that input boost with exact isometric warped radial couplings $\beta_{\mathrm{rad}}(y) = \beta_{\mathrm{UV}} w^y$ ($\beta_{\mathrm{UV}} = 8.88$, $L_5 = 6$) on rooted $b$-ary radial tree strips $T_b(L_5) \times S^1_2$ with free leaves ($\beta_{\mathrm{IR}} = 0, \beta_{\mathrm{horiz}} = 0$) changes the conclusion completely. Integrating unconstrained lateral leaf links shell-by-shell factorizes every radial strip into independent plaquettes, locking exact radial disorder at $1 - u_5 = 1 - I_2(\beta_{\mathrm{rad}}(5)) / I_1(\beta_{\mathrm{rad}}(5)) = 0.981954$ and infrared root holonomy at $W_{\mathrm{IR}}(6) = 2.16 \times 10^{-10}$ identically for every $b \in \{1, 2, 3, 4\}$ (cross-checked against explicit Creutz--Kennedy--Pendleton $\mathrm{SU}(2)$ heat-bath Monte Carlo~\cite{creutz1980,kennedy1985} on $7$ to $5{,}461$ nodes within $Z \le 0.97$ and local gauge invariance $\le 3.00 \times 10^{-15}$). Bare free-leaf tree branching therefore does not suppress infrared disorder even for $b > \varphi^2$.
+Hyperbolic radial branching suppresses infrared gauge disorder if an external coupling boost $\beta_{\mathrm{eff}}(y, b) \propto (b/\varphi^2)^y$ is imposed past $b_c = \varphi^2$~\cite{pollard2026closure}. Under exact isometric warped radial couplings $\beta_{\mathrm{rad}}(y) = \beta_{\mathrm{UV}} w^y$ ($\beta_{\mathrm{UV}} = 8.88$, $L_5 = 6$) on rooted $b$-ary radial tree strips $T_b(L_5) \times S^1_2$ with free leaves ($\beta_{\mathrm{IR}} = \beta_{\mathrm{horiz}} = 0$), integrating unconstrained lateral leaf links shell-by-shell factorizes every radial strip into independent plaquettes,
+\begin{equation}
+\label{eq:free-leaf-bessel}
+1 - u_5 \;=\; 1 - \frac{I_2(\beta_{\mathrm{rad}}(5))}{I_1(\beta_{\mathrm{rad}}(5))} \;=\; 0.981954,
+\quad
+W_{\mathrm{IR}}(6) \;=\; 2.16 \times 10^{-10},
+\end{equation}
+identically for every $b \in \{1, 2, 3, 4\}$ (cross-checked against explicit Creutz--Kennedy--Pendleton $\mathrm{SU}(2)$ heat-bath Monte Carlo~\cite{creutz1980,kennedy1985} on $7$ to $5{,}461$ nodes within $Z \le 0.97$ and local gauge invariance $\le 3.00 \times 10^{-15}$). Bare free-leaf tree branching therefore does not suppress infrared disorder even for $b > \varphi^2$.
 
 Coupling locally gauge-invariant horizontal horosphere plaquette strips of coupling $\beta_{\mathrm{horiz}}$ and coordination $z_h$ across each radial shell produces a Bethe--Peierls cavity recursion whose linearization around Haar disorder fixes the exact $\mathbb{Z}_2$ center-ordering threshold
 \begin{equation}
@@ -149,7 +201,7 @@ Coupling locally gauge-invariant horizontal horosphere plaquette strips of coupl
 \end{equation}
 yielding $\beta_{\mathrm{horiz}, c}^{\mathrm{BP}}(z_h = 4) = 3.087603$ (verified directly on a $1{,}093$-node $4$-regular finite-horosphere Monte Carlo complex across both phases to $|\Delta u_h| \le 0.00113$) and the tree-approximation lower bound $\beta_{\mathrm{horiz}, c}^{\mathrm{BP}}(D_4, z_h = 24) = 0.859335$.
 
-Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root $3$-cycles per site that Bethe--Peierls trees omit. To isolate genuine $3$-cycle shifts from finite-volume artifacts, we simulate the $\mathrm{SU}(2)$ strip gauge complex $(N \text{ length-}6 \text{ radial chains} + \text{IR horosphere}) \times S^1_2$ with heat-bath, microcanonical overrelaxation ($\Delta S/S = 4.52 \times 10^{-15}$), and exact embedded-Ising $\mathbb{Z}_2$ Wolff cluster updates~\cite{wolff1989} across periodic four-dimensional $D_4$ quotients $N \in \{16, 32, 64, 128\}$ (local $\mathrm{SU}(2)$ invariance $\le 1.66 \times 10^{-15}$). Period-$2$ quotients ($N = 16, 32, 64$) carry $96$, $224$, and $192$ parallel $2$-cycles that collapse simple triangle counts below $32 N$, whereas the period-$4$ quotient $[4, 4, 4, 4]$ ($N = 128$) is strictly simple and $2$-cycle-free, with $24$ distinct neighbors, $1{,}536$ edges, and $4{,}096$ simple equilateral triangles ($32.0$ per site). We pair it against a strictly simple $N = 128$, $z_h = 24$ random-regular bipartite control with $0$ triangles and $0$ parallel $2$-cycles.
+Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root $3$-cycles per site that Bethe--Peierls trees omit. To isolate genuine $3$-cycle shifts from finite-volume artifacts, we simulate the $\mathrm{SU}(2)$ strip-holonomy complex $(N \text{ length-}6 \text{ radial chains} + \text{IR horosphere}) \times S^1_2$ (a quasi-one-dimensional strip-holonomy complex distinct from a full $4\mathrm{D}$ or $5\mathrm{D}$ spatial-plaquette Wilson action) with heat-bath, microcanonical overrelaxation ($\Delta S/S = 4.52 \times 10^{-15}$), and exact embedded-Ising $\mathbb{Z}_2$ Wolff cluster updates~\cite{wolff1989} across periodic four-dimensional $D_4$ quotients $N \in \{16, 32, 64, 128\}$ (local $\mathrm{SU}(2)$ invariance $\le 1.66 \times 10^{-15}$). Period-$2$ quotients ($N = 16, 32, 64$) carry $96$, $224$, and $192$ parallel $2$-cycles that collapse simple triangle counts below $32 N$, whereas the period-$4$ quotient $[4, 4, 4, 4]$ ($N = 128$) is strictly simple and $2$-cycle-free, with $24$ distinct neighbors, $1{,}536$ edges, and $4{,}096$ simple equilateral triangles ($32.0$ per site). We pair it against a strictly simple $N = 128$, $z_h = 24$ random-regular bipartite control with $0$ triangles and $0$ parallel $2$-cycles.
 
 \begin{figure}[tb]
 \centering
@@ -194,12 +246,12 @@ Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root 
     \draw[twEmerald, line width=1.05pt, dashed]
       (0.50, 1.440) -- (1.483, 2.410) -- (2.25, 2.700) -- (3.00, 3.585) -- (4.00, 3.770) -- (6.25, 3.865);
 
-    % Crossing callout (cleanly below legend)
+    % Crossing callout (below legend)
     \fill[twPink] (1.435, 2.16) circle (2.3pt);
     \draw[twPink, line width=0.55pt] (1.435, 2.16) -- (2.65, 1.38);
-    \node[anchor=west, font=\tiny, text=twZincInk, align=left] at (2.72, 1.34) {$U_4(64\text{ vs }128) = 0.8574 \pm 0.0155$\\($0.12\sigma$ from Bethe--Peierls)};
+    \node[anchor=west, font=\tiny, text=twZincInk, align=left] at (2.72, 1.34) {$U_4(64\text{ vs }128) = 0.8574 \pm 0.0155$\\(period-$2$ vs simple, $0.12\sigma$ from BP)};
 
-    % Legend (cleanly above crossing callout)
+    % Legend (above crossing callout)
     \draw[twViolet, line width=1.25pt] (3.45, 2.94) -- (3.95, 2.94);
     \node[anchor=west, font=\tiny, text=twZincInk] at (4.02, 2.94) {Simple $N\!=\!128$ $D_4$ ($4{,}096\;\triangle$)};
     \draw[twEmerald, line width=1.05pt, dashed] (3.45, 2.66) -- (3.95, 2.66);
@@ -252,8 +304,8 @@ Real four-dimensional $D_4$ horospheres, however, contain $32$ equilateral root 
     \draw[twEmerald, line width=1.1pt]
       (1.00, 1.072) -- (2.00, 1.113) -- (3.00, 1.128) -- (4.00, 1.136) -- (6.00, 1.143);
 
-    \node[anchor=east, font=\tiny\bfseries, text=twPink] at (2.85, 3.36) {$\mathrm{SU}(2)$ vol};
-    \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (3.25, 3.05) {$\mathrm{SU}(3)$ vol};
+    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (0.14, 3.56) {$\mathrm{SU}(2)$ vol};
+    \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (3.25, 2.98) {$\mathrm{SU}(3)$ vol};
   \end{scope}
 \end{tikzpicture}}
 \caption{Left: Binder cumulant curves $U_4(\beta_{\mathrm{horiz}})$ on periodic $D_4$ horosphere strip complexes ($N = 16, 64, 128$) versus the strictly simple $N = 128$ triangle-free random bipartite control, confirming that $3$-cycle shifts at $z_h = 24$ remain within $\sim 1$--$2\%$ of the Bethe--Peierls threshold $\beta_{\mathrm{horiz}, c}^{\mathrm{BP}} = 0.859335$. Right: native $D_4 / \mathbb{Z}^4$ Tomboulis free-energy spread ratios across bare $\beta_{D_4}$, converging to the exact Theorem~\ref{thm:native-d4-blocking} triad $(9/16, 9/8, 3)$~\cite{pollard2026repo}.}
@@ -277,7 +329,7 @@ $U_4(16 \text{ vs } 64)$ & $0.8785 \pm 0.0174$ & $+0.0191$ & $96$ vs $192$ & Bot
 $U_4(16 \text{ vs } 128)$ & $0.8669 \pm 0.0077$ & $+0.0076$ & $96$ vs $0$ & Period-$2$ vs strictly simple \\
 $U_4(32 \text{ vs } 64)$ & $0.8419 \pm 0.0140$ & $-0.0175$ & $224$ vs $192$ & Both period-$2$ quotients \\
 $U_4(32 \text{ vs } 128)$ & $0.8504 \pm 0.0060$ & $-0.0089$ & $224$ vs $0$ & Period-$2$ vs strictly simple \\
-$U_4(64 \text{ vs } 128)$ & $0.8574 \pm 0.0155$ & $-0.0019$ & $192$ vs $0$ & Largest pair ($0.12\sigma$ from BP) \\
+$U_4(64 \text{ vs } 128)$ & $0.8574 \pm 0.0155$ & $-0.0019$ & $192$ vs $0$ & Period-$2$ vs simple ($0.12\sigma$ from BP) \\
 \midrule
 Simple $N = 128$ slice & $|m|(D_4) \pm \mathrm{SE}$ & $|m|(\mathrm{Bip}) \pm \mathrm{SE}$ & $U_4(D_4) \pm \mathrm{SE}$ & $U_4(\mathrm{Bip}) \pm \mathrm{SE}$ \\
 \midrule
@@ -289,6 +341,6 @@ $\beta_{\mathrm{horiz}} = 2.5000$ & $0.9252 \pm 0.0004$ & $0.9259 \pm 0.0010$ & 
 \end{tabular}}
 \end{table}
 
-Figure~\ref{fig:loopy-horosphere} and Table~\ref{tab:loopy-horosphere} report all six candid Binder crossings with propagated standard errors (maximum hot-versus-cold thermalization discrepancy $0.0347$, free-leaf $\beta_{\mathrm{horiz}} = 0$ Bessel deviation $\le 0.00877$). Separating strictly simple $[4, 4, 4, 4]$ $D_4$ from period-$2$ quotients shows that at high coordination $z_h = 24$ in four dimensions, equilateral $3$-cycles suppress order at $\beta_{\mathrm{horiz}, c}^{\mathrm{BP}}$ by only a small amount ($|m| = 0.1640$ versus $0.1917$, $U_4 = 0.330$ versus $0.372$), placing the largest crossing $U_4(64 \text{ vs } 128) = 0.8574 \pm 0.0155$ within $0.12\sigma$ of Bethe--Peierls. Even deep in the ordered horosphere phase ($\beta_{\mathrm{horiz}} = 2.5$, $|m| = 0.9252$), however, warped radial plaquettes ($\beta_{\mathrm{rad}}(5) = 0.0722$) remain locally disordered ($1 - u_{\mathrm{rad}}(5) = 0.97941 \pm 0.00298$). Only congruent unwarped hyperbolic cell weights ($\beta_{\mathrm{cell}} = 8.88$, verified on $N = 16$ $D_4$ at $|m| = 0.9836$) order radial plaquettes simultaneously ($1 - u_{\mathrm{rad}}(5) = 0.16379 \pm 0.00719$).
+Figure~\ref{fig:loopy-horosphere} and Table~\ref{tab:loopy-horosphere} summarize all six pairwise Binder crossings (hot-versus-cold discrepancy $\le 0.0347$, free-leaf Bessel deviation $\le 0.00877$). Separating strictly simple $[4, 4, 4, 4]$ $D_4$ from period-$2$ quotients shows that equilateral $3$-cycles at $z_h = 24$ depress order at $\beta_{\mathrm{horiz}, c}^{\mathrm{BP}}$ only mildly relative to the triangle-free control. The largest crossing $U_4(64 \text{ vs } 128) = 0.8574 \pm 0.0155$ pairs period-$2$ $N = 64$ against simple $N = 128$ within $0.12\sigma$ of Bethe--Peierls, so a same-topology crossing between two strictly simple $D_4$ quotients requires $N \ge 256$. Even deep in the ordered horosphere phase ($\beta_{\mathrm{horiz}} = 2.5$), warped radial plaquettes ($\beta_{\mathrm{rad}}(5) = 0.0722$) remain locally disordered ($1 - u_{\mathrm{rad}}(5) = 0.97941 \pm 0.00298$), ordering simultaneously ($0.16379 \pm 0.00719$) only under congruent unwarped cell weights ($\beta_{\mathrm{cell}} = 8.88$, $N = 16$).
 
 Having fixed the pure-gauge confinement boundaries on native $D_4$ horospheres, Section~\ref{sec:chiral} turns to chiral boundary fermions, auditing gauged $\mathrm{Spin}(7)$ symmetric mass generation and exact massless overlap $\mathrm{U}(1)_Y$ determinants.

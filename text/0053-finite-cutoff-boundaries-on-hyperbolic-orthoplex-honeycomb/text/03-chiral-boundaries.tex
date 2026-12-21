@@ -1,22 +1,27 @@
 \section{Chiral Boundaries}
 \label{sec:chiral}
 
-Defining a nonperturbative four-dimensional chiral gauge theory on a horosphere boundary requires gapping unwanted mirror fermions without condensing a Higgs field and maintaining a gauge-invariant, sign-problem-controlled fermion measure~\cite{kaplan1992,eichten1986,wang2020}. Earlier audits left three finite-cutoff walls open~\cite{pollard2026closure}: whether the paramagnetic $\mathrm{Spin}(7)$ symmetric mass generation (SMG) window survives finite-size scaling beyond $N = 8$ and dynamical $\mathrm{SU}(2)_L$ gauge fluctuations, how anomaly cancellation governs massive versus massless chiral $\mathrm{U}(1)_Y$ phases, and whether exact Ginsparg--Wilson overlap chirality removes the nonperturbative $\mathrm{U}(1)_Y$ sign obstruction~\cite{ginsparg1982,neuberger1998,luscher1999}.
+Defining a nonperturbative four-dimensional chiral gauge theory on a horosphere boundary requires gapping unwanted mirror fermions without condensing a Higgs field while controlling the complex fermion phase~\cite{kaplan1992,eichten1986,wang2020}. Three finite-cutoff questions govern this boundary~\cite{pollard2026closure}: whether the paramagnetic $\mathrm{Spin}(7)$ symmetric mass generation (SMG) window survives finite-size scaling beyond $N = 8$ under dynamical $\mathrm{SU}(2)_L$ gauge fluctuations, how Standard Model anomaly cancellation controls massive versus massless chiral $\mathrm{U}(1)_Y$ phase dispersion, and whether exact Ginsparg--Wilson overlap chirality eliminates the nonperturbative $\mathrm{U}(1)_Y$ sign obstruction~\cite{ginsparg1982,neuberger1998,luscher1999}.
 
 \subsection{Gauged Scaling}
 \label{subsec:gauged-scaling}
 
-On the mirror boundary, $16$ Weyl modes per site couple to a unit quaternion rotor $\phi_x \in S^3$ via Yukawa coupling $y_{\mathrm{Yuk}} = 1.0$ and the $14$-quartet self-dual $\mathrm{Spin}(7)$ Cayley four-fermion interaction $W_{\mathrm{Spin}(7)}$ (single-site spectrum $\{-2\,(7\times), 0\,(8\times), +14\,(1\times)\}$ verified to $1.78 \times 10^{-15}$, exact $256$-state two-site cluster weight at $\beta_T = 2.0$, $S^3$ quadrature convergence $1.20 \times 10^{-15}$). Because the $24$ minimal $D_4$ roots form a non-bipartite lattice with exact global-minimum antiferromagnetic eigenvalue $-8.0$ on all six staggered channels $q^* = (\pi, \pi, 0, 0)$ (ratio $|-8|/24 = 1/3$, machine-checked in Lean~4~\cite{pollard2026repo}), geometric frustration suppresses conventional Smit--Swift ferromagnetic ordering~\cite{smit1986,swift1984}.
+On the mirror boundary, $16$ Weyl modes per site couple to a unit quaternion rotor $\phi_x \in S^3$ via Yukawa coupling $y_{\mathrm{Yuk}} = 1.0$ and the $14$-quartet self-dual $\mathrm{Spin}(7)$ Cayley four-fermion interaction $W_{\mathrm{Spin}(7)}$ (single-site spectrum $\{-2\,(7\times), 0\,(8\times), +14\,(1\times)\}$ verified to $1.78 \times 10^{-15}$, exact $256$-state two-site cluster weight at $\beta_T = 2.0$, $S^3$ quadrature convergence $1.20 \times 10^{-15}$). Because the $24$ minimal $D_4$ roots form a non-bipartite lattice whose Fourier dispersion achieves its analytic Brillouin-zone minimum $-8.0$ on all six staggered channels $q^* = (\pi, \pi, 0, 0)$ (ratio $|-8|/24 = 1/3$, with the exact six-channel evaluation machine-checked in Lean~4~\cite{pollard2026repo}), geometric frustration suppresses conventional Smit--Swift ferromagnetic ordering~\cite{smit1986,swift1984}.
 
-We first test ungauged finite-size scaling across three genuine periodic four-dimensional $D_4$ sublattices with identical $24$-root-per-site normalization: $[2, 2, 2, 2]$ ($N = 8$, $24$ simple edges, $32$ simple / $256$ root triangles), isotropic $D_4 / (2 D_4)$ ($N = 16$, $96$ edges, $256$ simple / $512$ root triangles), and $[4, 4, 2, 2]$ ($N = 32$, $208$ edges, $384$ simple / $1{,}024$ root triangles). Tracking uniform susceptibility $\chi_\phi(N)$ and six-mode staggered susceptibility $\chi_{\mathrm{stag}}(N)$ via scaling exponents $\alpha = \ln(\chi(32)/\chi(8)) / \ln 4$ separates ordering ($\alpha \sim O(1)$) from $O(1)$ paramagnetic SMG ($\alpha \approx 0$). In the ungauged audit, ordered Higgs ($\beta_{\mathrm{rotor}} = +0.5, g_{4f} = 0$) diverges ferromagnetically ($\chi_\phi: 3.671 \to 6.253 \to 9.066 \pm 0.315$, $\alpha_\phi = +0.65$), whereas the central SMG window $\beta_{\mathrm{rotor}} \in [-1.0, 0.0]$ with $g_{4f} \ge 1.0$ remains flat and $O(1)$ in both channels ($|\alpha_\phi| \le 0.03$, $\alpha_{\mathrm{stag}} \le 0.08$, two-site gap proxies $m_{\mathrm{mir}} = 11.87$--$39.42$, $\Delta_{\mathrm{SMG}} = 16.00$--$47.99$). Pushing negative frustration past $\beta_{\mathrm{rotor}} \le -2.0$ exposes a real antiferromagnetic N\'eel boundary hidden at $N = 8$: $\chi_{\mathrm{stag}}$ drifts upward at $(-2.0, 3.0)$ ($\alpha_{\mathrm{stag}} = +0.26$) and surges $2.140 \to 3.710 \to 5.505 \pm 0.116$ ($\alpha_{\mathrm{stag}} = +0.68$) at $(-4.0, 2.0)$.
+We first test ungauged finite-size scaling across three periodic four-dimensional $D_4$ sublattices with identical $24$-root-per-site normalization: $[2, 2, 2, 2]$ ($N = 8$, $24$ simple edges, $32$ simple / $256$ root triangles), isotropic $D_4 / (2 D_4)$ ($N = 16$, $96$ edges, $256$ simple / $512$ root triangles), and $[4, 4, 2, 2]$ ($N = 32$, $208$ edges, $384$ simple / $1{,}024$ root triangles). Tracking uniform susceptibility $\chi_\phi(N)$ and six-mode staggered susceptibility $\chi_{\mathrm{stag}}(N)$ via the finite-size exponent
+\begin{equation}
+\label{eq:fss-exponent}
+\alpha \;=\; \frac{\ln\bigl(\chi(32)/\chi(8)\bigr)}{\ln 4}
+\end{equation}
+separates ordering ($\alpha \sim O(1)$) from $O(1)$ paramagnetic SMG ($\alpha \approx 0$). In the ungauged audit, ordered Higgs ($\beta_{\mathrm{rotor}} = +0.5, g_{4f} = 0$) diverges ferromagnetically ($\alpha_\phi = +0.65$). By contrast, the central SMG window $\beta_{\mathrm{rotor}} \in [-1.0, 0.0]$ with $g_{4f} \ge 1.0$ stays $O(1)$ bounded in both channels ($|\alpha_\phi| \le 0.03$, $\alpha_{\mathrm{stag}} \le 0.08$) with gapped two-site proxies ($m_{\mathrm{mir}} \ge 11.87$, $\Delta_{\mathrm{SMG}} \ge 16.00$). Pushing negative frustration past $\beta_{\mathrm{rotor}} \le -2.0$ exposes an antiferromagnetic N\'eel boundary hidden at $N = 8$, where $\chi_{\mathrm{stag}}$ drifts upward at $\beta_{\mathrm{rotor}} = -2.0$ ($\alpha_{\mathrm{stag}} = +0.26$) and surges to $\alpha_{\mathrm{stag}} = +0.68$ at $\beta_{\mathrm{rotor}} = -4.0$.
 
 To test stability under dynamical four-dimensional gauge fluctuations without volume-dependent normalization drift, we place dynamical $\mathrm{SU}(2)_L$ links $U_{x,y}$ on all simple edges of $N = 8, 16, 32$ and weight every collapsed simple triangle $t$ by its exact root-triangle multiplicity $m_t$,
 \begin{equation}
 \label{eq:root-tri-action}
 S_{\mathrm{gauge}} \;=\; -\beta_{\mathrm{gauge}}\sum_t m_t\,\frac{1}{2}\RePart\Tr(U_t),
-\qquad
+\quad
 \sum_t m_t \;=\; 32 N,
-\qquad
+\quad
 \sum_{t \ni e} m_t \;=\; 8 m_e,
 \end{equation}
 so every link across all three volumes sees an identical isotropic gauge-to-matter coupling ratio, with gauge-covariant rotor overlap $L_H = \langle\phi_x \cdot (U_{x,y}\phi_y)\rangle$. Exact local $\mathrm{SU}(2)_L$ invariance holds to $\le 4.44 \times 10^{-16}$ strictly for the five algebraically gauge-invariant observables ($S_{\mathrm{gauge}}$, $L_H$, $P_{\mathrm{tri}}$, $\chi_{\mathrm{gauge}}$, $\chi_{\mathrm{stag,gauge}}$) on every volume, and all $18$ Monte Carlo runs at $\beta_{\mathrm{gauge}} = 0$ match exact analytical single-link Gauss--Legendre integrals within $\max|\mathrm{MC} - \mathrm{exact}| = 0.00404$ ($\max Z = 1.80$). Overrelaxed Landau gauge fixing converges strictly below $\max|\partial_\mu A_\mu| < 10^{-7}$ on every measurement, and six five-copy random-gauge-orbit Gribov audits converge in $24$--$28$ sweeps with orbit spreads $1.53 \times 10^{-8}$--$1.21 \times 10^{-7}$.
@@ -52,12 +57,12 @@ AF N\'eel $(-4.0, 2.0)$ & $\infty$ & $+1.0000$ & $-0.2126$ & $0.12 / 0.12 / 0.13
 \end{tabular}}
 \end{table}
 
-Across all six gauge couplings $\beta_{\mathrm{gauge}} \in \{0.0, 0.5, 1.5, 3.0, 6.0, \infty\}$ (representative rows in Table~\ref{tab:gauged-smg-fss}), every single one of the $18/18$ SMG combinations remains $O(1)$ paramagnetic bounded ($\chi_{\mathrm{Landau}}(32) \in [0.56, 1.12]$, $|\alpha_L| \le 0.08$, $\chi_{\mathrm{stag}, L}(32) \in [0.95, 1.24]$, $|\alpha_{sL}| \le 0.06$), while ordered Higgs grows at $\beta_{\mathrm{gauge}} \ge 3.0$ ($\alpha_L = +0.39$ to $+0.58$) and AF N\'eel transitions from strong-coupling screening ($\beta_{\mathrm{gauge}} = 0.0$, $P_{\mathrm{tri}} = -0.0853$) to growing staggered order ($\alpha_{sL} = +0.39$ to $+0.70$ for $\beta_{\mathrm{gauge}} \ge 1.5$). The pair-factorized two-site $\mathrm{Spin}(7)$ weight still serves as a finite-cluster proxy rather than a full $2^{4N}$ many-body fermion diagonalization, leaving $N \gg 32$ unquenched thermodynamics open.
+Across all six gauge couplings $\beta_{\mathrm{gauge}} \in \{0.0, 0.5, 1.5, 3.0, 6.0, \infty\}$ (representative rows in Table~\ref{tab:gauged-smg-fss}), every $18/18$ SMG combination remains $O(1)$ paramagnetic bounded ($|\alpha_L| \le 0.08$, $|\alpha_{sL}| \le 0.06$), whereas ordered Higgs grows for $\beta_{\mathrm{gauge}} \ge 3.0$ ($\alpha_L = +0.39$ to $+0.58$) and antiferromagnetic N\'eel transitions from strong-coupling screening at $\beta_{\mathrm{gauge}} = 0$ to growing staggered order ($\alpha_{sL} = +0.39$ to $+0.70$) for $\beta_{\mathrm{gauge}} \ge 1.5$. The pair-factorized two-site $\mathrm{Spin}(7)$ weight still serves as a finite-cluster proxy rather than a full $2^{4N}$ many-body fermion diagonalization, leaving $N \gg 32$ unquenched thermodynamics open.
 
 \subsection{Massive Weyl}
 \label{subsec:massive-weyl}
 
-Turning from mirror gapping to the chiral fermion measure, pure $\mathrm{SU}(2)_L$ doublets admit a real positive Pfaffian via Kramers pairing, whereas chiral $\mathrm{U}(1)_Y$ hypercharge breaks reality generically~\cite{pollard2026closure}. Before enforcing exact lattice chirality, we quantify how Standard Model anomaly cancellation governs perturbative versus nonperturbative phase dispersion in a massive ($m_0 = 1.2, r = 0.5$) four-dimensional Wilson--Weyl operator on $[2, 2, 1, 1]$ ($V = 4$, dimensions $2n = 16$ for singlets and $2n = 32$ for $\mathrm{SU}(2)_L$ doublets). Exact Parlett--Reid tridiagonalization~\cite{parlett1970} agrees with complex partial-pivoting LU and Householder QR determinants across all ensembles to $|2\ln|\Pf| - \ln|\det_{\mathrm{LU}}|| \le 2.13 \times 10^{-14}$ and phase error $\le 7.11 \times 10^{-14}$, with local $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ invariance to $8.88 \times 10^{-15}$.
+Turning from mirror gapping to the chiral fermion measure, pure $\mathrm{SU}(2)_L$ doublets admit a real positive Pfaffian via Kramers pairing, whereas chiral $\mathrm{U}(1)_Y$ hypercharge breaks reality generically~\cite{pollard2026closure}. Before enforcing exact lattice chirality, we quantify how Standard Model anomaly cancellation governs perturbative versus nonperturbative phase dispersion in a massive ($m_0 = 1.2, r = 0.5$) four-dimensional Wilson--Weyl operator on the dimensionally reduced hypercubic torus $[2, 2, 1, 1]$ ($V = 4$, dimensions $2n = 16$ for singlets and $2n = 32$ for $\mathrm{SU}(2)_L$ doublets). Exact Parlett--Reid tridiagonalization~\cite{parlett1970} agrees with complex partial-pivoting LU and Householder QR determinants across all ensembles to $|2\ln|\Pf| - \ln|\det_{\mathrm{LU}}|| \le 2.13 \times 10^{-14}$ and phase error $\le 7.11 \times 10^{-14}$, with local $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ invariance to $8.88 \times 10^{-15}$.
 
 \needspace{4\baselineskip}
 \begin{proposition}[Standard Model Hypercharge Moments]
@@ -66,20 +71,30 @@ Let $\mathbf{16}_L$ denote one left-handed Standard Model generation split into 
 \begin{align}
 \label{eq:sm16-moments}
 \sum_{\mathbf{16}_L} Y \;=\; \sum_{\mathrm{doub}} Y \;=\; \sum_{\mathrm{sing}} Y \;=\; 0,
-\qquad
+\quad
 \sum_{\mathbf{16}_L} Y^3 \;=\; 0, \\
 \sum_{\mathrm{doub}} Y^3 \;=\; -\frac{2}{9} \;=\; -\sum_{\mathrm{sing}} Y^3,
-\qquad
+\quad
 \sum_{\mathbf{16}_L} Y^5 \;=\; \frac{5}{9} \;\neq\; 0. \nonumber
 \end{align}
 By contrast, every vector-like doubled spectrum $L \sqcup (-L)$ satisfies $\sum Y^{2k+1} = 0$ identically for every integer $k \ge 0$.
 \end{proposition}
 
 \begin{proof}
-Scaling by $6$ gives integer hypercharges $\{+1\,(6\times), -3\,(2\times)\}$ on doublets and $\{-4\,(3\times), +2\,(3\times), +6\,(1\times), 0\,(1\times)\}$ on singlets. Direct summation gives $6(1) + 2(-3) = 0$, $3(-4) + 3(2) + 6 = 0$, doublet cubic sum $6(1) + 2(-27) = -48 = -2 \cdot 6^3 / 9$, singlet cubic sum $3(-64) + 3(8) + 216 = +48$, and total fifth power $+4{,}320 = (5/9) \cdot 6^5 \neq 0$. Pairing $Y$ with $-Y$ cancels $(Y)^{2k+1} + (-Y)^{2k+1} = 0$ termwise for all $k \ge 0$. Every identity in~\eqref{eq:sm16-moments} is machine-checked in Lean~4~\cite{pollard2026repo}.
+Multiplying by $6$ assigns integer charges $+1$ (sixfold) and $-3$ (twofold) to doublets, and $-4$ (threefold), $+2$ (threefold), $+6$, and $0$ to singlets. Direct summation gives
+\begin{align*}
+6(1) + 2(-3) &\;=\; 0,
+\qquad
+3(-4) + 3(2) + 6 \;=\; 0, \\
+6(1^3) + 2(-3)^3 &\;=\; -48 \;=\; -\frac{2}{9}\cdot 6^3,
+\qquad
+3(-4)^3 + 3(2)^3 + 6^3 \;=\; +48, \\
+\sum_{\mathbf{16}_L} (6 Y)^5 &\;=\; 4{,}320 \;=\; \frac{5}{9}\cdot 6^5 \;\neq\; 0.
+\end{align*}
+Pairing $Y$ with $-Y$ cancels $Y^{2k+1} + (-Y)^{2k+1} = 0$ termwise for all $k \ge 0$. Every identity in~\eqref{eq:sm16-moments} is machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Proposition~\ref{prop:sm16-moments} predicts the exact small-$g_1$ phase scaling observed numerically on $[2, 2, 1, 1]$ ($24$ gauge backgrounds per slice). The vector-like $U_+ = U_-$ Kramers control on genuine $2n = 32$ $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ doublets achieves exact reality ($\max|\sin\arg\Pf| = 2.85 \times 10^{-17}$, $\langle\cos\theta\rangle = 1.000000000000$). On pure smooth $\mathrm{U}(1)_Y$ backgrounds ($g_1 = 0.03 \to 0.08$), small-$g_1$ RMS phase slopes match perturbation theory sharply: anomaly-free $\mathbf{16}_L$ scales as $g_1^{4.93}$ ($\mathrm{RMS} = 1.22 \times 10^{-5}$ at $g_1 = 0.03$), pure-cubic anomalous ($\sum Y = 0, \sum Y^3 \neq 0$) scales as $g_1^{2.94}$ ($3.53 \times 10^{-4}$), and linear-plus-cubic anomalous ($\sum Y \neq 0$) scales as $g_1^{1.00}$ ($1.59 \times 10^{-1}$). Turning on fluctuating $\mathrm{SU}(2)_L$ links ($\mathrm{width} = 0.45$) lifts $\mathbf{16}_L$ from $O(g_1^5)$ to $O(g_1^3)$ (slope $2.95$, $\mathrm{RMS} = 1.86 \times 10^{-4}$ at $g_1 = 0.03$) precisely because $\sum_{\mathrm{doub}} Y^3 = -2/9 \neq 0$ leaves non-topological doublet-versus-singlet curvature mismatch uncanceled at finite lattice spacing. On strong smooth ($g_1 = 0.64$) and rough Haar $\mathrm{U}(1)$ fields, the uncanceled fifth moment and higher odd lattice operators collapse $\langle\cos\theta\rangle$ to $0.097$ and $0.557$ (pure $\mathrm{U}(1)_Y$) and to $0.666$ and $0.579$ ($\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$).
+Proposition~\ref{prop:sm16-moments} predicts the small-$g_1$ phase scaling observed on $[2, 2, 1, 1]$ ($24$ gauge backgrounds per slice). The vector-like $U_+ = U_-$ Kramers control on $2n = 32$ doublets remains strictly real ($\max|\sin\arg\Pf| = 2.85 \times 10^{-17}$, $\langle\cos\theta\rangle = 1.000000$). On smooth pure $\mathrm{U}(1)_Y$ backgrounds ($g_1 = 0.03 \to 0.08$), fitted RMS phase exponents separate the three anomaly classes sharply: $g_1^{4.93}$ for anomaly-free $\mathbf{16}_L$ ($\mathrm{RMS} = 1.22 \times 10^{-5}$ at $g_1 = 0.03$), $g_1^{2.94}$ for pure-cubic anomalous ($\sum Y = 0, \sum Y^3 \neq 0$), and $g_1^{1.00}$ for linear-plus-cubic anomalous ($\sum Y \neq 0$). Enabling fluctuating $\mathrm{SU}(2)_L$ links ($\mathrm{width} = 0.45$) lifts $\mathbf{16}_L$ from $O(g_1^5)$ to $O(g_1^3)$ (slope $2.95$) because $\sum_{\mathrm{doub}} Y^3 = -2/9 \neq 0$ leaves non-topological doublet-versus-singlet curvature mismatch uncanceled at finite lattice spacing. On strong smooth ($g_1 = 0.64$) and rough Haar fields, the uncanceled fifth moment and higher odd lattice operators suppress $\langle\cos\theta\rangle$ to $0.097$--$0.666$.
 
 \subsection{Overlap Chirality}
 \label{subsec:overlap-chirality}
@@ -88,22 +103,35 @@ Because the massive Wilson--Weyl operator breaks chiral symmetry explicitly and 
 \begin{equation}
 \label{eq:overlap-operator}
 D_{\mathrm{ov}}(U) \;=\; 1 + \gamma_5\,\sgn\!\bigl(H_W(U)\bigr),
-\qquad
+\quad
 \hat{\gamma}_5(U) \;=\; \gamma_5\bigl(1 - D_{\mathrm{ov}}(U)\bigr) \;=\; -\sgn\!\bigl(H_W(U)\bigr),
 \end{equation}
-at $m_{\mathrm{ov}} = 1.40$, $r = 1.00$ with anti-periodic $x_0$ boundary condition and fail-closed spectral gap guards ($\min|\lambda(H_W)| > 10^{-8}$, $\min\lambda(V_0^\dagger \hat{P}_L V_0) > 10^{-8}$) via exact Hermitian Jacobi eigendecomposition. On the dimensionally reduced four-dimensional tori $[2, 2, 1, 1]$ ($V = 4$) and $[3, 3, 1, 1]$ ($V = 9$, retaining nontrivial periodic self-loop gauge links along $L_2 = L_3 = 1$ so genuine four-dimensional topological density $F_{02} F_{13} - F_{03} F_{12} \neq 0$ is nonvanishing), projecting onto $\operatorname{Im}(\hat{P}_L)$ via the smooth Kramers-paired polar frame $V(U) = \hat{P}_L(U) V_0 (V_0^\dagger \hat{P}_L(U) V_0)^{-1/2}$ verifies every Ginsparg--Wilson and L\"uscher identity to machine precision:
+at $m_{\mathrm{ov}} = 1.40$, $r = 1.00$ with anti-periodic $x_0$ boundary condition and fail-closed spectral gap guards ($\min|\lambda(H_W)| > 10^{-8}$, $\min\lambda(V_0^\dagger \hat{P}_L V_0) > 10^{-8}$) via exact Hermitian Jacobi eigendecomposition. We evaluate~\eqref{eq:overlap-operator} on the dimensionally reduced four-dimensional hypercubic tori $[2, 2, 1, 1]$ ($V = 4$) and $[3, 3, 1, 1]$ ($V = 9$) rather than on a $D_4$ lattice, retaining nontrivial periodic self-loop gauge links along $L_2 = L_3 = 1$ so genuine four-dimensional topological density $F_{02} F_{13} - F_{03} F_{12} \neq 0$ is nonvanishing. Projecting onto $\operatorname{Im}(\hat{P}_L)$ via the smooth Kramers-paired polar frame
+\[
+V(U) \;=\; \hat{P}_L(U)\,V_0\,\bigl(V_0^\dagger \hat{P}_L(U) V_0\bigr)^{-1/2}
+\]
+defines the reduced chiral operator, right-handed gauge rotation, and L\"uscher basis-change cocycle,
+\begin{equation}
+\label{eq:overlap-reduced-defs}
+M_{\mathrm{ov}}(U) \;=\; W_0^\dagger D_{\mathrm{ov}}(U) V(U),
+\quad
+g_R \;=\; W_0^\dagger g W_0,
+\quad
+\Omega(U, g) \;=\; V(U)^\dagger g^\dagger V(U^g),
+\end{equation}
+which verify every Ginsparg--Wilson and L\"uscher identity to machine precision:
 \begin{align}
 \label{eq:gw-luscher}
 D_{\mathrm{ov}}\gamma_5 + \gamma_5 D_{\mathrm{ov}} \;=\; D_{\mathrm{ov}}\gamma_5 D_{\mathrm{ov}},
-\qquad
+\quad
 D_{\mathrm{ov}}\hat{P}_L \;=\; P_R D_{\mathrm{ov}}, \\
-\det M_{\mathrm{ov}}(U^g) \;=\; \det(g_R)\,\det\!\bigl(V(U)^\dagger g^\dagger V(U^g)\bigr)\,\det M_{\mathrm{ov}}(U), \nonumber
+\det M_{\mathrm{ov}}(U^g) \;=\; \det(g_R)\,\det\Omega(U, g)\,\det M_{\mathrm{ov}}(U), \nonumber
 \end{align}
-with Ginsparg--Wilson residual $5.97 \times 10^{-14}$ ($7.99 \times 10^{-14}$ on $V = 9$), intertwining residual $2.97 \times 10^{-14}$, modulus invariance $1.78 \times 10^{-15}$, and L\"uscher basis-gauge cocycle error $5.55 \times 10^{-16}$. On a flat pure-gauge transform $I^g$ with nonzero angle sum $\sum\alpha = +1.20 \neq 0$, individual chiral factors carry $\arg\det(g_R) = +0.7200\,\mathrm{rad}$ and $\arg\det(\Omega) = -0.7200\,\mathrm{rad}$ that cancel identically across all multiplets ($3.48 \times 10^{-15}$), removing $O(g_1)$ Wilson--Weyl tadpoles completely. Both genuinely locally gauge-covariant $2n = 32$ overlap skew matrices, namely the $Y = 0$ $\mathrm{SU}(2)_L$ doublet $K_C(U)$ and the vector-like pair $K_{\mathrm{VL}}(U_+ \oplus U_+^*)$, verify exact antisymmetry, local gauge invariance ($\le 6.22 \times 10^{-15}$), QR determinant match ($\le 4.26 \times 10^{-14}$), and exact Kramers reality ($\langle\cos\theta\rangle = 1.000000000000$, $\max|\sin\arg\Pf| = 7.11 \times 10^{-15}$ and $1.21 \times 10^{-19}$). All operator-algebraic identities in~\eqref{eq:gw-luscher} are machine-checked in Lean~4~\cite{pollard2026repo}.
+with all Ginsparg--Wilson, intertwining, modulus, and L\"uscher cocycle residuals below $8.0 \times 10^{-14}$ across both $V = 4$ and $V = 9$. On a flat pure-gauge transform $I^g$ with nonzero angle sum $\sum\alpha = +1.20$, opposite chiral phases $\arg\det(g_R) = -\arg\det(\Omega) = +0.7200\,\mathrm{rad}$ cancel across all multiplets to $\le 3.84 \times 10^{-15}$, removing $O(g_1)$ Wilson--Weyl tadpoles completely. Both locally gauge-covariant $2n = 32$ overlap skew matrices, the $Y = 0$ $\mathrm{SU}(2)_L$ doublet $K_C(U)$ and the vector-like pair $K_{\mathrm{VL}}(U_+ \oplus U_+^*)$, verify antisymmetry, local gauge invariance, QR determinant agreement ($\le 4.26 \times 10^{-14}$), and exact Kramers reality ($\langle\cos\theta\rangle = 1.000000$, $\max|\sin\arg\Pf| \le 7.11 \times 10^{-15}$). All operator-algebraic identities in~\eqref{eq:gw-luscher} are machine-checked in Lean~4~\cite{pollard2026repo}.
 
 \begin{table}[tb]
 \centering
-\caption{Massless Ginsparg--Wilson Neuberger overlap gauge-covariant chiral determinant product $\prod_f \det(W_0^\dagger D_{\mathrm{ov}}(U_f) V(U_f))$ on $[2, 2, 1, 1]$ ($V = 4$, top) and $[3, 3, 1, 1]$ ($V = 9$, bottom), separating exact four-dimensional anomaly cancellation from volume-growing rough-field phase dispersion~\cite{pollard2026repo}.}
+\caption{Massless Ginsparg--Wilson Neuberger overlap gauge-covariant chiral determinant product $\prod_f \det(W_0^\dagger D_{\mathrm{ov}}(U_f) V(U_f))$ on dimensionally reduced hypercubic $[2, 2, 1, 1]$ ($V = 4$, top) and $[3, 3, 1, 1]$ ($V = 9$, bottom), separating exact four-dimensional anomaly cancellation from volume-growing rough-field phase dispersion~\cite{pollard2026repo}.}
 \label{tab:overlap-chiral}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
@@ -119,15 +147,15 @@ $[2, 2, 1, 1]$ rough Haar $\mathrm{U}(1)_Y$ & $0.996461$ & $8.43\!\times\!10^{-2
 $[2, 2, 1, 1]$ $\mathrm{SU}(2)_L\!\times\!\mathrm{U}(1)_Y$, $g_1 = 0.03$ & $1.000000$ & $1.26\!\times\!10^{-4}$ & $1.26\!\times\!10^{-4}$ & $1.26\!\times\!10^{-4}$ & $1.000000$ & $8.03\!\times\!10^{-16}$ \\
 $[2, 2, 1, 1]$ $\mathrm{SU}(2)_L\!\times\!\mathrm{U}(1)_Y$, $g_1 = 0.64$ & $0.993782$ & $1.12\!\times\!10^{-1}$ & $1.19\!\times\!10^{-1}$ & $1.48\!\times\!10^{-1}$ & $1.000000$ & $8.50\!\times\!10^{-16}$ \\
 \midrule
-$[3, 3, 1, 1]$ pure $\mathrm{U}(1)_Y$, $g_1 = 0.03$ & $1.000000$ & $7.08\!\times\!10^{-6}$ & $2.08\!\times\!10^{-4}$ & $6.83\!\times\!10^{-4}$ & $1.000000$ & $< 10^{-15}$ \\
-$[3, 3, 1, 1]$ pure $\mathrm{U}(1)_Y$, $g_1 = 0.08$ & $1.000000$ & $7.16\!\times\!10^{-4}$ & $4.13\!\times\!10^{-3}$ & $1.37\!\times\!10^{-2}$ & $1.000000$ & $< 10^{-15}$ \\
-$[3, 3, 1, 1]$ smooth slope ($g_1: 0.03 \to 0.08$) & $O(g_1^5)$ & $4.71$ & $3.05$ & $3.06$ & exact & $0$ \\
-$[3, 3, 1, 1]$ curved gauge var. ($s = 0.03$, slope) & $O(s^5)$ & $2.27\!\times\!10^{-7}$ ($4.99$) & $2.88\!\times\!10^{-5}$ ($3.03$) & $9.43\!\times\!10^{-5}$ ($3.04$) & exact & $0$ \\
-$[3, 3, 1, 1]$ rough Haar $\mathrm{U}(1)_Y$ ($8$ valid) & $0.951360$ & $3.15\!\times\!10^{-1}$ & n/a & n/a & $1.000000$ & $< 10^{-15}$ \\
+$[3, 3, 1, 1]$ pure $\mathrm{U}(1)_Y$, $g_1 = 0.03$ & n/a & $7.08\!\times\!10^{-6}$ & $2.08\!\times\!10^{-4}$ & $6.83\!\times\!10^{-4}$ & n/a & n/a \\
+$[3, 3, 1, 1]$ pure $\mathrm{U}(1)_Y$, $g_1 = 0.08$ & n/a & $7.16\!\times\!10^{-4}$ & $4.13\!\times\!10^{-3}$ & $1.37\!\times\!10^{-2}$ & n/a & n/a \\
+$[3, 3, 1, 1]$ smooth slope ($g_1: 0.03 \to 0.08$) & $O(g_1^5)$ & $4.71$ & $3.05$ & $3.06$ & n/a & n/a \\
+$[3, 3, 1, 1]$ curved gauge var. ($s = 0.03$, slope) & $O(s^5)$ & $2.27\!\times\!10^{-7}$ ($4.99$) & $2.88\!\times\!10^{-5}$ ($3.03$) & $9.43\!\times\!10^{-5}$ ($3.04$) & n/a & n/a \\
+$[3, 3, 1, 1]$ rough Haar $\mathrm{U}(1)_Y$ ($8/8$ valid) & $0.951360$ & $3.15\!\times\!10^{-1}$ & n/a & n/a & n/a & n/a \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:overlap-chiral} exposes a subtle geometric threshold. On any $L_\mu \le 2$ torus such as $[2, 2, 1, 1]$, momentum-inversion degeneracy $k_\mu \equiv -k_\mu \pmod{2\pi}$ ($\sin k_\mu = 0$) accidentally annihilates the pure-Abelian $O(g_1^3)$ triangle, sending all three multiplets to $O(g_1^5)$ while non-Abelian $\mathrm{SU}(2)_L$ lifts $\mathbf{16}_L$ back to $O(g_1^3)$ (slope $2.86$). Stepping to $[3, 3, 1, 1]$ unlocks non-self-conjugate momenta $k_0, k_1 \in \{0, \pm 2\pi/3\}$, cleanly separating anomaly-free $\mathbf{16}_L$ ($g_1^{4.71}$, curved L\"uscher gauge variation $s^{4.99}$) from both anomalous controls ($g_1^{3.05}$, $g_1^{3.06}$, curved variation $s^{3.03}$, $s^{3.04}$) with zero spurious $O(g_1)$ tadpoles. Yet on rough Haar $\mathrm{U}(1)_Y$ fields, anomaly-free $\mathbf{16}_L$ phase dispersion grows nearly fourfold from $V = 4$ ($\mathrm{RMS} = 0.0843$) to $V = 9$ ($\mathrm{RMS} = 0.315$, $\langle\cos\theta\rangle = 0.951360$). Exact massless Ginsparg--Wilson chirality therefore eliminates massive artifacts and enforces gauge-covariant Kramers reality on vector-like and $Y = 0$ doublet sectors, while confirming that constructing a local infinite-volume L\"uscher measure current on full $L_\mu \ge 3$ admissibility-bounded $\mathrm{U}(1)_Y$ lattices remains open.
+Table~\ref{tab:overlap-chiral} exposes a geometric threshold. On any $L_\mu \le 2$ torus such as $[2, 2, 1, 1]$, momentum-inversion degeneracy $k_\mu \equiv -k_\mu \pmod{2\pi}$ accidentally annihilates the pure-Abelian $O(g_1^3)$ triangle, sending all three multiplets to $O(g_1^5)$ while fluctuating $\mathrm{SU}(2)_L$ lifts $\mathbf{16}_L$ back to $O(g_1^3)$ (slope $2.86$). Stepping to $[3, 3, 1, 1]$ unlocks non-self-conjugate momenta $k_0, k_1 \in \{0, \pm 2\pi/3\}$, separating anomaly-free $\mathbf{16}_L$ ($O(g_1^5)$ and $O(s^5)$) from both anomalous controls ($O(g_1^3)$ and $O(s^3)$) with zero $O(g_1)$ tadpoles. On rough Haar $\mathrm{U}(1)_Y$ draws across $[3, 3, 1, 1]$, all $8/8$ configurations pass the $Q_{\mathrm{top}} = 0$, $H_W$-gap, and frame-overlap guards ($0$ rejected), yet $\mathbf{16}_L$ phase dispersion grows nearly fourfold from $V = 4$ to $V = 9$. Massless Ginsparg--Wilson chirality thus removes massive artifacts and enforces gauge-covariant Kramers reality on vector-like and $Y = 0$ doublet sectors, while constructing a local infinite-volume L\"uscher measure current on full $L_\mu \ge 3$ admissibility-bounded $\mathrm{U}(1)_Y$ lattices remains open.
 
 Section~\ref{sec:gravity} moves from chiral gauge fields to discrete simplicial gravity, diagnosing the Kuhn--Freudenthal refinement softening mode and mapping multi-vertex zero-quartic Gribov cascades.
