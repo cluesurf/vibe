@@ -3143,6 +3143,23 @@ export function runPartAGaugeFixedSpatialSchur(): PartAGaugeFixedSpatialReport {
 // CONFORMAL MODES) AND LOCAL STAR-AVERAGED HARTLE-SORKIN R_STAR^2 STABILIZATION
 // =================================================================================================
 
+const TWO_STAR_FLAT_COORDS_14: readonly (readonly [number, number, number, number])[] = [
+  [-0.25, -0.25, -0.25, -0.25], // 0: Star 1 center
+  [0.25, 0.25, 0.25, 0.25], // 1: Star 2 center
+  [0.75, -0.25, -0.25, -0.25], // 2: seam +e0
+  [-0.25, 0.75, -0.25, -0.25], // 3: seam +e1
+  [-0.25, -0.25, 0.75, -0.25], // 4: seam +e2
+  [-0.25, -0.25, -0.25, 0.75], // 5: seam +e3
+  [-1.25, -0.25, -0.25, -0.25], // 6: Star 1 -e0
+  [-0.25, -1.25, -0.25, -0.25], // 7: Star 1 -e1
+  [-0.25, -0.25, -1.25, -0.25], // 8: Star 1 -e2
+  [-0.25, -0.25, -0.25, -1.25], // 9: Star 1 -e3
+  [-0.25, 0.75, 0.75, 0.75], // 10: Star 2 R(6)
+  [0.75, -0.25, 0.75, 0.75], // 11: Star 2 R(7)
+  [0.75, 0.75, -0.25, 0.75], // 12: Star 2 R(8)
+  [0.75, 0.75, 0.75, -0.25], // 13: Star 2 R(9)
+]
+
 interface TwoStarKuhnTopology {
   readonly subdivisionOrder: number
   readonly coarseVertexCount: number
@@ -3154,7 +3171,7 @@ interface TwoStarKuhnTopology {
   readonly nonManifoldTetrahedronCount: number
   readonly edgeEndpoints: readonly (readonly [number, number])[]
   readonly isBoundaryVertex: Uint8Array
-  readonly vertexBarycentricFull: readonly Float64Array[] // length 11 per vertex
+  readonly vertexBarycentricFull: readonly Float64Array[] // length 14 per vertex
   readonly triangleEdges: readonly (readonly [number, number, number])[]
   readonly triangleIsBoundary: readonly boolean[]
   readonly triangleTargetAngle: readonly number[]
@@ -3169,13 +3186,18 @@ interface TwoStarKuhnTopology {
     readonly hingeSlot: number
   }[])[]
   readonly interiorDofVertices: readonly number[]
+  readonly radialDofCount: number
+  readonly seamDofCount: number
+  readonly totalInteriorDofCount: number
   readonly vertexToDof: Int32Array
   readonly edgeDofA: Int32Array
   readonly edgeDofB: Int32Array
   readonly coarsePairMap: ReadonlyMap<string, number>
-  readonly coarsePairEndpoints: readonly (readonly [number, number])[] // 55 pairs of 11 coarse vertices
+  readonly coarsePairEndpoints: readonly (readonly [number, number])[] // 91 pairs of 14 coarse vertices
   readonly coarseRayPairIndices: readonly number[] // 16 coarse ray indices (8 Star 1 + 8 Star 2)
   readonly coarseRayEndpoints: readonly (readonly [number, number])[]
+  readonly seamPairEndpoints: readonly (readonly [number, number])[] // 6 shared seam edges [2,3]..[4,5]
+  readonly seamPairIndices: readonly number[]
 }
 
 function buildTwoStarCoarseSimplices(): {
@@ -3225,13 +3247,11 @@ function buildTwoStarKuhnTopology(subdivisionOrder: number): TwoStarKuhnTopology
   generatePermutations([], [0, 1, 2, 3])
 
   const coarseVertexCount = 14
-  const { simplices: baseSimplicesRaw, starOwners: baseOwners } = buildTwoStarCoarseSimplices()
-  // Sort each coarse simplex's vertex IDs so conforming Kuhn subdivision across the shared seam
-  // tetrahedron [2, 3, 4, 5] uses the identical canonical vertex ordering in Star 1 and Star 2!
-  const baseSimplices = baseSimplicesRaw.map((simplex) => {
-    const sorted = [...simplex].sort((a, b) => a - b)
-    return [sorted[0]!, sorted[1]!, sorted[2]!, sorted[3]!, sorted[4]!] as const
-  })
+  // Preserve exact axis-ordered Kuhn vertex sequence [center, +-e0, +-e1, +-e2, +-e3] matching
+  // Part A's 16-cell star ordering: every shared facet (including the shared seam tetrahedron
+  // [2, 3, 4, 5]) inherits the identical canonical axis order across both stars (0 non-manifold
+  // tetrahedra across m = 1, 2, 3) without slanting diagonals away from {2..5} toward {6..9}.
+  const { simplices: baseSimplices, starOwners: baseOwners } = buildTwoStarCoarseSimplices()
 
   const vertexMap = new Map<string, number>()
   const vertexBarycentricFull: Float64Array[] = []
@@ -3349,38 +3369,117 @@ function buildTwoStarKuhnTopology(subdivisionOrder: number): TwoStarKuhnTopology
   const fineComplex = buildSimplicialComplex4D(vertexCount, fineSimplices)
   const simplexStarOwner = Uint8Array.from(fineOwners)
 
-  // Compute exact Hartle-Sorkin per-star target angles:
-  //   - Hinges touching ONLY Star p get full target angle in Star p and 0 in the other star.
-  //   - Hinges on the shared seam (touching both Star 0 and Star 1) split target angle equally
-  //     (pi + pi = 2*pi for interior seam hinges; pi/2 + pi/2 = pi for outer seam ridge corners),
-  //     guaranteeing E_0^HS + E_1^HS === E_tot identically and exact Schlafli identity per star!
-  const triTouches0 = new Uint8Array(fineComplex.triangleCount)
-  const triTouches1 = new Uint8Array(fineComplex.triangleCount)
+  // Compute exact flat-space Hartle-Sorkin per-star target angles (exact Gibbons-Hawking-York
+  // K - K_0 flat-background subtraction on boundary/seam creases, and exact 2*pi on every interior
+  // hinge): guarantees exact flat-space stationarity (g_z = 0, g_c = 0) and exact 8 flat gauge
+  // zero modes even when the 6 shared coarse seam edges [2,3]..[4,5] are dynamical interior DOFs,
+  // while preserving exact Hartle-Sorkin additivity E_0^HS + E_1^HS === E_tot!
   const triangleIncidentSimplices: { readonly simplexIndex: number; readonly hingeSlot: number }[][] =
     Array.from({ length: fineComplex.triangleCount }, () => [])
   for (let si = 0; si < fineComplex.simplexCount; si += 1) {
-    const owner = simplexStarOwner[si]!
     const opp = fineComplex.simplexOppositeTriangles[si]!
     for (let slot = 0; slot < 10; slot += 1) {
-      const tri = opp[slot]!
-      triangleIncidentSimplices[tri]!.push({ simplexIndex: si, hingeSlot: slot })
-      if (owner === 0) triTouches0[tri] = 1
-      else triTouches1[tri] = 1
+      triangleIncidentSimplices[opp[slot]!]!.push({ simplexIndex: si, hingeSlot: slot })
     }
+  }
+
+  const flatVertexCoords: (readonly [number, number, number, number])[] = vertexBarycentricFull.map(
+    (w) => {
+      let x0 = 0
+      let x1 = 0
+      let x2 = 0
+      let x3 = 0
+      for (let i = 0; i < coarseVertexCount; i += 1) {
+        const wi = w[i]!
+        if (wi === 0) continue
+        const pt = TWO_STAR_FLAT_COORDS_14[i]!
+        x0 += wi * pt[0]
+        x1 += wi * pt[1]
+        x2 += wi * pt[2]
+        x3 += wi * pt[3]
+      }
+      return [x0, x1, x2, x3] as const
+    },
+  )
+  const flatEdgeSq = new Float64Array(fineComplex.edgeCount)
+  for (let e = 0; e < fineComplex.edgeCount; e += 1) {
+    const [va, vb] = fineComplex.edgeEndpoints[e]!
+    const pa = flatVertexCoords[va]!
+    const pb = flatVertexCoords[vb]!
+    flatEdgeSq[e] =
+      (pa[0] - pb[0]) ** 2 + (pa[1] - pb[1]) ** 2 + (pa[2] - pb[2]) ** 2 + (pa[3] - pb[3]) ** 2
+  }
+  const flatTriAreas = new Float64Array(fineComplex.triangleCount)
+  for (let t = 0; t < fineComplex.triangleCount; t += 1) {
+    const [e0, e1, e2] = fineComplex.triangleEdges[t]!
+    const s0 = flatEdgeSq[e0]!
+    const s1 = flatEdgeSq[e1]!
+    const s2 = flatEdgeSq[e2]!
+    flatTriAreas[t] = Math.sqrt(
+      (2 * (s0 * s1 + s1 * s2 + s2 * s0) - s0 * s0 - s1 * s1 - s2 * s2) / 16,
+    )
   }
   const triangleStarTarget0 = new Float64Array(fineComplex.triangleCount)
   const triangleStarTarget1 = new Float64Array(fineComplex.triangleCount)
-  for (let t = 0; t < fineComplex.triangleCount; t += 1) {
-    const target = fineComplex.triangleTargetAngle[t]!
-    if (triTouches0[t] === 1 && triTouches1[t] === 1) {
-      triangleStarTarget0[t] = 0.5 * target
-      triangleStarTarget1[t] = 0.5 * target
-    } else if (triTouches0[t] === 1) {
-      triangleStarTarget0[t] = target
-    } else {
-      triangleStarTarget1[t] = target
+  const flatGram = new Float64Array(16)
+  const flatInv = new Float64Array(16)
+  const flatBary = new Float64Array(25)
+  const flatDiagSqrt = new Float64Array(5)
+  for (let si = 0; si < fineComplex.simplexCount; si += 1) {
+    const se = fineComplex.simplexEdges[si]!
+    const owner = simplexStarOwner[si]!
+    const e01 = flatEdgeSq[se[0]!]!
+    const e02 = flatEdgeSq[se[1]!]!
+    const e03 = flatEdgeSq[se[2]!]!
+    const e04 = flatEdgeSq[se[3]!]!
+    const e12 = flatEdgeSq[se[4]!]!
+    const e13 = flatEdgeSq[se[5]!]!
+    const e14 = flatEdgeSq[se[6]!]!
+    const e23 = flatEdgeSq[se[7]!]!
+    const e24 = flatEdgeSq[se[8]!]!
+    const e34 = flatEdgeSq[se[9]!]!
+    flatGram[0] = e01
+    flatGram[1] = 0.5 * (e01 + e02 - e12)
+    flatGram[2] = 0.5 * (e01 + e03 - e13)
+    flatGram[3] = 0.5 * (e01 + e04 - e14)
+    flatGram[4] = flatGram[1]!
+    flatGram[5] = e02
+    flatGram[6] = 0.5 * (e02 + e03 - e23)
+    flatGram[7] = 0.5 * (e02 + e04 - e24)
+    flatGram[8] = flatGram[2]!
+    flatGram[9] = flatGram[6]!
+    flatGram[10] = e03
+    flatGram[11] = 0.5 * (e03 + e04 - e34)
+    flatGram[12] = flatGram[3]!
+    flatGram[13] = flatGram[7]!
+    flatGram[14] = flatGram[11]!
+    flatGram[15] = e04
+    const vol = Math.sqrt(invertAndDeterminantRealMatrix4Fast(flatGram, flatInv) / 576)
+    for (let r = 0; r < 4; r += 1) {
+      for (let c = 0; c < 4; c += 1) flatBary[(r + 1) * 5 + (c + 1)] = flatInv[r * 4 + c]!
+    }
+    for (let c = 1; c <= 4; c += 1) {
+      const colSum = flatBary[5 + c]! + flatBary[10 + c]! + flatBary[15 + c]! + flatBary[20 + c]!
+      flatBary[c] = -colSum
+      flatBary[c * 5] = -colSum
+    }
+    flatBary[0] = -(flatBary[1]! + flatBary[2]! + flatBary[3]! + flatBary[4]!)
+    for (let vs = 0; vs < 5; vs += 1) flatDiagSqrt[vs] = Math.sqrt(flatBary[vs * 5 + vs]!)
+    const opp = fineComplex.simplexOppositeTriangles[si]!
+    const targetArr = owner === 0 ? triangleStarTarget0 : triangleStarTarget1
+    for (let slot = 0; slot < 10; slot += 1) {
+      const [va, vb] = SIMPLEX_PAIR_INDICES[slot]!
+      const tri = opp[slot]!
+      const den = flatDiagSqrt[va]! * flatDiagSqrt[vb]!
+      targetArr[tri] =
+        targetArr[tri]! +
+        Math.atan2(flatTriAreas[tri]! / (12 * vol * den), -flatBary[va * 5 + vb]! / den)
     }
   }
+  const triangleTargetAngle = Array.from(
+    { length: fineComplex.triangleCount },
+    (_, t) => triangleStarTarget0[t]! + triangleStarTarget1[t]!,
+  )
 
   const coarsePairMap = new Map<string, number>()
   const coarsePairEndpoints: (readonly [number, number])[] = []
@@ -3415,6 +3514,19 @@ function buildTwoStarKuhnTopology(subdivisionOrder: number): TwoStarKuhnTopology
   const coarseRayPairIndices = coarseRayEndpoints.map(
     ([va, vb]) => coarsePairMap.get(makeEdgeKey(va, vb))!,
   )
+  // 6 shared coarse seam edges of the reflection tetrahedron [2, 3, 4, 5], unfrozen as dynamical
+  // interface DOFs in z so Star 1 and Star 2 couple dynamically across the shared seam!
+  const seamPairEndpoints: readonly (readonly [number, number])[] = [
+    [2, 3],
+    [2, 4],
+    [2, 5],
+    [3, 4],
+    [3, 5],
+    [4, 5],
+  ]
+  const seamPairIndices = seamPairEndpoints.map(
+    ([va, vb]) => coarsePairMap.get(makeEdgeKey(va, vb))!,
+  )
 
   const interiorDofVertices: number[] = []
   const vertexToDof = new Int32Array(vertexCount).fill(-1)
@@ -3445,7 +3557,7 @@ function buildTwoStarKuhnTopology(subdivisionOrder: number): TwoStarKuhnTopology
     vertexBarycentricFull,
     triangleEdges: fineComplex.triangleEdges,
     triangleIsBoundary: fineComplex.triangleIsBoundary,
-    triangleTargetAngle: fineComplex.triangleTargetAngle,
+    triangleTargetAngle,
     interiorTriangleIndices: fineComplex.interiorTriangleIndices,
     simplexEdges: fineComplex.simplexEdges,
     simplexOppositeTriangles: fineComplex.simplexOppositeTriangles,
@@ -3454,6 +3566,9 @@ function buildTwoStarKuhnTopology(subdivisionOrder: number): TwoStarKuhnTopology
     triangleStarTarget1,
     triangleIncidentSimplices,
     interiorDofVertices,
+    radialDofCount: interiorDofVertices.length,
+    seamDofCount: seamPairEndpoints.length,
+    totalInteriorDofCount: interiorDofVertices.length + seamPairEndpoints.length,
     vertexToDof,
     edgeDofA,
     edgeDofB,
@@ -3461,25 +3576,10 @@ function buildTwoStarKuhnTopology(subdivisionOrder: number): TwoStarKuhnTopology
     coarsePairEndpoints,
     coarseRayPairIndices,
     coarseRayEndpoints,
+    seamPairEndpoints,
+    seamPairIndices,
   }
 }
-
-const TWO_STAR_FLAT_COORDS_14: readonly (readonly [number, number, number, number])[] = [
-  [-0.25, -0.25, -0.25, -0.25], // 0: Star 1 center
-  [0.25, 0.25, 0.25, 0.25], // 1: Star 2 center
-  [0.75, -0.25, -0.25, -0.25], // 2: seam +e0
-  [-0.25, 0.75, -0.25, -0.25], // 3: seam +e1
-  [-0.25, -0.25, 0.75, -0.25], // 4: seam +e2
-  [-0.25, -0.25, -0.25, 0.75], // 5: seam +e3
-  [-1.25, -0.25, -0.25, -0.25], // 6: Star 1 -e0
-  [-0.25, -1.25, -0.25, -0.25], // 7: Star 1 -e1
-  [-0.25, -0.25, -1.25, -0.25], // 8: Star 1 -e2
-  [-0.25, -0.25, -0.25, -1.25], // 9: Star 1 -e3
-  [-0.25, 0.75, 0.75, 0.75], // 10: Star 2 R(6)
-  [0.75, -0.25, 0.75, 0.75], // 11: Star 2 R(7)
-  [0.75, 0.75, -0.25, 0.75], // 12: Star 2 R(8)
-  [0.75, 0.75, 0.75, -0.25], // 13: Star 2 R(9)
-]
 
 function buildTwoStarSphereEmbedding(curvatureParameterK: number): {
   readonly points5: readonly (readonly [number, number, number, number, number])[]
@@ -3624,7 +3724,7 @@ function buildTwoStarIrreducibleBases(
     topologyM1,
     initialCoarsePairs,
     fixedCircumRadiusSq,
-    new Float64Array(0),
+    new Float64Array(topologyM1.totalInteriorDofCount),
     true,
   )
   const reggeM1 = evaluateTwoStarReggeWithCounterterm(
@@ -3766,6 +3866,17 @@ function decomposeTwoStarSixteenRayHessian(
   const conformalK0Eigenvalue = confProj[0]![0]!
   const conformalKNonZeroEigenvalue = confProj[1]![1]!
   const conformalCrossCoupling = Math.abs(confProj[0]![1]!)
+  const conformalSplittingModulus = Math.abs(conformalK0Eigenvalue - conformalKNonZeroEigenvalue)
+
+  let crossSeamSumSq = 0
+  for (let r = 0; r < 8; r += 1) {
+    const row = symmetric[r]!
+    for (let c = 8; c < 16; c += 1) {
+      const val = row[c]!
+      crossSeamSumSq += val * val
+    }
+  }
+  const crossSeamCouplingFrobeniusNorm = Math.sqrt(crossSeamSumSq)
 
   const ttProj = projectSymmetricMatrixOntoBasis(symmetric, bases.transverseTracelessBasis)
   const ttSpec = diagonalizeRealSymmetricJacobi(ttProj)
@@ -3799,6 +3910,8 @@ function decomposeTwoStarSixteenRayHessian(
     conformalK0Eigenvalue,
     conformalKNonZeroEigenvalue,
     conformalCrossCoupling,
+    conformalSplittingModulus,
+    crossSeamCouplingFrobeniusNorm,
     transverseTracelessEigenvalues: ttSpec.eigenvalues,
     transverseTracelessMinimumModulus,
     physicalMinimumModulus,
@@ -3812,18 +3925,21 @@ function buildFineEdgeKinematicsTwoStar(
   topology: TwoStarKuhnTopology,
   coarsePairs: readonly number[],
   fixedCircumRadiusSq: number,
-  radialDofVector: Float64Array,
+  interiorDofVector: Float64Array,
   needCoarseJacobian: boolean,
 ): {
   readonly sE: Float64Array
   readonly cosE: Float64Array
   readonly dsDdofA: Float64Array
   readonly dsDdofB: Float64Array
+  readonly dsDseam: Float64Array // length nEdges * 6
   readonly dsDc: Float64Array | null // length nEdges * 16
 } {
   const nVerts = topology.vertexCount
   const nEdges = topology.edgeCount
-  const nCoarse = topology.coarseVertexCount // 11
+  const nCoarse = topology.coarseVertexCount // 14
+  const nRadial = topology.radialDofCount
+  const nSeam = topology.seamDofCount // 6
   const r0Sq = fixedCircumRadiusSq
 
   const distMat = new Float64Array(nCoarse * nCoarse)
@@ -3832,6 +3948,14 @@ function buildFineEdgeKinematicsTwoStar(
     const val = coarsePairs[pi]!
     distMat[va * nCoarse + vb] = val
     distMat[vb * nCoarse + va] = val
+  }
+  for (let sIdx = 0; sIdx < nSeam; sIdx += 1) {
+    const deltaS = interiorDofVector[nRadial + sIdx] ?? 0
+    if (deltaS === 0) continue
+    const [va, vb] = topology.seamPairEndpoints[sIdx]!
+    const updated = distMat[va * nCoarse + vb]! + deltaS
+    distMat[va * nCoarse + vb] = updated
+    distMat[vb * nCoarse + va] = updated
   }
 
   const dwFull = new Float64Array(nVerts * nCoarse)
@@ -3842,7 +3966,7 @@ function buildFineEdgeKinematicsTwoStar(
     const w = topology.vertexBarycentricFull[v]!
     const off = v * nCoarse
     const dofIdx = topology.vertexToDof[v]!
-    aVert[v] = dofIdx >= 0 ? 1 + radialDofVector[dofIdx]! : 1
+    aVert[v] = dofIdx >= 0 ? 1 + interiorDofVector[dofIdx]! : 1
     let wDw = 0
     for (let i = 0; i < nCoarse; i += 1) {
       let sum = 0
@@ -3858,6 +3982,7 @@ function buildFineEdgeKinematicsTwoStar(
   const cosE = new Float64Array(nEdges)
   const dsDdofA = new Float64Array(nEdges)
   const dsDdofB = new Float64Array(nEdges)
+  const dsDseam = new Float64Array(nEdges * nSeam)
   const dsDc = needCoarseJacobian ? new Float64Array(nEdges * 16) : null
 
   for (let edge = 0; edge < nEdges; edge += 1) {
@@ -3882,9 +4007,21 @@ function buildFineEdgeKinematicsTwoStar(
     dsDdofA[edge] = 2 * r0Sq * (aA - aB * cosAB)
     dsDdofB[edge] = 2 * r0Sq * (aB - aA * cosAB)
 
+    const factorB = 2 * aA * aB
+    const sOff = edge * nSeam
+    for (let sIdx = 0; sIdx < nSeam; sIdx += 1) {
+      const [p0, p1] = topology.seamPairEndpoints[sIdx]!
+      const weightAA = wA[p0]! * wA[p1]!
+      const weightBB = wB[p0]! * wB[p1]!
+      const weightAB = 0.5 * (wA[p0]! * wB[p1]! + wA[p1]! * wB[p0]!)
+      if (weightAA === 0 && weightBB === 0 && weightAB === 0) continue
+      const dCos =
+        (-weightAB * root - (gAB * 0.5 * (-weightAA * gBB - gAA * weightBB)) / root) * invProd
+      dsDseam[sOff + sIdx] = -r0Sq * factorB * dCos
+    }
+
     if (dsDc !== null) {
       const cOff = edge * 16
-      const factorB = 2 * aA * aB
       for (let ray = 0; ray < 16; ray += 1) {
         const [p0, p1] = topology.coarseRayEndpoints[ray]!
         const weightAA = wA[p0]! * wA[p1]!
@@ -3898,7 +4035,7 @@ function buildFineEdgeKinematicsTwoStar(
     }
   }
 
-  return { sE, cosE, dsDdofA, dsDdofB, dsDc }
+  return { sE, cosE, dsDdofA, dsDdofB, dsDseam, dsDc }
 }
 
 function computeSimplexWeightedThetaGradient10Local(
@@ -4343,7 +4480,9 @@ function solveTwoStarManifold(
     curvatureParameterK,
     weylAnisotropyAmplitude,
   )
-  const nDof = topology.interiorDofVertices.length
+  const nRadial = topology.radialDofCount
+  const nSeam = topology.seamDofCount
+  const nDof = topology.totalInteriorDofCount
   const nEdges = topology.edgeCount
   const activeC = countertermKind === 'bare' ? 0 : curvatureSquaredCoupling
   const isGlobal = countertermKind === 'global_rank1_r2' && activeC !== 0
@@ -4383,6 +4522,11 @@ function solveTwoStarManifold(
       const b = topology.edgeDofB[edge]!
       if (a >= 0) gZ[a] = gZ[a]! + kin.dsDdofA[edge]! * ge
       if (b >= 0) gZ[b] = gZ[b]! + kin.dsDdofB[edge]! * ge
+      const sOff = edge * nSeam
+      for (let sIdx = 0; sIdx < nSeam; sIdx += 1) {
+        const ds = kin.dsDseam[sOff + sIdx]!
+        if (ds !== 0) gZ[nRadial + sIdx] = gZ[nRadial + sIdx]! + ge * ds
+      }
       if (kin.dsDc !== null) {
         const cOff = edge * 16
         for (let r = 0; r < 16; r += 1) gC[r] = gC[r]! + ge * kin.dsDc[cOff + r]!
@@ -4409,6 +4553,15 @@ function solveTwoStarManifold(
       ? Array.from({ length: 16 }, () => new Array<number>(16).fill(0))
       : null
 
+    const edgeSeamSlots: number[][] = Array.from({ length: nEdges }, (_, e) => {
+      const base = e * nSeam
+      const list: number[] = []
+      for (let sIdx = 0; sIdx < nSeam; sIdx += 1) {
+        if (kin.dsDseam[base + sIdx] !== 0) list.push(sIdx)
+      }
+      return list
+    })
+
     const edgeCoarseSlots: number[][] | null =
       Hzc !== null && Hcc !== null && kin.dsDc !== null
         ? Array.from({ length: nEdges }, (_, e) => {
@@ -4427,6 +4580,10 @@ function solveTwoStarManifold(
       const rB = topology.edgeDofB[eRow]!
       const cA = topology.edgeDofA[eCol]!
       const cB = topology.edgeDofB[eCol]!
+      const rSeam = edgeSeamSlots[eRow]!
+      const cSeam = edgeSeamSlots[eCol]!
+      const rSOff = eRow * nSeam
+      const cSOff = eCol * nSeam
 
       if (rA >= 0) {
         const dr = value * kin.dsDdofA[eRow]!
@@ -4434,6 +4591,10 @@ function solveTwoStarManifold(
           const rowArr = Hzz[rA]!
           if (cA >= 0) rowArr[cA] = rowArr[cA]! + dr * kin.dsDdofA[eCol]!
           if (cB >= 0) rowArr[cB] = rowArr[cB]! + dr * kin.dsDdofB[eCol]!
+          for (let si = 0; si < cSeam.length; si += 1) {
+            const sCol = cSeam[si]!
+            rowArr[nRadial + sCol] = rowArr[nRadial + sCol]! + dr * kin.dsDseam[cSOff + sCol]!
+          }
         }
       }
       if (rB >= 0) {
@@ -4442,6 +4603,22 @@ function solveTwoStarManifold(
           const rowArr = Hzz[rB]!
           if (cA >= 0) rowArr[cA] = rowArr[cA]! + dr * kin.dsDdofA[eCol]!
           if (cB >= 0) rowArr[cB] = rowArr[cB]! + dr * kin.dsDdofB[eCol]!
+          for (let si = 0; si < cSeam.length; si += 1) {
+            const sCol = cSeam[si]!
+            rowArr[nRadial + sCol] = rowArr[nRadial + sCol]! + dr * kin.dsDseam[cSOff + sCol]!
+          }
+        }
+      }
+      for (let ri = 0; ri < rSeam.length; ri += 1) {
+        const sRow = rSeam[ri]!
+        const dr = value * kin.dsDseam[rSOff + sRow]!
+        if (dr === 0) continue
+        const rowArr = Hzz[nRadial + sRow]!
+        if (cA >= 0) rowArr[cA] = rowArr[cA]! + dr * kin.dsDdofA[eCol]!
+        if (cB >= 0) rowArr[cB] = rowArr[cB]! + dr * kin.dsDdofB[eCol]!
+        for (let si = 0; si < cSeam.length; si += 1) {
+          const sCol = cSeam[si]!
+          rowArr[nRadial + sCol] = rowArr[nRadial + sCol]! + dr * kin.dsDseam[cSOff + sCol]!
         }
       }
       if (edgeCoarseSlots !== null && Hzc !== null && Hcc !== null && kin.dsDc !== null) {
@@ -4467,6 +4644,16 @@ function solveTwoStarManifold(
               const col = cols[ci]!
               rowArr[col] = rowArr[col]! + dr * kin.dsDc[baseC + col]!
             }
+          }
+        }
+        for (let ri = 0; ri < rSeam.length; ri += 1) {
+          const sRow = rSeam[ri]!
+          const dr = value * kin.dsDseam[rSOff + sRow]!
+          if (dr === 0) continue
+          const rowArr = Hzc[nRadial + sRow]!
+          for (let ci = 0; ci < nCols; ci += 1) {
+            const col = cols[ci]!
+            rowArr[col] = rowArr[col]! + dr * kin.dsDc[baseC + col]!
           }
         }
         const rows = edgeCoarseSlots[eRow]!
@@ -4648,6 +4835,11 @@ function solveTwoStarManifold(
         const b = topology.edgeDofB[edge]!
         if (a >= 0) uZ[a] = uZ[a]! + ue * kin.dsDdofA[edge]!
         if (b >= 0) uZ[b] = uZ[b]! + ue * kin.dsDdofB[edge]!
+        const sOff = edge * nSeam
+        for (let sIdx = 0; sIdx < nSeam; sIdx += 1) {
+          const ds = kin.dsDseam[sOff + sIdx]!
+          if (ds !== 0) uZ[nRadial + sIdx] = uZ[nRadial + sIdx]! + ue * ds
+        }
         if (kin.dsDc !== null) {
           const cOff = edge * 16
           for (let r = 0; r < 16; r += 1) uC[r] = uC[r]! + ue * kin.dsDc[cOff + r]!
@@ -4735,6 +4927,14 @@ function solveTwoStarManifold(
         if (b >= 0) {
           touchDof(b)
           targetZ[b] = targetZ[b]! + scale * kin.dsDdofB[edge]!
+        }
+        const sList = edgeSeamSlots[edge]!
+        const sOff = edge * nSeam
+        for (let si = 0; si < sList.length; si += 1) {
+          const sIdx = sList[si]!
+          const dofId = nRadial + sIdx
+          touchDof(dofId)
+          targetZ[dofId] = targetZ[dofId]! + scale * kin.dsDseam[sOff + sIdx]!
         }
         if (kin.dsDc !== null) {
           const cOff = edge * 16
@@ -4844,7 +5044,46 @@ function solveTwoStarManifold(
       }
     }
 
-    // Kinematic pullback on Hzc and Hcc via central FD of analytic dsDdof / dsDc
+    // Kinematic pullback for the 6 dynamical seam DOFs on Hzz (and Hzc when needed) via central FD
+    {
+      const seamGeomStep = 1e-6
+      const invTwoH = 1 / (2 * seamGeomStep)
+      const plusDof = new Float64Array(dofVec)
+      const minusDof = new Float64Array(dofVec)
+      for (let sCol = 0; sCol < nSeam; sCol += 1) {
+        const orig = dofVec[nRadial + sCol]!
+        plusDof[nRadial + sCol] = orig + seamGeomStep
+        minusDof[nRadial + sCol] = orig - seamGeomStep
+        const kp = buildFineEdgeKinematicsTwoStar(topology, coarsePairs, fixedCircumRadiusSq, plusDof, false)
+        const km = buildFineEdgeKinematicsTwoStar(topology, coarsePairs, fixedCircumRadiusSq, minusDof, false)
+        plusDof[nRadial + sCol] = orig
+        minusDof[nRadial + sCol] = orig
+        const zCol = nRadial + sCol
+        for (let edge = 0; edge < nEdges; edge += 1) {
+          const ge = regge.gradEdge[edge]!
+          if (ge === 0) continue
+          const a = topology.edgeDofA[edge]!
+          const b = topology.edgeDofB[edge]!
+          if (a >= 0) {
+            const val = ge * (kp.dsDdofA[edge]! - km.dsDdofA[edge]!) * invTwoH
+            Hzz[a]![zCol] = Hzz[a]![zCol]! + val
+            Hzz[zCol]![a] = Hzz[zCol]![a]! + val
+          }
+          if (b >= 0) {
+            const val = ge * (kp.dsDdofB[edge]! - km.dsDdofB[edge]!) * invTwoH
+            Hzz[b]![zCol] = Hzz[b]![zCol]! + val
+            Hzz[zCol]![b] = Hzz[zCol]![b]! + val
+          }
+          const sOff = edge * nSeam
+          for (let sRow = 0; sRow < nSeam; sRow += 1) {
+            const val = ge * (kp.dsDseam[sOff + sRow]! - km.dsDseam[sOff + sRow]!) * invTwoH
+            if (val !== 0) Hzz[nRadial + sRow]![zCol] = Hzz[nRadial + sRow]![zCol]! + val
+          }
+        }
+      }
+    }
+
+    // Kinematic pullback on Hzc and Hcc via central FD of analytic dsDdof / dsDseam / dsDc
     if (Hzc !== null && Hcc !== null) {
       const geomStep = 1e-6
       const invTwoH = 1 / (2 * geomStep)
@@ -4866,6 +5105,11 @@ function solveTwoStarManifold(
           }
           if (b >= 0) {
             Hzc[b]![col] = Hzc[b]![col]! + ge * (kp.dsDdofB[edge]! - km.dsDdofB[edge]!) * invTwoH
+          }
+          const sOff = edge * nSeam
+          for (let sRow = 0; sRow < nSeam; sRow += 1) {
+            const val = ge * (kp.dsDseam[sOff + sRow]! - km.dsDseam[sOff + sRow]!) * invTwoH
+            if (val !== 0) Hzc[nRadial + sRow]![col] = Hzc[nRadial + sRow]![col]! + val
           }
           const cOff = edge * 16
           for (let row = 0; row < 16; row += 1) {
@@ -4911,7 +5155,9 @@ function solveTwoStarManifold(
   ) => {
     const dof = new Float64Array(nDof)
     if (warmDof !== null) dof.set(warmDof)
-    else if (nDof > 0) dof.fill(0.001)
+    else if (nRadial > 0) {
+      for (let k = 0; k < nRadial; k += 1) dof[k] = 0.001
+    }
     if (nDof === 0) {
       const ev = evaluateState(coarsePairs, dof, false, true, needSchur)
       return {
@@ -5029,8 +5275,8 @@ function solveTwoStarManifold(
   const dof = new Float64Array(nDof)
   if (warmStart !== undefined && warmStart.dof.length === nDof) {
     dof.set(warmStart.dof)
-  } else if (nDof > 0) {
-    dof.fill(0.001)
+  } else if (nRadial > 0) {
+    for (let k = 0; k < nRadial; k += 1) dof[k] = 0.001
   }
 
   // Projected Schur-Newton solver: at every outer coarse step c -> c + damp * stepC,
@@ -5501,13 +5747,18 @@ export function runPartBExtendedTwoStarLocalConformal(): PartBExtendedTwoStarRep
   const symmetricOnShellDensitiesKappa0: number[] = []
 
   for (const topo of [topoM1, topoM2, topoM3] as const) {
-    const m2Warm =
-      topo.subdivisionOrder === 3
-        ? {
-            coarsePairs: bareCacheByOrder.get(2)!.s4.solvedCoarsePairs,
-            dof: new Float64Array(topo.interiorDofVertices.length),
-          }
-        : undefined
+    let m2Warm: { readonly coarsePairs: readonly number[]; readonly dof: Float64Array } | undefined
+    if (topo.subdivisionOrder === 3) {
+      const m2Prev = bareCacheByOrder.get(2)!.s4
+      const initDof = new Float64Array(topo.totalInteriorDofCount)
+      for (let k = 0; k < topo.seamDofCount; k += 1) {
+        initDof[topo.radialDofCount + k] = m2Prev.solvedDof[topoM2.radialDofCount + k]!
+      }
+      m2Warm = {
+        coarsePairs: m2Prev.solvedCoarsePairs,
+        dof: initDof,
+      }
+    }
     const s4 = solveTwoStarManifold(
       topo,
       bases,
@@ -5681,6 +5932,12 @@ export function runPartBExtendedTwoStarLocalConformal(): PartBExtendedTwoStarRep
     bareRefinementRows,
     comparisonRows,
     refinementCountertermRows,
+    bareMinCrossSeamCouplingFrobeniusNorm: Math.min(
+      ...bareRefinementRows.map((r) => r.spectrum.crossSeamCouplingFrobeniusNorm),
+    ),
+    bareMinConformalSplitting: Math.min(
+      ...bareRefinementRows.map((r) => r.spectrum.conformalSplittingModulus),
+    ),
     globalR2MaxKNonZeroShiftOnS4: Math.max(
       ...s4GlobalRows.map((r) => Math.abs(r.deltaConformalKNonZeroVersusBare)),
     ),

@@ -31,33 +31,31 @@ import Mathlib.Tactic.Ring
 # Gauge-Fixed Full-Spatial Regge Schur Conditioning, Local Star-Averaged Conformal Stabilization, and Three-Vertex Curved Gribov Cascades
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) Exact spectral conditioning, radial kernel invariance, Schur determinant factorization,
-    monotonicity, and `O(ε / μ)` / `‖B‖² / (μ - ε)` Schur-complement plateau error bounds for
-    tangential quadratic gauge fixing `H(μ) = H_0 + μ P_τ` on `V_r ⊕ V_τ` (`Fin n_r ⊕ Fin n_τ`),
-    explaining why intermediate tangential regulators `μ_gf ∈ [10⁻², 10⁻¹]` match exact radial
-    subspace projection within `< 0.5%` on finite Kuhn-Freudenthal patches (`m = 1, 2, 3`);
+(1) Abstract interior radial-vs-tangential spectral conditioning, radial kernel invariance, Schur
+    determinant factorization, monotonicity, and `O(ε / μ)` / `‖B‖² / (μ - ε)` convergence toward
+    `A` for tangential quadratic gauge fixing `H(μ) = H_0 + μ P_τ` on `V_r ⊕ V_τ`
+    (`Fin n_r ⊕ Fin n_τ`); in the companion lab this bounds the `m = 3`, `μ_gf = 10⁻¹` match
+    against unfixed spectral subspace projection (`0.05%` to `0.52%`, `< 1%`);
 (2) Exact `HasDerivAt` on-shell first- and second-variation calculus and orthonormal `ℤ₂` Hadamard
-    block-diagonalization on a symmetric 2-star patch (`Fin n ⊕ Fin n`), proving that the global
-    rank-1 counterterm `c_R (E_1 + E_2 - κ_0 (V_1 + V_2))² / (V_1 + V_2)` annihilates every odd
-    `k ≠ 0` conformal mode `(v, -v)` identically while the local star-averaged counterterm
-    `c_R (E_1 - κ_0 V_1)² / V_1 + c_R (E_2 - κ_0 V_2)² / V_2` lifts both `k = 0` and `k ≠ 0`
-    conformal modes equally by `(4 c_R / V_1) (g · v)² > 0` while leaving orthogonal transverse-
-    traceless (TT) modes identically invariant;
-(3) Exact `3 + 9 = 12` block Schur determinant factorization, symmetric `3 × 3` tridiagonal chain
-    eigenvalues `(a - √2 w, a, a + √2 w)` and sequential three-horizon Sylvester inertia stepping
-    `12 → 11 → 10 → 9` with strictly positive transverse block `H_perp > 0`, exact 3D Morse-index
-    Poincare-Hopf degree `∑_{k=0}^3 (-1)^k c_k = +1` across the `1`-, `3`-, `5`-, and `27`-copy
-    unfiltered cascades, adjacent-index saddle-node invariance, and the general `n`-vertex
-    product-pitchfork binomial identities `(2 - 1)^n = 1` vs unsigned `3^n` instantiated at `n = 3`.
+    block-diagonalization on a genuinely cross-seam coupled `ℤ₂`-symmetric 2-star patch
+    `H_bare = [[A, C], [C, A]]` (`C = H_12 ≠ 0` on `Fin n ⊕ Fin n`), proving that `Uᵀ H_bare U =
+    diag(A + C, A - C)` splits bare `k = 0` and `k ≠ 0` modes, global rank-1 `R²` adds
+    `(2 c_R / V_1) g gᵀ` only to `A + C` (`0` on `k ≠ 0`), and local star-averaged `R_star²` adds
+    `(2 c_R / V_1) g gᵀ` to both `A + C` and `A - C` while leaving orthogonal TT modes invariant;
+(3) Exact `3 + 9 = 12` block Schur determinant factorization, symmetric `3 × 3` Neumann
+    graph-Laplacian chain `a I_3 + w L_chain` with exact eigenpairs `(a, (1, 1, 1))`,
+    `(a + w, (1, 0, -1))`, `(a + 3 w, (1, -2, 1))`, sequential horizons `0 < s_{G,1} < s_{G,2} <
+    s_{G,3}` with exact `1 : 2` gap ratio `(s_{G,3} - s_{G,2}) = 2 (s_{G,2} - s_{G,1})`, Sylvester
+    inertia stepping `12 → 11 → 10 → 9` (`H_perp > 0`), and 3D Morse Poincare-Hopf degree `+1`.
 
 Does not prove: A continuum (`a -> 0`) non-perturbative 4D diffeomorphism-invariant quantum gravity
-path-integral measure across fluctuating topologies; asymptotic (`m -> ∞`) convergence of finite-
-Weyl discretization residuals or elimination of the finite-curvature `1.02x` to `2.47x` gauge-mode
-lift on infinite extended `N`-star manifolds; derivation of the nonlinear curved-geodesic `S^4`
-Hessian entries or Householder-QL / Bunch-Kaufman / 3D Gaussian-quadrature floating-point numerics
-(verified independently in the companion deterministic TypeScript laboratory); or macroscopic
-`N -> ∞` thermodynamic limits and fundamental modular domain restriction eliminating compact-orbit
-Neuberger `0/0` obstructions.
+path-integral measure across fluctuating topologies; elimination of the finite-`μ_gf` `16.8%` to
+`18.0%` conformal drift across `μ_gf ∈ [10⁻², 10⁻¹]` or the `m = 2` Method 2 difference (`4.85%`
+conformal, `68.56%` `|λ_g|` at cutoff `10⁻³`) in Part A; asymptotic (`m -> ∞`) convergence of
+finite-Weyl discretization residuals or elimination of finite-curvature gauge-mode lift on extended
+`N`-star manifolds; derivation of nonlinear curved-geodesic `S^4` Hessian entries or floating-point
+numerics (verified independently in the companion deterministic TypeScript lab); or macroscopic
+`N -> ∞` thermodynamic limits and fundamental modular domain restriction on compact gauge orbits.
 
 Headline theorems:
 1. `Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.thm_gfsr_tangential_gauge_fixing_conditioning_and_subspace_plateau`
@@ -533,8 +531,12 @@ private lemma gaugeFixed_plateau_witness :
     (‖B‖² / (μ - ε)) ‖v_r‖²` preserving strict radial positivity whenever `‖B‖² < c_r (μ - ε)`,
     exact monotone plateau drift bound across `ε < μ_1 ≤ μ_2`, exact `O(ε / μ)` relative spectral
     resolvent perturbation `|(μ + λ_τ)⁻¹ - μ⁻¹| / μ⁻¹ ≤ ε / (μ - ε)`, and a concrete rational
-    witness matching the `m = 3` radial gap (`c_r = 2.68`, `ε = 10⁻³`, `μ = 10⁻¹`) with `< 0.5%`
-    relative Schur deviation. -/
+    scalar witness (`c_r = 2.68`, `ε = 10⁻³`, `μ = 10⁻¹`, `β = 1/50`) with `< 0.5%` relative Schur
+    deviation toward `A`. Note: this theorem proves the abstract interior block-Schur conditioning
+    and `O(‖B‖² / (μ - ε))` convergence toward `A`; in the companion curved-patch lab at `m = 3`,
+    `μ_gf = 10⁻¹` matches Method 2 unfixed subspace projection within `0.05%` to `0.52%` (`< 1%`),
+    while `conf` exhibits `16.80%` to `18.05%` drift across `μ_gf ∈ [10⁻², 10⁻¹]` and `m = 2`
+    Method 2 (`cut = 10⁻³`) differs by `4.85%` (`conf`) and `68.56%` (`|λ_g|`). -/
 public theorem thm_gfsr_tangential_gauge_fixing_conditioning_and_subspace_plateau :
     (∀ (n_r n_τ : ℕ),
       (tangentialProjector n_r n_τ)ᵀ = tangentialProjector n_r n_τ ∧
@@ -809,6 +811,13 @@ def twoStarHadamardBasis (n : ℕ) :
     Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ :=
   (1 / Real.sqrt 2) • Matrix.fromBlocks (1 : Matrix (Fin n) (Fin n) ℝ) 1 1 (-1)
 
+/-- `ℤ₂`-symmetric coupled bare two-star Hessian `H_bare = [[A, C], [C, A]]` on `ℝ^n ⊕ ℝ^n`
+    with explicit cross-seam dynamical coupling block `C = H_12`. -/
+def twoStarCoupledBareHessian {n : ℕ}
+    (A C : Matrix (Fin n) (Fin n) ℝ) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ :=
+  Matrix.fromBlocks A C C A
+
 /-- On-shell `ℤ₂`-symmetric Hessian of the global rank-1 counterterm
     `H_glob = (2 c_R / (2 V₁)) (g, g)ᵀ (g, g)`. -/
 def twoStarGlobalHessian {n : ℕ} (cR V₁ : ℝ) (g : Fin n → ℝ) :
@@ -944,6 +953,34 @@ private lemma twoStar_hadamard_and_swap_identities (n : ℕ) :
     cases i <;> cases j <;> simp [Matrix.one_apply] <;> split_ifs <;> norm_num
   exact ⟨hSwapT, hSwapSq, hHadT, by rw [hHadT]; exact hHadSq, by rw [hHadT]; exact hHadSq⟩
 
+private lemma twoStar_coupled_bare_block_diag {n : ℕ}
+    (A C : Matrix (Fin n) (Fin n) ℝ) :
+    twoStarSwapInvolution n * twoStarCoupledBareHessian A C =
+      twoStarCoupledBareHessian A C * twoStarSwapInvolution n ∧
+    (twoStarHadamardBasis n)ᵀ * twoStarCoupledBareHessian A C * twoStarHadamardBasis n =
+      Matrix.fromBlocks (A + C) 0 0 (A - C) := by
+  have hSq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have h2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+  have hHadT := (twoStar_hadamard_and_swap_identities n).2.2.1
+  have hScale : (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = (1 / 2 : ℝ) := by
+    field_simp [h2Ne]
+    linarith [hSq2]
+  constructor
+  · unfold twoStarSwapInvolution twoStarCoupledBareHessian
+    rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+    simp
+  · rw [hHadT]
+    unfold twoStarHadamardBasis twoStarCoupledBareHessian
+    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, smul_smul, hScale,
+      Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+    ext i j
+    cases i <;> cases j <;>
+      (simp only [Matrix.smul_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂,
+        Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂, Matrix.add_apply, Matrix.sub_apply,
+        Matrix.zero_apply, Matrix.one_mul, Matrix.mul_one, Matrix.neg_mul, Matrix.mul_neg,
+        Matrix.neg_apply, smul_eq_mul];
+       ring)
+
 private lemma twoStar_block_diagonalization {n : ℕ}
     (cR V₁ : ℝ) (hV₁ : V₁ ≠ 0) (g : Fin n → ℝ) :
     twoStarSwapInvolution n * twoStarGlobalHessian cR V₁ g =
@@ -1007,14 +1044,20 @@ private lemma twoStar_block_diagonalization {n : ℕ}
   exact ⟨hSwapG, hSwapL, hDiagG, hDiagL⟩
 
 private lemma twoStar_concrete_16mode_witness :
+    let Abare : Matrix (Fin 8) (Fin 8) ℝ := (2 : ℝ) • 1
+    let Cseam : Matrix (Fin 8) (Fin 8) ℝ := (1 / 4 : ℝ) • outerProduct starConformalVec
+    let Hbare := twoStarCoupledBareHessian Abare Cseam
     let Hglob := twoStarGlobalHessian (1 / 4) 1 starConformalVec
     let Hstar := twoStarLocalHessian (1 / 4) 1 starConformalVec
     let uEven := Sum.elim starConformalVec starConformalVec
     let uOdd := Sum.elim starConformalVec (-starConformalVec)
     let ttEven := Sum.elim starTTVec starTTVec
     let ttOdd := Sum.elim starTTVec (-starTTVec)
+    Cseam ≠ 0 ∧
     dotProduct starConformalVec starConformalVec = 8 ∧
     dotProduct starConformalVec starTTVec = 0 ∧
+    dotProduct uEven (Hbare *ᵥ uEven) / 16 = 4 ∧
+    dotProduct uOdd (Hbare *ᵥ uOdd) / 16 = 0 ∧
     dotProduct uEven (Hglob *ᵥ uEven) / 16 = 4 ∧
     dotProduct uOdd (Hglob *ᵥ uOdd) / 16 = 0 ∧
     dotProduct uEven (Hstar *ᵥ uEven) / 16 = 4 ∧
@@ -1024,10 +1067,27 @@ private lemma twoStar_concrete_16mode_witness :
     dotProduct ttEven (Hstar *ᵥ ttEven) = 0 ∧
     dotProduct ttOdd (Hstar *ᵥ ttOdd) = 0 := by
   dsimp only
+  have hCNe : ((1 / 4 : ℝ) • outerProduct starConformalVec) ≠ 0 := by
+    intro hZ
+    have h00 := congrArg (fun M : Matrix (Fin 8) (Fin 8) ℝ => M 0 0) hZ
+    norm_num [outerProduct, starConformalVec] at h00
   have hNorm : dotProduct starConformalVec starConformalVec = 8 := by
     norm_num [dotProduct, Fin.sum_univ_eight, starConformalVec]
   have hOrth : dotProduct starConformalVec starTTVec = 0 := by
     norm_num [dotProduct, Fin.sum_univ_eight, starConformalVec, starTTVec]
+  have hBareEval : ∀ v₁ v₂ : Fin 8 → ℝ,
+      dotProduct (Sum.elim v₁ v₂)
+        (twoStarCoupledBareHessian ((2 : ℝ) • 1) ((1 / 4 : ℝ) • outerProduct starConformalVec) *ᵥ
+          Sum.elim v₁ v₂) =
+        2 * (dotProduct v₁ v₁ + dotProduct v₂ v₂) +
+        (1 / 2) * (dotProduct starConformalVec v₁) * (dotProduct starConformalVec v₂) := by
+    intro v₁ v₂
+    unfold twoStarCoupledBareHessian
+    rw [Matrix.fromBlocks_mulVec]
+    simp only [Matrix.smul_mulVec, Matrix.one_mulVec, outerProduct_mulVec, Sum.elim_comp_inl,
+      Sum.elim_comp_inr, dotProduct_sum_elim, dotProduct_add, dotProduct_smul, smul_eq_mul]
+    rw [dotProduct_comm v₁ starConformalVec, dotProduct_comm v₂ starConformalVec]
+    ring
   have hGlobEval : ∀ v₁ v₂ : Fin 8 → ℝ,
       dotProduct (Sum.elim v₁ v₂)
         (twoStarGlobalHessian (1 / 4) 1 starConformalVec *ᵥ Sum.elim v₁ v₂) =
@@ -1052,7 +1112,9 @@ private lemma twoStar_concrete_16mode_witness :
       Sum.elim_comp_inl, Sum.elim_comp_inr, dotProduct_sum_elim, dotProduct_smul, smul_eq_mul]
     rw [dotProduct_comm v₁ starConformalVec, dotProduct_comm v₂ starConformalVec]
     ring
-  refine ⟨hNorm, hOrth, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hCNe, hNorm, hOrth, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hBareEval, hNorm]; norm_num
+  · rw [hBareEval, dotProduct_neg, neg_dotProduct, hNorm]; norm_num
   · rw [hGlobEval, hNorm]; norm_num
   · rw [hGlobEval, dotProduct_neg, hNorm]; norm_num
   · rw [hStarEval, hNorm]; norm_num
@@ -1062,22 +1124,23 @@ private lemma twoStar_concrete_16mode_witness :
   · rw [hStarEval, hOrth]; norm_num
   · rw [hStarEval, dotProduct_neg, hOrth]; norm_num
 
-/-- **Headline Theorem 2 (`ℤ₂`-Symmetric Two-Star Block-Diagonalization and Local `R_star²` vs Global `R²` Conformal Lift):**
+/-- **Headline Theorem 2 (`ℤ₂`-Symmetric Coupled Two-Star Block-Diagonalization and Local `R_star²` vs Global `R²` Conformal Lift):**
     Proves via exact `HasDerivAt` first- and second-variation calculus on a `ℤ₂`-symmetric on-shell
     two-star background (`V₁(0) = V₂(0) = V₀ > 0`, `E₁(0) = E₂(0) = κ₀ V₀`) and via exact
-    orthonormal `ℤ₂` Hadamard block-diagonalization on `ℝ^n ⊕ ℝ^n` that:
-    (i) both the global rank-1 counterterm `S_glob` and local star-averaged counterterm `S_star`
-    preserve on-shell stationarity (`∇S_ct = 0`) with exact second variations `(c_R / V₀)(d₁ + d₂)²`
-    and `(2 c_R / V₀)(d₁² + d₂²)`; (ii) under the `ℤ₂` Hadamard basis `U`, `Uᵀ H_glob U` has rank-1
-    lift `(2 c_R / V₁) g gᵀ` in the even `k = 0` block and exact `0` in the odd `k ≠ 0` block,
-    whereas `Uᵀ H_star U` has identical lift `(2 c_R / V₁) g gᵀ` in both blocks; (iii) `H_glob`
-    annihilates every odd `k ≠ 0` mode `u_- = (v, -v)` identically (`H_glob u_- = 0`,
-    `u_-ᵀ H_glob u_- = 0`) while lifting the even `k = 0` mode `u_+ = (v, +v)` by
-    `(4 c_R / V₁) (g · v)²`, whereas `H_star` lifts both `u_+` and `u_-` identically by
-    `(4 c_R / V₁) (g · v)² > 0` whenever `g · v ≠ 0`; (iv) every orthogonal TT mode `(v₁, v₂)` with
-    `g · v₁ = g · v₂ = 0` is identically annihilated by both `H_glob` and `H_star`; and (v) an
-    explicit 16-mode (`Fin 8 ⊕ Fin 8`) two-star witness exhibits `+4` even lift, `0` vs `+4` odd
-    lift, and `0` TT distortion. -/
+    orthonormal `ℤ₂` Hadamard block-diagonalization on `ℝ^n ⊕ ℝ^n` with a genuinely nonzero
+    cross-seam bare coupling block `H_bare = [[A, C], [C, A]]` (`C = H_12`) that:
+    (i) both `S_glob` and `S_star` preserve on-shell stationarity (`∇S_ct = 0`) with exact second
+    variations `(c_R / V₀)(d₁ + d₂)²` and `(2 c_R / V₀)(d₁² + d₂²)`; (ii) under the `ℤ₂` Hadamard
+    basis `U`, `Uᵀ H_bare U = diag(A + C, A - C)` splits bare `k = 0` and `k ≠ 0` sectors whenever
+    `C ≠ 0`, `Uᵀ (H_bare + H_glob) U = diag(A + C + (2 c_R / V₁) g gᵀ, A - C)` leaves the odd
+    `k ≠ 0` block `A - C` strictly unlifted, whereas `Uᵀ (H_bare + H_star) U =
+    diag(A + C + (2 c_R / V₁) g gᵀ, A - C + (2 c_R / V₁) g gᵀ)` lifts both `k = 0` and `k ≠ 0`
+    equally by `(2 c_R / V₁) g gᵀ`; (iii) `H_glob` annihilates every odd `k ≠ 0` mode `u_- = (v, -v)`
+    identically while `H_star` lifts both `u_+` and `u_-` by `(4 c_R / V₁) (g · v)² > 0` whenever
+    `g · v ≠ 0`; (iv) every orthogonal TT mode `(v₁, v₂)` with `g · v₁ = g · v₂ = 0` is identically
+    annihilated by both `H_glob` and `H_star`; and (v) an explicit 16-mode (`Fin 8 ⊕ Fin 8`)
+    coupled witness with `C ≠ 0` exhibits bare `k = 0` vs `k ≠ 0` splitting (`4` vs `0`), `+4` vs
+    `0` global lift, `+4` vs `+4` local lift, and `0` TT distortion. -/
 public theorem thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift :
     (∀ (cR κ₀ V₀ : ℝ) (E₁ V₁ E₂ V₂ E₁' V₁' E₂' V₂' : ℝ → ℝ) (e₁'' v₁'' e₂'' v₂'' : ℝ),
       0 < V₀ →
@@ -1101,14 +1164,27 @@ public theorem thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift :
       twoStarSwapInvolution n * twoStarSwapInvolution n = 1 ∧
       (twoStarHadamardBasis n)ᵀ * twoStarHadamardBasis n = 1 ∧
       twoStarHadamardBasis n * (twoStarHadamardBasis n)ᵀ = 1) ∧
-    (∀ {n : ℕ} (cR V₁ : ℝ) (g : Fin n → ℝ), 0 < cR → 0 < V₁ →
+    (∀ {n : ℕ} (A C : Matrix (Fin n) (Fin n) ℝ) (cR V₁ : ℝ) (g : Fin n → ℝ), 0 < cR → 0 < V₁ →
       (twoStarGlobalHessian cR V₁ g)ᵀ = twoStarGlobalHessian cR V₁ g ∧
       (twoStarLocalHessian cR V₁ g)ᵀ = twoStarLocalHessian cR V₁ g ∧
+      twoStarSwapInvolution n * twoStarCoupledBareHessian A C =
+        twoStarCoupledBareHessian A C * twoStarSwapInvolution n ∧
+      (twoStarHadamardBasis n)ᵀ * twoStarCoupledBareHessian A C * twoStarHadamardBasis n =
+        Matrix.fromBlocks (A + C) 0 0 (A - C) ∧
       (twoStarHadamardBasis n)ᵀ * twoStarGlobalHessian cR V₁ g * twoStarHadamardBasis n =
         Matrix.fromBlocks ((2 * cR / V₁) • outerProduct g) 0 0 0 ∧
       (twoStarHadamardBasis n)ᵀ * twoStarLocalHessian cR V₁ g * twoStarHadamardBasis n =
         Matrix.fromBlocks ((2 * cR / V₁) • outerProduct g) 0 0
           ((2 * cR / V₁) • outerProduct g) ∧
+      (twoStarHadamardBasis n)ᵀ *
+          (twoStarCoupledBareHessian A C + twoStarGlobalHessian cR V₁ g) *
+          twoStarHadamardBasis n =
+        Matrix.fromBlocks (A + C + (2 * cR / V₁) • outerProduct g) 0 0 (A - C) ∧
+      (twoStarHadamardBasis n)ᵀ *
+          (twoStarCoupledBareHessian A C + twoStarLocalHessian cR V₁ g) *
+          twoStarHadamardBasis n =
+        Matrix.fromBlocks (A + C + (2 * cR / V₁) • outerProduct g) 0 0
+          (A - C + (2 * cR / V₁) • outerProduct g) ∧
       (∀ v : Fin n → ℝ,
         let uEven := Sum.elim v v
         let uOdd := Sum.elim v (-v)
@@ -1131,14 +1207,20 @@ public theorem thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift :
         twoStarLocalHessian cR V₁ g *ᵥ Sum.elim v₁ v₂ = 0 ∧
         dotProduct (Sum.elim v₁ v₂) (twoStarGlobalHessian cR V₁ g *ᵥ Sum.elim v₁ v₂) = 0 ∧
         dotProduct (Sum.elim v₁ v₂) (twoStarLocalHessian cR V₁ g *ᵥ Sum.elim v₁ v₂) = 0)) ∧
-    (let Hglob := twoStarGlobalHessian (1 / 4) 1 starConformalVec
+    (let Abare : Matrix (Fin 8) (Fin 8) ℝ := (2 : ℝ) • 1
+     let Cseam : Matrix (Fin 8) (Fin 8) ℝ := (1 / 4 : ℝ) • outerProduct starConformalVec
+     let Hbare := twoStarCoupledBareHessian Abare Cseam
+     let Hglob := twoStarGlobalHessian (1 / 4) 1 starConformalVec
      let Hstar := twoStarLocalHessian (1 / 4) 1 starConformalVec
      let uEven := Sum.elim starConformalVec starConformalVec
      let uOdd := Sum.elim starConformalVec (-starConformalVec)
      let ttEven := Sum.elim starTTVec starTTVec
      let ttOdd := Sum.elim starTTVec (-starTTVec)
+     Cseam ≠ 0 ∧
      dotProduct starConformalVec starConformalVec = 8 ∧
      dotProduct starConformalVec starTTVec = 0 ∧
+     dotProduct uEven (Hbare *ᵥ uEven) / 16 = 4 ∧
+     dotProduct uOdd (Hbare *ᵥ uOdd) / 16 = 0 ∧
      dotProduct uEven (Hglob *ᵥ uEven) / 16 = 4 ∧
      dotProduct uOdd (Hglob *ᵥ uOdd) / 16 = 0 ∧
      dotProduct uEven (Hstar *ᵥ uEven) / 16 = 4 ∧
@@ -1187,7 +1269,7 @@ public theorem thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift :
   · intro n
     have h := twoStar_hadamard_and_swap_identities n
     exact ⟨h.1, h.2.1, h.2.2.2.1, h.2.2.2.2⟩
-  · intro n cR V₁ g hcR hV₁
+  · intro n A C cR V₁ g hcR hV₁
     have hV₁Ne : V₁ ≠ 0 := hV₁.ne'
     have hGlobSymm : (twoStarGlobalHessian cR V₁ g)ᵀ = twoStarGlobalHessian cR V₁ g := by
       unfold twoStarGlobalHessian
@@ -1199,8 +1281,24 @@ public theorem thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift :
       dsimp only
       rw [Matrix.fromBlocks_transpose]
       simp [Matrix.transpose_smul, outerProduct_transpose]
+    have hBare := twoStar_coupled_bare_block_diag A C
     have hBD := twoStar_block_diagonalization cR V₁ hV₁Ne g
-    refine ⟨hGlobSymm, hLocalSymm, hBD.2.2.1, hBD.2.2.2, ?_, ?_⟩
+    have hSumGlob :
+        (twoStarHadamardBasis n)ᵀ *
+            (twoStarCoupledBareHessian A C + twoStarGlobalHessian cR V₁ g) *
+            twoStarHadamardBasis n =
+          Matrix.fromBlocks (A + C + (2 * cR / V₁) • outerProduct g) 0 0 (A - C) := by
+      rw [Matrix.mul_add, Matrix.add_mul, hBare.2, hBD.2.2.1, Matrix.fromBlocks_add]
+      simp
+    have hSumLocal :
+        (twoStarHadamardBasis n)ᵀ *
+            (twoStarCoupledBareHessian A C + twoStarLocalHessian cR V₁ g) *
+            twoStarHadamardBasis n =
+          Matrix.fromBlocks (A + C + (2 * cR / V₁) • outerProduct g) 0 0
+            (A - C + (2 * cR / V₁) • outerProduct g) := by
+      rw [Matrix.mul_add, Matrix.add_mul, hBare.2, hBD.2.2.2, Matrix.fromBlocks_add]
+      simp
+    refine ⟨hGlobSymm, hLocalSymm, hBare.1, hBare.2, hBD.2.2.1, hBD.2.2.2, hSumGlob, hSumLocal, ?_, ?_⟩
     · intro v
       dsimp only
       have hSwapEven : twoStarSwapInvolution n *ᵥ Sum.elim v v = Sum.elim v v := by
@@ -1284,43 +1382,45 @@ public theorem thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift :
 
 @[expose] public section
 
-/-- Symmetric `3 × 3` tridiagonal chain polar block `!![a, -w, 0; -w, a, -w; 0, -w, a]` modeling
-    the coupled 3-vertex active polar slice (`κ_4 = 0`, coupling `w > 0`). -/
-def chainTridiagBlock (a w : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![a, -w, 0; -w, a, -w; 0, -w, a]
+/-- Symmetric `3 × 3` Neumann graph-Laplacian chain polar block `a I_3 + w L_chain`
+    (`!![a + w, -w, 0; -w, a + 2 * w, -w; 0, -w, a + w]`) modeling the coupled 3-vertex active
+    polar slice (`κ_4 = 0`, chain link weight `w > 0`). -/
+def neumannChainBlock (a w : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![a + w, -w, 0; -w, a + 2 * w, -w; 0, -w, a + w]
 
-/-- Linear curvature pencil `T(α₀ - κ s, w)` of the coupled 3-vertex active polar block. -/
+/-- Linear curvature pencil `neumannChainBlock (α₀ - κ s) w` of the coupled 3-vertex active polar
+    block with Neumann chain Laplacian `L_chain`. -/
 def chainPolarPencil (α₀ w κ s : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  chainTridiagBlock (α₀ - κ * s) w
+  neumannChainBlock (α₀ - κ * s) w
 
-/-- Lowest-eigenvalue symmetric chain eigenvector `e₀ = (1, √2, 1)` (`λ₀ = a - √2 w`). -/
+/-- Lowest-eigenvalue uniform chain eigenvector `e₀ = (1, 1, 1)` (`λ₀ = a`). -/
 def chainMode0 : Fin 3 → ℝ :=
-  ![1, Real.sqrt 2, 1]
+  ![1, 1, 1]
 
-/-- Middle-eigenvalue antisymmetric chain eigenvector `e₁ = (1, 0, -1)` (`λ₁ = a`). -/
+/-- Middle-eigenvalue antisymmetric chain eigenvector `e₁ = (1, 0, -1)` (`λ₁ = a + w`). -/
 def chainMode1 : Fin 3 → ℝ :=
   ![1, 0, -1]
 
-/-- Highest-eigenvalue alternating chain eigenvector `e₂ = (1, -√2, 1)` (`λ₂ = a + √2 w`). -/
+/-- Highest-eigenvalue optical chain eigenvector `e₂ = (1, -2, 1)` (`λ₂ = a + 3 w`). -/
 def chainMode2 : Fin 3 → ℝ :=
-  ![1, -Real.sqrt 2, 1]
+  ![1, -2, 1]
 
-/-- First sequential Gribov horizon `s_{G,1} = (α₀ - √2 w) / κ` (`12 → 11`). -/
-def chainHorizon1 (α₀ w κ : ℝ) : ℝ :=
-  (α₀ - Real.sqrt 2 * w) / κ
-
-/-- Second sequential Gribov horizon `s_{G,2} = α₀ / κ` (`11 → 10`). -/
-def chainHorizon2 (α₀ κ : ℝ) : ℝ :=
+/-- First sequential Gribov horizon `s_{G,1} = α₀ / κ` (`12 → 11`). -/
+def chainHorizon1 (α₀ κ : ℝ) : ℝ :=
   α₀ / κ
 
-/-- Third sequential Gribov horizon `s_{G,3} = (α₀ + √2 w) / κ` (`10 → 9`). -/
-def chainHorizon3 (α₀ w κ : ℝ) : ℝ :=
-  (α₀ + Real.sqrt 2 * w) / κ
+/-- Second sequential Gribov horizon `s_{G,2} = (α₀ + w) / κ` (`11 → 10`). -/
+def chainHorizon2 (α₀ w κ : ℝ) : ℝ :=
+  (α₀ + w) / κ
 
-/-- Exact 12-eigenvalue spectrum (`3` tridiagonal polar modes + `9` positive transverse modes)
+/-- Third sequential Gribov horizon `s_{G,3} = (α₀ + 3 w) / κ` (`10 → 9`). -/
+def chainHorizon3 (α₀ w κ : ℝ) : ℝ :=
+  (α₀ + 3 * w) / κ
+
+/-- Exact 12-eigenvalue spectrum (`3` Neumann chain polar modes + `9` positive transverse modes)
     indexed by `Fin 3 ⊕ Fin 9`. -/
 def coupledTwelveSpectrum (α₀ w κ s : ℝ) (μPerp : Fin 9 → ℝ) : Fin 3 ⊕ Fin 9 → ℝ :=
-  Sum.elim ![(α₀ - κ * s) - Real.sqrt 2 * w, α₀ - κ * s, (α₀ - κ * s) + Real.sqrt 2 * w] μPerp
+  Sum.elim ![α₀ - κ * s, (α₀ - κ * s) + w, (α₀ - κ * s) + 3 * w] μPerp
 
 /-- Constructive Sylvester positive-inertia count predicate on a non-degenerate `12`-eigenvalue
     spectrum (zero `open Classical` decidability): exactly `p` strictly positive eigenvalues and
@@ -1375,124 +1475,67 @@ private lemma hasPositiveInertia12_unique {p q : ℕ} {eigs : Fin 3 ⊕ Fin 9 �
       linarith [hTpos i hiT, hSneg i hiS]
   rw [← hSc, ← hTc, hEq]
 
-private lemma chainTridiagBlock_spectral_decomp (a w : ℝ) :
-    (chainTridiagBlock a w)ᵀ = chainTridiagBlock a w ∧
-    chainTridiagBlock a w *ᵥ chainMode0 = (a - Real.sqrt 2 * w) • chainMode0 ∧
-    chainTridiagBlock a w *ᵥ chainMode1 = a • chainMode1 ∧
-    chainTridiagBlock a w *ᵥ chainMode2 = (a + Real.sqrt 2 * w) • chainMode2 ∧
+private lemma neumannChainBlock_spectral_decomp (a w : ℝ) :
+    (neumannChainBlock a w)ᵀ = neumannChainBlock a w ∧
+    neumannChainBlock a w *ᵥ chainMode0 = a • chainMode0 ∧
+    neumannChainBlock a w *ᵥ chainMode1 = (a + w) • chainMode1 ∧
+    neumannChainBlock a w *ᵥ chainMode2 = (a + 3 * w) • chainMode2 ∧
     dotProduct chainMode0 chainMode1 = 0 ∧
     dotProduct chainMode0 chainMode2 = 0 ∧
     dotProduct chainMode1 chainMode2 = 0 ∧
-    (chainTridiagBlock a w).det = (a - Real.sqrt 2 * w) * a * (a + Real.sqrt 2 * w) ∧
+    (neumannChainBlock a w).det = a * (a + w) * (a + 3 * w) ∧
     (∀ v : Fin 3 → ℝ,
-      dotProduct v (chainTridiagBlock a w *ᵥ v) =
-        (a - Real.sqrt 2 * w) * ((v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4) +
-        a * ((v 0 - v 2) ^ 2 / 2) +
-        (a + Real.sqrt 2 * w) * ((v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4)) := by
-  have hSq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+      dotProduct v (neumannChainBlock a w *ᵥ v) =
+        a * ((v 0 + v 1 + v 2) ^ 2 / 3) +
+        (a + w) * ((v 0 - v 2) ^ 2 / 2) +
+        (a + 3 * w) * ((v 0 - 2 * v 1 + v 2) ^ 2 / 6)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp [chainTridiagBlock]
+    fin_cases i <;> fin_cases j <;> simp [neumannChainBlock]
   · ext i
-    fin_cases i
-    · rw [show (⟨0, by decide⟩ : Fin 3) = 0 from rfl]
-      simp only [chainTridiagBlock, chainMode0, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+    fin_cases i <;>
+      (simp only [neumannChainBlock, chainMode0, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
         Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      ring
-    · rw [show (⟨1, by decide⟩ : Fin 3) = 1 from rfl]
-      simp only [chainTridiagBlock, chainMode0, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      calc
-        -w * 1 + a * Real.sqrt 2 + -w * 1
-            = a * Real.sqrt 2 - 2 * w := by ring
-        _ = a * Real.sqrt 2 - (Real.sqrt 2) ^ 2 * w := by rw [hSq2]
-        _ = (a - Real.sqrt 2 * w) * Real.sqrt 2 := by ring
-    · rw [show (⟨2, by decide⟩ : Fin 3) = 2 from rfl]
-      simp only [chainTridiagBlock, chainMode0, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      ring
+        Pi.smul_apply, smul_eq_mul];
+       ring)
   · ext i
-    fin_cases i
-    · rw [show (⟨0, by decide⟩ : Fin 3) = 0 from rfl]
-      simp only [chainTridiagBlock, chainMode1, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+    fin_cases i <;>
+      (simp only [neumannChainBlock, chainMode1, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
         Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      ring
-    · rw [show (⟨1, by decide⟩ : Fin 3) = 1 from rfl]
-      simp only [chainTridiagBlock, chainMode1, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      ring
-    · rw [show (⟨2, by decide⟩ : Fin 3) = 2 from rfl]
-      simp only [chainTridiagBlock, chainMode1, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      ring
+        Pi.smul_apply, smul_eq_mul];
+       ring)
   · ext i
-    fin_cases i
-    · rw [show (⟨0, by decide⟩ : Fin 3) = 0 from rfl]
-      simp only [chainTridiagBlock, chainMode2, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+    fin_cases i <;>
+      (simp only [neumannChainBlock, chainMode2, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
         Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      ring
-    · rw [show (⟨1, by decide⟩ : Fin 3) = 1 from rfl]
-      simp only [chainTridiagBlock, chainMode2, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      calc
-        -w * 1 + a * -Real.sqrt 2 + -w * 1
-            = -(a * Real.sqrt 2 + 2 * w) := by ring
-        _ = -(a * Real.sqrt 2 + (Real.sqrt 2) ^ 2 * w) := by rw [hSq2]
-        _ = (a + Real.sqrt 2 * w) * -Real.sqrt 2 := by ring
-    · rw [show (⟨2, by decide⟩ : Fin 3) = 2 from rfl]
-      simp only [chainTridiagBlock, chainMode2, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-        Pi.smul_apply, smul_eq_mul]
-      ring
+        Pi.smul_apply, smul_eq_mul];
+       ring)
   · simp only [dotProduct, Fin.sum_univ_three, chainMode0, chainMode1,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     ring
   · simp only [dotProduct, Fin.sum_univ_three, chainMode0, chainMode2,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    nlinarith [hSq2]
+    ring
   · simp only [dotProduct, Fin.sum_univ_three, chainMode1, chainMode2,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     ring
   · rw [Matrix.det_fin_three]
-    simp only [chainTridiagBlock, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+    simp only [neumannChainBlock, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
-    have hDetAlg :
-        (a - Real.sqrt 2 * w) * a * (a + Real.sqrt 2 * w) =
-          a ^ 3 - (Real.sqrt 2) ^ 2 * a * w ^ 2 := by ring
-    rw [hDetAlg, hSq2]
     ring
   · intro v
-    simp only [chainTridiagBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
+    simp only [neumannChainBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
       Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    have hQuad :
-        (a - Real.sqrt 2 * w) * ((v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4) +
-        a * ((v 0 - v 2) ^ 2 / 2) +
-        (a + Real.sqrt 2 * w) * ((v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4) =
-          a * (v 0 ^ 2 + (Real.sqrt 2) ^ 2 / 2 * v 1 ^ 2 + v 2 ^ 2) -
-          (Real.sqrt 2) ^ 2 * w * (v 0 * v 1 + v 1 * v 2) := by
-      ring
-    rw [hQuad, hSq2]
     ring
 
 private lemma chainPolar_nonzero_coord (v : Fin 3 → ℝ) (hv : v ≠ 0) :
-    v 0 + Real.sqrt 2 * v 1 + v 2 ≠ 0 ∨ v 0 - v 2 ≠ 0 ∨ v 0 - Real.sqrt 2 * v 1 + v 2 ≠ 0 := by
+    v 0 + v 1 + v 2 ≠ 0 ∨ v 0 - v 2 ≠ 0 ∨ v 0 - 2 * v 1 + v 2 ≠ 0 := by
   by_contra hAll
   push Not at hAll
   rcases hAll with ⟨h1, h2, h3⟩
-  have h2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
   have hv0 : v 0 = 0 := by linarith
+  have hv1 : v 1 = 0 := by linarith
   have hv2 : v 2 = 0 := by linarith
-  have hv1 : v 1 = 0 := by
-    have hMul : Real.sqrt 2 * v 1 = 0 := by linarith
-    exact (mul_eq_zero.mp hMul).resolve_left h2Ne
   apply hv
   ext i
   fin_cases i
@@ -1501,27 +1544,29 @@ private lemma chainPolar_nonzero_coord (v : Fin 3 → ℝ) (hv : v ≠ 0) :
   · exact hv2
 
 private lemma chain_three_horizon_inertia_stepping
-    (α₀ w κ : ℝ) (hw : 0 < w) (hα : Real.sqrt 2 * w < α₀) (hκ : 0 < κ)
+    (α₀ w κ : ℝ) (hw : 0 < w) (hα : 0 < α₀) (hκ : 0 < κ)
     (μPerp : Fin 9 → ℝ) (hPerp : ∀ j : Fin 9, 0 < μPerp j) :
-    0 < chainHorizon1 α₀ w κ ∧
-    chainHorizon1 α₀ w κ < chainHorizon2 α₀ κ ∧
-    chainHorizon2 α₀ κ < chainHorizon3 α₀ w κ ∧
-    chainHorizon2 α₀ κ - chainHorizon1 α₀ w κ = Real.sqrt 2 * w / κ ∧
-    chainHorizon3 α₀ w κ - chainHorizon2 α₀ κ = Real.sqrt 2 * w / κ ∧
-    (chainPolarPencil α₀ w κ (chainHorizon1 α₀ w κ)).det = 0 ∧
-    (chainPolarPencil α₀ w κ (chainHorizon2 α₀ κ)).det = 0 ∧
+    0 < chainHorizon1 α₀ κ ∧
+    chainHorizon1 α₀ κ < chainHorizon2 α₀ w κ ∧
+    chainHorizon2 α₀ w κ < chainHorizon3 α₀ w κ ∧
+    chainHorizon2 α₀ w κ - chainHorizon1 α₀ κ = w / κ ∧
+    chainHorizon3 α₀ w κ - chainHorizon2 α₀ w κ = 2 * w / κ ∧
+    chainHorizon3 α₀ w κ - chainHorizon2 α₀ w κ =
+      2 * (chainHorizon2 α₀ w κ - chainHorizon1 α₀ κ) ∧
+    (chainPolarPencil α₀ w κ (chainHorizon1 α₀ κ)).det = 0 ∧
+    (chainPolarPencil α₀ w κ (chainHorizon2 α₀ w κ)).det = 0 ∧
     (chainPolarPencil α₀ w κ (chainHorizon3 α₀ w κ)).det = 0 ∧
-    (∀ s : ℝ, s < chainHorizon1 α₀ w κ →
+    (∀ s : ℝ, s < chainHorizon1 α₀ κ →
       0 < (chainPolarPencil α₀ w κ s).det ∧
       HasPositiveInertia12 12 (coupledTwelveSpectrum α₀ w κ s μPerp) ∧
       ∀ v : Fin 3 → ℝ, v ≠ 0 → 0 < dotProduct v (chainPolarPencil α₀ w κ s *ᵥ v)) ∧
-    (∀ s : ℝ, chainHorizon1 α₀ w κ < s → s < chainHorizon2 α₀ κ →
+    (∀ s : ℝ, chainHorizon1 α₀ κ < s → s < chainHorizon2 α₀ w κ →
       (chainPolarPencil α₀ w κ s).det < 0 ∧
       HasPositiveInertia12 11 (coupledTwelveSpectrum α₀ w κ s μPerp) ∧
       dotProduct chainMode0 (chainPolarPencil α₀ w κ s *ᵥ chainMode0) < 0 ∧
       0 < dotProduct chainMode1 (chainPolarPencil α₀ w κ s *ᵥ chainMode1) ∧
       0 < dotProduct chainMode2 (chainPolarPencil α₀ w κ s *ᵥ chainMode2)) ∧
-    (∀ s : ℝ, chainHorizon2 α₀ κ < s → s < chainHorizon3 α₀ w κ →
+    (∀ s : ℝ, chainHorizon2 α₀ w κ < s → s < chainHorizon3 α₀ w κ →
       0 < (chainPolarPencil α₀ w κ s).det ∧
       HasPositiveInertia12 10 (coupledTwelveSpectrum α₀ w κ s μPerp) ∧
       dotProduct chainMode0 (chainPolarPencil α₀ w κ s *ᵥ chainMode0) < 0 ∧
@@ -1531,55 +1576,55 @@ private lemma chain_three_horizon_inertia_stepping
       (chainPolarPencil α₀ w κ s).det < 0 ∧
       HasPositiveInertia12 9 (coupledTwelveSpectrum α₀ w κ s μPerp) ∧
       ∀ v : Fin 3 → ℝ, v ≠ 0 → dotProduct v (chainPolarPencil α₀ w κ s *ᵥ v) < 0) := by
-  have hSqrt2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have hSq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hStepPos : 0 < Real.sqrt 2 * w / κ := div_pos (mul_pos hSqrt2Pos hw) hκ
-  have hS1Pos : 0 < chainHorizon1 α₀ w κ := div_pos (by linarith) hκ
-  have hGap12 : chainHorizon2 α₀ κ - chainHorizon1 α₀ w κ = Real.sqrt 2 * w / κ := by
+  have hStepPos : 0 < w / κ := div_pos hw hκ
+  have hS1Pos : 0 < chainHorizon1 α₀ κ := div_pos hα hκ
+  have hGap12 : chainHorizon2 α₀ w κ - chainHorizon1 α₀ κ = w / κ := by
     unfold chainHorizon1 chainHorizon2
     field_simp [hκ.ne']
     ring
-  have hGap23 : chainHorizon3 α₀ w κ - chainHorizon2 α₀ κ = Real.sqrt 2 * w / κ := by
+  have hGap23 : chainHorizon3 α₀ w κ - chainHorizon2 α₀ w κ = 2 * w / κ := by
     unfold chainHorizon2 chainHorizon3
     field_simp [hκ.ne']
     ring
-  have hF0 : ∀ s : ℝ, (α₀ - κ * s) - Real.sqrt 2 * w = κ * (chainHorizon1 α₀ w κ - s) := by
-    intro s; unfold chainHorizon1; field_simp [hκ.ne']; ring
-  have hF1 : ∀ s : ℝ, α₀ - κ * s = κ * (chainHorizon2 α₀ κ - s) := by
-    intro s; unfold chainHorizon2; field_simp [hκ.ne']
-  have hF2 : ∀ s : ℝ, (α₀ - κ * s) + Real.sqrt 2 * w = κ * (chainHorizon3 α₀ w κ - s) := by
-    intro s; unfold chainHorizon3; field_simp [hκ.ne']; ring
-  have hDet1 : (chainPolarPencil α₀ w κ (chainHorizon1 α₀ w κ)).det = 0 := by
-    unfold chainPolarPencil
-    rw [(chainTridiagBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1, hF0]
+  have hRatio12 :
+      chainHorizon3 α₀ w κ - chainHorizon2 α₀ w κ =
+        2 * (chainHorizon2 α₀ w κ - chainHorizon1 α₀ κ) := by
+    rw [hGap12, hGap23]
     ring
-  have hDet2 : (chainPolarPencil α₀ w κ (chainHorizon2 α₀ κ)).det = 0 := by
+  have hF0 : ∀ s : ℝ, α₀ - κ * s = κ * (chainHorizon1 α₀ κ - s) := by
+    intro s; unfold chainHorizon1; field_simp [hκ.ne']
+  have hF1 : ∀ s : ℝ, (α₀ - κ * s) + w = κ * (chainHorizon2 α₀ w κ - s) := by
+    intro s; unfold chainHorizon2; field_simp [hκ.ne']; ring
+  have hF2 : ∀ s : ℝ, (α₀ - κ * s) + 3 * w = κ * (chainHorizon3 α₀ w κ - s) := by
+    intro s; unfold chainHorizon3; field_simp [hκ.ne']; ring
+  have hDet1 : (chainPolarPencil α₀ w κ (chainHorizon1 α₀ κ)).det = 0 := by
     unfold chainPolarPencil
-    rw [(chainTridiagBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1, hF1]
+    rw [(neumannChainBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1, hF0]
+    ring
+  have hDet2 : (chainPolarPencil α₀ w κ (chainHorizon2 α₀ w κ)).det = 0 := by
+    unfold chainPolarPencil
+    rw [(neumannChainBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1, hF1]
     ring
   have hDet3 : (chainPolarPencil α₀ w κ (chainHorizon3 α₀ w κ)).det = 0 := by
     unfold chainPolarPencil
-    rw [(chainTridiagBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1, hF2]
+    rw [(neumannChainBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1, hF2]
     ring
-  have hN0 : dotProduct chainMode0 chainMode0 = 4 := by
-    simp only [dotProduct, Fin.sum_univ_three, chainMode0,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    nlinarith [hSq2]
+  have hN0 : dotProduct chainMode0 chainMode0 = 3 := by
+    norm_num [dotProduct, Fin.sum_univ_three, chainMode0]
   have hN1 : dotProduct chainMode1 chainMode1 = 2 := by
     norm_num [dotProduct, Fin.sum_univ_three, chainMode1]
-  have hN2 : dotProduct chainMode2 chainMode2 = 4 := by
-    simp only [dotProduct, Fin.sum_univ_three, chainMode2,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    nlinarith [hSq2]
+  have hN2 : dotProduct chainMode2 chainMode2 = 6 := by
+    norm_num [dotProduct, Fin.sum_univ_three, chainMode2]
   have hCardUniv : (Finset.univ : Finset (Fin 3 ⊕ Fin 9)).card = 12 := by decide
-  refine ⟨hS1Pos, by linarith, by linarith, hGap12, hGap23, hDet1, hDet2, hDet3, ?_, ?_, ?_, ?_⟩
+  refine ⟨hS1Pos, by linarith, by linarith, hGap12, hGap23, hRatio12, hDet1, hDet2, hDet3,
+    ?_, ?_, ?_, ?_⟩
   · intro s hs
-    have hL0 : 0 < (α₀ - κ * s) - Real.sqrt 2 * w := by rw [hF0]; exact mul_pos hκ (by linarith)
-    have hL1 : 0 < α₀ - κ * s := by rw [hF1]; exact mul_pos hκ (by linarith)
-    have hL2 : 0 < (α₀ - κ * s) + Real.sqrt 2 * w := by rw [hF2]; exact mul_pos hκ (by linarith)
+    have hL0 : 0 < α₀ - κ * s := by rw [hF0]; exact mul_pos hκ (by linarith)
+    have hL1 : 0 < (α₀ - κ * s) + w := by rw [hF1]; exact mul_pos hκ (by linarith)
+    have hL2 : 0 < (α₀ - κ * s) + 3 * w := by rw [hF2]; exact mul_pos hκ (by linarith)
     refine ⟨?_, ?_, ?_⟩
     · unfold chainPolarPencil
-      rw [(chainTridiagBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1]
+      rw [(neumannChainBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1]
       exact mul_pos (mul_pos hL0 hL1) hL2
     · refine ⟨Finset.univ, hCardUniv, ?_, fun i hi => absurd (Finset.mem_univ i) hi⟩
       intro i _
@@ -1592,34 +1637,34 @@ private lemma chain_three_horizon_inertia_stepping
       | inr j => exact hPerp j
     · intro v hv
       unfold chainPolarPencil
-      rw [(chainTridiagBlock_spectral_decomp _ w).2.2.2.2.2.2.2.2 v]
+      rw [(neumannChainBlock_spectral_decomp _ w).2.2.2.2.2.2.2.2 v]
       rcases chainPolar_nonzero_coord v hv with hA | hB | hC
-      · have h1 : 0 < (v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+      · have h1 : 0 < (v 0 + v 1 + v 2) ^ 2 / 3 := by positivity
         have h2 : 0 ≤ (v 0 - v 2) ^ 2 / 2 := by positivity
-        have h3 : 0 ≤ (v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+        have h3 : 0 ≤ (v 0 - 2 * v 1 + v 2) ^ 2 / 6 := by positivity
         have t1 := mul_pos hL0 h1
         have t2 := mul_nonneg hL1.le h2
         have t3 := mul_nonneg hL2.le h3
         linarith
-      · have h1 : 0 ≤ (v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+      · have h1 : 0 ≤ (v 0 + v 1 + v 2) ^ 2 / 3 := by positivity
         have h2 : 0 < (v 0 - v 2) ^ 2 / 2 := by positivity
-        have h3 : 0 ≤ (v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+        have h3 : 0 ≤ (v 0 - 2 * v 1 + v 2) ^ 2 / 6 := by positivity
         have t1 := mul_nonneg hL0.le h1
         have t2 := mul_pos hL1 h2
         have t3 := mul_nonneg hL2.le h3
         linarith
-      · have h1 : 0 ≤ (v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+      · have h1 : 0 ≤ (v 0 + v 1 + v 2) ^ 2 / 3 := by positivity
         have h2 : 0 ≤ (v 0 - v 2) ^ 2 / 2 := by positivity
-        have h3 : 0 < (v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+        have h3 : 0 < (v 0 - 2 * v 1 + v 2) ^ 2 / 6 := by positivity
         have t1 := mul_nonneg hL0.le h1
         have t2 := mul_nonneg hL1.le h2
         have t3 := mul_pos hL2 h3
         linarith
   · intro s hs1 hs2
-    have hL0 : (α₀ - κ * s) - Real.sqrt 2 * w < 0 := by rw [hF0]; nlinarith
-    have hL1 : 0 < α₀ - κ * s := by rw [hF1]; exact mul_pos hκ (by linarith)
-    have hL2 : 0 < (α₀ - κ * s) + Real.sqrt 2 * w := by rw [hF2]; exact mul_pos hκ (by linarith)
-    have hSpec := chainTridiagBlock_spectral_decomp (α₀ - κ * s) w
+    have hL0 : α₀ - κ * s < 0 := by rw [hF0]; nlinarith
+    have hL1 : 0 < (α₀ - κ * s) + w := by rw [hF1]; exact mul_pos hκ (by linarith)
+    have hL2 : 0 < (α₀ - κ * s) + 3 * w := by rw [hF2]; exact mul_pos hκ (by linarith)
+    have hSpec := neumannChainBlock_spectral_decomp (α₀ - κ * s) w
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · unfold chainPolarPencil
       rw [hSpec.2.2.2.2.2.2.2.1]
@@ -1644,10 +1689,10 @@ private lemma chain_three_horizon_inertia_stepping
     · unfold chainPolarPencil; rw [hSpec.2.2.1, dotProduct_smul, smul_eq_mul, hN1]; linarith
     · unfold chainPolarPencil; rw [hSpec.2.2.2.1, dotProduct_smul, smul_eq_mul, hN2]; linarith
   · intro s hs2 hs3
-    have hL0 : (α₀ - κ * s) - Real.sqrt 2 * w < 0 := by rw [hF0]; nlinarith
-    have hL1 : α₀ - κ * s < 0 := by rw [hF1]; nlinarith
-    have hL2 : 0 < (α₀ - κ * s) + Real.sqrt 2 * w := by rw [hF2]; exact mul_pos hκ (by linarith)
-    have hSpec := chainTridiagBlock_spectral_decomp (α₀ - κ * s) w
+    have hL0 : α₀ - κ * s < 0 := by rw [hF0]; nlinarith
+    have hL1 : (α₀ - κ * s) + w < 0 := by rw [hF1]; nlinarith
+    have hL2 : 0 < (α₀ - κ * s) + 3 * w := by rw [hF2]; exact mul_pos hκ (by linarith)
+    have hSpec := neumannChainBlock_spectral_decomp (α₀ - κ * s) w
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · unfold chainPolarPencil
       rw [hSpec.2.2.2.2.2.2.2.1]
@@ -1673,12 +1718,12 @@ private lemma chain_three_horizon_inertia_stepping
     · unfold chainPolarPencil; rw [hSpec.2.2.1, dotProduct_smul, smul_eq_mul, hN1]; linarith
     · unfold chainPolarPencil; rw [hSpec.2.2.2.1, dotProduct_smul, smul_eq_mul, hN2]; linarith
   · intro s hs3
-    have hL0 : (α₀ - κ * s) - Real.sqrt 2 * w < 0 := by rw [hF0]; nlinarith
-    have hL1 : α₀ - κ * s < 0 := by rw [hF1]; nlinarith
-    have hL2 : (α₀ - κ * s) + Real.sqrt 2 * w < 0 := by rw [hF2]; nlinarith
+    have hL0 : α₀ - κ * s < 0 := by rw [hF0]; nlinarith
+    have hL1 : (α₀ - κ * s) + w < 0 := by rw [hF1]; nlinarith
+    have hL2 : (α₀ - κ * s) + 3 * w < 0 := by rw [hF2]; nlinarith
     refine ⟨?_, ?_, ?_⟩
     · unfold chainPolarPencil
-      rw [(chainTridiagBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1]
+      rw [(neumannChainBlock_spectral_decomp _ w).2.2.2.2.2.2.2.1]
       exact mul_neg_of_pos_of_neg (mul_pos_of_neg_of_neg hL0 hL1) hL2
     · refine ⟨((Finset.univ.erase (Sum.inl 0)).erase (Sum.inl 1)).erase (Sum.inl 2),
         by decide, ?_, ?_⟩
@@ -1706,25 +1751,25 @@ private lemma chain_three_horizon_inertia_stepping
                   ⟨h1, Finset.mem_erase.mpr ⟨h0, Finset.mem_univ i⟩⟩⟩) hi
     · intro v hv
       unfold chainPolarPencil
-      rw [(chainTridiagBlock_spectral_decomp _ w).2.2.2.2.2.2.2.2 v]
+      rw [(neumannChainBlock_spectral_decomp _ w).2.2.2.2.2.2.2.2 v]
       rcases chainPolar_nonzero_coord v hv with hA | hB | hC
-      · have h1 : 0 < (v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+      · have h1 : 0 < (v 0 + v 1 + v 2) ^ 2 / 3 := by positivity
         have h2 : 0 ≤ (v 0 - v 2) ^ 2 / 2 := by positivity
-        have h3 : 0 ≤ (v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+        have h3 : 0 ≤ (v 0 - 2 * v 1 + v 2) ^ 2 / 6 := by positivity
         have t1 := mul_neg_of_neg_of_pos hL0 h1
         have t2 := mul_nonpos_of_nonpos_of_nonneg hL1.le h2
         have t3 := mul_nonpos_of_nonpos_of_nonneg hL2.le h3
         linarith
-      · have h1 : 0 ≤ (v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+      · have h1 : 0 ≤ (v 0 + v 1 + v 2) ^ 2 / 3 := by positivity
         have h2 : 0 < (v 0 - v 2) ^ 2 / 2 := by positivity
-        have h3 : 0 ≤ (v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+        have h3 : 0 ≤ (v 0 - 2 * v 1 + v 2) ^ 2 / 6 := by positivity
         have t1 := mul_nonpos_of_nonpos_of_nonneg hL0.le h1
         have t2 := mul_neg_of_neg_of_pos hL1 h2
         have t3 := mul_nonpos_of_nonpos_of_nonneg hL2.le h3
         linarith
-      · have h1 : 0 ≤ (v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+      · have h1 : 0 ≤ (v 0 + v 1 + v 2) ^ 2 / 3 := by positivity
         have h2 : 0 ≤ (v 0 - v 2) ^ 2 / 2 := by positivity
-        have h3 : 0 < (v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4 := by positivity
+        have h3 : 0 < (v 0 - 2 * v 1 + v 2) ^ 2 / 6 := by positivity
         have t1 := mul_nonpos_of_nonpos_of_nonneg hL0.le h1
         have t2 := mul_nonpos_of_nonpos_of_nonneg hL1.le h2
         have t3 := mul_neg_of_neg_of_pos hL2 h3
@@ -1769,14 +1814,14 @@ private lemma threeVertex_cascades_and_witness :
       (∀ k : Fin 4, pitchforkProductHist 3 k.val = hist27Copy k)) ∧
     (let μPerp : Fin 9 → ℝ := fun _ => 2
      let Hperp : Matrix (Fin 9) (Fin 9) ℝ := (2 : ℝ) • 1
-     0 < (Matrix.fromBlocks (chainPolarPencil 4 1 10 (1 / 5)) 0 0 Hperp).det ∧
-     HasPositiveInertia12 12 (coupledTwelveSpectrum 4 1 10 (1 / 5) μPerp) ∧
-     (Matrix.fromBlocks (chainPolarPencil 4 1 10 (3 / 10)) 0 0 Hperp).det < 0 ∧
-     HasPositiveInertia12 11 (coupledTwelveSpectrum 4 1 10 (3 / 10) μPerp) ∧
-     0 < (Matrix.fromBlocks (chainPolarPencil 4 1 10 (1 / 2)) 0 0 Hperp).det ∧
-     HasPositiveInertia12 10 (coupledTwelveSpectrum 4 1 10 (1 / 2) μPerp) ∧
-     (Matrix.fromBlocks (chainPolarPencil 4 1 10 (3 / 5)) 0 0 Hperp).det < 0 ∧
-     HasPositiveInertia12 9 (coupledTwelveSpectrum 4 1 10 (3 / 5) μPerp)) := by
+     0 < (Matrix.fromBlocks (chainPolarPencil 3 1 10 (1 / 5)) 0 0 Hperp).det ∧
+     HasPositiveInertia12 12 (coupledTwelveSpectrum 3 1 10 (1 / 5) μPerp) ∧
+     (Matrix.fromBlocks (chainPolarPencil 3 1 10 (7 / 20)) 0 0 Hperp).det < 0 ∧
+     HasPositiveInertia12 11 (coupledTwelveSpectrum 3 1 10 (7 / 20) μPerp) ∧
+     0 < (Matrix.fromBlocks (chainPolarPencil 3 1 10 (1 / 2)) 0 0 Hperp).det ∧
+     HasPositiveInertia12 10 (coupledTwelveSpectrum 3 1 10 (1 / 2) μPerp) ∧
+     (Matrix.fromBlocks (chainPolarPencil 3 1 10 (7 / 10)) 0 0 Hperp).det < 0 ∧
+     HasPositiveInertia12 9 (coupledTwelveSpectrum 3 1 10 (7 / 10) μPerp)) := by
   have hCascades :
       morseHistDegree hist1Copy = 1 ∧ morseHistTotal hist1Copy = 1 ∧
       morseHistDegree hist3Copy = 1 ∧ morseHistTotal hist3Copy = 3 ∧
@@ -1787,10 +1832,6 @@ private lemma threeVertex_cascades_and_witness :
       by decide, by decide, ?_⟩
     intro k
     fin_cases k <;> decide
-  have hSq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hSqrt2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have hSqrt2Gt1 : 1 < Real.sqrt 2 := by nlinarith
-  have hSqrt2Lt2 : Real.sqrt 2 < 2 := by nlinarith
   have hPerpDet : ((2 : ℝ) • (1 : Matrix (Fin 9) (Fin 9) ℝ)).det = 512 := by
     rw [Matrix.det_smul, Matrix.det_one]
     norm_num
@@ -1798,50 +1839,52 @@ private lemma threeVertex_cascades_and_witness :
     rw [hPerpDet]
     exact isUnit_iff_ne_zero.mpr (by norm_num)
   have hBlockDet : ∀ s : ℝ,
-      (Matrix.fromBlocks (chainPolarPencil 4 1 10 s) 0 0
+      (Matrix.fromBlocks (chainPolarPencil 3 1 10 s) 0 0
         ((2 : ℝ) • (1 : Matrix (Fin 9) (Fin 9) ℝ))).det =
-        512 * (chainPolarPencil 4 1 10 s).det := by
+        512 * (chainPolarPencil 3 1 10 s).det := by
     intro s
     rw [schur_complement_det_general _ _ _ _ hPerpUnit, hPerpDet]
     simp
   have hStep :=
-    chain_three_horizon_inertia_stepping 4 1 10 (by norm_num) (by linarith) (by norm_num)
+    chain_three_horizon_inertia_stepping 3 1 10 (by norm_num) (by norm_num) (by norm_num)
       (fun _ => 2) (fun _ => by norm_num)
-  have hS1_gt : (1 / 5 : ℝ) < chainHorizon1 4 1 10 := by
-    unfold chainHorizon1; linarith
-  have hS1_lt : chainHorizon1 4 1 10 < (3 / 10 : ℝ) := by
-    unfold chainHorizon1; linarith
-  have hS2_gt : (3 / 10 : ℝ) < chainHorizon2 4 10 := by
+  have hS1_gt : (1 / 5 : ℝ) < chainHorizon1 3 10 := by
+    unfold chainHorizon1; norm_num
+  have hS1_lt : chainHorizon1 3 10 < (7 / 20 : ℝ) := by
+    unfold chainHorizon1; norm_num
+  have hS2_gt : (7 / 20 : ℝ) < chainHorizon2 3 1 10 := by
     unfold chainHorizon2; norm_num
-  have hS2_lt : chainHorizon2 4 10 < (1 / 2 : ℝ) := by
+  have hS2_lt : chainHorizon2 3 1 10 < (1 / 2 : ℝ) := by
     unfold chainHorizon2; norm_num
-  have hS3_gt : (1 / 2 : ℝ) < chainHorizon3 4 1 10 := by
-    unfold chainHorizon3; linarith
-  have hS3_lt : chainHorizon3 4 1 10 < (3 / 5 : ℝ) := by
-    unfold chainHorizon3; linarith
-  have hR0 := hStep.2.2.2.2.2.2.2.2.1 (1 / 5) hS1_gt
-  have hR1 := hStep.2.2.2.2.2.2.2.2.2.1 (3 / 10) hS1_lt hS2_gt
-  have hR2 := hStep.2.2.2.2.2.2.2.2.2.2.1 (1 / 2) hS2_lt hS3_gt
-  have hR3 := hStep.2.2.2.2.2.2.2.2.2.2.2 (3 / 5) hS3_lt
+  have hS3_gt : (1 / 2 : ℝ) < chainHorizon3 3 1 10 := by
+    unfold chainHorizon3; norm_num
+  have hS3_lt : chainHorizon3 3 1 10 < (7 / 10 : ℝ) := by
+    unfold chainHorizon3; norm_num
+  have hR0 := hStep.2.2.2.2.2.2.2.2.2.1 (1 / 5) hS1_gt
+  have hR1 := hStep.2.2.2.2.2.2.2.2.2.2.1 (7 / 20) hS1_lt hS2_gt
+  have hR2 := hStep.2.2.2.2.2.2.2.2.2.2.2.1 (1 / 2) hS2_lt hS3_gt
+  have hR3 := hStep.2.2.2.2.2.2.2.2.2.2.2.2 (7 / 10) hS3_lt
   refine ⟨hCascades, ?_, hR0.2.1, ?_, hR1.2.1, ?_, hR2.2.1, ?_, hR3.2.1⟩
   · rw [hBlockDet]; linarith [hR0.1]
   · rw [hBlockDet]; linarith [hR1.1]
   · rw [hBlockDet]; linarith [hR2.1]
   · rw [hBlockDet]; linarith [hR3.1]
 
-/-- **Headline Theorem 3 (Three-Vertex `12 × 12` Gribov Cascade, Sylvester Inertia `12 → 11 → 10 → 9`, and Poincare-Hopf Degree):**
+/-- **Headline Theorem 3 (Three-Vertex `12 × 12` Gribov Cascade, Neumann Chain `1 : 2` Horizon Gaps, Sylvester Inertia `12 → 11 → 10 → 9`, and Poincare-Hopf Degree):**
     Formalizes the exact coupled 3-vertex (`3 + 9 = 12`) harmonic Faddeev-Popov bifurcation
     structure (`κ_4 = 0`): (i) exact `3 + 9` block Schur determinant factorization
-    `det H₁₂ = det H₉ * det(H₃₃ - H₃₉ H₉⁻¹ H₉₃)`; (ii) exact symmetric `3 × 3` tridiagonal chain
-    eigenpairs `(a - √2 w, a, a + √2 w)`, orthogonality, determinant `a(a² - 2 w²)`, and Parseval
-    quadratic form; (iii) sequential three-horizon ordering `0 < s_{G,1} < s_{G,2} < s_{G,3}` and
-    unique Sylvester positive-inertia stepping `12 → 11 → 10 → 9` with alternating determinant
-    signs `(+, -, +, -)` whenever `H_perp > 0`; (iv) exact alternating Poincare-Hopf degree
-    `∑_{k=0}^3 (-1)^k c_k = +1` across the `1`-copy (`[1,0,0,0]`), `3`-copy (`[2,1,0,0]`), `5`-copy
-    (`[2,2,1,0]`), and `27`-copy (`[8,12,6,1]`) unfiltered cascades, exact adjacent-index
-    saddle-node degree invariance, and the general `n`-vertex product-pitchfork binomial theorem
-    `(2 - 1)^n = 1` vs unsigned `3^n` instantiated at `n = 3`; and (v) an explicit non-vacuous
-    `12 × 12` witness stepping `12 → 11 → 10 → 9` across `s ∈ {1/5, 3/10, 1/2, 3/5}`. -/
+    `det H₁₂ = det H₉ * det(H₃₃ - H₃₉ H₉⁻¹ H₉₃)`; (ii) exact symmetric `3 × 3` Neumann
+    graph-Laplacian chain `a I_3 + w L_chain` eigenpairs `(a, (1, 1, 1))`, `(a + w, (1, 0, -1))`,
+    `(a + 3 w, (1, -2, 1))`, mutual orthogonality, determinant `a (a + w) (a + 3 w)`, and Parseval
+    quadratic form; (iii) sequential three-horizon ordering `0 < s_{G,1} < s_{G,2} < s_{G,3}` with
+    exact `1 : 2` gap ratio `(s_{G,3} - s_{G,2}) = 2 (s_{G,2} - s_{G,1})` and unique Sylvester
+    positive-inertia stepping `12 → 11 → 10 → 9` with alternating determinant signs `(+, -, +, -)`
+    whenever `H_perp > 0`; (iv) exact alternating Poincare-Hopf degree `∑_{k=0}^3 (-1)^k c_k = +1`
+    across the `1`-copy (`[1,0,0,0]`), `3`-copy (`[2,1,0,0]`), `5`-copy (`[2,2,1,0]`), and
+    `27`-copy (`[8,12,6,1]`) unfiltered cascades, exact adjacent-index saddle-node degree
+    invariance, and the general `n`-vertex product-pitchfork binomial theorem `(2 - 1)^n = 1` vs
+    unsigned `3^n` instantiated at `n = 3`; and (v) an explicit non-vacuous `12 × 12` rational
+    witness stepping `12 → 11 → 10 → 9` across `s ∈ {1/5, 7/20, 1/2, 7/10}`. -/
 public theorem thm_gfsr_three_vertex_gribov_cascade_poincare_hopf_degree :
     (∀ (H₃₃ : Matrix (Fin 3) (Fin 3) ℝ) (H₃₉ : Matrix (Fin 3) (Fin 9) ℝ)
        (H₉₃ : Matrix (Fin 9) (Fin 3) ℝ) (H₉₉ : Matrix (Fin 9) (Fin 9) ℝ),
@@ -1849,42 +1892,44 @@ public theorem thm_gfsr_three_vertex_gribov_cascade_poincare_hopf_degree :
       (Matrix.fromBlocks H₃₃ H₃₉ H₉₃ H₉₉).det =
         H₉₉.det * (H₃₃ - H₃₉ * H₉₉⁻¹ * H₉₃).det) ∧
     (∀ (a w : ℝ),
-      (chainTridiagBlock a w)ᵀ = chainTridiagBlock a w ∧
-      chainTridiagBlock a w *ᵥ chainMode0 = (a - Real.sqrt 2 * w) • chainMode0 ∧
-      chainTridiagBlock a w *ᵥ chainMode1 = a • chainMode1 ∧
-      chainTridiagBlock a w *ᵥ chainMode2 = (a + Real.sqrt 2 * w) • chainMode2 ∧
+      (neumannChainBlock a w)ᵀ = neumannChainBlock a w ∧
+      neumannChainBlock a w *ᵥ chainMode0 = a • chainMode0 ∧
+      neumannChainBlock a w *ᵥ chainMode1 = (a + w) • chainMode1 ∧
+      neumannChainBlock a w *ᵥ chainMode2 = (a + 3 * w) • chainMode2 ∧
       dotProduct chainMode0 chainMode1 = 0 ∧
       dotProduct chainMode0 chainMode2 = 0 ∧
       dotProduct chainMode1 chainMode2 = 0 ∧
-      (chainTridiagBlock a w).det = (a - Real.sqrt 2 * w) * a * (a + Real.sqrt 2 * w) ∧
+      (neumannChainBlock a w).det = a * (a + w) * (a + 3 * w) ∧
       (∀ v : Fin 3 → ℝ,
-        dotProduct v (chainTridiagBlock a w *ᵥ v) =
-          (a - Real.sqrt 2 * w) * ((v 0 + Real.sqrt 2 * v 1 + v 2) ^ 2 / 4) +
-          a * ((v 0 - v 2) ^ 2 / 2) +
-          (a + Real.sqrt 2 * w) * ((v 0 - Real.sqrt 2 * v 1 + v 2) ^ 2 / 4))) ∧
+        dotProduct v (neumannChainBlock a w *ᵥ v) =
+          a * ((v 0 + v 1 + v 2) ^ 2 / 3) +
+          (a + w) * ((v 0 - v 2) ^ 2 / 2) +
+          (a + 3 * w) * ((v 0 - 2 * v 1 + v 2) ^ 2 / 6))) ∧
     (∀ (p q : ℕ) (eigs : Fin 3 ⊕ Fin 9 → ℝ),
       HasPositiveInertia12 p eigs → HasPositiveInertia12 q eigs → p = q) ∧
     (∀ (α₀ w κ : ℝ) (μPerp : Fin 9 → ℝ),
-      0 < w → Real.sqrt 2 * w < α₀ → 0 < κ → (∀ j : Fin 9, 0 < μPerp j) →
-      0 < chainHorizon1 α₀ w κ ∧
-      chainHorizon1 α₀ w κ < chainHorizon2 α₀ κ ∧
-      chainHorizon2 α₀ κ < chainHorizon3 α₀ w κ ∧
-      chainHorizon2 α₀ κ - chainHorizon1 α₀ w κ = Real.sqrt 2 * w / κ ∧
-      chainHorizon3 α₀ w κ - chainHorizon2 α₀ κ = Real.sqrt 2 * w / κ ∧
-      (chainPolarPencil α₀ w κ (chainHorizon1 α₀ w κ)).det = 0 ∧
-      (chainPolarPencil α₀ w κ (chainHorizon2 α₀ κ)).det = 0 ∧
+      0 < w → 0 < α₀ → 0 < κ → (∀ j : Fin 9, 0 < μPerp j) →
+      0 < chainHorizon1 α₀ κ ∧
+      chainHorizon1 α₀ κ < chainHorizon2 α₀ w κ ∧
+      chainHorizon2 α₀ w κ < chainHorizon3 α₀ w κ ∧
+      chainHorizon2 α₀ w κ - chainHorizon1 α₀ κ = w / κ ∧
+      chainHorizon3 α₀ w κ - chainHorizon2 α₀ w κ = 2 * w / κ ∧
+      chainHorizon3 α₀ w κ - chainHorizon2 α₀ w κ =
+        2 * (chainHorizon2 α₀ w κ - chainHorizon1 α₀ κ) ∧
+      (chainPolarPencil α₀ w κ (chainHorizon1 α₀ κ)).det = 0 ∧
+      (chainPolarPencil α₀ w κ (chainHorizon2 α₀ w κ)).det = 0 ∧
       (chainPolarPencil α₀ w κ (chainHorizon3 α₀ w κ)).det = 0 ∧
-      (∀ s : ℝ, s < chainHorizon1 α₀ w κ →
+      (∀ s : ℝ, s < chainHorizon1 α₀ κ →
         0 < (chainPolarPencil α₀ w κ s).det ∧
         HasPositiveInertia12 12 (coupledTwelveSpectrum α₀ w κ s μPerp) ∧
         ∀ v : Fin 3 → ℝ, v ≠ 0 → 0 < dotProduct v (chainPolarPencil α₀ w κ s *ᵥ v)) ∧
-      (∀ s : ℝ, chainHorizon1 α₀ w κ < s → s < chainHorizon2 α₀ κ →
+      (∀ s : ℝ, chainHorizon1 α₀ κ < s → s < chainHorizon2 α₀ w κ →
         (chainPolarPencil α₀ w κ s).det < 0 ∧
         HasPositiveInertia12 11 (coupledTwelveSpectrum α₀ w κ s μPerp) ∧
         dotProduct chainMode0 (chainPolarPencil α₀ w κ s *ᵥ chainMode0) < 0 ∧
         0 < dotProduct chainMode1 (chainPolarPencil α₀ w κ s *ᵥ chainMode1) ∧
         0 < dotProduct chainMode2 (chainPolarPencil α₀ w κ s *ᵥ chainMode2)) ∧
-      (∀ s : ℝ, chainHorizon2 α₀ κ < s → s < chainHorizon3 α₀ w κ →
+      (∀ s : ℝ, chainHorizon2 α₀ w κ < s → s < chainHorizon3 α₀ w κ →
         0 < (chainPolarPencil α₀ w κ s).det ∧
         HasPositiveInertia12 10 (coupledTwelveSpectrum α₀ w κ s μPerp) ∧
         dotProduct chainMode0 (chainPolarPencil α₀ w κ s *ᵥ chainMode0) < 0 ∧
@@ -1907,15 +1952,15 @@ public theorem thm_gfsr_three_vertex_gribov_cascade_poincare_hopf_degree :
       (∀ k : Fin 4, pitchforkProductHist 3 k.val = hist27Copy k)) ∧
     (let μPerp : Fin 9 → ℝ := fun _ => 2
      let Hperp : Matrix (Fin 9) (Fin 9) ℝ := (2 : ℝ) • 1
-     0 < (Matrix.fromBlocks (chainPolarPencil 4 1 10 (1 / 5)) 0 0 Hperp).det ∧
-     HasPositiveInertia12 12 (coupledTwelveSpectrum 4 1 10 (1 / 5) μPerp) ∧
-     (Matrix.fromBlocks (chainPolarPencil 4 1 10 (3 / 10)) 0 0 Hperp).det < 0 ∧
-     HasPositiveInertia12 11 (coupledTwelveSpectrum 4 1 10 (3 / 10) μPerp) ∧
-     0 < (Matrix.fromBlocks (chainPolarPencil 4 1 10 (1 / 2)) 0 0 Hperp).det ∧
-     HasPositiveInertia12 10 (coupledTwelveSpectrum 4 1 10 (1 / 2) μPerp) ∧
-     (Matrix.fromBlocks (chainPolarPencil 4 1 10 (3 / 5)) 0 0 Hperp).det < 0 ∧
-     HasPositiveInertia12 9 (coupledTwelveSpectrum 4 1 10 (3 / 5) μPerp)) := by
-  refine ⟨?_, chainTridiagBlock_spectral_decomp, ?_, ?_, pitchfork_product_binomial_identities,
+     0 < (Matrix.fromBlocks (chainPolarPencil 3 1 10 (1 / 5)) 0 0 Hperp).det ∧
+     HasPositiveInertia12 12 (coupledTwelveSpectrum 3 1 10 (1 / 5) μPerp) ∧
+     (Matrix.fromBlocks (chainPolarPencil 3 1 10 (7 / 20)) 0 0 Hperp).det < 0 ∧
+     HasPositiveInertia12 11 (coupledTwelveSpectrum 3 1 10 (7 / 20) μPerp) ∧
+     0 < (Matrix.fromBlocks (chainPolarPencil 3 1 10 (1 / 2)) 0 0 Hperp).det ∧
+     HasPositiveInertia12 10 (coupledTwelveSpectrum 3 1 10 (1 / 2) μPerp) ∧
+     (Matrix.fromBlocks (chainPolarPencil 3 1 10 (7 / 10)) 0 0 Hperp).det < 0 ∧
+     HasPositiveInertia12 9 (coupledTwelveSpectrum 3 1 10 (7 / 10) μPerp)) := by
+  refine ⟨?_, neumannChainBlock_spectral_decomp, ?_, ?_, pitchfork_product_binomial_identities,
     addSaddleNodePair_invariance, threeVertex_cascades_and_witness.1,
     threeVertex_cascades_and_witness.2⟩
   · intro H₃₃ H₃₉ H₉₃ H₉₉ hUnit
