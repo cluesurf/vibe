@@ -445,6 +445,83 @@ function solveRealLinearSystem(
   return solved.map((row) => row[0]!)
 }
 
+interface DenseLuFactorization {
+  readonly dimension: number
+  readonly luFlat: Float64Array
+  readonly pivotIndices: Int32Array
+}
+
+function factorizeDenseLu(matrix: readonly (readonly number[])[]): DenseLuFactorization {
+  const n = matrix.length
+  const luFlat = new Float64Array(n * n)
+  const pivotIndices = new Int32Array(n)
+  for (let r = 0; r < n; r += 1) {
+    pivotIndices[r] = r
+    const row = matrix[r]!
+    const base = r * n
+    for (let c = 0; c < n; c += 1) luFlat[base + c] = row[c]!
+  }
+  for (let pivot = 0; pivot < n; pivot += 1) {
+    let bestRow = pivot
+    let bestMag = Math.abs(luFlat[pivot * n + pivot]!)
+    for (let cand = pivot + 1; cand < n; cand += 1) {
+      const mag = Math.abs(luFlat[cand * n + pivot]!)
+      if (mag > bestMag) {
+        bestMag = mag
+        bestRow = cand
+      }
+    }
+    if (bestMag < 1e-15) {
+      throw new Error(`Singular matrix in LU factorization at pivot ${pivot}.`)
+    }
+    if (bestRow !== pivot) {
+      const pBase = pivot * n
+      const bBase = bestRow * n
+      for (let c = 0; c < n; c += 1) {
+        const tmp = luFlat[pBase + c]!
+        luFlat[pBase + c] = luFlat[bBase + c]!
+        luFlat[bBase + c] = tmp
+      }
+      const pTmp = pivotIndices[pivot]!
+      pivotIndices[pivot] = pivotIndices[bestRow]!
+      pivotIndices[bestRow] = pTmp
+    }
+    const pBase = pivot * n
+    const invPivot = 1 / luFlat[pBase + pivot]!
+    for (let r = pivot + 1; r < n; r += 1) {
+      const rBase = r * n
+      const factor = luFlat[rBase + pivot]! * invPivot
+      luFlat[rBase + pivot] = factor
+      if (factor === 0) continue
+      for (let c = pivot + 1; c < n; c += 1) {
+        luFlat[rBase + c] = luFlat[rBase + c]! - factor * luFlat[pBase + c]!
+      }
+    }
+  }
+  return { dimension: n, luFlat, pivotIndices }
+}
+
+function solveDenseLuSingleRhs(
+  lu: DenseLuFactorization,
+  rhs: readonly number[],
+  out: Float64Array,
+): void {
+  const n = lu.dimension
+  const flat = lu.luFlat
+  for (let r = 0; r < n; r += 1) {
+    let sum = rhs[lu.pivotIndices[r]!]!
+    const rBase = r * n
+    for (let c = 0; c < r; c += 1) sum -= flat[rBase + c]! * out[c]!
+    out[r] = sum
+  }
+  for (let r = n - 1; r >= 0; r -= 1) {
+    let sum = out[r]!
+    const rBase = r * n
+    for (let c = r + 1; c < n; c += 1) sum -= flat[rBase + c]! * out[c]!
+    out[r] = sum / flat[rBase + r]!
+  }
+}
+
 function diagonalizeRealSymmetricJacobi(
   matrix: readonly (readonly number[])[],
 ): {
@@ -2259,6 +2336,20 @@ function solveKuhnStarGeneral(
     const gramScratch = new Float64Array(16)
     const invScratch = new Float64Array(16)
     const baryScratch = new Float64Array(25)
+    const localH10 = new Float64Array(100)
+    // Matches buildSimplicialComplex4D triangleEdges order: [edge(v0,v1), edge(v1,v2), edge(v0,v2)]!
+    const oppEdgeSlots: readonly (readonly [number, number, number])[] = [
+      [7, 9, 8],
+      [5, 9, 6],
+      [4, 8, 6],
+      [4, 7, 5],
+      [2, 9, 3],
+      [1, 8, 3],
+      [1, 7, 2],
+      [0, 6, 3],
+      [0, 5, 2],
+      [0, 4, 1],
+    ]
 
     for (let si = 0; si < topology.simplexCount; si += 1) {
       const se = topology.simplexEdges[si]!
@@ -2276,43 +2367,53 @@ function solveKuhnStarGeneral(
       const quarterLV = 0.25 * effectiveLambda * vol
       for (let sr = 0; sr < 10; sr += 1) {
         const [a, b] = SIMPLEX_PAIR_INDICES[sr]!
-        const eRow = se[sr]!
         const bAB = baryAll[bOff + a * 5 + b]!
+        const rowOff = sr * 10
+        const aRow = bOff + a * 5
+        const bRow = bOff + b * 5
         for (let sc = 0; sc < 10; sc += 1) {
           const [c, d] = SIMPLEX_PAIR_INDICES[sc]!
-          addEdgeHessian(
-            eRow,
-            se[sc]!,
+          localH10[rowOff + sc] =
             -quarterLV *
-              (bAB * baryAll[bOff + c * 5 + d]! -
-                baryAll[bOff + a * 5 + c]! * baryAll[bOff + b * 5 + d]! -
-                baryAll[bOff + a * 5 + d]! * baryAll[bOff + b * 5 + c]!),
-          )
+            (bAB * baryAll[bOff + c * 5 + d]! -
+              baryAll[aRow + c]! * baryAll[bRow + d]! -
+              baryAll[aRow + d]! * baryAll[bRow + c]!)
         }
       }
-      for (let sc = 0; sc < 10; sc += 1) {
-        const [c, d] = SIMPLEX_PAIR_INDICES[sc]!
-        const eCol = se[sc]!
-        for (let sh = 0; sh < 10; sh += 1) {
-          const [p, q] = SIMPLEX_PAIR_INDICES[sh]!
-          const tri = opp[sh]!
-          const bPQ = baryAll[bOff + p * 5 + q]!
-          const bPP = baryAll[bOff + p * 5 + p]!
-          const bQQ = baryAll[bOff + q * 5 + q]!
-          const bPC = baryAll[bOff + p * 5 + c]!
-          const bPD = baryAll[bOff + p * 5 + d]!
-          const bQC = baryAll[bOff + q * 5 + c]!
-          const bQD = baryAll[bOff + q * 5 + d]!
-          const dTheta =
-            (6 *
-              vol *
-              (bPC * bQD + bPD * bQC - (bPQ / bPP) * bPC * bPD - (bPQ / bQQ) * bQC * bQD)) /
-            regge.triangleAreas[tri]!
-          const [te0, te1, te2] = topology.triangleEdges[tri]!
-          const scaledDTheta = fE * dTheta
-          addEdgeHessian(te0, eCol, -regge.dArea0[tri]! * scaledDTheta)
-          addEdgeHessian(te1, eCol, -regge.dArea1[tri]! * scaledDTheta)
-          addEdgeHessian(te2, eCol, -regge.dArea2[tri]! * scaledDTheta)
+      for (let sh = 0; sh < 10; sh += 1) {
+        const [p, q] = SIMPLEX_PAIR_INDICES[sh]!
+        const tri = opp[sh]!
+        const pRow = bOff + p * 5
+        const qRow = bOff + q * 5
+        const bPQ = baryAll[pRow + q]!
+        const rPQPP = bPQ / baryAll[pRow + p]!
+        const rPQQQ = bPQ / baryAll[qRow + q]!
+        const scaleH = (6 * vol * fE) / regge.triangleAreas[tri]!
+        const [s0, s1, s2] = oppEdgeSlots[sh]!
+        const r0 = s0 * 10
+        const r1 = s1 * 10
+        const r2 = s2 * 10
+        const mDa0 = -regge.dArea0[tri]! * scaleH
+        const mDa1 = -regge.dArea1[tri]! * scaleH
+        const mDa2 = -regge.dArea2[tri]! * scaleH
+        for (let sc = 0; sc < 10; sc += 1) {
+          const [c, d] = SIMPLEX_PAIR_INDICES[sc]!
+          const bPC = baryAll[pRow + c]!
+          const bPD = baryAll[pRow + d]!
+          const bQC = baryAll[qRow + c]!
+          const bQD = baryAll[qRow + d]!
+          const bracket = bPC * bQD + bPD * bQC - rPQPP * bPC * bPD - rPQQQ * bQC * bQD
+          localH10[r0 + sc] = localH10[r0 + sc]! + mDa0 * bracket
+          localH10[r1 + sc] = localH10[r1 + sc]! + mDa1 * bracket
+          localH10[r2 + sc] = localH10[r2 + sc]! + mDa2 * bracket
+        }
+      }
+      for (let sr = 0; sr < 10; sr += 1) {
+        const eRow = se[sr]!
+        const rowOff = sr * 10
+        for (let sc = 0; sc < 10; sc += 1) {
+          const v = localH10[rowOff + sc]!
+          if (v !== 0) addEdgeHessian(eRow, se[sc]!, v)
         }
       }
 
@@ -2721,6 +2822,8 @@ function solveKuhnStarGeneral(
 
       const invTwoH = 1 / (2 * geomStep)
       const dofWork = new Float64Array(dofVec)
+      const wPlus = new Float64Array(9)
+      const dwPlus = new Float64Array(9)
       const outAPlus = new Float64Array(dofsPerVertex)
       const outBPlus = new Float64Array(dofsPerVertex)
       for (let dofIdx = 0; dofIdx < nDof; dofIdx += 1) {
@@ -2729,9 +2832,7 @@ function solveKuhnStarGeneral(
         const edges = topology.vertexIncidentEdges[vId]!
 
         dofWork[dofIdx] = origVal + geomStep
-        const [aPlus, gPlus] = computeVertexProps(vId, wTmp, dwTmp, 0, dofWork)
-        const wPlus = new Float64Array(wTmp)
-        const dwPlus = new Float64Array(dwTmp)
+        const [aPlus, gPlus] = computeVertexProps(vId, wPlus, dwPlus, 0, dofWork)
 
         dofWork[dofIdx] = origVal - geomStep
         const [aMinus, gMinus] = computeVertexProps(vId, wTmp, dwTmp, 0, dofWork)
@@ -2922,19 +3023,49 @@ function solveKuhnStarGeneral(
     let current = evaluateState(coarsePairs, dof, false, !needSchur, false)
     const maxInnerIterations = nDof >= 190 ? 2 : nDof >= 150 ? 10 : 24
     let iterationsTaken = 0
+    let lastHzzLu: DenseLuFactorization | null = null
+    const luStepScratch = new Float64Array(nDof)
     for (let iteration = 0; iteration < maxInnerIterations; iteration += 1) {
       const gNorm = computeEuclideanVectorNorm(current.gZ)
       if (gNorm < 1e-12) break
       iterationsTaken += 1
+      let stepVec: number[] | null = null
+      if (
+        relaxationMode === 'radial_only_1N' &&
+        lastHzzLu !== null &&
+        gNorm < 1e-5 &&
+        nDof >= 40
+      ) {
+        solveDenseLuSingleRhs(lastHzzLu, current.gZ, luStepScratch)
+        const trial = new Float64Array(nDof)
+        for (let i = 0; i < nDof; i += 1) trial[i] = dof[i]! - luStepScratch[i]!
+        try {
+          const trialEval = evaluateState(coarsePairs, trial, false, false, false)
+          const trialNorm = computeEuclideanVectorNorm(trialEval.gZ)
+          if (trialNorm < gNorm * 0.1 || trialNorm < 1e-12) {
+            dof.set(trial)
+            current = trialEval
+            continue
+          }
+        } catch {
+          // Fall through to fresh exact Hessian build
+        }
+      }
       const withH = evaluateState(coarsePairs, dof, true, false, false)
-      let stepVec: number[]
       try {
-        const stepMat = solveDenseMultiRhsFast(
-          withH.Hzz!,
-          withH.gZ.map((entry) => [-entry]),
-        )
-        stepVec = stepMat.map((row) => row[0]!)
+        if (relaxationMode === 'radial_only_1N') {
+          lastHzzLu = factorizeDenseLu(withH.Hzz!)
+          solveDenseLuSingleRhs(lastHzzLu, withH.gZ, luStepScratch)
+          stepVec = Array.from(luStepScratch, (entry) => -entry)
+        } else {
+          const stepMat = solveDenseMultiRhsFast(
+            withH.Hzz!,
+            withH.gZ.map((entry) => [-entry]),
+          )
+          stepVec = stepMat.map((row) => row[0]!)
+        }
       } catch {
+        lastHzzLu = null
         const reg = withH.Hzz!.map((row, r) =>
           row.map((entry, c) => (r === c ? entry + 1e-5 : entry)),
         )
@@ -3035,7 +3166,19 @@ function solveKuhnStarGeneral(
         trial[pairIdx] = trial[pairIdx]! + damping * stepVec[ray]!
       }
       try {
-        const trialCoarse = solveInteriorOnShell(trial, warmDof, false)
+        let trialWarmDof = warmDof
+        const outerInv = currentCoarse.invHzzHzc
+        if (relaxationMode === 'radial_only_1N' && warmDof !== null && outerInv !== null && nDof > 0) {
+          const pred = new Float64Array(nDof)
+          for (let k = 0; k < nDof; k += 1) {
+            const rowInv = outerInv[k]!
+            let shift = 0
+            for (let ray = 0; ray < 8; ray += 1) shift += rowInv[ray]! * stepVec[ray]!
+            pred[k] = warmDof[k]! - damping * shift
+          }
+          trialWarmDof = pred
+        }
+        const trialCoarse = solveInteriorOnShell(trial, trialWarmDof, false)
         const trialNorm = computeEuclideanVectorNorm(trialCoarse.gC)
         if (
           trialCoarse.gZNorm < 1e-11 &&
@@ -3059,13 +3202,36 @@ function solveKuhnStarGeneral(
     if (!accepted) break
   }
 
-  // Dual-method Schur vs central FD cross-check (using tangent predictor for fast on-shell re-solve;
-  // solveInteriorOnShell still enforces |g_z| < 1e-12 independently, so any analytical Hessian error is caught!)
+  // Dual-method Schur vs central FD cross-check:
+  // Uses exact cached LU of Hzz(working) for 1-2 chord-Newton polish steps on the +-5e-7 perturbation
+  // while independently verifying |g_z| < 1e-12 via gradient-only evaluateState (falling back to full
+  // solveInteriorOnShell if chord polish does not reach < 1e-12). Zero accuracy compromise!
   const Heff = currentCoarse.Heff!
   const fdStep = 5e-7
   let schurVsFiniteDifferenceError = 0
   const invTangent = currentCoarse.invHzzHzc
   const runSchurFd = nDof < 190
+  const cachedHzzLu =
+    runSchurFd && nDof > 0 && currentCoarse.Hzz !== null ? factorizeDenseLu(currentCoarse.Hzz) : null
+  const chordStepBuf = new Float64Array(nDof)
+  const solveInteriorFdFast = (
+    perturbedCoarse: readonly number[],
+    predictorDof: Float64Array | null,
+  ): readonly number[] => {
+    if (nDof === 0 || predictorDof === null || cachedHzzLu === null) {
+      return solveInteriorOnShell(perturbedCoarse, predictorDof, false).gC
+    }
+    const dof = new Float64Array(predictorDof)
+    let ev = evaluateState(perturbedCoarse, dof, false, true, false)
+    for (let it = 0; it < 4; it += 1) {
+      if (computeEuclideanVectorNorm(ev.gZ) < 1e-13) return ev.gC
+      solveDenseLuSingleRhs(cachedHzzLu, ev.gZ, chordStepBuf)
+      for (let k = 0; k < nDof; k += 1) dof[k] = dof[k]! - chordStepBuf[k]!
+      ev = evaluateState(perturbedCoarse, dof, false, true, false)
+    }
+    if (computeEuclideanVectorNorm(ev.gZ) < 1e-13) return ev.gC
+    return solveInteriorOnShell(perturbedCoarse, dof, false).gC
+  }
   for (let col = 0; runSchurFd && col < 8; col += 1) {
     const plus = working.slice()
     const minus = working.slice()
@@ -3085,10 +3251,10 @@ function solveKuhnStarGeneral(
       warmPlus = wp
       warmMinus = wm
     }
-    const evalPlus = solveInteriorOnShell(plus, warmPlus, false)
-    const evalMinus = solveInteriorOnShell(minus, warmMinus, false)
+    const gCPlus = solveInteriorFdFast(plus, warmPlus)
+    const gCMinus = solveInteriorFdFast(minus, warmMinus)
     for (let row = 0; row < 8; row += 1) {
-      const numericDeriv = (evalPlus.gC[row]! - evalMinus.gC[row]!) / (2 * fdStep)
+      const numericDeriv = (gCPlus[row]! - gCMinus[row]!) / (2 * fdStep)
       const analyticEntry = Heff[row]![col]!
       const err = Math.abs(numericDeriv - analyticEntry) / (1 + Math.abs(analyticEntry))
       if (err > schurVsFiniteDifferenceError) schurVsFiniteDifferenceError = err
@@ -4122,6 +4288,10 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
     baselineCache: readonly BaselineSolveCache[],
   ): readonly CountertermCouplingSweepResult[] => {
     const results: CountertermCouplingSweepResult[] = []
+    // Continuation warm-start across increasing c_R (0 -> 0.01 -> 0.05 -> 0.10 -> 0.25) per subdivision order!
+    const continuationWarm: { coarsePairs: readonly number[]; dof: Float64Array }[] = baselineCache.map(
+      (item) => ({ coarsePairs: item.solvedCoarsePairs, dof: item.solvedDof }),
+    )
     for (const cR of countertermCouplingsTested) {
       const levels: CountertermSweepLevelRow[] = []
       let bareGauge = 1
@@ -4163,8 +4333,9 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
           topo.subdivisionOrder <= 2 && cR > 0,
           'integrated_starobinsky_r2',
           symRefKappa0,
-          { coarsePairs: baseItem.solvedCoarsePairs, dof: baseItem.solvedDof },
+          continuationWarm[idx]!,
         )
+        continuationWarm[idx] = { coarsePairs: res.solvedCoarsePairs, dof: res.solvedDof }
         if (topo.subdivisionOrder === 1) {
           bareGauge = res.spectrum.gaugeQuadraticMean
           bareTtSign = Math.sign(res.spectrum.transverseTracelessEigenvalues[0]!)
@@ -4854,6 +5025,7 @@ function evaluateTwoVertexHarmonicZeroQuartic(
   xi0: readonly [number, number, number, number],
   xi1: readonly [number, number, number, number],
   curvatureAmplitude: number,
+  preliftedBoundary?: readonly (readonly [number, number, number, number, number])[],
 ): {
   readonly functionalValue: number
   readonly gradient8: readonly number[]
@@ -4863,10 +5035,46 @@ function evaluateTwoVertexHarmonicZeroQuartic(
   const hess: number[][] = Array.from({ length: 8 }, () => new Array<number>(8).fill(0))
   let functionalValue = 0
 
-  const deriv0 =
-    curvatureAmplitude > 1e-12 ? computeStereographicDerivatives(xi0, curvatureAmplitude) : null
-  const deriv1 =
-    curvatureAmplitude > 1e-12 ? computeStereographicDerivatives(xi1, curvatureAmplitude) : null
+  if (curvatureAmplitude <= 1e-12) {
+    if (parameters.sharedLinkWeight !== 0) {
+      const w01 = parameters.sharedLinkWeight
+      for (let mu = 0; mu < 4; mu += 1) {
+        const diff = xi0[mu]! - xi1[mu]!
+        functionalValue += 0.5 * w01 * diff * diff
+        grad[mu] = grad[mu]! + w01 * diff
+        grad[4 + mu] = grad[4 + mu]! - w01 * diff
+        hess[mu]![mu] = hess[mu]![mu]! + w01
+        hess[4 + mu]![4 + mu] = hess[4 + mu]![4 + mu]! + w01
+        hess[mu]![4 + mu] = hess[mu]![4 + mu]! - w01
+        hess[4 + mu]![mu] = hess[4 + mu]![mu]! - w01
+      }
+    }
+    for (let i = 0; i < parameters.vertex0BoundaryIndices.length; i += 1) {
+      const bp = parameters.boundaryPoints[parameters.vertex0BoundaryIndices[i]!]!
+      const w = parameters.vertex0BoundaryWeights[i]!
+      for (let mu = 0; mu < 4; mu += 1) {
+        const diff = xi0[mu]! - bp[mu]!
+        functionalValue += 0.5 * w * diff * diff
+        grad[mu] = grad[mu]! + w * diff
+        hess[mu]![mu] = hess[mu]![mu]! + w
+      }
+    }
+    for (let i = 0; i < parameters.vertex1BoundaryIndices.length; i += 1) {
+      const bp = parameters.boundaryPoints[parameters.vertex1BoundaryIndices[i]!]!
+      const w = parameters.vertex1BoundaryWeights[i]!
+      for (let mu = 0; mu < 4; mu += 1) {
+        const diff = xi1[mu]! - bp[mu]!
+        functionalValue += 0.5 * w * diff * diff
+        grad[4 + mu] = grad[4 + mu]! + w * diff
+        hess[4 + mu]![4 + mu] = hess[4 + mu]![4 + mu]! + w
+      }
+    }
+    return { functionalValue, gradient8: grad, hessian8: hess }
+  }
+
+  const deriv0 = computeStereographicDerivatives(xi0, curvatureAmplitude)
+  const deriv1 = computeStereographicDerivatives(xi1, curvatureAmplitude)
+  const invFourS = 1 / (4 * curvatureAmplitude)
 
   // 1. Shared interior coupling link (0, 1)
   if (parameters.sharedLinkWeight !== 0) {
@@ -4892,42 +5100,86 @@ function evaluateTwoVertexHarmonicZeroQuartic(
     }
   }
 
+  const dcScratch0 = new Float64Array(4)
+  const accumulateFixedBoundaryLink = (
+    deriv: ReturnType<typeof computeStereographicDerivatives>,
+    xB: readonly [number, number, number, number, number],
+    halfW: number,
+    offset: number,
+  ): void => {
+    const xA = deriv.xSphere
+    const cosine =
+      xA[0] * xB[0] + xA[1] * xB[1] + xA[2] * xB[2] + xA[3] * xB[3] + xA[4] * xB[4]
+    const boundedCosine = Math.min(1, Math.max(-1 + 1e-12, cosine))
+    const theta = Math.acos(boundedCosine)
+    functionalValue += halfW * theta * theta * invFourS
+
+    let duDc: number
+    let d2uDc2: number
+    if (theta < 1e-5) {
+      const theta2 = theta * theta
+      duDc = -2 * invFourS * (1 + theta2 / 6 + (7 * theta2 * theta2) / 360)
+      d2uDc2 = 2 * invFourS * (1 / 3 + (2 * theta2) / 15)
+    } else {
+      const sine = Math.sin(theta)
+      const sine2 = sine * sine
+      duDc = (-2 * theta * invFourS) / sine
+      d2uDc2 = (2 * invFourS * (1 - (theta * boundedCosine) / sine)) / sine2
+    }
+    const wDuDc = halfW * duDc
+    const wD2uDc2 = halfW * d2uDc2
+    const dX = deriv.dXdXi
+    const d2X = deriv.d2XdXi
+    const b0 = xB[0]
+    const b1 = xB[1]
+    const b2 = xB[2]
+    const b3 = xB[3]
+    const b4 = xB[4]
+    for (let mu = 0; mu < 4; mu += 1) {
+      const dc =
+        dX[0]![mu]! * b0 +
+        dX[1]![mu]! * b1 +
+        dX[2]![mu]! * b2 +
+        dX[3]![mu]! * b3 +
+        dX[4]![mu]! * b4
+      dcScratch0[mu] = dc
+      grad[offset + mu] = grad[offset + mu]! + wDuDc * dc
+    }
+    for (let mu = 0; mu < 4; mu += 1) {
+      const dcMu = dcScratch0[mu]!
+      const rowH = hess[offset + mu]!
+      for (let nu = mu; nu < 4; nu += 1) {
+        const d2c =
+          d2X[0]![mu]![nu]! * b0 +
+          d2X[1]![mu]![nu]! * b1 +
+          d2X[2]![mu]![nu]! * b2 +
+          d2X[3]![mu]![nu]! * b3 +
+          d2X[4]![mu]![nu]! * b4
+        const val = wD2uDc2 * dcMu * dcScratch0[nu]! + wDuDc * d2c
+        rowH[offset + nu] = rowH[offset + nu]! + val
+        if (nu !== mu) hess[offset + nu]![offset + mu] = hess[offset + nu]![offset + mu]! + val
+      }
+    }
+  }
+
   // 2. Vertex 0 links to boundary star(0)
   for (let i = 0; i < parameters.vertex0BoundaryIndices.length; i += 1) {
     const bIdx = parameters.vertex0BoundaryIndices[i]!
-    const halfW = 0.5 * parameters.vertex0BoundaryWeights[i]!
-    const bp = parameters.boundaryPoints[bIdx]!
-    const d0 = evaluateGeodesicDistancePairDerivatives(xi0, bp, curvatureAmplitude, deriv0, null)
-    functionalValue += halfW * d0.uValue
-    for (let mu = 0; mu < 4; mu += 1) {
-      grad[mu] = grad[mu]! + halfW * d0.duDA[mu]!
-      for (let nu = 0; nu < 4; nu += 1) {
-        hess[mu]![nu] = hess[mu]![nu]! + halfW * d0.d2uDAA[mu]![nu]!
-      }
-    }
+    const xB =
+      preliftedBoundary !== undefined
+        ? preliftedBoundary[bIdx]!
+        : liftStereographicToUnitSphere(parameters.boundaryPoints[bIdx]!, curvatureAmplitude)
+    accumulateFixedBoundaryLink(deriv0, xB, 0.5 * parameters.vertex0BoundaryWeights[i]!, 0)
   }
 
   // 3. Vertex 1 links to boundary star(1)
   for (let i = 0; i < parameters.vertex1BoundaryIndices.length; i += 1) {
     const bIdx = parameters.vertex1BoundaryIndices[i]!
-    const halfW = 0.5 * parameters.vertex1BoundaryWeights[i]!
-    const bp = parameters.boundaryPoints[bIdx]!
-    const d1 = evaluateGeodesicDistancePairDerivatives(xi1, bp, curvatureAmplitude, deriv1, null)
-    functionalValue += halfW * d1.uValue
-    for (let mu = 0; mu < 4; mu += 1) {
-      grad[4 + mu] = grad[4 + mu]! + halfW * d1.duDA[mu]!
-      for (let nu = 0; nu < 4; nu += 1) {
-        hess[4 + mu]![4 + nu] = hess[4 + mu]![4 + nu]! + halfW * d1.d2uDAA[mu]![nu]!
-      }
-    }
-  }
-
-  for (let r = 0; r < 8; r += 1) {
-    for (let c = r + 1; c < 8; c += 1) {
-      const avg = 0.5 * (hess[r]![c]! + hess[c]![r]!)
-      hess[r]![c] = avg
-      hess[c]![r] = avg
-    }
+    const xB =
+      preliftedBoundary !== undefined
+        ? preliftedBoundary[bIdx]!
+        : liftStereographicToUnitSphere(parameters.boundaryPoints[bIdx]!, curvatureAmplitude)
+    accumulateFixedBoundaryLink(deriv1, xB, 0.5 * parameters.vertex1BoundaryWeights[i]!, 4)
   }
 
   return { functionalValue, gradient8: grad, hessian8: hess }
@@ -5028,6 +5280,7 @@ function solveTwoVertexTransverseSlice6D(
   t1: number,
   curvatureAmplitude: number,
   warmTransverse6: readonly number[] | null,
+  preliftedBoundary?: readonly (readonly [number, number, number, number, number])[],
 ): {
   readonly coords8: readonly number[]
   readonly reducedC0: number
@@ -5058,6 +5311,7 @@ function solveTwoVertexTransverseSlice6D(
       [c[0]!, c[1]!, c[2]!, c[3]!],
       [c[4]!, c[5]!, c[6]!, c[7]!],
       curvatureAmplitude,
+      preliftedBoundary,
     )
   }
 
@@ -5066,7 +5320,7 @@ function solveTwoVertexTransverseSlice6D(
   for (let iter = 0; iter < 22; iter += 1) {
     const gPerp = getPerpGrad(current.gradient8)
     const res = computeEuclideanVectorNorm(gPerp)
-    if (res < 1e-12) break
+    if (res < 1e-13) break
     const hPerp = perpIndices.map((r) => perpIndices.map((c) => current.hessian8[r]![c]!))
     const step = solveRealLinearSystem(
       hPerp,
@@ -5274,9 +5528,12 @@ function computeRaw2dOrbitFaddeevPopovWeights(
     if (i !== activeIdx0 && i !== activeIdx1) perpIndices.push(i)
   }
   const gradScratch = new Float64Array(8)
+  const cProbe = new Float64Array(8)
+  const xi0Buf: [number, number, number, number] = [0, 0, 0, 0]
+  const xi1Buf: [number, number, number, number] = [0, 0, 0, 0]
   const invTwoPiEpsSq = 1 / (2 * Math.PI * gaussianWidthEpsilon * gaussianWidthEpsilon)
-  // Conservative far-field threshold: guarantees |c|/eps > 10.2 (exp(-0.5*r^2) < 1e-22) whenever skipped!
-  const farSkipThreshold = 10.2 * gaussianWidthEpsilon + 0.03
+  // Conservative far-field threshold: guarantees |c|/eps > 9.4 (exp(-0.5*r^2) < 7e-20) whenever skipped!
+  const farSkipThreshold = 9.4 * gaussianWidthEpsilon + 0.02
   let wSigned = 0
   let wUnsigned = 0
   let wNoDet = 0
@@ -5288,28 +5545,36 @@ function computeRaw2dOrbitFaddeevPopovWeights(
     for (let i1 = 0; i1 < nodes1D.length; i1 += 1) {
       const t1 = nodes1D[i1]!
       const wt1 = weights1D[i1]!
-      const y0 = warmY !== null ? warmY[0]! : 0
-      const y1 = warmY !== null ? warmY[1]! : 0
-      const y2 = warmY !== null ? warmY[2]! : 0
-      const y3 = warmY !== null ? warmY[3]! : 0
-      const y4 = warmY !== null ? warmY[4]! : 0
-      const y5 = warmY !== null ? warmY[5]! : 0
-      const cProbe: [number, number, number, number, number, number, number, number] = [
-        0, 0, 0, 0, 0, 0, 0, 0,
-      ]
       cProbe[activeIdx0] = t0
       cProbe[activeIdx1] = t1
-      cProbe[perpIndices[0]!] = y0
-      cProbe[perpIndices[1]!] = y1
-      cProbe[perpIndices[2]!] = y2
-      cProbe[perpIndices[3]!] = y3
-      cProbe[perpIndices[4]!] = y4
-      cProbe[perpIndices[5]!] = y5
+      if (warmY !== null) {
+        cProbe[perpIndices[0]!] = warmY[0]!
+        cProbe[perpIndices[1]!] = warmY[1]!
+        cProbe[perpIndices[2]!] = warmY[2]!
+        cProbe[perpIndices[3]!] = warmY[3]!
+        cProbe[perpIndices[4]!] = warmY[4]!
+        cProbe[perpIndices[5]!] = warmY[5]!
+      } else {
+        cProbe[perpIndices[0]!] = 0
+        cProbe[perpIndices[1]!] = 0
+        cProbe[perpIndices[2]!] = 0
+        cProbe[perpIndices[3]!] = 0
+        cProbe[perpIndices[4]!] = 0
+        cProbe[perpIndices[5]!] = 0
+      }
+      xi0Buf[0] = cProbe[0]!
+      xi0Buf[1] = cProbe[1]!
+      xi0Buf[2] = cProbe[2]!
+      xi0Buf[3] = cProbe[3]!
+      xi1Buf[0] = cProbe[4]!
+      xi1Buf[1] = cProbe[5]!
+      xi1Buf[2] = cProbe[6]!
+      xi1Buf[3] = cProbe[7]!
       evaluateTwoVertexGradientOnlyFast(
         parameters,
         liftedBoundary,
-        [cProbe[0], cProbe[1], cProbe[2], cProbe[3]],
-        [cProbe[4], cProbe[5], cProbe[6], cProbe[7]],
+        xi0Buf,
+        xi1Buf,
         curvatureAmplitude,
         gradScratch,
       )
@@ -5329,6 +5594,7 @@ function computeRaw2dOrbitFaddeevPopovWeights(
         t1,
         curvatureAmplitude,
         warmY,
+        liftedBoundary,
       )
       warmY = slice.transverse6
       const z0 = slice.reducedC0 / gaussianWidthEpsilon
@@ -6150,6 +6416,7 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     gaugeParams: TwoVertexHarmonicGaugeParameters,
     includeAcrossHorizon: boolean,
     quadratureMethod: 'gauss_legendre' | 'composite_simpson',
+    useFastSmoothControl = false,
   ) => {
     const rRule = buildGaussLegendreRule(includeAcrossHorizon ? 6 : 4)
     const qRule = buildGaussLegendreRule(4)
@@ -6245,18 +6512,30 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
             quadratureMethod,
             6,
           )
-        : computeRaw2dOrbitFaddeevPopovWeights(
-            gaugeParams,
-            activeAxis,
-            s,
-            -0.74,
-            0.74,
-            0.068,
-            18,
-            quadratureMethod,
-            8,
-            14,
-          )
+        : useFastSmoothControl
+          ? computeRaw2dOrbitFaddeevPopovWeights(
+              gaugeParams,
+              activeAxis,
+              s,
+              -0.82,
+              0.82,
+              0.085,
+              12,
+              quadratureMethod,
+              6,
+            )
+          : computeRaw2dOrbitFaddeevPopovWeights(
+              gaugeParams,
+              activeAxis,
+              s,
+              -0.88,
+              0.88,
+              0.105,
+              20,
+              quadratureMethod,
+              8,
+              8,
+            )
       const wSigned = raw2d.wSigned
       const wNoDet = raw2d.wNoDet
       const wUnsigned = raw2d.wUnsigned
@@ -6395,6 +6674,7 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     gauge2Params,
     false,
     'gauss_legendre',
+    true,
   )
 
   const relDiff = (a: number, b: number): number => Math.abs(a - b) / Math.max(1e-12, Math.abs(b))
@@ -6515,12 +6795,8 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
 }
 
 export function runMultivertexCurvedGribovAndReggeSofteningLab(): MultivertexCurvedGribovAndReggeSofteningReport {
-  const t0 = performance.now()
   const partAReggeSoftening = runPartAReggeSofteningDiagnostics()
-  const t1 = performance.now()
   const partBMultiVertexGribov = runPartBMultiVertexGribov()
-  const t2 = performance.now()
-  console.log(`[TIMING] partA=${((t1 - t0) / 1000).toFixed(2)}s, partB=${((t2 - t1) / 1000).toFixed(2)}s`)
 
   return {
     partAReggeSoftening,
