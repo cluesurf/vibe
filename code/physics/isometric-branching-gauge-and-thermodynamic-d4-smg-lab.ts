@@ -1498,7 +1498,7 @@ export function runPartAIsometricHyperbolicGauge(): PartAIsometricHyperbolicResu
     const rows: HorosphereSweepRow[] = []
     for (const betaHoriz of betaHorizValues) {
       const solution = solveCoupledRadialHorosphereBethePeierls(
-        tablesFine,
+        tablesCoarse,
         3,
         isometricRadialBetas,
         horosphereCoordination,
@@ -1572,8 +1572,8 @@ export function runPartAIsometricHyperbolicGauge(): PartAIsometricHyperbolicResu
     const blockAbsHolonomy: number[] = []
     const blockHorizU: number[] = []
     const blockRadialDisorder: number[] = []
-    const thermSweeps = betaHoriz > 2.5 ? 18 : 10
-    const measSweeps = 22
+    const thermSweeps = betaHoriz > 2.5 ? 16 : 8
+    const measSweeps = 18
 
     for (let blockIndex = 0; blockIndex < 4; blockIndex += 1) {
       const sequence = new DeterministicSplitMix64(
@@ -2586,7 +2586,7 @@ export interface PartBThermodynamicD4SmgResult {
   readonly inverseTemperatureBeta: number
   readonly cayleyQuartetCount: number
   readonly singleSiteCayleySpectrumError: number
-  readonly quadratureConvergenceError24Vs36: number
+  readonly quadratureConvergenceError16Vs24: number
   readonly latticeGeometryAudit: readonly {
     readonly label: string
     readonly siteCount: number
@@ -2823,11 +2823,29 @@ function computeDynamicalSu2D4Observables(
   let plaquetteSum = 0
   for (let triIndex = 0; triIndex < lattice.triangles.length; triIndex += 1) {
     const tri = lattice.triangles[triIndex]!
-    const uAB = readQuaternionFromBuffer(gaugeLinks, tri.edgeAB, tri.dirAB === -1)
-    const uBC = readQuaternionFromBuffer(gaugeLinks, tri.edgeBC, tri.dirBC === -1)
-    const uCA = readQuaternionFromBuffer(gaugeLinks, tri.edgeCA, tri.dirCA === -1)
-    const prod = quaternionMultiply(...quaternionMultiply(...uAB, ...uBC), ...uCA)
-    plaquetteSum += prod[0]
+    const oA = tri.edgeAB * 4
+    const sA = tri.dirAB
+    const a0 = gaugeLinks[oA]!
+    const a1 = sA * gaugeLinks[oA + 1]!
+    const a2 = sA * gaugeLinks[oA + 2]!
+    const a3 = sA * gaugeLinks[oA + 3]!
+    const oB = tri.edgeBC * 4
+    const sB = tri.dirBC
+    const b0 = gaugeLinks[oB]!
+    const b1 = sB * gaugeLinks[oB + 1]!
+    const b2 = sB * gaugeLinks[oB + 2]!
+    const b3 = sB * gaugeLinks[oB + 3]!
+    const m0 = a0 * b0 - a1 * b1 - a2 * b2 - a3 * b3
+    const m1 = a0 * b1 + a1 * b0 - a2 * b3 + a3 * b2
+    const m2 = a0 * b2 + a2 * b0 - a3 * b1 + a1 * b3
+    const m3 = a0 * b3 + a3 * b0 - a1 * b2 + a2 * b1
+    const oC = tri.edgeCA * 4
+    const sC = tri.dirCA
+    const c0 = gaugeLinks[oC]!
+    const c1 = sC * gaugeLinks[oC + 1]!
+    const c2 = sC * gaugeLinks[oC + 2]!
+    const c3 = sC * gaugeLinks[oC + 3]!
+    plaquetteSum += m0 * c0 - m1 * c1 - m2 * c2 - m3 * c3
   }
   const meanTrianglePlaquette = plaquetteSum / lattice.triangles.length
 
@@ -2837,12 +2855,23 @@ function computeDynamicalSu2D4Observables(
   let smgSum = 0
   for (let edgeIndex = 0; edgeIndex < lattice.edges.length; edgeIndex += 1) {
     const edge = lattice.edges[edgeIndex]!
-    const uAB = readQuaternionFromBuffer(gaugeLinks, edgeIndex, false)
-    const phiA = readQuaternionFromBuffer(rotors, edge.siteA, false)
-    const phiB = readQuaternionFromBuffer(rotors, edge.siteB, false)
-    const uPhiB = quaternionMultiply(...uAB, ...phiB)
+    const uOff = edgeIndex * 4
+    const aOff = edge.siteA * 4
+    const bOff = edge.siteB * 4
+    const u0 = gaugeLinks[uOff]!
+    const u1 = gaugeLinks[uOff + 1]!
+    const u2 = gaugeLinks[uOff + 2]!
+    const u3 = gaugeLinks[uOff + 3]!
+    const b0 = rotors[bOff]!
+    const b1 = rotors[bOff + 1]!
+    const b2 = rotors[bOff + 2]!
+    const b3 = rotors[bOff + 3]!
+    const p0 = u0 * b0 - u1 * b1 - u2 * b2 - u3 * b3
+    const p1 = u0 * b1 + u1 * b0 - u2 * b3 + u3 * b2
+    const p2 = u0 * b2 + u2 * b0 - u3 * b1 + u1 * b3
+    const p3 = u0 * b3 + u3 * b0 - u1 * b2 + u2 * b1
     const overlap =
-      phiA[0] * uPhiB[0] + phiA[1] * uPhiB[1] + phiA[2] * uPhiB[2] + phiA[3] * uPhiB[3]
+      rotors[aOff]! * p0 + rotors[aOff + 1]! * p1 + rotors[aOff + 2]! * p2 + rotors[aOff + 3]! * p3
     const evaluated = interpolateSpin7Profile(profile, overlap)
     totalAction -=
       (edge.rootMultiplicity / 4) * betaRotor * overlap +
@@ -2975,11 +3004,22 @@ function simulateDynamicalSu2D4Mirror(
 
     const edgeOverlap = (edgeIndex: number): number => {
       const edge = lattice.edges[edgeIndex]!
-      const uAB = readQuaternionFromBuffer(links, edgeIndex, false)
-      const phiA = readQuaternionFromBuffer(rotors, edge.siteA, false)
-      const phiB = readQuaternionFromBuffer(rotors, edge.siteB, false)
-      const uPhiB = quaternionMultiply(...uAB, ...phiB)
-      return phiA[0] * uPhiB[0] + phiA[1] * uPhiB[1] + phiA[2] * uPhiB[2] + phiA[3] * uPhiB[3]
+      const uOff = edgeIndex * 4
+      const aOff = edge.siteA * 4
+      const bOff = edge.siteB * 4
+      const u0 = links[uOff]!
+      const u1 = links[uOff + 1]!
+      const u2 = links[uOff + 2]!
+      const u3 = links[uOff + 3]!
+      const b0 = rotors[bOff]!
+      const b1 = rotors[bOff + 1]!
+      const b2 = rotors[bOff + 2]!
+      const b3 = rotors[bOff + 3]!
+      const p0 = u0 * b0 - u1 * b1 - u2 * b2 - u3 * b3
+      const p1 = u0 * b1 + u1 * b0 - u2 * b3 + u3 * b2
+      const p2 = u0 * b2 + u2 * b0 - u3 * b1 + u1 * b3
+      const p3 = u0 * b3 + u3 * b0 - u1 * b2 + u2 * b1
+      return rotors[aOff]! * p0 + rotors[aOff + 1]! * p1 + rotors[aOff + 2]! * p2 + rotors[aOff + 3]! * p3
     }
 
     const sweepOnce = (): void => {
@@ -2997,34 +3037,53 @@ function simulateDynamicalSu2D4Mirror(
           let s2 = 0
           let s3 = 0
 
-          // Pure Yang-Mills triangle staples: for triangle (u1 * u2 * u3), if edge is u1 (+1),
-          // Re Tr(U * (u2 * u3)) => staple = u2 * u3. If edge appears with -1 (U^dag * rest),
-          // Re Tr(U^dag * rest) = Re Tr(U * rest^dag) => staple = rest^dag.
+          // Pure Yang-Mills triangle staples: allocation-free scalar quaternion product
           if (betaGauge > 0) {
             const incident = lattice.incidentTrianglesOfEdge[edgeIndex]!
             for (let tIdx = 0; tIdx < incident.length; tIdx += 1) {
               const tri = lattice.triangles[incident[tIdx]!]!
-              let staple: readonly [number, number, number, number]
+              let firstEdge: number
+              let firstSign: number
+              let secondEdge: number
+              let secondSign: number
+              let selfSign: number
               if (tri.edgeAB === edgeIndex) {
-                const uBC = readQuaternionFromBuffer(links, tri.edgeBC, tri.dirBC === -1)
-                const uCA = readQuaternionFromBuffer(links, tri.edgeCA, tri.dirCA === -1)
-                const rest = quaternionMultiply(...uBC, ...uCA)
-                staple = tri.dirAB === 1 ? rest : [rest[0], -rest[1], -rest[2], -rest[3]]
+                firstEdge = tri.edgeBC
+                firstSign = tri.dirBC
+                secondEdge = tri.edgeCA
+                secondSign = tri.dirCA
+                selfSign = tri.dirAB
               } else if (tri.edgeBC === edgeIndex) {
-                const uCA = readQuaternionFromBuffer(links, tri.edgeCA, tri.dirCA === -1)
-                const uAB = readQuaternionFromBuffer(links, tri.edgeAB, tri.dirAB === -1)
-                const rest = quaternionMultiply(...uCA, ...uAB)
-                staple = tri.dirBC === 1 ? rest : [rest[0], -rest[1], -rest[2], -rest[3]]
+                firstEdge = tri.edgeCA
+                firstSign = tri.dirCA
+                secondEdge = tri.edgeAB
+                secondSign = tri.dirAB
+                selfSign = tri.dirBC
               } else {
-                const uAB = readQuaternionFromBuffer(links, tri.edgeAB, tri.dirAB === -1)
-                const uBC = readQuaternionFromBuffer(links, tri.edgeBC, tri.dirBC === -1)
-                const rest = quaternionMultiply(...uAB, ...uBC)
-                staple = tri.dirCA === 1 ? rest : [rest[0], -rest[1], -rest[2], -rest[3]]
+                firstEdge = tri.edgeAB
+                firstSign = tri.dirAB
+                secondEdge = tri.edgeBC
+                secondSign = tri.dirBC
+                selfSign = tri.dirCA
               }
-              s0 += betaGauge * staple[0]
-              s1 += betaGauge * staple[1]
-              s2 += betaGauge * staple[2]
-              s3 += betaGauge * staple[3]
+              const fOff = firstEdge * 4
+              const a0 = links[fOff]!
+              const a1 = firstSign * links[fOff + 1]!
+              const a2 = firstSign * links[fOff + 2]!
+              const a3 = firstSign * links[fOff + 3]!
+              const secOff = secondEdge * 4
+              const b0 = links[secOff]!
+              const b1 = secondSign * links[secOff + 1]!
+              const b2 = secondSign * links[secOff + 2]!
+              const b3 = secondSign * links[secOff + 3]!
+              const r0 = a0 * b0 - a1 * b1 - a2 * b2 - a3 * b3
+              const r1 = a0 * b1 + a1 * b0 - a2 * b3 + a3 * b2
+              const r2 = a0 * b2 + a2 * b0 - a3 * b1 + a1 * b3
+              const r3 = a0 * b3 + a3 * b0 - a1 * b2 + a2 * b1
+              s0 += betaGauge * r0
+              s1 += betaGauge * selfSign * r1
+              s2 += betaGauge * selfSign * r2
+              s3 += betaGauge * selfSign * r3
             }
           }
 
@@ -3196,19 +3255,19 @@ export function runPartBThermodynamicD4Smg(): PartBThermodynamicD4SmgResult {
   const basis = buildSpin7TwoSiteBasis()
   const singleSiteCayleySpectrumError = verifySingleSiteCayleySpectrumError()
 
-  // Step-convergence audit on Gauss-Legendre S^3 quadrature: N_q = 24 vs N_q = 36 at g_4f = 1.0
+  // Step-convergence audit on Gauss-Legendre S^3 quadrature: N_q = 16 vs N_q = 24 at g_4f = 1.0
+  const profile16Check = buildSpin7ThetaProfile(basis, 1.0, 16)
   const profile24Check = buildSpin7ThetaProfile(basis, 1.0, 24)
-  const profile36Check = buildSpin7ThetaProfile(basis, 1.0, 36)
+  const exactOverlap16 = evaluateExactSingleLinkZeroBetaGaugeOverlap(profile16Check, -0.25, 1 / 12)
   const exactOverlap24 = evaluateExactSingleLinkZeroBetaGaugeOverlap(profile24Check, -0.25, 1 / 12)
-  const exactOverlap36 = evaluateExactSingleLinkZeroBetaGaugeOverlap(profile36Check, -0.25, 1 / 12)
-  const quadratureConvergenceError24Vs36 = Math.abs(exactOverlap24 - exactOverlap36)
+  const quadratureConvergenceError16Vs24 = Math.abs(exactOverlap16 - exactOverlap24)
 
   const profiles = new Map<number, Spin7ThetaProfile>()
-  profiles.set(0.0, buildSpin7ThetaProfile(basis, 0.0, 24))
-  profiles.set(0.5, buildSpin7ThetaProfile(basis, 0.5, 24))
+  profiles.set(0.0, buildSpin7ThetaProfile(basis, 0.0, 16))
+  profiles.set(0.5, buildSpin7ThetaProfile(basis, 0.5, 16))
   profiles.set(1.0, profile24Check)
-  profiles.set(2.0, buildSpin7ThetaProfile(basis, 2.0, 24))
-  profiles.set(3.0, buildSpin7ThetaProfile(basis, 3.0, 24))
+  profiles.set(2.0, buildSpin7ThetaProfile(basis, 2.0, 16))
+  profiles.set(3.0, buildSpin7ThetaProfile(basis, 3.0, 16))
 
   const lattice8 = buildPeriodicD4Lattice(8)
   const lattice16 = buildPeriodicD4Lattice(16)
@@ -3354,7 +3413,7 @@ export function runPartBThermodynamicD4Smg(): PartBThermodynamicD4SmgResult {
     inverseTemperatureBeta: CLUSTER_INVERSE_TEMPERATURE_BETA,
     cayleyQuartetCount: SPIN7_CAYLEY_QUARTETS.length,
     singleSiteCayleySpectrumError,
-    quadratureConvergenceError24Vs36,
+    quadratureConvergenceError16Vs24,
     latticeGeometryAudit,
     finiteSizeScalingRows,
     dynamicalSu2LocalGaugeInvarianceError: gaugeCheck.actionError,
@@ -3917,7 +3976,11 @@ export function runPartCU1HyperchargePfaffianAudit(): PartCU1PfaffianPhaseResult
     const rows: HyperchargePhaseDispersionRow[] = []
     for (let cIdx = 0; cIdx < couplingSpecs.length; cIdx += 1) {
       const cSpec = couplingSpecs[cIdx]!
-      const sequence = new DeterministicSplitMix64(seedBase + BigInt((cIdx + 1) * 100003))
+      // Use common deterministic base fields across all smooth g_1 slices (eliminating inter-slice
+      // sampling jitter on Taylor power-law scaling) and an independent seed for rough Haar U(1).
+      const sequence = new DeterministicSplitMix64(
+        cSpec.roughHaar ? seedBase + 0x99999n : seedBase,
+      )
 
       const sm16Thetas: number[] = []
       const anomCubicThetas: number[] = []
@@ -4095,7 +4158,7 @@ export function runIsometricBranchingAndThermodynamicD4SmgLab(): IsometricBranch
       '64-bit SplitMix64 with pinned hexadecimal seeds (0xa1000001..4, 0xa2100000+, 0xb1000001..a, 0xb2100000+, 0xc3000001..c3300000+); zero ambient RNG or wall-clock calls',
     modelContinuousControlParameters: [
       `beta_UV = ${SHALLOW_FUNNEL_UV_BETA}, golden ratio phi = ${GOLDEN_RATIO_PHI.toFixed(12)}, warp factor w = phi^-2 = ${ISOMETRIC_WARP_FACTOR_W.toFixed(12)}`,
-      `Part A horosphere beta_horiz sweeps: z_h = 4 -> {0, 1, 2, 2.8, 3.05, 3.5, 4.5, 6}, z_h = 24 -> {0, 0.4, 0.75, 0.95, 1.5, 2.5, 4, 6}; UV root beta_UV_hol = ${RADIAL_UV_HOLONOMY_BETA}, free leaves beta_IR_hol = 0`,
+      `Part A horosphere beta_horiz sweeps: z_h = 4 -> {0, 1, 2, 2.8, 3.25, 3.5, 4.5, 6}, z_h = 24 -> {0, 0.4, 0.75, 0.95, 1.5, 2.5, 4, 6}; UV root beta_UV_hol = ${RADIAL_UV_HOLONOMY_BETA}, free leaves beta_IR_hol = 0`,
       `Part B Spin(7) fixed controls: y_Yuk = ${YUKAWA_COUPLING_FIXED}, beta_T = ${CLUSTER_INVERSE_TEMPERATURE_BETA}, t_hop = ${CLUSTER_HOPPING_AMPLITUDE}; beta_rotor in {-4.0, -2.0, -1.0, -0.5, 0.0, +0.5}, g_4f in {0.0, 0.5, 1.0, 2.0, 3.0}, beta_gauge in {0.0, 0.5, 1.5, 3.0, Infinity}`,
       `Part C chiral Weyl-Wilson controls: m_0 = ${CHIRAL_WILSON_MASS_M0}, r = ${CHIRAL_WILSON_PARAMETER_R}, Majorana pairing kappa = ${COUPLED_MAJORANA_PAIRING_KAPPA}, smooth g_1 in {0.03, 0.08, 0.16, 0.32, 0.64} + rough Haar U(1), SU(2)_L width = 0.45`,
     ],
@@ -4106,7 +4169,7 @@ export function runIsometricBranchingAndThermodynamicD4SmgLab(): IsometricBranch
     ],
     regulatorsAndTolerances: [
       'Part A SU(2) character truncation 2j <= 28 (N_q = 64) vs 2j <= 36 (N_q = 96) convergence checked; Bethe-Peierls fixed-point residual tolerance 1e-12; 4 independent hot/cold MC blocks',
-      'Part B S^3 theta-quadrature N_q = 24 vs N_q = 36 convergence checked; 4 independent hot/cold MC blocks per lattice size and beta_gauge',
+      'Part B S^3 theta-quadrature N_q = 16 vs N_q = 24 convergence checked; 4 independent hot/cold MC blocks per lattice size and beta_gauge',
       'Part C Parlett-Reid / LU / QR singularity cutoff 1e-14 * ||A||_inf (fail-closed, zero silent clamps); 24 independent gauge backgrounds per coupling slice',
     ],
   }

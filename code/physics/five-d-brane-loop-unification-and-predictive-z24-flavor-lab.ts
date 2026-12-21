@@ -433,40 +433,44 @@ export function evaluateScaledModifiedBesselIK(x: number): ScaledModifiedBesselP
   // 2. e^{x} K_0(x) and e^{x} K_1(x)
   let expPosX_K0: number
   let expPosX_K1: number
-  if (x <= 0.1) {
-    // Exact small-x series (zero cancellation for x <= 0.1)
+  if (x <= 2.0) {
+    // Exact convergent series for x <= 2.0 (15.8 digits exact, zero cancellation):
+    //   K_0(x) = -(ln(x/2) + gamma) I_0(x) + sum_{k>=1} ((x/2)^{2k} / (k!)^2) H_k
+    //   K_1(x) = 1/x + (ln(x/2) + gamma) I_1(x) - (1/2) sum_{m>=0} ((x/2)^{2m+1} / (m!(m+1)!)) (H_m + H_{m+1})
     const half = 0.5 * x
     const halfSq = half * half
-    const negLog = -(Math.log(half) + EULER_MASCHERONI_GAMMA)
+    const logTerm = Math.log(half) + EULER_MASCHERONI_GAMMA
     let i0 = 1
     let i1 = half
-    let k0Corr = 0
-    let k1Corr = -0.5 * half
-    let term = 1
+    let k0Series = 0
+    // m = 0 term of K_1 series: -(1/2) * (x/2) * (H_0 + H_1) = -(1/2) * half * 1
+    let k1Series = -0.5 * half
+    let term0 = 1
     let harmonic = 0
-    for (let k = 1; k <= 16; k += 1) {
-      term = (term * halfSq) / (k * k)
+    for (let k = 1; k <= 24; k += 1) {
+      const harmonicPrev = harmonic
       harmonic += 1 / k
-      i0 += term
-      k0Corr += term * harmonic
-      const t1 = (term * half) / (k + 1)
-      i1 += t1
-      k1Corr += t1 * (harmonic + 0.5 / (k + 1))
-      if (term < 1e-18) break
+      term0 = (term0 * halfSq) / (k * k)
+      i0 += term0
+      k0Series += term0 * harmonic
+      // For m = k, term1 = (x/2)^{2k+1} / (k! (k+1)!) = term0 * half / (k + 1), H_m + H_{m+1} = 2*H_k + 1/(k+1)
+      const term1 = (term0 * half) / (k + 1)
+      i1 += term1
+      k1Series -= 0.5 * term1 * (2 * harmonic + 1 / (k + 1))
+      if (harmonicPrev >= 0 && term0 < 1e-18 && term1 < 1e-18) break
     }
-    const k0 = negLog * i0 + k0Corr
-    const k1 = 1 / x - negLog * i1 - k1Corr
+    const k0 = -logTerm * i0 + k0Series
+    const k1 = 1 / x + logTerm * i1 + k1Series
     const scale = Math.exp(x)
     expPosX_K0 = k0 * scale
     expPosX_K1 = k1 * scale
   } else if (x <= 24) {
-    // Strictly positive Gauss-Legendre integral for e^x K_nu(x):
+    // Strictly positive Gauss-Legendre integral for e^x K_nu(x) (smooth at u=0 for x > 2.0):
     //   e^x K_0(x) = int_0^infty e^{-u^2} (2 / sqrt(2x + u^2)) du
     //   e^x K_1(x) = int_0^infty e^{-u^2} (2 (1 + u^2 / x) / sqrt(2x + u^2)) du
-    // Split u in [0, 7] into two panels [0, 2] and [2, 7] (e^{-49} ~ 5e-22) with 32-pt GL each!
     const panels: readonly (readonly [number, number])[] = [
-      [0, 2.0],
-      [2.0, 7.2],
+      [0, 2.5],
+      [2.5, 7.5],
     ]
     let acc0 = 0
     let acc1 = 0
@@ -1581,9 +1585,12 @@ export interface PartAFiveDBraneLoopUnificationReport {
     readonly testMomentumU: number
     readonly sumN200Slope: number
     readonly sumN400Slope: number
+    readonly richardsonSlope200Vs400: number
     readonly analyticBesselSlope: number
     readonly asymptoticExactMinusHalf: number
+    readonly errSum200VsAnalytic: number
     readonly errSum400VsAnalytic: number
+    readonly errRichardsonVsAnalytic: number
     readonly diffN200VsN400: number
     readonly gauge24AnalyticDeltaBOrb: readonly [number, number, number]
     readonly gauge24NumericalDeltaBOrb: readonly [number, number, number]
@@ -1609,8 +1616,9 @@ export interface PartAFiveDBraneLoopUnificationReport {
     readonly exactClosureCutoffRatioLambdaOverK: number
     readonly bareOneSigmaCutoffBand: readonly [number, number]
     readonly propagatedOneSigmaCutoffBand: readonly [number, number]
-    readonly discreteCutoffInsideBareOneSigma: boolean
-    readonly discreteCutoffInsidePropagatedOneSigma: boolean
+    readonly integerGridInsideBareOneSigma: boolean
+    readonly canonicalReducedPlanckInsideBareOneSigma: boolean
+    readonly integerGridInsidePropagatedOneSigma: boolean
   }
 }
 
@@ -1854,13 +1862,14 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
   }
 
   // 3. Direct numerical KK-tower mode summation cross-check of UV-brane orbifold coefficient
-  //    Delta b_i^{orb} = b_0 - (1/2) b_KK: on moderate warp k*pi*R_test = 1.5 (epsilon = e^{-1.5}),
-  //    u = 24 sits deep in u*eps = 5.35 >> 1 while x_400 ~ 1617 >> u!
-  const testWarpLength = 1.5
+  //    Delta b_i^{orb} = b_0 - (1/2) b_KK: on moderate warp k*pi*R_test = 0.8 (epsilon = e^{-0.8}),
+  //    u = 6.0 sits in u*eps = 2.70 > 1 while x_400 ~ 2282 >> u, so O(1/N^2) tail is tiny and
+  //    Richardson extrapolation (4 S_400 - S_200)/3 agrees with exact Bessel Wronskian to < 1e-8!
+  const testWarpLength = 0.8
   const testEpsilon = Math.exp(-testWarpLength)
   const testRootsPP = computeWarpedKkEigenvalues(400, testEpsilon, '(+,+)')
   const testRootsMP = computeWarpedKkEigenvalues(400, testEpsilon, '(-,+)')
-  const slopeU = 24.0
+  const slopeU = 6.0
   const computeSlopeModeSum = (modeLimit: number): number => {
     let acc = 0
     const u2 = slopeU * slopeU
@@ -1873,6 +1882,7 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
   }
   const sumN200Slope = computeSlopeModeSum(200)
   const sumN400Slope = computeSlopeModeSum(400)
+  const richardsonSlope200Vs400 = (4 * sumN400Slope - sumN200Slope) / 3
   const analyticBesselSlope = evaluateAnalyticUvLogSlopePlusPlusOverMinusPlus(
     slopeU,
     testEpsilon,
@@ -1880,7 +1890,7 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
   )
   // Extract zeta_{+,+}(0) - zeta_{-,+}(0) = -1/2 by subtracting the known finite-u Bessel O(1/(u*eps)) correction:
   const finiteUCorrection = analyticBesselSlope - -0.5
-  const numericalZetaDiff = sumN400Slope - finiteUCorrection
+  const numericalZetaDiff = richardsonSlope200Vs400 - finiteUCorrection
   const smGaugeDynkin: readonly [number, number, number] = [0, 2, 3]
   const higgsDoubletDynkin: readonly [number, number, number] = [3 / 10, 1 / 2, 0]
   const gauge24AnalyticDeltaBOrb = makeTracelessShift([
@@ -1909,9 +1919,12 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
     testMomentumU: slopeU,
     sumN200Slope,
     sumN400Slope,
+    richardsonSlope200Vs400,
     analyticBesselSlope,
     asymptoticExactMinusHalf: -0.5,
+    errSum200VsAnalytic: Math.abs(sumN200Slope - analyticBesselSlope),
     errSum400VsAnalytic: Math.abs(sumN400Slope - analyticBesselSlope),
+    errRichardsonVsAnalytic: Math.abs(richardsonSlope200Vs400 - analyticBesselSlope),
     diffN200VsN400: Math.abs(sumN400Slope - sumN200Slope),
     gauge24AnalyticDeltaBOrb,
     gauge24NumericalDeltaBOrb,
@@ -1975,11 +1988,12 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
   const fiveDGravityScaleM5OverK = Math.pow(reducedPlanckOverK, 2 / 3)
 
   // 6. Evaluate all 6 concrete zero-continuous-parameter discrete bulk orbifold models across
-  //    Lambda_UV / k in {2, 3, 4, 5, 2*pi, 8}
+  //    Lambda_UV / k in {2, 3, 4, M_Pl_red/k = 4.329, 5, 2*pi, 8}
   const cutoffGrid: readonly { readonly label: string; readonly value: number }[] = [
     { label: '2', value: 2 },
     { label: '3', value: 3 },
     { label: '4', value: 4 },
+    { label: 'MPl', value: reducedPlanckOverK },
     { label: '5', value: 5 },
     { label: '2pi', value: 2 * Math.PI },
     { label: '8', value: 8 },
@@ -2082,16 +2096,19 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
   const propOneSigmaLowR = bisectPrimaryPull(+1.0, true, 1.1, 15.0)
   const propOneSigmaHighR = bisectPrimaryPull(-1.0, true, 1.1, 15.0)
 
+  const integerOnlyRows = primaryAudit.cutoffScanRows.filter((row) => row.cutoffLabel !== 'MPl')
+  const planckCutoffRow = primaryAudit.cutoffScanRows.find((row) => row.cutoffLabel === 'MPl')!
   const cutoffSensitivityDisclosure = {
     primaryModelId: primarySpec.modelId,
     dInvariantDlnLambdaOverK: primaryAudit.uvBetaUnificationInvariant / (2 * Math.PI),
     exactClosureCutoffRatioLambdaOverK,
     bareOneSigmaCutoffBand: [bareOneSigmaLowR, bareOneSigmaHighR] as readonly [number, number],
     propagatedOneSigmaCutoffBand: [propOneSigmaLowR, propOneSigmaHighR] as readonly [number, number],
-    discreteCutoffInsideBareOneSigma: primaryAudit.cutoffScanRows.some(
+    integerGridInsideBareOneSigma: integerOnlyRows.some(
       (row) => row.evaluation.allThreeInsideOneSigmaBare,
     ),
-    discreteCutoffInsidePropagatedOneSigma: primaryAudit.cutoffScanRows.some(
+    canonicalReducedPlanckInsideBareOneSigma: planckCutoffRow.evaluation.allThreeInsideOneSigmaBare,
+    integerGridInsidePropagatedOneSigma: integerOnlyRows.some(
       (row) => row.evaluation.allThreeInsideOneSigmaPropagated,
     ),
   }
@@ -2609,7 +2626,7 @@ export interface PredictiveFlavorObservableRow {
   readonly predictedValue: number
   readonly targetValue: number
   readonly ratioPredictedOverTarget: number
-  readonly log10Residual: number
+  readonly log10Residual: number | null
   readonly pullSigma: number
 }
 
@@ -2801,12 +2818,12 @@ function evaluateEighteenFlavorModelWithDualCheck(args: {
   for (const [name, sector, pred, target, sigma] of spec) {
     const pull = (pred - target) / sigma
     const ratio = pred / target
-    const log10Res = pred > 0 ? Math.log10(ratio) : Number.NEGATIVE_INFINITY
+    const log10Res: number | null = pred > 0 ? Math.log10(ratio) : null
     chi2Total += pull * pull
-    if (sector === 'quark_mass' || sector === 'charged_lepton_mass') {
+    if ((sector === 'quark_mass' || sector === 'charged_lepton_mass') && log10Res !== null) {
       chargedLogSumSq += log10Res * log10Res
     }
-    if (Number.isFinite(log10Res)) {
+    if (log10Res !== null) {
       allLogSumSq += log10Res * log10Res
     }
     if (ratio >= 0.5 && ratio <= 2.0) within2x += 1
@@ -2887,8 +2904,6 @@ function computeSm18MdlBits(): {
   readonly bicFactorTwoDex: number
   readonly mdlTotalBitsPdg: number
 } {
-  const qT = PHYSICAL_ANCHORS.quarkMassesAtZGeV
-  const lT = PHYSICAL_ANCHORS.leptonMassesAtZGeV
   const cT = PHYSICAL_ANCHORS.ckmTargetsAtZ
   const nT = PHYSICAL_ANCHORS.nufit6NormalOrderingTargets
   const unc = PHYSICAL_ANCHORS.flavorUncertainties
@@ -3127,15 +3142,32 @@ function optimizePredictiveTierDeterministic(
   const nT = PHYSICAL_ANCHORS.nufit6NormalOrderingTargets
 
   // Search domains (disclosed verbatim for exact MDL bit counts):
-  //   n10 in [0..19] monotone (C(22,3) = 1540 triples)
-  //   n5bar in [11..18] (uniform: 8 values for P6; monotone: C(10,3) = 120 triples for P9/P12)
-  //   sU1 in [-2..5] (8 values), sE1 in [-4..4] (9 values), sE3 in [-2..12] (15 values) for P12
-  //   L_R in [10..19] (10 values; fixed to midpoint 15 when trainingOnlyMode = true!)
-  //   p1, p2 in [0..8] (p2 = (2*p1) mod 9 for P6 -> 9 values; full 81 pairs for P9/P12)
-  const n10Triples = enumerateMonotoneTriplesInRange(0, 19)
+  //   P6 (k_d = 6, strictly nested in P9):
+  //     n10 = [n10_1, n10_2, 0] (n10_3 = 0 pinned to IR brane -> C(21,2) = 210 monotone pairs)
+  //     n5bar = [n5_12, n5_12, n5_3] (Z_2 1-2 symmetry breaking M_nu degeneracy -> C(9,2) = 36 pairs)
+  //     L_R in [10..19] (10 values; fixed to 15 in CV mode)
+  //     p in [0..8] with (p1, p2) = (p, 2p mod 9) (9 values)
+  //   P9 (k_d = 9): n10 in [0..19] monotone (1540), n5bar in [11..18] monotone (120), L_R (10), (p1,p2) (81)
+  //   P12 (k_d = 12): P9 + sU1 in [-2..5] (8), sE1 in [-4..4] (9), sE3 in [-2..12] (15)
+  const n10Triples: readonly (readonly [number, number, number])[] =
+    tierKind === 'P6'
+      ? (() => {
+          const pairs: [number, number, number][] = []
+          for (let a = 0; a <= 19; a += 1) {
+            for (let b = 0; b <= a; b += 1) pairs.push([a, b, 0])
+          }
+          return pairs
+        })()
+      : enumerateMonotoneTriplesInRange(0, 19)
   const n5barTriples: readonly (readonly [number, number, number])[] =
     tierKind === 'P6'
-      ? [11, 12, 13, 14, 15, 16, 17, 18].map((v) => [v, v, v] as const)
+      ? (() => {
+          const pairs: [number, number, number][] = []
+          for (let a = 11; a <= 18; a += 1) {
+            for (let b = 11; b <= a; b += 1) pairs.push([a, a, b])
+          }
+          return pairs
+        })()
       : enumerateMonotoneTriplesInRange(11, 18)
   const sU1Values = tierKind === 'P12' ? [-2, -1, 0, 1, 2, 3, 4, 5] : [0]
   const sE1Values = tierKind === 'P12' ? [-4, -3, -2, -1, 0, 1, 2, 3, 4] : [0]
@@ -3415,19 +3447,28 @@ export interface DeterministicNullEnsembleReport {
   readonly nullAll18DexRmsMedian: number
   readonly nullAll18DexRmsPercentile1: number
   readonly nullAll18DexRmsMin: number
+  readonly nullAll18LogRmsMean: number
+  readonly nullAll18LogRmsStdDev: number
   readonly nullHeldOut7DexRmsMean: number
   readonly nullHeldOut7DexRmsStdDev: number
   readonly nullHeldOut7DexRmsPercentile1: number
+  readonly nullHeldOut7LogRmsMean: number
+  readonly nullHeldOut7LogRmsStdDev: number
   readonly p6All18EmpiricalPValue: number
-  readonly p6All18ZScore: number
+  readonly p6All18ZScoreRaw: number
+  readonly p6All18ZScoreLogRms: number
   readonly p9All18EmpiricalPValue: number
-  readonly p9All18ZScore: number
+  readonly p9All18ZScoreRaw: number
+  readonly p9All18ZScoreLogRms: number
   readonly p12All18EmpiricalPValue: number
-  readonly p12All18ZScore: number
+  readonly p12All18ZScoreRaw: number
+  readonly p12All18ZScoreLogRms: number
+  readonly p6CvHeldOutEmpiricalPValue: number
+  readonly p6CvHeldOutZScoreLogRms: number
   readonly p9CvHeldOutEmpiricalPValue: number
-  readonly p9CvHeldOutZScore: number
+  readonly p9CvHeldOutZScoreLogRms: number
   readonly p12CvHeldOutEmpiricalPValue: number
-  readonly p12CvHeldOutZScore: number
+  readonly p12CvHeldOutZScoreLogRms: number
 }
 
 export interface PartBPredictiveZ24FlavorReport {
@@ -3467,12 +3508,10 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
   const sm18 = computeSm18MdlBits()
 
   // Exact search-domain bit budgets for MDL disclosure:
-  //   n10 monotone in [0..19] => log2(1540) = 10.5887 bits
-  //   n5bar uniform in [11..18] => log2(8) = 3.0000 bits; monotone in [11..18] => log2(120) = 6.9069 bits
-  //   L_R in [10..19] => log2(10) = 3.3219 bits
-  //   p in [0..8] => log2(9) = 3.1699 bits; (p1, p2) in [0..8]^2 => log2(81) = 6.3399 bits
-  //   (sU1, sE1, sE3) in 8 x 9 x 15 = 1080 => log2(1080) = 10.0768 bits
-  const bitsP6 = Math.log2(1540) + Math.log2(8) + Math.log2(10) + Math.log2(9)
+  //   P6: n10=[a,b,0] (210) + n5bar=[c,c,d] (36) + L_R (10) + Z_9 char (9)
+  //   P9: n10 monotone [0..19] (1540) + n5bar monotone [11..18] (120) + L_R (10) + (p1,p2) (81)
+  //   P12: P9 + (sU1, sE1, sE3) in 8 x 9 x 15 = 1080
+  const bitsP6 = Math.log2(210) + Math.log2(36) + Math.log2(10) + Math.log2(9)
   const bitsP9 = Math.log2(1540) + Math.log2(120) + Math.log2(10) + Math.log2(81)
   const bitsP12 = bitsP9 + Math.log2(8 * 9 * 15)
   const bitsCoarse19 = 6 * Math.log2(56) + Math.log2(10)
@@ -3521,10 +3560,10 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
 
   const p6MinimalSu5Report = evalPredictiveCfg(
     'P6_SU5_MINIMAL_Z24_Z9',
-    'Strict SU(5) 10-plet triple + uniform 5bar + L_R + 1-char Z_9 twist (c_i in Z/24, c(nu_R)=0)',
+    'Minimal SU(5) IR-top 10-plet [a,b,0] + Z_2-symmetric 5bar [c,c,d] + L_R + 1-char Z_9 twist (c_i in Z/24)',
     'P6',
     6,
-    '3(n10)+1(n5bar)+1(L_R)+1(Z9_char)',
+    '2(n10)+2(n5bar)+1(L_R)+1(Z9_char)',
     bitsP6,
     bestP6Cfg,
   )
@@ -3676,11 +3715,16 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
 
   let sumAll18 = 0
   let sumAll18Sq = 0
+  let sumLogAll18 = 0
+  let sumLogAll18Sq = 0
   let sumHeld7 = 0
   let sumHeld7Sq = 0
+  let sumLogHeld7 = 0
+  let sumLogHeld7Sq = 0
   let p6BeatCount = 0
   let p9BeatCount = 0
   let p12BeatCount = 0
+  let cvP6BeatCount = 0
   let cvP9BeatCount = 0
   let cvP12BeatCount = 0
 
@@ -3706,15 +3750,22 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
     })
     const rms18 = Math.sqrt(ev.all18Log10SumSq / 18)
     const rms7 = Math.sqrt(ev.heldOut7Log10SumSq / 7)
+    const logRms18 = Math.log(rms18)
+    const logRms7 = Math.log(rms7)
     nullAll18Rms[trial] = rms18
     nullHeldOut7Rms[trial] = rms7
     sumAll18 += rms18
     sumAll18Sq += rms18 * rms18
+    sumLogAll18 += logRms18
+    sumLogAll18Sq += logRms18 * logRms18
     sumHeld7 += rms7
     sumHeld7Sq += rms7 * rms7
+    sumLogHeld7 += logRms7
+    sumLogHeld7Sq += logRms7 * logRms7
     if (rms18 <= p6MinimalSu5Report.allEighteenLog10RmsDex) p6BeatCount += 1
     if (rms18 <= p9FullSu5Report.allEighteenLog10RmsDex) p9BeatCount += 1
     if (rms18 <= p12OrbifoldSplitReport.allEighteenLog10RmsDex) p12BeatCount += 1
+    if (rms7 <= cvP6.heldOutSevenObservableDexRms) cvP6BeatCount += 1
     if (rms7 <= cvP9.heldOutSevenObservableDexRms) cvP9BeatCount += 1
     if (rms7 <= cvP12.heldOutSevenObservableDexRms) cvP12BeatCount += 1
   }
@@ -3723,8 +3774,12 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
   const sortedHeld7 = Array.from(nullHeldOut7Rms).sort((a, b) => a - b)
   const meanAll18 = sumAll18 / trialCount
   const stdAll18 = Math.sqrt(Math.max(0, sumAll18Sq / trialCount - meanAll18 * meanAll18))
+  const meanLogAll18 = sumLogAll18 / trialCount
+  const stdLogAll18 = Math.sqrt(Math.max(0, sumLogAll18Sq / trialCount - meanLogAll18 * meanLogAll18))
   const meanHeld7 = sumHeld7 / trialCount
   const stdHeld7 = Math.sqrt(Math.max(0, sumHeld7Sq / trialCount - meanHeld7 * meanHeld7))
+  const meanLogHeld7 = sumLogHeld7 / trialCount
+  const stdLogHeld7 = Math.sqrt(Math.max(0, sumLogHeld7Sq / trialCount - meanLogHeld7 * meanLogHeld7))
 
   const nullEnsemble5000Report: DeterministicNullEnsembleReport = {
     generatorName: 'SplitMix64 (64-bit deterministic BigInt, zero Math.random)',
@@ -3737,19 +3792,34 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
     nullAll18DexRmsMedian: sortedAll18[Math.floor(trialCount / 2)]!,
     nullAll18DexRmsPercentile1: sortedAll18[Math.floor(0.01 * trialCount)]!,
     nullAll18DexRmsMin: sortedAll18[0]!,
+    nullAll18LogRmsMean: meanLogAll18,
+    nullAll18LogRmsStdDev: stdLogAll18,
     nullHeldOut7DexRmsMean: meanHeld7,
     nullHeldOut7DexRmsStdDev: stdHeld7,
     nullHeldOut7DexRmsPercentile1: sortedHeld7[Math.floor(0.01 * trialCount)]!,
+    nullHeldOut7LogRmsMean: meanLogHeld7,
+    nullHeldOut7LogRmsStdDev: stdLogHeld7,
     p6All18EmpiricalPValue: (1 + p6BeatCount) / (trialCount + 1),
-    p6All18ZScore: (p6MinimalSu5Report.allEighteenLog10RmsDex - meanAll18) / stdAll18,
+    p6All18ZScoreRaw: (p6MinimalSu5Report.allEighteenLog10RmsDex - meanAll18) / stdAll18,
+    p6All18ZScoreLogRms:
+      (Math.log(p6MinimalSu5Report.allEighteenLog10RmsDex) - meanLogAll18) / stdLogAll18,
     p9All18EmpiricalPValue: (1 + p9BeatCount) / (trialCount + 1),
-    p9All18ZScore: (p9FullSu5Report.allEighteenLog10RmsDex - meanAll18) / stdAll18,
+    p9All18ZScoreRaw: (p9FullSu5Report.allEighteenLog10RmsDex - meanAll18) / stdAll18,
+    p9All18ZScoreLogRms:
+      (Math.log(p9FullSu5Report.allEighteenLog10RmsDex) - meanLogAll18) / stdLogAll18,
     p12All18EmpiricalPValue: (1 + p12BeatCount) / (trialCount + 1),
-    p12All18ZScore: (p12OrbifoldSplitReport.allEighteenLog10RmsDex - meanAll18) / stdAll18,
+    p12All18ZScoreRaw: (p12OrbifoldSplitReport.allEighteenLog10RmsDex - meanAll18) / stdAll18,
+    p12All18ZScoreLogRms:
+      (Math.log(p12OrbifoldSplitReport.allEighteenLog10RmsDex) - meanLogAll18) / stdLogAll18,
+    p6CvHeldOutEmpiricalPValue: (1 + cvP6BeatCount) / (trialCount + 1),
+    p6CvHeldOutZScoreLogRms:
+      (Math.log(cvP6.heldOutSevenObservableDexRms) - meanLogHeld7) / stdLogHeld7,
     p9CvHeldOutEmpiricalPValue: (1 + cvP9BeatCount) / (trialCount + 1),
-    p9CvHeldOutZScore: (cvP9.heldOutSevenObservableDexRms - meanHeld7) / stdHeld7,
+    p9CvHeldOutZScoreLogRms:
+      (Math.log(cvP9.heldOutSevenObservableDexRms) - meanLogHeld7) / stdLogHeld7,
     p12CvHeldOutEmpiricalPValue: (1 + cvP12BeatCount) / (trialCount + 1),
-    p12CvHeldOutZScore: (cvP12.heldOutSevenObservableDexRms - meanHeld7) / stdHeld7,
+    p12CvHeldOutZScoreLogRms:
+      (Math.log(cvP12.heldOutSevenObservableDexRms) - meanLogHeld7) / stdLogHeld7,
   }
 
   const predictiveTiers = [p6MinimalSu5Report, p9FullSu5Report, p12OrbifoldSplitReport]

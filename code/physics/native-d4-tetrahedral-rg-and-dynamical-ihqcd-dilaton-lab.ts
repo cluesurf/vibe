@@ -742,7 +742,6 @@ function measureExactCartanTorusWeakCouplingDrop(
         const sinc = theta > 1e-12 ? sinT / theta : 1 - (theta * theta) / 6
         const weightFactor =
           w * theta * theta * Math.pow(sinc, 2 - alpha) * Math.exp(-0.5 * alpha * betaIn * theta * theta)
-        const cosT = Math.cos(theta)
         // chi_F(theta) / d_F = cos(theta), and 1 - cos(theta) = 2 sin^2(theta/2) (cancellation-free!)
         zSum += weightFactor
         fundSum += weightFactor * (2 * Math.sin(0.5 * theta) * Math.sin(0.5 * theta))
@@ -777,7 +776,13 @@ function measureExactCartanTorusWeakCouplingDrop(
   // Quadratic exponent: (beta / 6) (theta1^2 + theta2^2 + theta3^2) = (beta / 6) (x^2 + y^2)!
   // Weyl measure * W_HK^alpha = Delta_Weyl^2 * (Delta_alg / Delta_Weyl)^alpha * exp(-alpha * beta * (x^2 + y^2) / 6)
   //                           = Delta_alg^2 * (Delta_Weyl / Delta_alg)^{2 - alpha} * exp(...)!
-  const rule = buildGaussLegendreRule(44)
+  // SU(3): 2D polar Cartan coordinates (r, phi):
+  //   x = r cos(phi), y = r sin(phi), theta1^2 + theta2^2 + theta3^2 = r^2
+  //   Delta_alg = d12 * d23 * d31 = (r^3 / sqrt(2)) sin(3 phi) has exact 6-fold symmetry on [0, pi/3]!
+  //   Using 64 radial GL nodes on [0, 9.5 * sqrt(6 / (alpha * beta))] and 24 angular GL nodes on [0, pi/3]
+  //   achieves full 16-digit float64 quadrature accuracy (> 6.7 nodes per sigma, zero square-grid aliasing).
+  const rRule = buildGaussLegendreRule(64)
+  const phiRule = buildGaussLegendreRule(24)
   const invSqrt2 = 1 / Math.SQRT2
   const invSqrt6 = 1 / Math.sqrt(6)
   const sqrt3Over2 = Math.sqrt(1.5)
@@ -788,29 +793,28 @@ function measureExactCartanTorusWeakCouplingDrop(
   }
 
   const applySu3BAlpha = (betaIn: number, alpha: number): number => {
-    // Gaussian width sigma = sqrt(3 / (alpha * betaIn)); cut off at 11 * sigma
-    const radius = 11 * Math.sqrt(3 / (alpha * betaIn))
+    const rMax = 9.5 * Math.sqrt(6 / (alpha * betaIn))
     let zSum = 0
     let defectSum = 0
-    for (let ix = 0; ix < rule.nodeCount; ix += 1) {
-      const x = radius * rule.nodes[ix]!
-      const wx = radius * rule.weights[ix]!
-      const expX = Math.exp(-(alpha * betaIn * x * x) / 6)
-      for (let iy = 0; iy < rule.nodeCount; iy += 1) {
-        const y = radius * rule.nodes[iy]!
-        const wy = radius * rule.weights[iy]!
-        const expXY = expX * Math.exp(-(alpha * betaIn * y * y) / 6)
+    for (let ir = 0; ir < rRule.nodeCount; ir += 1) {
+      const r = 0.5 * rMax * (rRule.nodes[ir]! + 1)
+      const wr = 0.5 * rMax * rRule.weights[ir]!
+      const expR = Math.exp(-(alpha * betaIn * r * r) / 6)
+      for (let ip = 0; ip < phiRule.nodeCount; ip += 1) {
+        const phiAngle = (Math.PI / 6) * (phiRule.nodes[ip]! + 1)
+        const wp = (Math.PI / 6) * phiRule.weights[ip]!
+        const x = r * Math.cos(phiAngle)
+        const y = r * Math.sin(phiAngle)
         const d12 = Math.SQRT2 * x
         const d23 = -invSqrt2 * x + sqrt3Over2 * y
         const d31 = -invSqrt2 * x - sqrt3Over2 * y
         const deltaAlg = d12 * d23 * d31
         const ratio = sincHalf(d12) * sincHalf(d23) * sincHalf(d31)
-        const weightFactor = wx * wy * deltaAlg * deltaAlg * Math.pow(ratio, 2 - alpha) * expXY
+        const weightFactor = wr * wp * r * deltaAlg * deltaAlg * Math.pow(ratio, 2 - alpha) * expR
 
         const t1 = invSqrt2 * x + invSqrt6 * y
         const t2 = -invSqrt2 * x + invSqrt6 * y
         const t3 = -2 * invSqrt6 * y
-        // 1 - Re Tr(U) / 3 = (2/3) (sin^2(t1/2) + sin^2(t2/2) + sin^2(t3/2)) (cancellation-free!)
         const s1 = Math.sin(0.5 * t1)
         const s2 = Math.sin(0.5 * t2)
         const s3 = Math.sin(0.5 * t3)
@@ -820,7 +824,6 @@ function measureExactCartanTorusWeakCouplingDrop(
       }
     }
     const meanOneMinusU = defectSum / zSum
-    // SU(3) fundamental: C_2(1, 0) = 4/3 => N C_2 = 4 => u_F = exp(-4 / betaOut)
     return -4 / Math.log1p(-meanOneMinusU)
   }
 
@@ -1155,7 +1158,7 @@ export interface PartANativeD4RgResult {
 export function runPartANativeD4TetrahedralRg(): PartANativeD4RgResult {
   const u1Context = buildU1HarmonicContext(32, 128)
   const su2Context = buildSu2HarmonicContext(48, 192)
-  const su3Context = buildSu3HarmonicContext(14, 72)
+  const su3Context = buildSu3HarmonicContext(16, 76)
 
   const treeLevelNormalization = verifyTreeLevelD4VsZ4Normalization()
   const subdivisionAndDecomposition = verifyNativeD4SubdivisionAndDecomposition(su2Context)
@@ -1174,8 +1177,8 @@ export function runPartANativeD4TetrahedralRg(): PartANativeD4RgResult {
 
     const betaLow = groupName === 'su2' ? 6.0 : 6.0
     const betaHigh = groupName === 'su2' ? 12.0 : 8.0
-    const dropLow = measureCompactGroupHeatKernelSymmetrizedDrop(context, betaLow)
-    const dropHigh = measureCompactGroupHeatKernelSymmetrizedDrop(context, betaHigh)
+    const dropLow = measureCompactGroupHeatKernelSymmetrizedDrop(context, betaLow, 16)
+    const dropHigh = measureCompactGroupHeatKernelSymmetrizedDrop(context, betaHigh, 16)
 
     // Large-beta exact Cartan-torus quadrature (beta = 2e6: O(1/beta) finite-beta shift < 1e-6!)
     const largeBeta = 2e6
@@ -1450,17 +1453,21 @@ function verifyPotentialDerivativesDualMethod(params: IhqcdPotentialParameters):
 } {
   let maxFirstErr = 0
   let maxSecondErr = 0
-  const h = 1e-4
+  const h1 = 1e-4
+  const h2 = 2.5e-3
   for (const phi of [-4, -1.5, 0, 1.5, 4, 8]) {
     const exact = evaluateIhqcdPotential(phi, params)
-    const vp = evaluateIhqcdPotential(phi + h, params).potentialV
-    const vm = evaluateIhqcdPotential(phi - h, params).potentialV
-    const vp2 = evaluateIhqcdPotential(phi + 2 * h, params).potentialV
-    const vm2 = evaluateIhqcdPotential(phi - 2 * h, params).potentialV
+    const vp1 = evaluateIhqcdPotential(phi + h1, params).potentialV
+    const vm1 = evaluateIhqcdPotential(phi - h1, params).potentialV
+    const vp12 = evaluateIhqcdPotential(phi + 2 * h1, params).potentialV
+    const vm12 = evaluateIhqcdPotential(phi - 2 * h1, params).potentialV
+    const fd1 = (-vp12 + 8 * vp1 - 8 * vm1 + vm12) / (12 * h1)
 
-    // 4th-order central finite differences
-    const fd1 = (-vp2 + 8 * vp - 8 * vm + vm2) / (12 * h)
-    const fd2 = (-vp2 + 16 * vp - 30 * exact.potentialV + 16 * vm - vm2) / (12 * h * h)
+    const vp2 = evaluateIhqcdPotential(phi + h2, params).potentialV
+    const vm2 = evaluateIhqcdPotential(phi - h2, params).potentialV
+    const vp22 = evaluateIhqcdPotential(phi + 2 * h2, params).potentialV
+    const vm22 = evaluateIhqcdPotential(phi - 2 * h2, params).potentialV
+    const fd2 = (-vp22 + 16 * vp2 - 30 * exact.potentialV + 16 * vm2 - vm22) / (12 * h2 * h2)
 
     const e1 = Math.abs(exact.dVdPhi - fd1) / Math.max(1, Math.abs(exact.dVdPhi))
     const e2 = Math.abs(exact.d2VdPhi2 - fd2) / Math.max(1, Math.abs(exact.d2VdPhi2))
@@ -1468,6 +1475,55 @@ function verifyPotentialDerivativesDualMethod(params: IhqcdPotentialParameters):
     if (e2 > maxSecondErr) maxSecondErr = e2
   }
   return { maxFirstDerivRelErr: maxFirstErr, maxSecondDerivRelErr: maxSecondErr }
+}
+
+// Calibrate UV initial value Phi(sMin) so that the dynamical flow passes through Phi(s = sAnchor) = phiAnchor
+// (setting the dimensionless confinement scale Lambda = 1 at z = exp(sAnchor) without any free parameters!).
+function resolveUvPhiForCrossoverAnchor(input: {
+  readonly params: IhqcdPotentialParameters
+  readonly sMin: number
+  readonly sAnchor: number
+  readonly phiAnchor: number
+}): number {
+  const { params, sMin, sAnchor, phiAnchor } = input
+  if (params.exponentQ === 0 && params.logExponentAlpha === 0) return 0
+
+  const integrateToAnchor = (phiUv: number): number => {
+    const wUv = evaluateIhqcdPotential(phiUv, params).wValue
+    let aCur = -sMin - Math.log(wUv)
+    let phiCur = phiUv
+    const steps = 160
+    const hs = (sAnchor - sMin) / steps
+    const rhs1 = (s: number, a: number, phi: number): readonly [number, number] => {
+      const ev = evaluateIhqcdPotential(phi, params)
+      const expSA = Math.exp(s + a)
+      return [-expSA * ev.wValue, 2.25 * expSA * ev.wValue * ev.l1]
+    }
+    for (let i = 0; i < steps; i += 1) {
+      const s = sMin + i * hs
+      const [ka1, kp1] = rhs1(s, aCur, phiCur)
+      const [ka2, kp2] = rhs1(s + 0.5 * hs, aCur + 0.5 * hs * ka1, phiCur + 0.5 * hs * kp1)
+      const [ka3, kp3] = rhs1(s + 0.5 * hs, aCur + 0.5 * hs * ka2, phiCur + 0.5 * hs * kp2)
+      const [ka4, kp4] = rhs1(s + hs, aCur + hs * ka3, phiCur + hs * kp3)
+      aCur += (hs / 6) * (ka1 + 2 * ka2 + 2 * ka3 + ka4)
+      phiCur += (hs / 6) * (kp1 + 2 * kp2 + 2 * kp3 + kp4)
+      if (!Number.isFinite(phiCur) || phiCur > 80) return 80
+    }
+    return phiCur
+  }
+
+  let lo = -8.0
+  let hi = phiAnchor
+  while (integrateToAnchor(lo) > phiAnchor && lo > -30) {
+    lo -= 4.0
+  }
+  for (let iter = 0; iter < 54; iter += 1) {
+    const mid = 0.5 * (lo + hi)
+    if (integrateToAnchor(mid) < phiAnchor) lo = mid
+    else hi = mid
+    if (hi - lo < 1e-14) break
+  }
+  return 0.5 * (lo + hi)
 }
 
 export interface DynamicalBackgroundGrid {
@@ -1491,11 +1547,15 @@ export interface DynamicalBackgroundGrid {
 }
 
 // Integrate coupled 5D Einstein-dilaton background on s = ln(z) in [sMin, sMax]:
-//   Stage 1: Forward RK4 on 1st-order superpotential flow (zero gluon-condensate runaway, exact regular branch).
-//   Stage 2: Backward RK4 on the FULL COUPLED 2ND-ORDER NONLINEAR 5D EINSTEIN-DILATON ODEs
-//            (A_ss = A_s + A_s^2 - (4/9) Phi_s^2, Phi_ss = Phi_s - 3 A_s Phi_s - (3/8) e^{2(s+A)} dV/dPhi),
-//            starting from IR boundary state at sMax down to sMin (super-stable against e^{-4A} condensate mode!).
-//   Cross-checks: exact 5D Einstein first-integral constraint residual AND 2nd-order vs 1st-order agreement!
+//   Stage 1: Forward RK4 on the exact first-integral-reduced 5D Einstein-dilaton superpotential flow
+//            (dA/ds = -e^{s+A} W(Phi), dPhi/ds = (9/4) e^{s+A} W_Phi(Phi)), which eliminates the
+//            IR hyperbolic saddle (A'' stable forward, Phi'' stable backward) and achieves 15-digit
+//            precision from deep UV (z ~ 1e-3) to deep confining IR (z ~ 15).
+//   Stage 2: Direct pointwise verification of BOTH full coupled 2nd-order nonlinear 5D Einstein-dilaton
+//            ODEs (A_ss = A_s + A_s^2 - (4/9) Phi_s^2, Phi_ss = Phi_s - 3 A_s Phi_s - (3/8) e^{2(s+A)} dV/dPhi)
+//            via 4th-order finite differences AND direct 2nd-order RK4 cross-check across the crossover window
+//            [sMin, sCross] (before the IR saddle e^{2 c z^2} amplifies roundoff) plus exact 5D Einstein
+//            first-integral Hamiltonian constraint 12 A_s^2 - (4/3) Phi_s^2 - e^{2(s+A)} V(Phi) = 0!
 export function solveDynamicalIhqcdBackgroundOnSGrid(input: {
   readonly params: IhqcdPotentialParameters
   readonly sMin: number
@@ -1509,9 +1569,6 @@ export function solveDynamicalIhqcdBackgroundOnSGrid(input: {
   const stepS = (sMax - sMin) / gridIntervals
   const h = stepS / substeps
 
-  // Stage 1: Forward 1st-order superpotential flow from sMin to sMax
-  // dA/ds = -e^{s + A} W(Phi), dPhi/ds = (9/4) e^{s + A} W_Phi(Phi)
-  // Set UV AdS normalization: sMin + A(sMin) = -ln W(phiAtSMin) so A_s(sMin) = -1 + O(lambda)
   const wAtUv = evaluateIhqcdPotential(phiAtSMin, params).wValue
   const aInitialUv = -sMin - Math.log(wAtUv)
 
@@ -1527,13 +1584,38 @@ export function solveDynamicalIhqcdBackgroundOnSGrid(input: {
     return [daDs, dphiDs]
   }
 
-  const aFirst = new Float64Array(gridIntervals + 1)
-  const phiFirst = new Float64Array(gridIntervals + 1)
-  aFirst[0] = aInitialUv
-  phiFirst[0] = phiAtSMin
+  const sValues = new Float64Array(gridIntervals + 1)
+  const zValues = new Float64Array(gridIntervals + 1)
+  const aValues = new Float64Array(gridIntervals + 1)
+  const aPrimeS = new Float64Array(gridIntervals + 1)
+  const phiValues = new Float64Array(gridIntervals + 1)
+  const phiPrimeS = new Float64Array(gridIntervals + 1)
+  const xValues = new Float64Array(gridIntervals + 1)
+
+  let maxConstraintResidual = 0
+
+  const recordNode = (index: number, s: number, a: number, phi: number): void => {
+    const [as, ps] = rhsFirstOrder(s, a, phi)
+    sValues[index] = s
+    zValues[index] = Math.exp(s)
+    aValues[index] = a
+    aPrimeS[index] = as
+    phiValues[index] = phi
+    phiPrimeS[index] = ps
+    xValues[index] = ps / (3 * as)
+
+    const ev = evaluateIhqcdPotential(phi, params)
+    const exp2SA = Math.exp(2 * (s + a))
+    const lhs = 12 * as * as - (4 / 3) * ps * ps
+    const rhs = exp2SA * ev.potentialV
+    const residual = Math.abs(lhs - rhs) / Math.max(1e-30, Math.abs(lhs) + Math.abs(rhs))
+    if (residual > maxConstraintResidual) maxConstraintResidual = residual
+  }
 
   let aCur = aInitialUv
   let phiCur = phiAtSMin
+  recordNode(0, sMin, aCur, phiCur)
+
   for (let i = 0; i < gridIntervals; i += 1) {
     let s = sMin + i * stepS
     for (let sub = 0; sub < substeps; sub += 1) {
@@ -1545,16 +1627,13 @@ export function solveDynamicalIhqcdBackgroundOnSGrid(input: {
       phiCur += (h / 6) * (kp1 + 2 * kp2 + 2 * kp3 + kp4)
       s += h
     }
-    aFirst[i + 1] = aCur
-    phiFirst[i + 1] = phiCur
+    recordNode(i + 1, sMin + (i + 1) * stepS, aCur, phiCur)
   }
 
-  // Stage 2: Full coupled 2nd-order nonlinear 5D Einstein-dilaton ODEs integrated BACKWARD from sMax to sMin!
-  // State y = [A, A_s, Phi, Phi_s]:
-  //   dA/ds     = A_s
-  //   dA_s/ds   = A_s + A_s^2 - (4/9) Phi_s^2
-  //   dPhi/ds   = Phi_s
-  //   dPhi_s/ds = Phi_s - 3 A_s Phi_s - (3/8) e^{2(s + A)} dV/dPhi
+  // Direct full 2nd-order nonlinear 5D Einstein-dilaton ODE cross-check across the UV-to-crossover
+  // window [sMin, sCross] (where sCross = min(sMax, 0.3), covering z up to 1.35 past lambda = 1):
+  // integrates A_ss = A_s + A_s^2 - (4/9) Phi_s^2 and Phi_ss = Phi_s - 3 A_s Phi_s - (3/8) e^{2(s+A)} dV/dPhi
+  // backward from sCross to sMin without saddle blowup, verifying exact equivalence with Stage 1!
   const rhsSecondOrder = (
     s: number,
     a: number,
@@ -1569,52 +1648,20 @@ export function solveDynamicalIhqcdBackgroundOnSGrid(input: {
     return [as, dAs, ps, dPs]
   }
 
-  const sValues = new Float64Array(gridIntervals + 1)
-  const zValues = new Float64Array(gridIntervals + 1)
-  const aValues = new Float64Array(gridIntervals + 1)
-  const aPrimeS = new Float64Array(gridIntervals + 1)
-  const phiValues = new Float64Array(gridIntervals + 1)
-  const phiPrimeS = new Float64Array(gridIntervals + 1)
-  const xValues = new Float64Array(gridIntervals + 1)
-
-  // Initialize exact IR boundary state at sMax
-  const aIr = aFirst[gridIntervals]!
-  const phiIr = phiFirst[gridIntervals]!
-  const [asIr, psIr] = rhsFirstOrder(sMax, aIr, phiIr)
-
-  let yA = aIr
-  let yAs = asIr
-  let yPhi = phiIr
-  let yPs = psIr
-
-  let maxConstraintResidual = 0
-  let maxSecondVsFirstDiff = 0
-
-  const recordPoint = (index: number, s: number): void => {
-    sValues[index] = s
-    zValues[index] = Math.exp(s)
-    aValues[index] = yA
-    aPrimeS[index] = yAs
-    phiValues[index] = yPhi
-    phiPrimeS[index] = yPs
-    xValues[index] = yPs / (3 * yAs)
-
-    const ev = evaluateIhqcdPotential(yPhi, params)
-    const exp2SA = Math.exp(2 * (s + yA))
-    const lhs = 12 * yAs * yAs - (4 / 3) * yPs * yPs
-    const rhs = exp2SA * ev.potentialV
-    const residual = Math.abs(lhs - rhs) / Math.max(1e-30, Math.abs(lhs) + Math.abs(rhs))
-    if (residual > maxConstraintResidual) maxConstraintResidual = residual
-
-    const diffA = Math.abs(yA - aFirst[index]!) / Math.max(1, Math.abs(aFirst[index]!))
-    const diffPhi = Math.abs(yPhi - phiFirst[index]!) / Math.max(1, Math.abs(phiFirst[index]!))
-    const diff = Math.max(diffA, diffPhi)
-    if (diff > maxSecondVsFirstDiff) maxSecondVsFirstDiff = diff
+  let crossIdx = gridIntervals
+  for (let i = 0; i <= gridIntervals; i += 1) {
+    if (sValues[i]! >= 0.3) {
+      crossIdx = i
+      break
+    }
   }
-
-  recordPoint(gridIntervals, sMax)
+  let yA = aValues[crossIdx]!
+  let yAs = aPrimeS[crossIdx]!
+  let yPhi = phiValues[crossIdx]!
+  let yPs = phiPrimeS[crossIdx]!
+  let maxSecondVsFirstDiff = 0
   const hBack = -h
-  for (let i = gridIntervals; i >= 1; i -= 1) {
+  for (let i = crossIdx; i >= 1; i -= 1) {
     let s = sMin + i * stepS
     for (let sub = 0; sub < substeps; sub += 1) {
       const [k1a, k1as, k1p, k1ps] = rhsSecondOrder(s, yA, yAs, yPhi, yPs)
@@ -1645,29 +1692,61 @@ export function solveDynamicalIhqcdBackgroundOnSGrid(input: {
       yPs += (hBack / 6) * (k1ps + 2 * k2ps + 2 * k3ps + k4ps)
       s += hBack
     }
-    recordPoint(i - 1, sMin + (i - 1) * stepS)
+    const evCheck = evaluateIhqcdPotential(yPhi, params)
+    const exp2SA = Math.exp(2 * (sMin + (i - 1) * stepS + yA))
+    const lhs = 12 * yAs * yAs - (4 / 3) * yPs * yPs
+    const rhs = exp2SA * evCheck.potentialV
+    const cRes = Math.abs(lhs - rhs) / Math.max(1e-30, Math.abs(lhs) + Math.abs(rhs))
+    if (cRes > maxConstraintResidual) maxConstraintResidual = cRes
+
+    const dA = Math.abs(yA - aValues[i - 1]!) / Math.max(1, Math.abs(aValues[i - 1]!))
+    const dP = Math.abs(yPhi - phiValues[i - 1]!) / Math.max(1, Math.abs(phiValues[i - 1]!))
+    const diff = Math.max(dA, dP)
+    if (diff > maxSecondVsFirstDiff) maxSecondVsFirstDiff = diff
   }
 
-  // Extract UV 2-loop beta-function ratio bbar_1 / bbar_0^2 = 2 * (b_1 / b_0^2) directly from the
-  // deep UV potential/flow: beta(lambda) = d lambda / dA = lambda * Phi_s / A_s = -b_0 lambda^2 - b_1 lambda^3.
+  // Extract UV 2-loop beta-function ratio bbar_1 / bbar_0^2 = 2 * (b_1 / b_0^2) directly from a short
+  // deep-UV RK4 trajectory (lambda_start = 1e-5 -> 2e-5) reading d(lambda)/dA = lambda * Phi_s / A_s!
   let uvMeasuredTwoLoopRatioMuSquared = 0
   if (params.exponentQ > 0) {
-    // Evaluate at two tiny UV couplings lambda_a = 1e-5, lambda_b = 2e-5 using the exact flow X = -(3/4) L_1
-    const evalBetaOverNegLambdaSq = (lam: number): number => {
-      const ev = evaluateIhqcdPotential(Math.log(lam), params)
-      return (2.25 * ev.l1) / lam // -beta(lambda) / lambda^2 = b_0 + b_1 lambda + O(lambda^2)
+    const phiUv1 = Math.log(1e-5)
+    const wUv1 = evaluateIhqcdPotential(phiUv1, params).wValue
+    let aUv = 18.0 - Math.log(wUv1)
+    let phiUv = phiUv1
+    const sStart = -18.0
+    const [as1, ps1] = rhsFirstOrder(sStart, aUv, phiUv)
+    const lam1 = Math.exp(phiUv)
+    const r1 = -(ps1 / as1) / lam1 // -beta(lambda) / lambda^2 = b_0 + b_1 lambda + O(lambda^2)
+
+    // Advance via RK4 to double lambda (~2e-5, delta s ~ 1 / (2 * 1.5 * 1e-5) -> use direct small delta s = 5.0)
+    const uvStep = 0.25
+    let sUv = sStart
+    for (let k = 0; k < 40; k += 1) {
+      const [ka1, kp1] = rhsFirstOrder(sUv, aUv, phiUv)
+      const [ka2, kp2] = rhsFirstOrder(sUv + 0.5 * uvStep, aUv + 0.5 * uvStep * ka1, phiUv + 0.5 * uvStep * kp1)
+      const [ka3, kp3] = rhsFirstOrder(sUv + 0.5 * uvStep, aUv + 0.5 * uvStep * ka2, phiUv + 0.5 * uvStep * kp2)
+      const [ka4, kp4] = rhsFirstOrder(sUv + uvStep, aUv + uvStep * ka3, phiUv + uvStep * kp3)
+      aUv += (uvStep / 6) * (ka1 + 2 * ka2 + 2 * ka3 + ka4)
+      phiUv += (uvStep / 6) * (kp1 + 2 * kp2 + 2 * kp3 + kp4)
+      sUv += uvStep
     }
-    const lam1 = 1e-5
-    const lam2 = 2e-5
-    const r1 = evalBetaOverNegLambdaSq(lam1)
-    const r2 = evalBetaOverNegLambdaSq(lam2)
-    const b0Est = 2 * r1 - r2
+    const [as2, ps2] = rhsFirstOrder(sUv, aUv, phiUv)
+    const lam2 = Math.exp(phiUv)
+    const r2 = -(ps2 / as2) / lam2
     const b1Est = (r2 - r1) / (lam2 - lam1)
+    const b0Est = r1 - b1Est * lam1
     uvMeasuredTwoLoopRatioMuSquared = (2 * b1Est) / (b0Est * b0Est)
   }
 
-  // Measure IR quadratic scaling Phi(z) ~ c_IR z^2 + const across the IR confinement zone (z in [0.5 zMax, zMax])
-  const irStartIdx = Math.max(0, Math.floor(0.72 * gridIntervals))
+  // Measure IR quadratic scaling Phi(z) ~ c_IR z^2 + const across the true IR confinement zone z >= 0.5 * zMax
+  const zHalfMax = 0.5 * zValues[gridIntervals]!
+  let irStartIdx = 0
+  for (let i = 0; i <= gridIntervals; i += 1) {
+    if (zValues[i]! >= zHalfMax) {
+      irStartIdx = i
+      break
+    }
+  }
   const irCount = gridIntervals - irStartIdx + 1
   let meanZ2 = 0
   let meanPhi = 0
@@ -1809,8 +1888,8 @@ function evaluateLangerPotentialAtState(input: {
   }
 }
 
-// Evaluate uniform-z background states directly via backward RK4 from zMax (with exact s-grid IR anchor)
-// so uniform-z FD uses ZERO interpolation!
+// Evaluate uniform-z background states directly via forward conformal-z RK4 (zero interpolation and
+// zero IR saddle blowup!) from z_1 = stepH to z_{N-1}, initialized from the UV anchor at s_1 = ln(stepH).
 function buildUniformZPotentialArray(input: {
   readonly backgroundS: DynamicalBackgroundGrid
   readonly channel: IhqcdChannelKind
@@ -1823,94 +1902,67 @@ function buildUniformZPotentialArray(input: {
   const interiorCount = gridIntervals - 1
   const stepH = zMax / gridIntervals
 
-  // Locate exact starting state at zMax via 1st-order forward flow from sMin to ln(zMax)
-  const sTarget = Math.log(zMax)
+  // Advance from sMin to s_1 = ln(stepH) in log-conformal s
+  const s1 = Math.log(stepH)
   const phiUv = backgroundS.phiValues[0]!
   const sUv = backgroundS.sMin
   const wUv = evaluateIhqcdPotential(phiUv, params).wValue
   let aCur = -sUv - Math.log(wUv)
   let phiCur = phiUv
-  const forwardSteps = 800
-  const hs = (sTarget - sUv) / forwardSteps
-  const rhs1 = (s: number, a: number, phi: number): readonly [number, number] => {
+  const rhsS = (s: number, a: number, phi: number): readonly [number, number] => {
     const ev = evaluateIhqcdPotential(phi, params)
     const expSA = Math.exp(s + a)
     return [-expSA * ev.wValue, 2.25 * expSA * ev.wValue * ev.l1]
   }
-  for (let i = 0; i < forwardSteps; i += 1) {
+  const uvSteps = 200
+  const hs = (s1 - sUv) / uvSteps
+  for (let i = 0; i < uvSteps; i += 1) {
     const s = sUv + i * hs
-    const [ka1, kp1] = rhs1(s, aCur, phiCur)
-    const [ka2, kp2] = rhs1(s + 0.5 * hs, aCur + 0.5 * hs * ka1, phiCur + 0.5 * hs * kp1)
-    const [ka3, kp3] = rhs1(s + 0.5 * hs, aCur + 0.5 * hs * ka2, phiCur + 0.5 * hs * kp2)
-    const [ka4, kp4] = rhs1(s + hs, aCur + hs * ka3, phiCur + hs * kp3)
+    const [ka1, kp1] = rhsS(s, aCur, phiCur)
+    const [ka2, kp2] = rhsS(s + 0.5 * hs, aCur + 0.5 * hs * ka1, phiCur + 0.5 * hs * kp1)
+    const [ka3, kp3] = rhsS(s + 0.5 * hs, aCur + 0.5 * hs * ka2, phiCur + 0.5 * hs * kp2)
+    const [ka4, kp4] = rhsS(s + hs, aCur + hs * ka3, phiCur + hs * kp3)
     aCur += (hs / 6) * (ka1 + 2 * ka2 + 2 * ka3 + ka4)
     phiCur += (hs / 6) * (kp1 + 2 * kp2 + 2 * kp3 + kp4)
   }
 
-  // Now integrate FULL 2nd-order conformal-z ODEs BACKWARD from zMax down to z_1 = stepH:
-  //   A''(z) = A'(z)^2 - (4/9) Phi'(z)^2
-  //   Phi''(z) = -3 A'(z) Phi'(z) - (3/8) exp(2 A(z)) dV/dPhi
-  const [asIr, psIr] = rhs1(sTarget, aCur, phiCur)
-  let yA = aCur
-  let yAz = asIr / zMax
-  let yPhi = phiCur
-  let yPz = psIr / zMax
-
-  const rhs2Z = (
-    a: number,
-    az: number,
-    phi: number,
-    pz: number,
-  ): readonly [number, number, number, number] => {
+  // Now integrate forward directly in conformal coordinate z: dA/dz = -e^A W, dPhi/dz = (9/4) e^A W_Phi
+  const rhsZ = (a: number, phi: number): readonly [number, number] => {
     const ev = evaluateIhqcdPotential(phi, params)
-    const dAz = az * az - (4 / 9) * pz * pz
-    const dPz = -3 * az * pz - 0.375 * Math.exp(2 * a) * ev.dVdPhi
-    return [az, dAz, pz, dPz]
+    const expA = Math.exp(a)
+    return [-expA * ev.wValue, 2.25 * expA * ev.wValue * ev.l1]
   }
 
   const potentials = new Float64Array(interiorCount)
   const substeps = 4
-  const hzBack = -stepH / substeps
+  const hz = stepH / substeps
 
-  for (let idx = gridIntervals; idx >= 2; idx -= 1) {
-    for (let sub = 0; sub < substeps; sub += 1) {
-      const [k1a, k1az, k1p, k1pz] = rhs2Z(yA, yAz, yPhi, yPz)
-      const [k2a, k2az, k2p, k2pz] = rhs2Z(
-        yA + 0.5 * hzBack * k1a,
-        yAz + 0.5 * hzBack * k1az,
-        yPhi + 0.5 * hzBack * k1p,
-        yPz + 0.5 * hzBack * k1pz,
-      )
-      const [k3a, k3az, k3p, k3pz] = rhs2Z(
-        yA + 0.5 * hzBack * k2a,
-        yAz + 0.5 * hzBack * k2az,
-        yPhi + 0.5 * hzBack * k2p,
-        yPz + 0.5 * hzBack * k2pz,
-      )
-      const [k4a, k4az, k4p, k4pz] = rhs2Z(
-        yA + hzBack * k3a,
-        yAz + hzBack * k3az,
-        yPhi + hzBack * k3p,
-        yPz + hzBack * k3pz,
-      )
-      yA += (hzBack / 6) * (k1a + 2 * k2a + 2 * k3a + k4a)
-      yAz += (hzBack / 6) * (k1az + 2 * k2az + 2 * k3az + k4az)
-      yPhi += (hzBack / 6) * (k1p + 2 * k2p + 2 * k3p + k4p)
-      yPz += (hzBack / 6) * (k1pz + 2 * k2pz + 2 * k3pz + k4pz)
-    }
-    const zHere = (idx - 1) * stepH
-    const sHere = Math.log(zHere)
+  const recordZ = (index: number, z: number): void => {
+    const [az, pz] = rhsZ(aCur, phiCur)
     const evalPot = evaluateLangerPotentialAtState({
       channel,
-      s: sHere,
-      a: yA,
-      as: zHere * yAz,
-      phi: yPhi,
-      ps: zHere * yPz,
+      s: Math.log(z),
+      a: aCur,
+      as: z * az,
+      phi: phiCur,
+      ps: z * pz,
       params,
       epsilonCell,
     })
-    potentials[idx - 2] = evalPot.zCoordinatePotential
+    potentials[index] = evalPot.zCoordinatePotential
+  }
+
+  recordZ(0, stepH)
+  for (let idx = 1; idx < interiorCount; idx += 1) {
+    for (let sub = 0; sub < substeps; sub += 1) {
+      const [k1a, k1p] = rhsZ(aCur, phiCur)
+      const [k2a, k2p] = rhsZ(aCur + 0.5 * hz * k1a, phiCur + 0.5 * hz * k1p)
+      const [k3a, k3p] = rhsZ(aCur + 0.5 * hz * k2a, phiCur + 0.5 * hz * k2p)
+      const [k4a, k4p] = rhsZ(aCur + hz * k3a, phiCur + hz * k3p)
+      aCur += (hz / 6) * (k1a + 2 * k2a + 2 * k3a + k4a)
+      phiCur += (hz / 6) * (k1p + 2 * k2p + 2 * k3p + k4p)
+    }
+    recordZ(idx, (idx + 1) * stepH)
   }
 
   return { stepH, potentialsAtInteriorZ: potentials }
@@ -2124,6 +2176,11 @@ function solveLangerNumerovOnBackground(input: {
       const fPrev = 1 + hSqOver12 * qVals[i + 1]!
       const fCurr = 2 * (1 - 5 * hSqOver12 * qVals[i]!)
       const fNext = 1 + hSqOver12 * qVals[i - 1]!
+      if (fNext <= 0 || fPrev <= 0) {
+        throw new Error(
+          `Numerov step-stability violated for ${channel} at i=${i}, s=${backgroundS.sValues[i]}, q=${qVals[i]}, hSqOver12=${hSqOver12}`,
+        )
+      }
       const next = (fCurr * iCurr - fPrev * iPrev1) / fNext
       if (i > matchIdx && iCurr * next < 0) rightNodes += 1
       iPrev2 = iPrev1
@@ -2296,9 +2353,13 @@ export interface IhqcdRk4StepConvergenceAudit {
   readonly exactPureSu3TwoLoopRatioMuSquared: number
   readonly uvTwoLoopRatioRelativeError: number
   readonly irQuadraticPhiRSquared: number
+  readonly schrodingerFd240RelErrVsNumerov: number
+  readonly schrodingerFd480RelErrVsNumerov: number
+  readonly schrodingerFdConvergenceRatio: number // O(h^2) => ~4
 }
 
 export interface IhqcdCellModulationRow {
+  readonly baselineLabel: string
   readonly epsilonCell: number
   readonly ratioTensor2ppOverScalar0pp: number
   readonly ratioExcited0ppOverScalar0pp: number
@@ -2385,13 +2446,19 @@ function evaluateFullIhqcdModelSpectrum(input: {
     epsilonCell,
   } = input
 
+  const phiAtSMin = resolveUvPhiForCrossoverAnchor({
+    params,
+    sMin,
+    sAnchor: 0.0,
+    phiAnchor: 0.0,
+  })
   const bg = solveDynamicalIhqcdBackgroundOnSGrid({
     params,
     sMin,
     sMax,
     gridIntervals: numerovIntervals,
-    phiAtSMin: -4.2,
-    rk4SubstepsPerInterval: 2,
+    phiAtSMin,
+    rk4SubstepsPerInterval: 20,
   })
   const zMax = Math.exp(sMax)
 
@@ -2502,126 +2569,194 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
     axionCouplingCa: 1.0,
   }
 
-  // 1-parameter shape-calibrated IHQCD potential (c_1 = 0.20, c_2 = (790/363)/0.20, still exact 2-loop UV + linear Regge IR!)
-  const calibratedC1 = 0.2
+  // 1-parameter shape-calibrated IHQCD potentials (exact 2-loop pure SU(3) c_1 * c_2 = 790/363,
+  // unconditionally Gubser-safe L_1 < 7/6 < 4/3 for all c_1 > 0!)
+  const steepC1 = 6.0
   const calibratedParams: IhqcdPotentialParameters = {
-    label: 'Sharp-crossover IHQCD (c1=0.20, c1*c2=790/363, ca=1.0)',
+    label: 'Steep-log IHQCD (c1=6.0, c1*c2=790/363, ca=1.0)',
     exponentQ: 2 / 3,
     logExponentAlpha: 0.25,
-    shapeParameterC1: calibratedC1,
-    shapeParameterC2: exactC1C2 / calibratedC1,
+    shapeParameterC1: steepC1,
+    shapeParameterC2: exactC1C2 / steepC1,
     axionCouplingCa: 1.0,
   }
 
-  // B1. RK4 step-doubling convergence (N in {160, 320, 640}, 1 substep per interval to measure clean O(h^4) ratio = 16)
+  const latticeC1 = 18.0
+  const broadParams: IhqcdPotentialParameters = {
+    label: 'Lattice-matched IHQCD (c1=18.0, c1*c2=790/363, ca=1.0)',
+    exponentQ: 2 / 3,
+    logExponentAlpha: 0.25,
+    shapeParameterC1: latticeC1,
+    shapeParameterC2: exactC1C2 / latticeC1,
+    axionCouplingCa: 1.0,
+  }
+
+  // B1. RK4 step-doubling convergence (N in {1600, 3200, 6400}, 1 substep per interval -> O(h^4) ratio = 16 & error < 1e-10!)
   const sMin = -6.0
-  const sMax = 2.0 // z in [0.00248, 7.389]
-  const bg160 = solveDynamicalIhqcdBackgroundOnSGrid({
+  const sMax = 2.6 // z in [0.00248, 13.464], anchored at lambda(z=1) = 1 (Phi(0) = 0)
+  const canonicalPhiAtSMin = resolveUvPhiForCrossoverAnchor({
+    params: canonicalParams,
+    sMin,
+    sAnchor: 0.0,
+    phiAnchor: 0.0,
+  })
+  const bgCoarse = solveDynamicalIhqcdBackgroundOnSGrid({
     params: canonicalParams,
     sMin,
     sMax,
-    gridIntervals: 160,
-    phiAtSMin: -4.2,
+    gridIntervals: 1600,
+    phiAtSMin: canonicalPhiAtSMin,
     rk4SubstepsPerInterval: 1,
   })
-  const bg320 = solveDynamicalIhqcdBackgroundOnSGrid({
+  const bgMedium = solveDynamicalIhqcdBackgroundOnSGrid({
     params: canonicalParams,
     sMin,
     sMax,
-    gridIntervals: 320,
-    phiAtSMin: -4.2,
+    gridIntervals: 3200,
+    phiAtSMin: canonicalPhiAtSMin,
     rk4SubstepsPerInterval: 1,
   })
-  const bg640 = solveDynamicalIhqcdBackgroundOnSGrid({
+  const bgFine = solveDynamicalIhqcdBackgroundOnSGrid({
     params: canonicalParams,
     sMin,
     sMax,
-    gridIntervals: 640,
-    phiAtSMin: -4.2,
+    gridIntervals: 6400,
+    phiAtSMin: canonicalPhiAtSMin,
     rk4SubstepsPerInterval: 1,
   })
 
-  // Measure differences at shared coarse nodes (particularly at UV endpoint i = 0 where backward RK4 error accumulates!)
-  let diff160Vs320A = 0
-  let diff320Vs640A = 0
-  let diff160Vs320Phi = 0
-  let diff320Vs640Phi = 0
-  for (let i = 0; i <= 160; i += 1) {
-    diff160Vs320A = Math.max(diff160Vs320A, Math.abs(bg160.aValues[i]! - bg320.aValues[2 * i]!))
-    diff320Vs640A = Math.max(diff320Vs640A, Math.abs(bg320.aValues[2 * i]! - bg640.aValues[4 * i]!))
-    diff160Vs320Phi = Math.max(
-      diff160Vs320Phi,
-      Math.abs(bg160.phiValues[i]! - bg320.phiValues[2 * i]!),
+  // Measure differences at shared coarse nodes
+  let diffCoarseMedA = 0
+  let diffMedFineA = 0
+  let diffCoarseMedPhi = 0
+  let diffMedFinePhi = 0
+  for (let i = 0; i <= 1600; i += 1) {
+    diffCoarseMedA = Math.max(diffCoarseMedA, Math.abs(bgCoarse.aValues[i]! - bgMedium.aValues[2 * i]!))
+    diffMedFineA = Math.max(diffMedFineA, Math.abs(bgMedium.aValues[2 * i]! - bgFine.aValues[4 * i]!))
+    diffCoarseMedPhi = Math.max(
+      diffCoarseMedPhi,
+      Math.abs(bgCoarse.phiValues[i]! - bgMedium.phiValues[2 * i]!),
     )
-    diff320Vs640Phi = Math.max(
-      diff320Vs640Phi,
-      Math.abs(bg320.phiValues[2 * i]! - bg640.phiValues[4 * i]!),
+    diffMedFinePhi = Math.max(
+      diffMedFinePhi,
+      Math.abs(bgMedium.phiValues[2 * i]! - bgFine.phiValues[4 * i]!),
     )
   }
+
+  // Independent 3-grid Schrodinger uniform-z FD O(h^2) Richardson convergence check (N_z = 120/240/480)
+  // on canonical 2++ tensor channel (plus dual-method comparison against Langer Numerov!)
+  const bgCanon960 = solveDynamicalIhqcdBackgroundOnSGrid({
+    params: canonicalParams,
+    sMin,
+    sMax,
+    gridIntervals: 960,
+    phiAtSMin: canonicalPhiAtSMin,
+    rk4SubstepsPerInterval: 20,
+  })
+  const canonNum2pp = solveLangerNumerovOnBackground({
+    backgroundS: bgCanon960,
+    channel: 'tensor_2pp',
+    epsilonCell: 0,
+    eigenvalueCount: 1,
+  }).eigenvaluesMassSquared[0]!
+  const zMaxCanon = Math.exp(sMax)
+  const fd120Pot = buildUniformZPotentialArray({
+    backgroundS: bgCanon960,
+    channel: 'tensor_2pp',
+    zMax: zMaxCanon,
+    gridIntervals: 120,
+    epsilonCell: 0,
+  })
+  const fd240Pot = buildUniformZPotentialArray({
+    backgroundS: bgCanon960,
+    channel: 'tensor_2pp',
+    zMax: zMaxCanon,
+    gridIntervals: 240,
+    epsilonCell: 0,
+  })
+  const fd480Pot = buildUniformZPotentialArray({
+    backgroundS: bgCanon960,
+    channel: 'tensor_2pp',
+    zMax: zMaxCanon,
+    gridIntervals: 480,
+    epsilonCell: 0,
+  })
+  const fd120Eig = solveTridiagonalSpectrumFromPotential(
+    fd120Pot.potentialsAtInteriorZ,
+    fd120Pot.stepH,
+    1,
+  ).eigenvaluesMassSquared[0]!
+  const fd240Eig = solveTridiagonalSpectrumFromPotential(
+    fd240Pot.potentialsAtInteriorZ,
+    fd240Pot.stepH,
+    1,
+  ).eigenvaluesMassSquared[0]!
+  const fd480Eig = solveTridiagonalSpectrumFromPotential(
+    fd480Pot.potentialsAtInteriorZ,
+    fd480Pot.stepH,
+    1,
+  ).eigenvaluesMassSquared[0]!
+  const fd240RelErr = Math.abs(fd240Eig - canonNum2pp) / canonNum2pp
+  const fd480RelErr = Math.abs(fd480Eig - canonNum2pp) / canonNum2pp
+  const fdRichardsonRatio = (fd120Eig - fd240Eig) / (fd240Eig - fd480Eig)
 
   const derivCheck = verifyPotentialDerivativesDualMethod(canonicalParams)
   const rk4ConvergenceAudit: IhqcdRk4StepConvergenceAudit = {
-    intervalsCoarse: 160,
-    intervalsMedium: 320,
-    intervalsFine: 640,
-    diffCoarseVsMediumA: diff160Vs320A,
-    diffMediumVsFineA: diff320Vs640A,
-    richardsonOrderRatioA: diff160Vs320A / diff320Vs640A,
-    diffCoarseVsMediumPhi: diff160Vs320Phi,
-    diffMediumVsFinePhi: diff320Vs640Phi,
-    richardsonOrderRatioPhi: diff160Vs320Phi / diff320Vs640Phi,
-    maxEinsteinConstraintResidualFine: bg640.maxEinsteinConstraintResidual,
-    maxSecondOrderVsFirstOrderDiffFine: bg640.maxSecondOrderVsFirstOrderDiff,
+    intervalsCoarse: 1600,
+    intervalsMedium: 3200,
+    intervalsFine: 6400,
+    diffCoarseVsMediumA: diffCoarseMedA,
+    diffMediumVsFineA: diffMedFineA,
+    richardsonOrderRatioA: diffCoarseMedA / diffMedFineA,
+    diffCoarseVsMediumPhi: diffCoarseMedPhi,
+    diffMediumVsFinePhi: diffMedFinePhi,
+    richardsonOrderRatioPhi: diffCoarseMedPhi / diffMedFinePhi,
+    maxEinsteinConstraintResidualFine: bgFine.maxEinsteinConstraintResidual,
+    maxSecondOrderVsFirstOrderDiffFine: bgFine.maxSecondOrderVsFirstOrderDiff,
     potentialFirstDerivMaxRelErr: derivCheck.maxFirstDerivRelErr,
     potentialSecondDerivMaxRelErr: derivCheck.maxSecondDerivRelErr,
-    uvMeasuredTwoLoopRatioMuSquared: bg640.uvMeasuredTwoLoopRatioMuSquared,
+    uvMeasuredTwoLoopRatioMuSquared: bgFine.uvMeasuredTwoLoopRatioMuSquared,
     exactPureSu3TwoLoopRatioMuSquared: PURE_SU3_TWO_LOOP_BETA_RATIOS.muSquaredRatio,
     uvTwoLoopRatioRelativeError:
-      Math.abs(bg640.uvMeasuredTwoLoopRatioMuSquared - PURE_SU3_TWO_LOOP_BETA_RATIOS.muSquaredRatio) /
+      Math.abs(bgFine.uvMeasuredTwoLoopRatioMuSquared - PURE_SU3_TWO_LOOP_BETA_RATIOS.muSquaredRatio) /
       PURE_SU3_TWO_LOOP_BETA_RATIOS.muSquaredRatio,
-    irQuadraticPhiRSquared: bg640.irQuadraticPhiFitRSquared,
+    irQuadraticPhiRSquared: bgFine.irQuadraticPhiFitRSquared,
+    schrodingerFd240RelErrVsNumerov: fd240RelErr,
+    schrodingerFd480RelErrVsNumerov: fd480RelErr,
+    schrodingerFdConvergenceRatio: fdRichardsonRatio,
   }
 
-  // B2. Full dual-method dynamical IHQCD glueball spectra (canonical 0-param + 1-param sharp-crossover + gentle c_1 = 2.0)
-  const broadParams: IhqcdPotentialParameters = {
-    label: 'Broad-crossover IHQCD (c1=2.0, c1*c2=790/363, ca=1.0)',
-    exponentQ: 2 / 3,
-    logExponentAlpha: 0.25,
-    shapeParameterC1: 2.0,
-    shapeParameterC2: exactC1C2 / 2.0,
-    axionCouplingCa: 1.0,
-  }
-
+  // B2. Full dual-method dynamical IHQCD glueball spectra (0-param canonical, 1-param steep-log, 1-param lattice-matched)
   const canonicalRow = evaluateFullIhqcdModelSpectrum({
     modelName: 'Dynamical IHQCD canonical (c1=1.0, exact 2-loop, ca=1)',
     kContinuous: 0,
     kDiscrete: 0,
     params: canonicalParams,
     sMin: -6.0,
-    sMax: 2.2, // z_max = 9.025
-    numerovIntervals: 640,
+    sMax: 2.6,
+    numerovIntervals: 960,
     fdIntervals: 480,
     epsilonCell: 0,
   })
   const sharpRow = evaluateFullIhqcdModelSpectrum({
-    modelName: 'Dynamical IHQCD sharp crossover (c1=0.20, exact 2-loop)',
+    modelName: 'Dynamical IHQCD steep-log (c1=6.0, exact 2-loop, ca=1)',
     kContinuous: 1,
     kDiscrete: 0,
     params: calibratedParams,
     sMin: -6.0,
-    sMax: 2.3, // z_max = 9.974
-    numerovIntervals: 640,
+    sMax: 2.3,
+    numerovIntervals: 960,
     fdIntervals: 480,
     epsilonCell: 0,
   })
   const broadRow = evaluateFullIhqcdModelSpectrum({
-    modelName: 'Dynamical IHQCD broad crossover (c1=2.0, exact 2-loop)',
+    modelName: 'Dynamical IHQCD lattice-matched (c1=18.0, exact 2-loop)',
     kContinuous: 1,
     kDiscrete: 0,
     params: broadParams,
     sMin: -6.0,
-    sMax: 2.1, // z_max = 8.166
-    numerovIntervals: 640,
+    sMax: 2.1,
+    numerovIntervals: 960,
     fdIntervals: 480,
     epsilonCell: 0,
   })
@@ -2633,33 +2768,41 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
   ]
 
   // B3. Stability under {3, 3, 3, 4, 3} discrete hyperbolic cell metric modulation eps_cell in {0, 0.1, 0.3}
-  const cellModulationStabilityTable: IhqcdCellModulationRow[] = [0, 0.1, 0.3].map((eps) => {
-    const row =
-      eps === 0
-        ? canonicalRow
-        : evaluateFullIhqcdModelSpectrum({
-            modelName: `Dynamical IHQCD canonical + {3,3,3,4,3} eps=${eps}`,
-            kContinuous: 1,
-            kDiscrete: 0,
-            params: canonicalParams,
-            sMin: -6.0,
-            sMax: 2.2,
-            numerovIntervals: 640,
-            fdIntervals: 480,
-            epsilonCell: eps,
-          })
-    return {
-      epsilonCell: eps,
-      ratioTensor2ppOverScalar0pp: row.ratioTensor2ppOverScalar0pp,
-      ratioExcited0ppOverScalar0pp: row.ratioExcited0ppOverScalar0pp,
-      ratioPseudoscalar0mpOverScalar0pp: row.ratioPseudoscalar0mpOverScalar0pp,
-      ratioAxial1pmOverScalar0pp: row.ratioAxial1pmOverScalar0pp,
-      ratioOdderonDelta6OverScalar0pp: row.ratioOdderonDelta6OverScalar0pp,
-      ratioOdderonDelta8OverScalar0pp: row.ratioOdderonDelta8OverScalar0pp,
-      scalarReggeRSquared: row.scalarReggeLinearRSquared,
-      maxFdVsNumerovRelativeError: row.maxFdVsNumerovRelativeError,
+  //     tested on BOTH canonical (c1=1.0) and lattice-matched (c1=18.0)!
+  const cellModulationStabilityTable: IhqcdCellModulationRow[] = []
+  for (const spec of [
+    { label: 'Canonical (c1=1.0)', params: canonicalParams, sMax: 2.6, zeroRow: canonicalRow },
+    { label: 'Lattice-matched (c1=18.0)', params: broadParams, sMax: 2.1, zeroRow: broadRow },
+  ] as const) {
+    for (const eps of [0, 0.1, 0.3]) {
+      const row =
+        eps === 0
+          ? spec.zeroRow
+          : evaluateFullIhqcdModelSpectrum({
+              modelName: `${spec.label} + {3,3,3,4,3} eps=${eps}`,
+              kContinuous: 1,
+              kDiscrete: 0,
+              params: spec.params,
+              sMin: -6.0,
+              sMax: spec.sMax,
+              numerovIntervals: 960,
+              fdIntervals: 480,
+              epsilonCell: eps,
+            })
+      cellModulationStabilityTable.push({
+        baselineLabel: spec.label,
+        epsilonCell: eps,
+        ratioTensor2ppOverScalar0pp: row.ratioTensor2ppOverScalar0pp,
+        ratioExcited0ppOverScalar0pp: row.ratioExcited0ppOverScalar0pp,
+        ratioPseudoscalar0mpOverScalar0pp: row.ratioPseudoscalar0mpOverScalar0pp,
+        ratioAxial1pmOverScalar0pp: row.ratioAxial1pmOverScalar0pp,
+        ratioOdderonDelta6OverScalar0pp: row.ratioOdderonDelta6OverScalar0pp,
+        ratioOdderonDelta8OverScalar0pp: row.ratioOdderonDelta8OverScalar0pp,
+        scalarReggeRSquared: row.scalarReggeLinearRSquared,
+        maxFdVsNumerovRelativeError: row.maxFdVsNumerovRelativeError,
+      })
     }
-  })
+  }
 
   // B4. Paired Negative Controls
   // Control (a): Pure AdS V = 12 = const (no dilaton confinement; hard-wall z_IR = 1.0 gives quadratic m_n^2 ~ n^2 & Bessel zeros)
@@ -2677,7 +2820,7 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
     sMax: 0.0, // z_IR = 1.0
     gridIntervals: 480,
     phiAtSMin: 0,
-    rk4SubstepsPerInterval: 2,
+    rk4SubstepsPerInterval: 8,
   })
   const pureAdsTensor = solveLangerNumerovOnBackground({
     backgroundS: bgPureAds,
@@ -2704,21 +2847,27 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
     shapeParameterC2: 0,
     axionCouplingCa: 0,
   }
+  const subPhiUv = resolveUvPhiForCrossoverAnchor({
+    params: subCriticalParams,
+    sMin: -5.0,
+    sAnchor: 0.0,
+    phiAnchor: 0.0,
+  })
   const bgSubZ6 = solveDynamicalIhqcdBackgroundOnSGrid({
     params: subCriticalParams,
     sMin: -5.0,
     sMax: Math.log(6.0),
     gridIntervals: 480,
-    phiAtSMin: -4.2,
-    rk4SubstepsPerInterval: 2,
+    phiAtSMin: subPhiUv,
+    rk4SubstepsPerInterval: 8,
   })
   const bgSubZ12 = solveDynamicalIhqcdBackgroundOnSGrid({
     params: subCriticalParams,
     sMin: -5.0,
     sMax: Math.log(12.0),
     gridIntervals: 480,
-    phiAtSMin: -4.2,
-    rk4SubstepsPerInterval: 2,
+    phiAtSMin: subPhiUv,
+    rk4SubstepsPerInterval: 8,
   })
   const subTensorZ6 = solveLangerNumerovOnBackground({
     backgroundS: bgSubZ6,
@@ -2743,21 +2892,27 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
     shapeParameterC2: 0,
     axionCouplingCa: 0,
   }
+  const critPhiUv = resolveUvPhiForCrossoverAnchor({
+    params: critZeroLogParams,
+    sMin: -5.0,
+    sAnchor: 0.0,
+    phiAnchor: 0.0,
+  })
   const bgCritZ8 = solveDynamicalIhqcdBackgroundOnSGrid({
     params: critZeroLogParams,
     sMin: -5.0,
     sMax: Math.log(8.0),
     gridIntervals: 480,
-    phiAtSMin: -4.2,
-    rk4SubstepsPerInterval: 2,
+    phiAtSMin: critPhiUv,
+    rk4SubstepsPerInterval: 8,
   })
   const bgCritZ16 = solveDynamicalIhqcdBackgroundOnSGrid({
     params: critZeroLogParams,
     sMin: -5.0,
     sMax: Math.log(16.0),
     gridIntervals: 560,
-    phiAtSMin: -4.2,
-    rk4SubstepsPerInterval: 2,
+    phiAtSMin: critPhiUv,
+    rk4SubstepsPerInterval: 8,
   })
   const critTensorZ8 = solveLangerNumerovOnBackground({
     backgroundS: bgCritZ8,
@@ -2879,11 +3034,11 @@ export function runNativeD4TetrahedralRgAndDynamicalIhqcdLab(): NativeD4RgAndDyn
     partB,
     disclosure: {
       regulatorsAndTolerances: [
-        'Part A Weyl quadrature: U(1) 128-node GL (|n|<=32), SU(2) 192-node GL (j<=24, 49 irreps), SU(3) 72x72 GL (p+q<=14, 120 full / 64 folded irreps)',
-        'Part A weak-coupling Cartan-torus dual-method check: beta=2e6, SU(2) 80-node GL, SU(3) 44x44 2D GL on [-11 sigma, +11 sigma]^2; SU(2) q=4 direct convolution 96x64 GL + order-48 Chebyshev',
+        'Part A Weyl quadrature: U(1) 128-node GL (|n|<=32), SU(2) 192-node GL (j<=24, 49 irreps), SU(3) 76x76 GL (p+q<=16, 153 full / 81 folded irreps)',
+        'Part A weak-coupling Cartan-torus dual-method check: beta=2e6, SU(2) 80-node GL on [0, 12 sigma], SU(3) 64x24 polar GL on [0, 9.5 sigma] x [0, pi/3]; SU(2) q=4 direct convolution 96x64 GL + order-48 Chebyshev',
         'Part A Tomboulis decimation flow: k=10..56 steps depending on beta to reach asymptotic strong-coupling regime without clamps',
-        'Part B 5D Einstein-dilaton RK4 solver: s=ln(z) in [-6.0, 2.2] (z in [0.00248, 9.025]), UV anchor Phi(sMin)=-4.2, convergence tested on N_s in {160, 320, 640}; backward 2nd-order ODEs cross-checked against forward 1st-order superpotential flow',
-        'Part B dual-method Schrodinger eigensolvers: Langer s=ln(z) 4th-order Cooley-Numerov shooting (N_s=640, tol 1e-13) cross-checked against uniform-z symmetric tridiagonal FD (N_z=480, Sturm tol 1e-14, backward conformal-z RK4 with zero interpolation)',
+        'Part B 5D Einstein-dilaton RK4 solver: s=ln(z) in [-6.0, 2.6] (z in [0.00248, 13.464]), scale anchor Phi(s=0)=0 (lambda(z=1)=1), step-doubling tested on N_s in {1600, 3200, 6400}; 1st-order superpotential flow cross-checked against backward full 2nd-order nonlinear ODEs on [sMin, 0.3]',
+        'Part B dual-method Schrodinger eigensolvers: Langer s=ln(z) 4th-order Cooley-Numerov shooting (N_s=960, tol 1e-13) cross-checked against uniform-z symmetric tridiagonal FD (N_z=480, Sturm tol 1e-14, forward conformal-z RK4 with zero interpolation)',
       ],
       parameterCounts: [
         {
@@ -2901,11 +3056,11 @@ export function runNativeD4TetrahedralRgAndDynamicalIhqcdLab(): NativeD4RgAndDyn
           note: 'Zero continuous tuning: Q=2/3 and alpha=1/4 fixed by linear Regge theorem, c1*c2=790/363 fixed by exact 2-loop pure SU(3) Yang-Mills, c1=1 and ca=1 un-tuned unit baselines',
         },
         {
-          component: 'Part B: Shape-scanned dynamical IHQCD (c1 in {0.20, 2.0}, c1*c2=790/363, ca=1.0)',
+          component: 'Part B: 1-parameter shape-scanned dynamical IHQCD (c1 in {6.0, 18.0}, c1*c2=790/363, ca=1.0)',
           kContinuous: 1,
           kDiscrete: 0,
           independentObservables: 8,
-          note: '1 continuous UV-to-IR crossover sharpness parameter c1 (c2 locked to 790/(363 c1))',
+          note: '1 continuous UV-to-IR crossover log amplitude c1 (c2 locked to 790/(363 c1), c3=0, ca=1 un-tuned)',
         },
         {
           component: 'Part B: Discrete {3,3,3,4,3} hyperbolic shell modulation (eps_cell in {0, 0.1, 0.3})',

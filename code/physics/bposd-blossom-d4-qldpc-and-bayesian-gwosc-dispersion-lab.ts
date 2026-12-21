@@ -274,12 +274,22 @@ export function choleskyDecomposeStrict(mat: readonly (readonly number[])[]): nu
   return lower
 }
 
-// Strict dense Gauss-Jordan matrix inversion with partial pivoting (fail-closed on singular pivot)
+// Strict dense Gauss-Jordan matrix inversion with Jacobi diagonal equilibration & partial pivoting (fail-closed)
 export function invertMatrixStrict(mat: readonly (readonly number[])[]): number[][] {
   const n = mat.length
+  // Diagonal scaling improves condition number by orders of magnitude on multiscale Fisher matrices
+  const scale = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    let rowNorm = Math.abs(mat[i]![i]!)
+    if (rowNorm < 1e-30) {
+      for (let j = 0; j < n; j++) rowNorm = Math.max(rowNorm, Math.abs(mat[i]![j]!))
+    }
+    scale[i] = rowNorm > 0 ? 1.0 / Math.sqrt(rowNorm) : 1.0
+  }
   const aug: number[][] = Array.from({ length: n }, (_, i) => {
     const row = new Array<number>(2 * n).fill(0.0)
-    for (let j = 0; j < n; j++) row[j] = mat[i]![j]!
+    const si = scale[i]!
+    for (let j = 0; j < n; j++) row[j] = mat[i]![j]! * si * scale[j]!
     row[n + i] = 1.0
     return row
   })
@@ -312,7 +322,13 @@ export function invertMatrixStrict(mat: readonly (readonly number[])[]): number[
       for (let j = col; j < 2 * n; j++) rowR[j] = rowR[j]! - f * pivRow[j]!
     }
   }
-  return aug.map((row) => row.slice(n))
+  const invOut: number[][] = Array.from({ length: n }, (_, i) => {
+    const outRow = new Array<number>(n).fill(0.0)
+    const si = scale[i]!
+    for (let j = 0; j < n; j++) outRow[j] = aug[i]![n + j]! * si * scale[j]!
+    return outRow
+  })
+  return invOut
 }
 
 export function solveLinearStrict(
@@ -814,7 +830,7 @@ export function exactEdmondsBlossomMaxWeightMatching(
         }
       }
       for (let b = n; b < 2 * n; b++) {
-        if (blossombase[b] >= 0 && blossomparent[b] === -1 && label[b] === 2) {
+        if (blossombase[b]! >= 0 && blossomparent[b] === -1 && label[b] === 2) {
           const d = dualvar[b]!
           if (deltatype === -1 || d < delta) {
             delta = d
@@ -839,7 +855,7 @@ export function exactEdmondsBlossomMaxWeightMatching(
         else if (lv === 2) dualvar[v] = dualvar[v]! + delta
       }
       for (let b = n; b < 2 * n; b++) {
-        if (blossombase[b] >= 0 && blossomparent[b] === -1) {
+        if (blossombase[b]! >= 0 && blossomparent[b] === -1) {
           if (label[b] === 1) dualvar[b] = dualvar[b]! + delta
           else if (label[b] === 2) dualvar[b] = dualvar[b]! - delta
         }
@@ -869,7 +885,7 @@ export function exactEdmondsBlossomMaxWeightMatching(
     if (!augmented) break
 
     for (let b = n; b < 2 * n; b++) {
-      if (blossomparent[b] === -1 && blossombase[b] >= 0 && label[b] === 1 && dualvar[b]! <= EPS) {
+      if (blossomparent[b] === -1 && blossombase[b]! >= 0 && label[b] === 1 && dualvar[b]! <= EPS) {
         expandBlossom(b, true)
       }
     }
@@ -894,7 +910,7 @@ export function exactEdmondsBlossomMaxWeightMatching(
   let dualObj = 0.0
   for (let v = 0; v < n; v++) dualObj += 0.5 * dualvar[v]!
   for (let b = n; b < 2 * n; b++) {
-    if (blossombase[b] >= 0 && dualvar[b]! > 0) {
+    if (blossombase[b]! >= 0 && dualvar[b]! > 0) {
       const sz = blossomLeaves(b).length
       dualObj += dualvar[b]! * Math.floor(sz / 2)
     }
@@ -3257,10 +3273,17 @@ interface SpaceTimeDetectorMatrix {
   readonly measVarOffset: number
 }
 
-function buildSpaceTimeDetectorMatrixGf2(hZ: SparseModMatrix, windowRounds: number): SpaceTimeDetectorMatrix {
+function buildSpaceTimeDetectorMatrixGf2(
+  hZ: SparseModMatrix,
+  windowRounds: number,
+  closedTopBoundary: boolean,
+): SpaceTimeDetectorMatrix {
   const nData = hZ.cols
   const mZ = hZ.rows
-  const nDetRows = (windowRounds + 1) * mZ
+  // Closed top boundary (final window ending at ideal readout) has (windowRounds + 1) detector rows;
+  // open top boundary (intermediate sliding window) has windowRounds detector rows so future-round data
+  // errors in round (startR + windowRounds) never corrupt the active decoding window!
+  const nDetRows = (closedTopBoundary ? windowRounds + 1 : windowRounds) * mZ
   const nDataVars = windowRounds * nData
   const nMeasVars = windowRounds * mZ
   const nTotalVars = nDataVars + nMeasVars
@@ -3276,11 +3299,15 @@ function buildSpaceTimeDetectorMatrixGf2(hZ: SparseModMatrix, windowRounds: numb
       }
     }
   }
-  // Measurement error on check c in round r triggers detector (r, c) AND detector (r + 1, c)
+  // Measurement error on check c in round r triggers detector (r, c) AND (r + 1, c) when in window
   for (let r = 0; r < windowRounds; r++) {
     const colOff = nDataVars + r * mZ
+    const hasNextRow = closedTopBoundary || r + 1 < windowRounds
     for (let c = 0; c < mZ; c++) {
-      triples.push([r * mZ + c, colOff + c, 1], [(r + 1) * mZ + c, colOff + c, 1])
+      triples.push([r * mZ + c, colOff + c, 1])
+      if (hasNextRow) {
+        triples.push([(r + 1) * mZ + c, colOff + c, 1])
+      }
     }
   }
 
@@ -3302,7 +3329,7 @@ function decodeIbmBbSpaceTimeBpOsd(
   pMeasRound: number,
   erasedPerRound: readonly Uint8Array[],
   osdOrder: 0 | 2,
-  stCache: Map<number, SpaceTimeDetectorMatrix>,
+  stCache: Map<string, SpaceTimeDetectorMatrix>,
 ): { readonly correction: Uint8Array; readonly osdCalls: number; readonly bpConvergedCalls: number } {
   const totalNoisyRounds = roundSyndromes.length - 1
   const nData = code.nData
@@ -3330,13 +3357,15 @@ function decodeIbmBbSpaceTimeBpOsd(
     const wR = Math.min(windowSize, totalNoisyRounds - startR)
     const isFinalWindow = startR + wR >= totalNoisyRounds
     const stepCommit = isFinalWindow ? wR : Math.min(commitSize, wR)
-    let st = stCache.get(wR)
+    const cacheKey = `${wR}:${isFinalWindow ? 'closed' : 'open'}`
+    let st = stCache.get(cacheKey)
     if (!st) {
-      st = buildSpaceTimeDetectorMatrixGf2(code.hZ, wR)
-      stCache.set(wR, st)
+      st = buildSpaceTimeDetectorMatrixGf2(code.hZ, wR, isFinalWindow)
+      stCache.set(cacheKey, st)
     }
-    const winSyn = new Uint8Array((wR + 1) * mZ)
-    for (let r = 0; r <= wR; r++) {
+    const nRowsInWin = isFinalWindow ? wR + 1 : wR
+    const winSyn = new Uint8Array(nRowsInWin * mZ)
+    for (let r = 0; r < nRowsInWin; r++) {
       winSyn.set(dets[startR + r]!, r * mZ)
     }
     const priors = new Float64Array(st.hSt.cols)
@@ -3657,8 +3686,49 @@ function applyRealisticCircuitRound(
     }
   }
 
-  // 2. Circuit-level gate-by-gate Z-stabilizer extraction with propagating multi-atom hook faults!
-  // Ancilla faults occurring at gate step j propagate forward onto remaining schedule atoms j+1..w-1
+  // 2. Exact CSS circuit-level two-phase extraction (X-check hook propagation + Z-check syndrome extraction)
+  // Exact 2-qudit depolarizing Pauli channel fractions in the X-error sector:
+  //   q = 2 (15 nontrivial 2-qubit Paulis): data-only 4/15, anc-only 4/15, correlated data+anc 4/15
+  //   q = 3 (80 nontrivial 2-qutrit Paulis): data-only 18/80, anc-only 18/80, correlated data+anc 36/80
+  const fracDataOnly = mod === 2 ? 4.0 / 15.0 : 18.0 / 80.0
+  const fracAncOnly = mod === 2 ? 4.0 / 15.0 : 18.0 / 80.0
+  const fracBoth = mod === 2 ? 4.0 / 15.0 : 36.0 / 80.0
+  const pCut1 = fracDataOnly * p2qEff
+  const pCut2 = (fracDataOnly + fracAncOnly) * p2qEff
+  const pCut3 = (fracDataOnly + fracAncOnly + fracBoth) * p2qEff
+
+  // 2A. X-stabilizer extraction phase (CSUM/CNOT control=X-ancilla -> target=data):
+  //     An X-fault on the X-ancilla at gate step j propagates genuinely as X-errors onto remaining
+  //     data atoms step+1..w_X-1 of that X-stabilizer row H_X[r] (stabilizer-equivalent to weight <= floor(w_X/2))!
+  for (let r = 0; r < code.mX; r++) {
+    const row = code.hX.rowEntries[r]!
+    const w = row.length
+    for (let step = 0; step < w; step++) {
+      const [q, hVal] = row[step]!
+      const u = rng.nextUnit()
+      if (u < pCut1) {
+        err[q] = (err[q]! + randNz()) % mod
+      } else if (u < pCut2) {
+        const fAnc = randNz()
+        for (let nxt = step + 1; nxt < w; nxt++) {
+          const [qNxt, hNxt] = row[nxt]!
+          err[qNxt] = (err[qNxt]! + ((fAnc * hNxt) % mod)) % mod
+        }
+      } else if (u < pCut3) {
+        const fData = randNz()
+        const fAnc = randNz()
+        err[q] = (err[q]! + ((fData * hVal) % mod)) % mod
+        for (let nxt = step + 1; nxt < w; nxt++) {
+          const [qNxt, hNxt] = row[nxt]!
+          err[qNxt] = (err[qNxt]! + ((fAnc * hNxt) % mod)) % mod
+        }
+      }
+    }
+  }
+
+  // 2B. Z-stabilizer extraction phase (CSUM/CNOT control=data -> target=Z-ancilla):
+  //     Data X-faults persist on data (and flip the Z-ancilla readout if occurring before the entangling gate);
+  //     Z-ancilla X-faults do not propagate X-errors onto data, and corrupt the Z-syndrome readout!
   const ancReadoutFault = new Uint8Array(mZ)
   for (let c = 0; c < mZ; c++) {
     const sched = code.zCheckSchedules[c]!
@@ -3670,27 +3740,18 @@ function applyRealisticCircuitRound(
         ancReadoutFault[c] = (ancReadoutFault[c]! + randNz()) % mod
       }
       const u = rng.nextUnit()
-      if (u < 0.35 * p2qEff) {
-        // Single-atom data fault on q
-        err[q] = (err[q]! + randNz()) % mod
-      } else if (u < 0.7 * p2qEff) {
-        // Genuine ancilla fault propagating as a circuit hook fault onto remaining atoms step+1..w-1!
-        const f = randNz()
-        ancReadoutFault[c] = (ancReadoutFault[c]! + f) % mod
-        for (let nxt = step + 1; nxt < w; nxt++) {
-          const [qNxt, hNxt] = sched[nxt]!
-          err[qNxt] = (err[qNxt]! + ((f * hNxt) % mod)) % mod
-        }
-      } else if (u < 0.85 * p2qEff) {
-        // Correlated two-atom (data + ancilla hook) fault
+      if (u < pCut1) {
+        // Post-gate data X-fault (misses current Z-check readout, caught next round)
         const fData = randNz()
-        const fAnc = randNz()
-        err[q] = (err[q]! + ((fData * hVal) % mod)) % mod
-        ancReadoutFault[c] = (ancReadoutFault[c]! + fAnc) % mod
-        for (let nxt = step + 1; nxt < w; nxt++) {
-          const [qNxt, hNxt] = sched[nxt]!
-          err[qNxt] = (err[qNxt]! + ((fAnc * hNxt) % mod)) % mod
-        }
+        err[q] = (err[q]! + fData) % mod
+        ancReadoutFault[c] = (ancReadoutFault[c]! + mod - ((fData * hVal) % mod)) % mod
+      } else if (u < pCut2) {
+        // Z-ancilla X-fault -> flips Z-check measurement readout
+        ancReadoutFault[c] = (ancReadoutFault[c]! + randNz()) % mod
+      } else if (u < pCut3) {
+        // Correlated data-X + Z-ancilla readout fault
+        err[q] = (err[q]! + randNz()) % mod
+        ancReadoutFault[c] = (ancReadoutFault[c]! + randNz()) % mod
       }
     }
   }
@@ -3743,7 +3804,18 @@ export function runCircuitMcForCode(
   const n = code.nData
   const mZ = code.mZ
   const surfaceBfs = code.family === 'surface_2d' ? buildSurface2dBfsTable(code.hZ) : null
-  const stCache = new Map<number, SpaceTimeDetectorMatrix>()
+  const stCache = new Map<string, SpaceTimeDetectorMatrix>()
+  // Joint single-shot syndrome-and-data matrix H_aug = [H_Z | I_{m_Z}] over GF(3) (Quintavalle et al. 2021):
+  // prevents OSD inconsistency blow-up whenever M_Z leaves a small residual measurement error outside im(H_Z)!
+  let hSingleShotAug: SparseModMatrix | null = null
+  if (code.singleShot && code.mZMat !== null) {
+    const augTriples: [number, number, number][] = []
+    for (let r = 0; r < mZ; r++) {
+      for (const [col, v] of code.hZ.rowEntries[r]!) augTriples.push([r, col, v])
+      augTriples.push([r, n + r, 1])
+    }
+    hSingleShotAug = buildSparseModMatrix(mZ, n + mZ, 3, augTriples)
+  }
   const wSpatial = Math.log((1.0 - pDataPriorBase) / pDataPriorBase)
   const wTimelike = Math.log((1.0 - pMeasPriorBase) / pMeasPriorBase)
 
@@ -3761,10 +3833,14 @@ export function runCircuitMcForCode(
       const leaked = new Uint8Array(n)
       const rawErrTrack = new Uint8Array(n)
 
-      if (code.singleShot && code.mZMat !== null) {
+      if (code.singleShot && code.mZMat !== null && hSingleShotAug !== null) {
         // 4D Single-Shot Ternary qLDPC (Direct D_4/{3,3,4,3} or T^4_3): T consecutive noisy single-shot cycles!
         const measPriors = new Float64Array(mZ).fill(pMeasPriorBase)
-        const dataPriors = new Float64Array(n)
+        const pResSlack = enableMetaRepair
+          ? Math.min(0.05, Math.max(2e-4, 0.15 * pMeasPriorBase))
+          : Math.min(0.25, pMeasPriorBase)
+        const augPriors = new Float64Array(n + mZ)
+        augPriors.fill(pResSlack, n)
         for (let cyc = 0; cyc < cyclesT; cyc++) {
           const prevErr = Uint8Array.from(err)
           const { noisySyndrome, erasedMask } = applyRealisticCircuitRound(
@@ -3794,13 +3870,29 @@ export function runCircuitMcForCode(
             }
           }
           for (let q = 0; q < n; q++) {
-            dataPriors[q] = erasedMask[q]! !== 0 ? 2.0 / 3.0 : pDataPriorBase
+            augPriors[q] = erasedMask[q]! !== 0 ? 2.0 / 3.0 : pDataPriorBase
           }
           let dataCorr: Uint8Array
           if (useGreedyControl) {
             dataCorr = decodeGreedyFlipMod(code.hZ, repairedSyn, 24)
+          } else if (enableMetaRepair) {
+            // Stage 2: Joint [H_Z | I_{m_Z}] GF(3) BP-OSD absorbs residual measurement defects locally
+            const dDec = decodeBpOsdGf3(hSingleShotAug, repairedSyn, augPriors, osdOrder, 20, 0.65, 8)
+            totalDecodeCalls++
+            if (dDec.bpConverged) bpConvergedCalls++
+            if (dDec.osdInvoked) osdInvokedCalls++
+            dataCorr = dDec.correction.subarray(0, n)
           } else {
-            const dDec = decodeBpOsdGf3(code.hZ, repairedSyn, dataPriors, osdOrder, 20, 0.65, 10)
+            // Ablated control (no M_Z meta-repair and no syndrome-slack decoupling): direct H_Z BP-OSD on raw noisy syndrome
+            const dDec = decodeBpOsdGf3(
+              code.hZ,
+              repairedSyn,
+              augPriors.subarray(0, n),
+              osdOrder,
+              20,
+              0.65,
+              8,
+            )
             totalDecodeCalls++
             if (dDec.bpConverged) bpConvergedCalls++
             if (dDec.osdInvoked) osdInvokedCalls++
@@ -5002,8 +5094,27 @@ function fitBayesian6ParamDispersion(
     if (Math.sqrt(stepNorm) < 1e-11) break
   }
 
-  // 2. Exact 6x6 Laplace covariance at thetaMap + independent Schur-complement check
-  const { hess: hMap } = evalFisherAndGrad(thetaMap, true)
+  // 2. Exact 6x6 Laplace covariance at thetaMap (exact negative log-posterior Hessian including curvature)
+  // Compute exact Hessian via central FD of analytical gradient around thetaMap (symmetrized)
+  const hMap: number[][] = Array.from({ length: 6 }, () => new Array<number>(6).fill(0.0))
+  const fdSteps = [1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5] as const
+  for (let c = 0; c < 6; c++) {
+    const h = fdSteps[c]!
+    const tp = Float64Array.from(thetaMap)
+    const tm = Float64Array.from(thetaMap)
+    tp[c] = tp[c]! + h
+    tm[c] = tm[c]! - h
+    const gp = evalFisherAndGrad(tp, true).grad
+    const gm = evalFisherAndGrad(tm, true).grad
+    for (let r = 0; r < 6; r++) hMap[r]![c] = -(gp[r]! - gm[r]!) / (2.0 * h)
+  }
+  for (let r = 0; r < 6; r++) {
+    for (let c = r + 1; c < 6; c++) {
+      const avg = 0.5 * (hMap[r]![c]! + hMap[c]![r]!)
+      hMap[r]![c] = avg
+      hMap[c]![r] = avg
+    }
+  }
   const covMap = invertMatrixStrict(hMap)
   const laplaceSeCP = Math.sqrt(covMap[5]![5]!)
 
@@ -5042,14 +5153,14 @@ function fitBayesian6ParamDispersion(
 
   if (runMcmc) {
     const chol = choleskyDecomposeStrict(covMap)
-    const stepScale = 2.38 / Math.sqrt(6.0)
+    const stepScale = 2.15 / Math.sqrt(6.0)
     const nChains = 4
-    const nBurn = 600
-    const nKeep = 2400
 
     const runChains = (
       enforcePhysicalBound: boolean,
       seedOffset: bigint,
+      nBurn: number,
+      nKeep: number,
     ): {
       readonly chainsPerParam: Float64Array[][]
       readonly accRate: number
@@ -5087,11 +5198,13 @@ function fitBayesian6ParamDispersion(
         const prop = new Float64Array(6)
 
         for (let step = 0; step < nBurn + nKeep; step++) {
+          // Symmetric 2-scale proposal kernel (satisfies exact detailed balance & mixes curved posteriors cleanly)
+          const sc = (step & 3) === 0 ? 0.5 * stepScale : stepScale
           for (let p = 0; p < 6; p++) zBuf[p] = rng.nextNormal()
           for (let r = 0; r < 6; r++) {
             let s = 0
             for (let c = 0; c <= r; c++) s += chol[r]![c]! * zBuf[c]!
-            prop[r] = cur[r]! + stepScale * s
+            prop[r] = cur[r]! + sc * s
           }
           const propLp = evalLogPosterior(prop, enforcePhysicalBound)
           const diff = propLp - curLp
@@ -5109,8 +5222,8 @@ function fitBayesian6ParamDispersion(
       return { chainsPerParam, accRate: totalAccepted / totalSteps }
     }
 
-    // (a) Unconstrained nonlinear posterior MCMC (exact dual-method check against Laplace!)
-    const unc = runChains(false, 0n)
+    // (a) Unconstrained nonlinear posterior MCMC (4 chains x 12,000 draws = 48,000 post-burn-in draws!)
+    const unc = runChains(false, 0n, 1500, 12000)
     mcmcAcceptanceRate = unc.accRate
     maxSplitRhatAll6 = 0
     for (let p = 0; p < 6; p++) {
@@ -5125,7 +5238,7 @@ function fitBayesian6ParamDispersion(
     }
 
     // (b) Physically truncated (eta <= 0.25, |chi_eff| <= 0.99) 4-chain MCMC sensitivity check
-    const bnd = runChains(true, 8n)
+    const bnd = runChains(true, 8n, 1000, 4000)
     const bndStats = computeSplitRhatAndEss(bnd.chainsPerParam[5]!)
     boundedMcmcMeanCP = bndStats.mean
     boundedMcmcSeCP = bndStats.sd
@@ -5760,10 +5873,10 @@ export function runBpOsdBlossomD4QldpcAndBayesianGwoscLab(): FullBpOsdBlossomAnd
     regulatorsAndCutoffs: [
       'Edmonds Weighted Blossom MWPM: exact O(V^3) primal-dual with 100x quantized log-likelihood weights and 2k-vertex boundary-twin reduction, verified to 0.0 discrepancy against independent O(V^2 2^V) Bitmask DP across 32 adversarial graphs',
       'GF(2) BP-OSD-2 (IBM BB): layered normalized min-sum BP (alpha = 0.625, maxIters = 24) + bit-packed reliability-ordered OSD-2 (lambda = 16) on sliding-window 3D space-time detector matrices H_ST (W <= 6, commit <= 3)',
-      'GF(3) BP-OSD-2 (Direct 4D D_4/{3,3,4,3} & T^4_3): damped circular-convolution sum-product BP (damping = 0.65, maxIters = 20) + GF(3) OSD-2 (lambda = 10) applied in 2 stages (M_Z meta-check repair + H_Z data decoding with heralded 2/3 erasure priors)',
-      'Circuit-level noise: explicit gate-by-gate schedule with forward-propagating ancilla hook faults, Rb-87 minimum-jerk QHO shuttle heating (2% trap inhomogeneity), persistent qutrit leakage (p_leak = 0.5*p_2q, 70% repump/cycle) + 1.5x qutrit gate/readout/time penalty, and atom loss p_loss in {0, 1e-3, 3e-3} with 150 us reservoir reload',
+      'GF(3) BP-OSD-2 (Direct 4D D_4/{3,3,4,3} & T^4_3): damped circular-convolution sum-product BP (damping = 0.65, maxIters = 20) + GF(3) OSD-2 (lambda = 8) applied in 2 stages (M_Z meta-check repair + joint single-shot [H_Z | I_{m_Z}] data/residual-syndrome decoding with heralded 2/3 erasure priors)',
+      'Circuit-level noise: exact two-phase CSS gate schedule (q-ary 2-qudit depolarizing Pauli channel: 4/15 per class for q=2, 18/80/18/80/36/80 for q=3) with forward-propagating X-ancilla hooks along H_X and Z-ancilla readout flips along H_Z, Rb-87 minimum-jerk QHO shuttle heating (2% trap inhomogeneity), persistent qutrit leakage (p_leak = 0.5*p_2q, 70% repump/cycle) + 1.5x qutrit gate/readout/time penalty, and atom loss p_loss in {0, 1e-3, 3e-3} with 150 us reservoir reload',
       'GWOSC archive: SHA-256 8e140af4458767d2d3e0eca4bcf6f46300da77cf533d569b0200ea242267bd3f (4,932,621 bytes, 26 BBH events, 1024 Hz / 2 Hz FFT 36-360 Hz); Planck 2018 FRW distances (H_0 = 67.4 km/s/Mpc, Omega_m = 0.315, Omega_Lambda = 0.685)',
-      'GWOSC 6-parameter Bayesian marginalization: (phi_c, t_c, ln M_c, eta, chi_eff, c_p) with GWTC Gaussian priors (sigma_{ln M_c} = 0.03, sigma_eta = 0.015, sigma_{chi_eff} = 0.12) plus flat-prior sensitivity and physically bounded eta <= 0.25 MCMC; 4 chains x (600 burn-in + 2400 post-burn-in) = 9,600 draws per event, split Gelman-Rubin R-hat < 1.02',
+      'GWOSC 6-parameter Bayesian marginalization: (phi_c, t_c, ln M_c, eta, chi_eff, c_p) with GWTC Gaussian priors (sigma_{ln M_c} = 0.03, sigma_eta = 0.015, sigma_{chi_eff} = 0.12) plus flat-prior sensitivity and physically bounded eta <= 0.25 MCMC; 4 chains x (1500 burn-in + 12000 post-burn-in) = 48,000 draws per event, split Gelman-Rubin R-hat < 1.02',
       'Phenomenological IMR continuation (12 heavy mergers, f_ISCO < 48 Hz): smooth C^1 tanh transition from 3.5PN TaylorF2 at f_ISCO through f_merg to Kerr (2,2,0) Lorentzian ringdown phase up to min(1.15 f_220, 340 Hz), audited via paired synthetic c_4 = 0.15 rad injection recovery and real-data Cochran Q_4/df calibration',
     ],
   }
