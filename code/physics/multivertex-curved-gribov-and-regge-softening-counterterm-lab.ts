@@ -9,12 +9,15 @@
 // Single-source units, signature, and sign conventions:
 //   - Natural lattice units: hbar = c = k_B = a_0 = 1.
 //   - Metric signature: Euclidean (+, +, +, +) throughout Parts A and B.
-//   - Euclidean 4D Regge action with optional dimensionless Hamber-Williams R^2 counterterm:
-//       S_Regge = sum_h A_h * epsilon_h - Lambda * sum_sigma V_4(sigma)
-//                 + c_R * sum_{h in interior} (A_h^2 * epsilon_h^2) / V_h
-//     where V_h = (1/10) * sum_{sigma supset h} V_4(sigma) is the exact barycentric dual 4-volume
-//     associated with hinge h (summing to sum_sigma V_4(sigma) identically), and Hartle-Sorkin
-//     boundary dihedral target angles are pi on boundary hinges and 2*pi on interior hinges.
+//   - Euclidean 4D Regge action with optional dimensionless higher-curvature R^2 counterterms:
+//       (a) Integrated Starobinsky R^2 counterterm:
+//             S_total = E - Lambda * V + c_R * (E - kappa_0 * V)^2 / V
+//           where E = sum_h A_h * epsilon_h, V = sum_sigma V_4(sigma), and kappa_0 = E_{S^4}^* / V_{S^4}^*
+//           is the exact on-shell S^4(K) Einstein-Hilbert density (positive semidefinite in S_total).
+//       (b) Paired local hinge-by-hinge R^2 diagnostic control:
+//             S_local = E - Lambda * V - c_R * sum_{h in interior} (A_h * epsilon_h - 2*Lambda*V_h)^2 / V_h
+//           where V_h = (1/10) * sum_{sigma supset h} V_4(sigma) is the exact barycentric dual 4-volume.
+//     Hartle-Sorkin boundary dihedral target angles are pi on boundary hinges and 2*pi on interior hinges.
 //   - S^4(K = 4*s) stereographic metric: ds^2 = dx^2 / (1 + s |x|^2)^2, radius R = 1 / (2 * sqrt(s)),
 //     geodesic squared distance u(x, y; s) = theta^2 / (4 * s).
 // =================================================================================================
@@ -124,6 +127,7 @@ export interface PartAReggeSofteningReport {
   readonly countertermCouplingsTested: readonly number[]
   readonly countertermConstantCurvatureSweeps: readonly CountertermCouplingSweepResult[]
   readonly countertermWeylSweeps: readonly CountertermCouplingSweepResult[]
+  readonly localHingeR2ControlLevels: readonly CountertermSweepLevelRow[]
   readonly optimalCountertermCouplingConstantCurvature: number
   readonly optimalCountertermCouplingWeyl: number
   readonly matchedWeylPancakeControlLevels: readonly MatchedPancakeControlRow[]
@@ -203,7 +207,9 @@ export interface PartBMultiVertexGribovReport {
   readonly pureReggeSingleVertexSweep: readonly PureReggeOrbitSweepRow[]
   readonly pureReggeTwoVertexSweep: readonly PureReggeOrbitSweepRow[]
   readonly pureReggeSingleVertexHorizonCurvature: number | null
+  readonly pureReggeSingleVertexHorizonResidual: number
   readonly pureReggeTwoVertexHorizonCurvature: number | null
+  readonly pureReggeTwoVertexHorizonResidual: number
   readonly pureReggeTwoVertexIntrinsicCopiesFound: number
   readonly coupledHarmonicZeroQuarticFdError: number
   readonly coupledHarmonicSweepRows: readonly CoupledTwoVertexSweepRow[]
@@ -223,11 +229,14 @@ export interface PartBMultiVertexGribovReport {
   readonly postFirstHorizonRaw2dSimpsonSignedWeight: number
   readonly postFirstHorizonRaw2dSimpsonUnsignedWeight: number
   readonly postFirstHorizonDualQuadratureError: number
+  readonly compactFiveCopyProbeCurvature: number
+  readonly compactFiveCopyCount: number
+  readonly compactFiveCopyPoincareHopfSum: number
+  readonly compactFiveCopyRaw2dGaussSignedWeight: number
+  readonly compactFiveCopyRaw2dGaussUnsignedWeight: number
   readonly postSecondHorizonProbeCurvature: number
   readonly postSecondHorizonCopies: readonly TwoVertexGribovCopySolution[]
   readonly postSecondHorizonPoincareHopfSum: number
-  readonly postSecondHorizonRaw2dGaussSignedWeight: number
-  readonly postSecondHorizonRaw2dGaussUnsignedWeight: number
   readonly schur2dVs8dJacobianReductionError: number
   readonly insideMaxSo5IsometryError: number
   readonly insideMinGaugeSliceSeparation: number
