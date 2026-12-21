@@ -305,12 +305,12 @@ private lemma d4_z4_flux_gram_and_tree_matching :
     intro p q
     unfold d4UnitCovolumeFluxGram
     rw [hd4Int p q]
-    by_cases h : p = q <;> simp [h] <;> norm_num
+    split_ifs <;> norm_num
   have hz4Rat : ∀ p q : Fin 6, z4UnitCovolumeFluxGram p q = if p = q then 1 else 0 := by
     intro p q
     unfold z4UnitCovolumeFluxGram
     rw [hz4Int p q]
-    by_cases h : p = q <;> simp [h] <;> norm_num
+    split_ifs <;> norm_num
   have hratio : ∀ p : Fin 6, d4UnitCovolumeFluxGram p p / z4UnitCovolumeFluxGram p p = 2 := by
     intro p
     rw [hd4Rat p p, hz4Rat p p]
@@ -456,7 +456,7 @@ private lemma d4_four_family_a2_plane_cover :
              axisInPlane pl (rootAxisIndex (sub4 (d4Root i) (d4Root j))) then acc2 + 1
           else acc2) 0) 0) = 1) ∧
     ((1 : ℚ) / 4 < 1 / 3) := by
-  decide
+  exact ⟨by decide, by decide, by decide, by decide, by norm_num⟩
 
 private lemma d4_vs_z4_spread_ratios_and_mk_distortion :
     (∀ β : ℝ, 0 < β →
@@ -651,13 +651,25 @@ private lemma ihqcd_conformal_first_integral_implies_eom
   have hA2 : HasDerivAt (fun x => -Real.exp (A x) * W (Φ x))
       ((-Real.exp (A z) * W (Φ z)) ^ 2 -
         (4 / 9 : ℝ) * ((9 / 4 : ℝ) * Real.exp (A z) * W' (Φ z)) ^ 2) z := by
-    have hprod := hexpA.neg.mul hWcomp
+    have hneg : HasDerivAt (fun x => -Real.exp (A x))
+        (-(Real.exp (A z) * (-Real.exp (A z) * W (Φ z)))) z := hexpA.neg
+    have hprod : HasDerivAt (fun x => -Real.exp (A x) * W (Φ x))
+        (-(Real.exp (A z) * (-Real.exp (A z) * W (Φ z))) * W (Φ z) +
+          (-Real.exp (A z)) * (W' (Φ z) * ((9 / 4 : ℝ) * Real.exp (A z) * W' (Φ z)))) z :=
+      hneg.mul hWcomp
     convert hprod using 1
     ring
   have hΦ2 : HasDerivAt (fun x => (9 / 4 : ℝ) * Real.exp (A x) * W' (Φ x))
       (-3 * (-Real.exp (A z) * W (Φ z)) * ((9 / 4 : ℝ) * Real.exp (A z) * W' (Φ z)) -
         (3 / 8 : ℝ) * Real.exp (2 * A z) * ihqcdPotentialDeriv W W' W'' (Φ z)) z := by
-    have hprod := (hexpA.const_mul (9 / 4 : ℝ)).mul hW'comp
+    have hscaled : HasDerivAt (fun x => (9 / 4 : ℝ) * Real.exp (A x))
+        ((9 / 4 : ℝ) * (Real.exp (A z) * (-Real.exp (A z) * W (Φ z)))) z :=
+      hexpA.const_mul (9 / 4 : ℝ)
+    have hprod : HasDerivAt (fun x => (9 / 4 : ℝ) * Real.exp (A x) * W' (Φ x))
+        ((9 / 4 : ℝ) * (Real.exp (A z) * (-Real.exp (A z) * W (Φ z))) * W' (Φ z) +
+          ((9 / 4 : ℝ) * Real.exp (A z)) *
+            (W'' (Φ z) * ((9 / 4 : ℝ) * Real.exp (A z) * W' (Φ z)))) z :=
+      hscaled.mul hW'comp
     convert hprod using 1
     unfold ihqcdPotentialDeriv
     rw [hexp2]
@@ -687,13 +699,16 @@ private lemma ihqcd_domain_wall_first_integral_implies_eom
         ihqcdPotential W W' (Φ u) := by
     unfold ihqcdPotential; ring
   have hA2 : HasDerivAt (fun x => -W (Φ x)) (-(4 / 9 : ℝ) * ((9 / 4 : ℝ) * W' (Φ u)) ^ 2) u := by
-    have hcomp := (hW.comp u hΦ).neg
+    have hcomp : HasDerivAt (fun x => -W (Φ x))
+        (-(W' (Φ u) * ((9 / 4 : ℝ) * W' (Φ u)))) u := (hW.comp u hΦ).neg
     convert hcomp using 1
     ring
   have hΦ2 : HasDerivAt (fun x => (9 / 4 : ℝ) * W' (Φ x))
       (-4 * (-W (Φ u)) * ((9 / 4 : ℝ) * W' (Φ u)) -
         (3 / 8 : ℝ) * ihqcdPotentialDeriv W W' W'' (Φ u)) u := by
-    have hcomp := (hW'.comp u hΦ).const_mul (9 / 4 : ℝ)
+    have hcomp : HasDerivAt (fun x => (9 / 4 : ℝ) * W' (Φ x))
+        ((9 / 4 : ℝ) * (W'' (Φ u) * ((9 / 4 : ℝ) * W' (Φ u)))) u :=
+      (hW'.comp u hΦ).const_mul (9 / 4 : ℝ)
     convert hcomp using 1
     unfold ihqcdPotentialDeriv
     ring
@@ -915,7 +930,6 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
     have hba : b = -(9 / 4 : ℝ) * Q * a := by
       dsimp [a, b]
       field_simp [hden_ne]
-      ring
     refine ⟨ha_neg, hb_pos, hcPot_pos, ?_, ?_⟩
     · intro z hz
       have hzne : z ≠ 0 := ne_of_gt hz
@@ -932,14 +946,15 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
         simpa [one_div] using Real.hasDerivAt_log hzne
       have hA : HasDerivAt (fun x => a * Real.log x + Real.log (-a))
           (-Real.exp (a * Real.log z + Real.log (-a)) * Real.exp (Q * (b * Real.log z))) z := by
-        have h1 := (hlogz.const_mul a).add (hasDerivAt_const z (Real.log (-a)))
+        have h1 : HasDerivAt (fun x => a * Real.log x + Real.log (-a)) (a * (1 / z) + 0) z :=
+          (hlogz.const_mul a).add (hasDerivAt_const z (Real.log (-a)))
         convert h1 using 1
         rw [neg_mul, hexp_prod]
         ring
       have hΦ : HasDerivAt (fun x => b * Real.log x)
           ((9 / 4 : ℝ) * Real.exp (a * Real.log z + Real.log (-a)) *
             (Q * Real.exp (Q * (b * Real.log z)))) z := by
-        have h1 := hlogz.const_mul b
+        have h1 : HasDerivAt (fun x => b * Real.log x) (b * (1 / z)) z := hlogz.const_mul b
         convert h1 using 1
         have hmul :
             (9 / 4 : ℝ) * Real.exp (a * Real.log z + Real.log (-a)) *
@@ -951,11 +966,16 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
         ring
       have hBT1 : HasDerivAt (fun x => (3 / 2 : ℝ) * (a * Real.log x + Real.log (-a)))
           ((3 / 2 : ℝ) * a / z) z := by
-        have h1 := ((hlogz.const_mul a).add (hasDerivAt_const z (Real.log (-a)))).const_mul (3 / 2 : ℝ)
+        have h1 : HasDerivAt (fun x => (3 / 2 : ℝ) * (a * Real.log x + Real.log (-a)))
+            ((3 / 2 : ℝ) * (a * (1 / z) + 0)) z :=
+          ((hlogz.const_mul a).add (hasDerivAt_const z (Real.log (-a)))).const_mul (3 / 2 : ℝ)
         convert h1 using 1
         field_simp [hzne]
+        ring
       have hBT2 : HasDerivAt (fun x => (3 / 2 : ℝ) * a / x) (-(3 / 2 : ℝ) * a / z ^ 2) z := by
-        have h1 := (hasDerivAt_const z ((3 / 2 : ℝ) * a)).div (hasDerivAt_id z) hzne
+        have h1 : HasDerivAt (fun x => (3 / 2 : ℝ) * a / x)
+            ((0 * z - (3 / 2 : ℝ) * a * 1) / z ^ 2) z :=
+          (hasDerivAt_const z ((3 / 2 : ℝ) * a)).div (hasDerivAt_id z) hzne
         convert h1 using 1
         field_simp [hzne]
         ring
@@ -981,6 +1001,7 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
         have hpow := sq_lt_sq' (by linarith [Real.sqrt_nonneg (cPot / ε)]) hsqrt_lt
         rwa [Real.sq_sqrt hnn] at hpow
       refine ⟨by positivity, ?_⟩
+      change cPot / z ^ 2 < ε
       rw [div_lt_iff₀ (by positivity : 0 < z ^ 2)]
       have h1 := (div_lt_iff₀ hε).mp hsq_lt
       linarith
@@ -991,7 +1012,8 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
       rw [hzero, Real.exp_zero]
     have hA : HasDerivAt (fun x => -(c * x))
         (-Real.exp (-(c * z)) * (c * Real.exp ((2 / 3 : ℝ) * ((3 / 2 : ℝ) * c * z)))) z := by
-      have h1 := ((hasDerivAt_id z).const_mul c).neg
+      have h1 : HasDerivAt (fun x => -(c * x)) (-(c * 1)) z :=
+        ((hasDerivAt_id z).const_mul c).neg
       convert h1 using 1
       have : -Real.exp (-(c * z)) * (c * Real.exp ((2 / 3 : ℝ) * ((3 / 2 : ℝ) * c * z))) =
           -c * (Real.exp (-(c * z)) * Real.exp ((2 / 3 : ℝ) * ((3 / 2 : ℝ) * c * z))) := by ring
@@ -1000,16 +1022,17 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
     have hΦ : HasDerivAt (fun x => (3 / 2 : ℝ) * c * x)
         ((9 / 4 : ℝ) * Real.exp (-(c * z)) *
           ((2 / 3 : ℝ) * c * Real.exp ((2 / 3 : ℝ) * ((3 / 2 : ℝ) * c * z)))) z := by
-      have h1 := (hasDerivAt_id z).const_mul ((3 / 2 : ℝ) * c)
+      have h1 : HasDerivAt (fun x => (3 / 2 : ℝ) * c * x) ((3 / 2 : ℝ) * c * 1) z :=
+        (hasDerivAt_id z).const_mul ((3 / 2 : ℝ) * c)
       convert h1 using 1
       have : (9 / 4 : ℝ) * Real.exp (-(c * z)) *
             ((2 / 3 : ℝ) * c * Real.exp ((2 / 3 : ℝ) * ((3 / 2 : ℝ) * c * z))) =
           (3 / 2 : ℝ) * c *
             (Real.exp (-(c * z)) * Real.exp ((2 / 3 : ℝ) * ((3 / 2 : ℝ) * c * z))) := by ring
       rw [this, hcancel]
-      ring
     have hBT1 : HasDerivAt (fun x => (3 / 2 : ℝ) * (-(c * x))) (-(3 / 2 : ℝ) * c) z := by
-      have h1 := (((hasDerivAt_id z).const_mul c).neg).const_mul (3 / 2 : ℝ)
+      have h1 : HasDerivAt (fun x => (3 / 2 : ℝ) * (-(c * x))) ((3 / 2 : ℝ) * (-(c * 1))) z :=
+        (((hasDerivAt_id z).const_mul c).neg).const_mul (3 / 2 : ℝ)
       convert h1 using 1
       ring
     have hBT2 : HasDerivAt (fun _ : ℝ => -(3 / 2 : ℝ) * c) 0 z :=
@@ -1017,11 +1040,13 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
     exact ⟨hA, hΦ, hBT1, hBT2, by ring⟩
   · intro b hb z
     have hA1 : HasDerivAt (fun x => -(b * x ^ 2)) (-(2 * b * z)) z := by
-      have h1 := (((hasDerivAt_id z).pow 2).const_mul b).neg
+      have h1 : HasDerivAt (fun x => -(b * x ^ 2)) (-(b * (2 * z ^ (2 - 1) * 1))) z :=
+        (((hasDerivAt_id z).pow 2).const_mul b).neg
       convert h1 using 1
       ring
     have hA2 : HasDerivAt (fun x => -(2 * b * x)) (-(2 * b)) z := by
-      have h1 := ((hasDerivAt_id z).const_mul (2 * b)).neg
+      have h1 : HasDerivAt (fun x => -(2 * b * x)) (-(2 * b * 1)) z :=
+        ((hasDerivAt_id z).const_mul (2 * b)).neg
       convert h1 using 1
       ring
     have hrad_nn : 0 ≤ b / 2 + b ^ 2 * z ^ 2 := by positivity
@@ -1030,11 +1055,13 @@ private lemma gkn_criticality_trichotomy_and_exact_realizations :
       rw [mul_pow, Real.sq_sqrt hrad_nn]
       ring
     have hBT1 : HasDerivAt (fun x => (3 / 2 : ℝ) * (-(b * x ^ 2))) (-(3 * b * z)) z := by
-      have h1 := hA1.const_mul (3 / 2 : ℝ)
+      have h1 : HasDerivAt (fun x => (3 / 2 : ℝ) * (-(b * x ^ 2)))
+          ((3 / 2 : ℝ) * (-(2 * b * z))) z := hA1.const_mul (3 / 2 : ℝ)
       convert h1 using 1
       ring
     have hBT2 : HasDerivAt (fun x => -(3 * b * x)) (-(3 * b)) z := by
-      have h1 := ((hasDerivAt_id z).const_mul (3 * b)).neg
+      have h1 : HasDerivAt (fun x => -(3 * b * x)) (-(3 * b * 1)) z :=
+        ((hasDerivAt_id z).const_mul (3 * b)).neg
       convert h1 using 1
       ring
     exact ⟨hA1, hA2, hein, hBT1, hBT2, by ring⟩
@@ -1245,21 +1272,21 @@ private lemma discrete_modulation_rayleigh_and_weyl_bound :
       0 < weightedNormSq μ ψ →
       |rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ -
         rayleighQuotient q₀ μ ψ| ≤ |ε| * M) ∧
-    (∀ {N : ℕ} (q₀ : (Fin N → ℝ) → ℝ) (ε dCell M λ₀ λε : ℝ) (μ W u : Fin N → ℝ)
+    (∀ {N : ℕ} (q₀ : (Fin N → ℝ) → ℝ) (ε dCell M eigenvalue₀ eigenvalueε : ℝ) (μ W u : Fin N → ℝ)
       (ℱ : Set (Set (Fin N → ℝ))),
       0 ≤ M →
       (∀ i : Fin N, 0 ≤ μ i) →
       (∀ i : Fin N, |W i| ≤ M) →
       (∀ S ∈ ℱ, ∀ ψ ∈ S, 0 < weightedNormSq μ ψ) →
-      (∃ S ∈ ℱ, ∀ ψ ∈ S, rayleighQuotient q₀ μ ψ ≤ λ₀) →
-      (∀ S ∈ ℱ, ∃ ψ ∈ S, λ₀ ≤ rayleighQuotient q₀ μ ψ) →
+      (∃ S ∈ ℱ, ∀ ψ ∈ S, rayleighQuotient q₀ μ ψ ≤ eigenvalue₀) →
+      (∀ S ∈ ℱ, ∃ ψ ∈ S, eigenvalue₀ ≤ rayleighQuotient q₀ μ ψ) →
       (∃ S ∈ ℱ, ∀ ψ ∈ S,
         rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ ≤
-          λε) →
+          eigenvalueε) →
       (∀ S ∈ ℱ, ∃ ψ ∈ S,
-        λε ≤
+        eigenvalueε ≤
           rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ) →
-      |λε - λ₀| ≤ |ε| * M) ∧
+      |eigenvalueε - eigenvalue₀| ≤ |ε| * M) ∧
     (∀ ε dCell M : ℝ, 0 ≤ M →
       |cellModulationPotential ε dCell (fun _ : Fin 1 => M) (fun _ : Fin 1 => 0) ⟨0, by decide⟩| =
         |ε| * M) := by
@@ -1311,22 +1338,22 @@ private lemma discrete_modulation_rayleigh_and_weyl_bound :
           unfold weightedNormSq
           rw [Finset.mul_sum]
   have hweyl :
-      ∀ {N : ℕ} (q₀ : (Fin N → ℝ) → ℝ) (ε dCell M λ₀ λε : ℝ) (μ W u : Fin N → ℝ)
+      ∀ {N : ℕ} (q₀ : (Fin N → ℝ) → ℝ) (ε dCell M eigenvalue₀ eigenvalueε : ℝ) (μ W u : Fin N → ℝ)
         (ℱ : Set (Set (Fin N → ℝ))),
         0 ≤ M →
         (∀ i : Fin N, 0 ≤ μ i) →
         (∀ i : Fin N, |W i| ≤ M) →
         (∀ S ∈ ℱ, ∀ ψ ∈ S, 0 < weightedNormSq μ ψ) →
-        (∃ S ∈ ℱ, ∀ ψ ∈ S, rayleighQuotient q₀ μ ψ ≤ λ₀) →
-        (∀ S ∈ ℱ, ∃ ψ ∈ S, λ₀ ≤ rayleighQuotient q₀ μ ψ) →
+        (∃ S ∈ ℱ, ∀ ψ ∈ S, rayleighQuotient q₀ μ ψ ≤ eigenvalue₀) →
+        (∀ S ∈ ℱ, ∃ ψ ∈ S, eigenvalue₀ ≤ rayleighQuotient q₀ μ ψ) →
         (∃ S ∈ ℱ, ∀ ψ ∈ S,
           rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ ≤
-            λε) →
+            eigenvalueε) →
         (∀ S ∈ ℱ, ∃ ψ ∈ S,
-          λε ≤
+          eigenvalueε ≤
             rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ) →
-        |λε - λ₀| ≤ |ε| * M := by
-    intro N q₀ ε dCell M λ₀ λε μ W u ℱ hM hμ hW hpos h0_ub h0_lb hε_ub hε_lb
+        |eigenvalueε - eigenvalue₀| ≤ |ε| * M := by
+    intro N q₀ ε dCell M eigenvalue₀ eigenvalueε μ W u ℱ hM hμ hW hpos h0_ub h0_lb hε_ub hε_lb
     rw [abs_le]
     constructor
     · rcases hε_ub with ⟨Sε, hSε, hleε⟩
@@ -1355,8 +1382,9 @@ private lemma discrete_modulation_rayleigh_and_weyl_bound :
     confining IHQCD UV superpotential lock `c_1 * c_2 = 790 / 363`, certifies the exact
     `{3, 3, 3, 4, 3}` radial hyperbolic cell step `d_cell = 2 ln φ > 0` (`cosh d_cell = 3 / 2`),
     and proves sharp pointwise, Rayleigh-quotient (`|R(H_ε, ψ) - R(H_0, ψ)| ≤ |ε| * M`), and
-    general Courant-Fischer min-max Weyl eigenvalue perturbation bounds (`|λ_ε - λ_0| ≤ |ε| * M`)
-    under bounded cosine discrete cell modulation `H_ε = H_0 + ε cos(2 π u / d_cell) W`. -/
+    general Courant-Fischer min-max Weyl eigenvalue perturbation bounds
+    (`|eigenvalue_ε - eigenvalue_0| ≤ |ε| * M`) under bounded cosine discrete cell modulation
+    `H_ε = H_0 + ε cos(2 π u / d_cell) W`. -/
 theorem thm_ihqcd_uv_beta_matching_and_discrete_modulation_perturbation_bound :
     (ymBeta0 3 = 11 ∧
       ymBeta1 3 = 102 ∧
@@ -1379,21 +1407,21 @@ theorem thm_ihqcd_uv_beta_matching_and_discrete_modulation_perturbation_bound :
         0 < weightedNormSq μ ψ →
         |rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ -
           rayleighQuotient q₀ μ ψ| ≤ |ε| * M) ∧
-      (∀ {N : ℕ} (q₀ : (Fin N → ℝ) → ℝ) (ε dCell M λ₀ λε : ℝ) (μ W u : Fin N → ℝ)
+      (∀ {N : ℕ} (q₀ : (Fin N → ℝ) → ℝ) (ε dCell M eigenvalue₀ eigenvalueε : ℝ) (μ W u : Fin N → ℝ)
         (ℱ : Set (Set (Fin N → ℝ))),
         0 ≤ M →
         (∀ i : Fin N, 0 ≤ μ i) →
         (∀ i : Fin N, |W i| ≤ M) →
         (∀ S ∈ ℱ, ∀ ψ ∈ S, 0 < weightedNormSq μ ψ) →
-        (∃ S ∈ ℱ, ∀ ψ ∈ S, rayleighQuotient q₀ μ ψ ≤ λ₀) →
-        (∀ S ∈ ℱ, ∃ ψ ∈ S, λ₀ ≤ rayleighQuotient q₀ μ ψ) →
+        (∃ S ∈ ℱ, ∀ ψ ∈ S, rayleighQuotient q₀ μ ψ ≤ eigenvalue₀) →
+        (∀ S ∈ ℱ, ∃ ψ ∈ S, eigenvalue₀ ≤ rayleighQuotient q₀ μ ψ) →
         (∃ S ∈ ℱ, ∀ ψ ∈ S,
           rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ ≤
-            λε) →
+            eigenvalueε) →
         (∀ S ∈ ℱ, ∃ ψ ∈ S,
-          λε ≤
+          eigenvalueε ≤
             rayleighQuotient (perturbedQuadraticForm q₀ μ (cellModulationPotential ε dCell W u)) μ ψ) →
-        |λε - λ₀| ≤ |ε| * M) ∧
+        |eigenvalueε - eigenvalue₀| ≤ |ε| * M) ∧
       (∀ ε dCell M : ℝ, 0 ≤ M →
         |cellModulationPotential ε dCell (fun _ : Fin 1 => M) (fun _ : Fin 1 => 0) ⟨0, by decide⟩| =
           |ε| * M)) :=
