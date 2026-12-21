@@ -209,15 +209,27 @@ private lemma eightRay_basis_norms_and_orthogonality :
 
 private lemma eightRayUnnormCol_eq_gauge (i : Fin 8) (hi : i.val < 4) :
     eightRayUnnormCol i = gaugeBasisVec ⟨i.val, hi⟩ := by
-  fin_cases i <;> first | rfl | omega
+  rcases i with ⟨val, hlt⟩
+  dsimp only at hi
+  match val with
+  | 0 | 1 | 2 | 3 => rfl
+  | _ + 4 => omega
 
 private lemma eightRayUnnormCol_eq_conf (i : Fin 8) (hi : i.val = 4) :
     eightRayUnnormCol i = conformalBasisVec := by
-  fin_cases i <;> first | rfl | omega
+  rcases i with ⟨val, hlt⟩
+  have hVal : val = 4 := hi
+  subst hVal
+  rfl
 
 private lemma eightRayUnnormCol_eq_tt (i : Fin 8) (hi : 5 ≤ i.val) :
     eightRayUnnormCol i = ttBasisVec ⟨i.val - 5, by omega⟩ := by
-  fin_cases i <;> first | rfl | omega
+  rcases i with ⟨val, hlt⟩
+  dsimp only at hi
+  match val with
+  | 5 | 6 | 7 => rfl
+  | 0 | 1 | 2 | 3 | 4 => omega
+  | _ + 8 => omega
 
 private lemma eightRayUnnormCol_dot (i j : Fin 8) :
     dotProduct (eightRayUnnormCol i) (eightRayUnnormCol j) =
@@ -250,6 +262,7 @@ private lemma eightRayUnnormCol_dot (i j : Fin 8) :
         exact hB.2.2.2.2.2.1 ⟨j.val, hj⟩
       · by_cases hj4 : j.val = 4
         · have hEq : i = j := Fin.ext (hi4.trans hj4.symm)
+          rw [eightRayUnnormCol_eq_conf j hj4]
           subst hEq
           simp only [↓reduceIte, hi]
           exact hB.2.2.1
@@ -932,15 +945,25 @@ private lemma coupledPolarBlock_eigenpairs_and_det (a b : ℝ) :
   · ext i j
     fin_cases i <;> fin_cases j <;> simp [coupledPolarBlock]
   · ext i
-    fin_cases i <;>
-      (simp only [coupledPolarBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul];
-       ring)
+    fin_cases i
+    · rw [show (⟨0, by decide⟩ : Fin 2) = 0 from rfl]
+      simp only [coupledPolarBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]
+      ring
+    · rw [show (⟨1, by decide⟩ : Fin 2) = 1 from rfl]
+      simp only [coupledPolarBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]
+      ring
   · ext i
-    fin_cases i <;>
-      (simp only [coupledPolarBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul];
-       ring)
+    fin_cases i
+    · rw [show (⟨0, by decide⟩ : Fin 2) = 0 from rfl]
+      simp only [coupledPolarBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]
+      ring
+    · rw [show (⟨1, by decide⟩ : Fin 2) = 1 from rfl]
+      simp only [coupledPolarBlock, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]
+      ring
   · norm_num [dotProduct]
   · simp [coupledPolarBlock, Matrix.det_fin_two]
     ring
