@@ -3768,7 +3768,42 @@ private def manifest_GWOSCO4StackAndTweezerQLDPCShootout : List Unit := [
   checkHeadline (@Vibe.GWOSCO4StackAndTweezerQLDPCShootout.thm_gwosc_coherent_stack_variance_reduction_and_quartic_suppression)
 ]
 
-/-- Complete `2,208`-theorem manifest aggregator summing ALL `386` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.IsometricBranchingGaugeAndThermodynamicD4SMG` (3 headline theorems). -/
+private def manifest_IsometricBranchingGaugeAndThermodynamicD4SMG : List Unit := [
+  checkHeadline (@Vibe.IsometricBranchingGaugeAndThermodynamicD4SMG.thm_isometric_free_tree_independence_and_bethe_horosphere_instability.{0}),
+  checkHeadline (@Vibe.IsometricBranchingGaugeAndThermodynamicD4SMG.thm_d4_staggered_neel_eigenvalue_and_gauged_spin7_invariance),
+  checkHeadline (@Vibe.IsometricBranchingGaugeAndThermodynamicD4SMG.thm_sm16_hypercharge_moment_cancellation_and_fifth_moment_obstruction)
+]
+
+/-- `Vibe.NativeD4TetrahedralRGAndDynamicalIHQCDDilaton` (3 headline theorems). -/
+private def manifest_NativeD4TetrahedralRGAndDynamicalIHQCDDilaton : List Unit := [
+  checkHeadline (@Vibe.NativeD4TetrahedralRGAndDynamicalIHQCDDilaton.thm_d4_tree_matching_factor_two_and_tetrahedral_blocking_combinatorics),
+  checkHeadline (@Vibe.NativeD4TetrahedralRGAndDynamicalIHQCDDilaton.thm_ihqcd_einstein_dilaton_first_integral_and_confinement_criticality),
+  checkHeadline (@Vibe.NativeD4TetrahedralRGAndDynamicalIHQCDDilaton.thm_ihqcd_uv_beta_matching_and_discrete_modulation_perturbation_bound)
+]
+
+/-- `Vibe.MultivertexCurvedGribovAndReggeSofteningCounterterm` (3 headline theorems). -/
+private def manifest_MultivertexCurvedGribovAndReggeSofteningCounterterm : List Unit := [
+  checkHeadline (@Vibe.MultivertexCurvedGribovAndReggeSofteningCounterterm.thm_mcgr_conformal_tt_decomposition_and_starobinsky_r2_cure),
+  checkHeadline (@Vibe.MultivertexCurvedGribovAndReggeSofteningCounterterm.thm_mcgr_zero_quartic_coupled_gribov_cascade_and_neuberger_zero),
+  checkHeadline (@Vibe.MultivertexCurvedGribovAndReggeSofteningCounterterm.thm_mcgr_master_scope_boundary)
+]
+
+/-- `Vibe.BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion` (3 headline theorems). -/
+private def manifest_BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion : List Unit := [
+  checkHeadline (@Vibe.BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.thm_d4_16cell_fvector_euler_zero_and_single_shot_homology_six),
+  checkHeadline (@Vibe.BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.thm_blossom_primal_dual_optimality_and_odd_set_gap),
+  checkHeadline (@Vibe.BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.thm_fisher_schur_marginalization_widening_and_quartic_scaling)
+]
+
+/-- `Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor` (3 headline theorems). -/
+private def manifest_FiveDBraneLoopUnificationAndPredictiveZ24Flavor : List Unit := [
+  checkHeadline (@Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor.thm_orbifold_su5_differential_index_and_unbroken_vanishing),
+  checkHeadline (@Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor.thm_warped_brane_loop_cutoff_window_and_wrong_sign_obstruction),
+  checkHeadline (@Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor.thm_z24_predictive_bic_crossover_and_real_jarlskog_vanishing)
+]
+
+/-- Complete `2,223`-theorem manifest aggregator summing ALL `391` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4155,4 +4190,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_SoftWallDilatonGlueballsAndFPPolymerBridge.length +
   manifest_BackreactingD4HorizonAndLevel3ReggeGribov.length +
   manifest_Unified3DD4ScatteringBLKTAndCyclotomicFlavor.length +
-  manifest_GWOSCO4StackAndTweezerQLDPCShootout.length
+  manifest_GWOSCO4StackAndTweezerQLDPCShootout.length +
+  manifest_IsometricBranchingGaugeAndThermodynamicD4SMG.length +
+  manifest_NativeD4TetrahedralRGAndDynamicalIHQCDDilaton.length +
+  manifest_MultivertexCurvedGribovAndReggeSofteningCounterterm.length +
+  manifest_BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion.length +
+  manifest_FiveDBraneLoopUnificationAndPredictiveZ24Flavor.length
