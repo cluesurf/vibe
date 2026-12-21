@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Vibe Theory (@cluesurf/vibe)"
 message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
 type: software
-version: "2.36.0"
-date-released: "2026-12-20"
+version: "2.38.0"
+date-released: "2026-12-21"
 license: MIT
 repository-code: "https://github.com/cluesurf/vibe"
 url: "https://clue.surf/vibe"
@@ -276,3 +276,19 @@ references:
     year: 2026
     doi: "10.5281/zenodo.25442829"
     url: "https://zenodo.org/records/25442829"
+  - type: article
+    title: "Nonperturbative Closure Tests on the Five-Dimensional Hyperbolic Orthoplex Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25466275"
+    url: "https://zenodo.org/records/25466275"
+  - type: article
+    title: "Finite-Cutoff Boundaries on the Five-Dimensional Hyperbolic Orthoplex Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25477819"
+    url: "https://zenodo.org/records/25477819"
