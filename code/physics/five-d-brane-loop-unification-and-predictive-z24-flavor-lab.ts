@@ -23,8 +23,8 @@
 //       top decoupling (b_em^(5f) = 17/9, B_33^(5f) = -116/3, RK4 64 vs 128 convergence < 1e-12).
 //     * Evaluates concrete zero-continuous-parameter discrete bulk SU(5) and Spin(10) multiplet
 //       assignments (24 gauge, 5_H, 2x 5_H, bulk 24_F + 5_F + 5bar_F, Spin(10) 45 + 10_H + 16_i,
-//       plus pure UV-log diagnostic) across UV cutoff ratios Lambda_UV / k in {2, 3, 4, 5, 2pi, 8}
-//       and NDA strong-coupling scales Lambda_NDA = 24 pi^3 / (N_5 g_5^2).
+//       plus pure UV-log diagnostic) across 7 UV cutoff ratios Lambda_UV / k in
+//       {2, 3, 4, M_Pl_red/k = 4.329, 5, 2pi, 8} and NDA scales Lambda_NDA = 24 pi^3 / (N_5 g_5^2).
 //     * Paired negative controls: unbroken SU(5) (+,+) everywhere (exact zero differential shift),
 //       wrong-sign orbifold parity (widens Delta_unif > 0.25), and exact continuous sensitivity
 //       disclosure of bare and propagated 1-sigma windows in ln(Lambda_UV / k).
@@ -1613,12 +1613,22 @@ export interface PartAFiveDBraneLoopUnificationReport {
   readonly cutoffSensitivityDisclosure: {
     readonly primaryModelId: string
     readonly dInvariantDlnLambdaOverK: number
+    readonly dInvariantLocalTotalDlnRAtClosure: number
+    readonly dInvariantLocalTotalFiniteDiffCrossCheck: number
+    readonly dInvariantLocalSlopeAnalyticVsFdError: number
     readonly exactClosureCutoffRatioLambdaOverK: number
+    readonly requiredUnificationInvariantAtClosure: number
+    readonly effectiveWarpLogAtClosure: number
     readonly bareOneSigmaCutoffBand: readonly [number, number]
     readonly propagatedOneSigmaCutoffBand: readonly [number, number]
     readonly integerGridInsideBareOneSigma: boolean
     readonly canonicalReducedPlanckInsideBareOneSigma: boolean
     readonly integerGridInsidePropagatedOneSigma: boolean
+    readonly uvBraneCurvatureScaleKGeV: number
+    readonly bestGutScaleAtCanonicalMPlGeV: number
+    readonly uvBraneOverGutScaleRatio: number
+    readonly spreadAtUvBraneK: number
+    readonly uvBraneMatchingAndProtonDecayCaveat: string
   }
 }
 
@@ -2098,10 +2108,70 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
 
   const integerOnlyRows = primaryAudit.cutoffScanRows.filter((row) => row.cutoffLabel !== 'MPl')
   const planckCutoffRow = primaryAudit.cutoffScanRows.find((row) => row.cutoffLabel === 'MPl')!
+
+  // Exact bridge constants at r_* = exactClosureCutoffRatioLambdaOverK:
+  //   L_warp(r_*) = ln(k*pi*R) - ln(K_0(r_*)/K_1(r_*)),
+  //   I_req(r_*)  = (I_UV / 2pi) ln(r_*) + (I_KK / 2pi) L_warp(r_*),
+  // and exact local total derivative dI_tot / d(ln r) including -d(ln(K_0/K_1))/d(ln r):
+  //   d/dr ln(K_0/K_1) = K_0'/K_0 - K_1'/K_1 = -K_1/K_0 + K_0/K_1 + 1/r
+  //   => -d/d(ln r) ln(K_0/K_1) = r * (K_1/K_0 - K_0/K_1) - 1.
+  const evalPrimaryInvariantAtR = (r: number): { readonly invariant: number; readonly lWarp: number } => {
+    const b = evaluateScaledModifiedBesselIK(r)
+    const lWarp = Math.log(warpLogLengthKPiR) - Math.log(b.expPosX_K0 / b.expPosX_K1)
+    const invariant =
+      (primaryAudit.uvBetaUnificationInvariant / (2 * Math.PI)) * Math.log(r) +
+      (primaryAudit.kkCoeffUnificationInvariant / (2 * Math.PI)) * lWarp
+    return { invariant, lWarp }
+  }
+  const closureBridge = evalPrimaryInvariantAtR(exactClosureCutoffRatioLambdaOverK)
+  const besselAtClosure = evaluateScaledModifiedBesselIK(exactClosureCutoffRatioLambdaOverK)
+  const k0OverK1Closure = besselAtClosure.expPosX_K0 / besselAtClosure.expPosX_K1
+  const dLWarpDlnRAtClosure =
+    exactClosureCutoffRatioLambdaOverK * (1 / k0OverK1Closure - k0OverK1Closure) - 1
+  const dInvariantDlnLambdaOverK = primaryAudit.uvBetaUnificationInvariant / (2 * Math.PI)
+  const dInvariantLocalTotalDlnRAtClosure =
+    dInvariantDlnLambdaOverK +
+    (primaryAudit.kkCoeffUnificationInvariant / (2 * Math.PI)) * dLWarpDlnRAtClosure
+  const fdStepLnR = 1e-6
+  const dInvariantLocalTotalFiniteDiffCrossCheck =
+    (evalPrimaryInvariantAtR(exactClosureCutoffRatioLambdaOverK * Math.exp(fdStepLnR)).invariant -
+      evalPrimaryInvariantAtR(exactClosureCutoffRatioLambdaOverK * Math.exp(-fdStepLnR)).invariant) /
+    (2 * fdStepLnR)
+  const dInvariantLocalSlopeAnalyticVsFdError = Math.abs(
+    dInvariantLocalTotalDlnRAtClosure - dInvariantLocalTotalFiniteDiffCrossCheck,
+  )
+
+  // Explicit UV-brane scale matching audit: evaluate alpha_i^{-1}(mu = k) - Delta_i at the actual
+  // UV brane curvature scale k = 5.6256e17 GeV for M1 at canonical Lambda_UV = M_Pl_red.
+  const uvBraneCurvatureScaleKGeV = PHYSICAL_ANCHORS.ultravioletCutoffGeV
+  const uvBraneStateAtK = evolveToScaleRk4(
+    PHYSICAL_ANCHORS.fineStructureInverseAtZ,
+    PHYSICAL_ANCHORS.weakMixingSinSquaredAtZ,
+    PHYSICAL_ANCHORS.strongCouplingAtZ,
+    uvBraneCurvatureScaleKGeV,
+    benchmarkThresholdMkkGeV,
+    BENCHMARK_SPLIT_ADJOINT_BETAS,
+    true,
+    64,
+  )
+  const m1MPlShift = planckCutoffRow.totalTracelessShift
+  const eff1AtK = uvBraneStateAtK.inverseAlpha1 - m1MPlShift[0]
+  const eff2AtK = uvBraneStateAtK.inverseAlpha2 - m1MPlShift[1]
+  const eff3AtK = uvBraneStateAtK.inverseAlpha3 - m1MPlShift[2]
+  const spreadAtUvBraneK =
+    Math.max(eff1AtK, eff2AtK, eff3AtK) - Math.min(eff1AtK, eff2AtK, eff3AtK)
+  const bestGutScaleAtCanonicalMPlGeV = planckCutoffRow.evaluation.bestGutScaleGeV
+  const uvBraneOverGutScaleRatio = uvBraneCurvatureScaleKGeV / bestGutScaleAtCanonicalMPlGeV
+
   const cutoffSensitivityDisclosure = {
     primaryModelId: primarySpec.modelId,
-    dInvariantDlnLambdaOverK: primaryAudit.uvBetaUnificationInvariant / (2 * Math.PI),
+    dInvariantDlnLambdaOverK,
+    dInvariantLocalTotalDlnRAtClosure,
+    dInvariantLocalTotalFiniteDiffCrossCheck,
+    dInvariantLocalSlopeAnalyticVsFdError,
     exactClosureCutoffRatioLambdaOverK,
+    requiredUnificationInvariantAtClosure: closureBridge.invariant,
+    effectiveWarpLogAtClosure: closureBridge.lWarp,
     bareOneSigmaCutoffBand: [bareOneSigmaLowR, bareOneSigmaHighR] as readonly [number, number],
     propagatedOneSigmaCutoffBand: [propOneSigmaLowR, propOneSigmaHighR] as readonly [number, number],
     integerGridInsideBareOneSigma: integerOnlyRows.some(
@@ -2111,6 +2181,12 @@ export function runPartAFiveDBraneLoopUnificationLab(): PartAFiveDBraneLoopUnifi
     integerGridInsidePropagatedOneSigma: integerOnlyRows.some(
       (row) => row.evaluation.allThreeInsideOneSigmaPropagated,
     ),
+    uvBraneCurvatureScaleKGeV,
+    bestGutScaleAtCanonicalMPlGeV,
+    uvBraneOverGutScaleRatio,
+    spreadAtUvBraneK,
+    uvBraneMatchingAndProtonDecayCaveat:
+      `Effective 4D matching occurs at M_GUT = k / ${uvBraneOverGutScaleRatio.toFixed(2)} (${bestGutScaleAtCanonicalMPlGeV.toExponential(4)} GeV vs UV brane k = ${uvBraneCurvatureScaleKGeV.toExponential(4)} GeV, where spreadAtUvBraneK = ${spreadAtUvBraneK.toFixed(4)}); matching directly at mu = k requires lowering k to ~3.64e16 GeV (L_5 ~ 31 to keep M_KK >= 3.4 TeV) or non-universal O(${spreadAtUvBraneK.toFixed(1)}) bare UV-brane shifts. Proton lifetime tau_p = ${planckCutoffRow.evaluation.protonLifetimeConservativeYears.toExponential(2)} yr uses 4D dim-6 X,Y exchange at M_GUT; in the 5D (-,+) orbifold m_1(-,+) = ${(firstMinusPlusXyKkMassGeV / 1000).toFixed(2)} TeV, so proton stability relies on UV-localized 1st/2nd-generation fermions (c > 1/2) and absence of flavor-mixing decay via c(10_3) = 0.`,
   }
 
   return {
@@ -2659,12 +2735,14 @@ export interface PredictiveFlavorTierReport {
   readonly dualMethodMaxVijDifference: number
   readonly dualMethodJarlskogDifference: number
   readonly chargedFermionLog10RmsDex: number
-  readonly allEighteenLog10RmsDex: number
+  readonly finiteLogResidualCount: number
+  readonly finiteOnlyLog10RmsDex: number | null
+  readonly allEighteenLog10RmsDex: number | null
   readonly chiSquaredTotal: number
   readonly genuineReducedChiSquared: number | null
   readonly chiSquaredPerEighteen: number
   readonly bicChiSquared: number
-  readonly bicFactorTwoDex: number
+  readonly bicFactorTwoDex: number | null
   readonly mdlTotalBitsPdg: number
   readonly observablesWithinFactorTwo: number
   readonly observablesWithinThreeSigma: number
@@ -2809,6 +2887,7 @@ function evaluateEighteenFlavorModelWithDualCheck(args: {
   let chi2Total = 0
   let chargedLogSumSq = 0
   let allLogSumSq = 0
+  let finiteLogResidualCount = 0
   let within2x = 0
   let within3s = 0
   let worstPull = 0
@@ -2825,6 +2904,7 @@ function evaluateEighteenFlavorModelWithDualCheck(args: {
     }
     if (log10Res !== null) {
       allLogSumSq += log10Res * log10Res
+      finiteLogResidualCount += 1
     }
     if (ratio >= 0.5 && ratio <= 2.0) within2x += 1
     if (Math.abs(pull) <= 3.0) within3s += 1
@@ -2848,8 +2928,15 @@ function evaluateEighteenFlavorModelWithDualCheck(args: {
   const isStrictlyPredictive = degreesOfFreedom > 0
   const genuineReducedChiSquared = isStrictlyPredictive ? chi2Total / degreesOfFreedom : null
   const bicChiSquared = chi2Total + totalParamCount * Math.log(18)
-  // Coarse factor-of-2 texture BIC (sigma_log10 = log10(2) = 0.30103 dex)
-  const bicFactorTwoDex = allLogSumSq / (log10Of2 * log10Of2) + totalParamCount * Math.log(18)
+  const finiteOnlyLog10RmsDex =
+    finiteLogResidualCount > 0 ? Math.sqrt(allLogSumSq / finiteLogResidualCount) : null
+  const allEighteenLog10RmsDex =
+    finiteLogResidualCount === 18 ? Math.sqrt(allLogSumSq / 18) : null
+  // Coarse factor-of-2 texture BIC (sigma_log10 = log10(2) = 0.30103 dex) — strictly null unless all 18 log-residuals are finite!
+  const bicFactorTwoDex =
+    finiteLogResidualCount === 18
+      ? allLogSumSq / (log10Of2 * log10Of2) + totalParamCount * Math.log(18)
+      : null
   const mdlTotalBitsPdg = args.discreteParameterBitsMdl + chi2Total / (2 * Math.LN2)
 
   return {
@@ -2881,9 +2968,9 @@ function evaluateEighteenFlavorModelWithDualCheck(args: {
     dualMethodMaxVijDifference,
     dualMethodJarlskogDifference,
     chargedFermionLog10RmsDex: Math.sqrt(chargedLogSumSq / 9),
-    allEighteenLog10RmsDex: Number.isFinite(allLogSumSq)
-      ? Math.sqrt(allLogSumSq / 18)
-      : Number.POSITIVE_INFINITY,
+    finiteLogResidualCount,
+    finiteOnlyLog10RmsDex,
+    allEighteenLog10RmsDex,
     chiSquaredTotal: chi2Total,
     genuineReducedChiSquared,
     chiSquaredPerEighteen: chi2Total / 18,
@@ -2953,13 +3040,13 @@ interface DiscreteFluxConfig {
   readonly p2: number
 }
 
-// Fast evaluator for deterministic search and 5,000-trial null ensemble (zero approximations!)
+// Fast evaluator for deterministic search and 5,000-trial null ensemble (zero approximations, zero sentinels!)
 function evaluateDiscreteConfigFast(
   cfg: DiscreteFluxConfig,
 ): {
-  readonly trainLog10SumSq: number // 9 charged-fermion masses + |V_us| (10 observables)
-  readonly heldOut7Log10SumSq: number // |V_cb|, |V_ub|, delta_CKM, sin2(12,23,13), dm21/dm31 (7 scale-invariant held-out!)
-  readonly all18Log10SumSq: number
+  readonly trainLog10SumSq: number | null // 9 charged-fermion masses + |V_us| (10 observables); null if any pred <= 0
+  readonly heldOut7Log10SumSq: number | null // |V_cb|, |V_ub|, delta_CKM, sin2(12,23,13), dm21/dm31; null if any pred <= 0
+  readonly all18Log10SumSq: number | null // all 18 observables; null if any pred <= 0
   readonly chiSquaredTotal: number
   readonly vUs: number
   readonly vCb: number
@@ -3024,10 +3111,14 @@ function evaluateDiscreteConfigFast(
   const unc = PHYSICAL_ANCHORS.flavorUncertainties
   const rNuTarget = nT.deltaMass21SquaredEv2 / nT.deltaMass31SquaredEv2
 
-  const safeLogSq = (pred: number, target: number): number => {
-    if (pred <= 0) return 100
-    const d = Math.log10(pred / target)
-    return d * d
+  const sumCheckedLogSq = (pairs: readonly (readonly [number, number])[]): number | null => {
+    let acc = 0
+    for (const [pred, target] of pairs) {
+      if (!(pred > 0) || !Number.isFinite(pred)) return null
+      const d = Math.log10(pred / target)
+      acc += d * d
+    }
+    return acc
   }
 
   const mU = svdU.singularValues[0] * vOverSqrt2
@@ -3040,37 +3131,43 @@ function evaluateDiscreteConfigFast(
   const mMu = svdE.singularValues[1] * vOverSqrt2
   const mTau = svdE.singularValues[2] * vOverSqrt2
 
-  const trainLog10SumSq =
-    safeLogSq(mU, qT.up) +
-    safeLogSq(mC, qT.charm) +
-    safeLogSq(mT, qT.top) +
-    safeLogSq(mD, qT.down) +
-    safeLogSq(mS, qT.strange) +
-    safeLogSq(mB, qT.bottom) +
-    safeLogSq(mE, lT.electron) +
-    safeLogSq(mMu, lT.muon) +
-    safeLogSq(mTau, lT.tau) +
-    safeLogSq(obs.vUs, cT.vUs)
+  const trainLog10SumSq = sumCheckedLogSq([
+    [mU, qT.up],
+    [mC, qT.charm],
+    [mT, qT.top],
+    [mD, qT.down],
+    [mS, qT.strange],
+    [mB, qT.bottom],
+    [mE, lT.electron],
+    [mMu, lT.muon],
+    [mTau, lT.tau],
+    [obs.vUs, cT.vUs],
+  ])
 
-  const heldOut7Log10SumSq =
-    safeLogSq(obs.vCb, cT.vCb) +
-    safeLogSq(obs.vUb, cT.vUb) +
-    safeLogSq(obs.deltaCkmDegrees, cT.deltaDegrees) +
-    safeLogSq(s12, nT.sinSquaredTheta12) +
-    safeLogSq(s23, nT.sinSquaredTheta23) +
-    safeLogSq(s13, nT.sinSquaredTheta13) +
-    safeLogSq(rNu, rNuTarget)
+  const heldOut7Log10SumSq = sumCheckedLogSq([
+    [obs.vCb, cT.vCb],
+    [obs.vUb, cT.vUb],
+    [obs.deltaCkmDegrees, cT.deltaDegrees],
+    [s12, nT.sinSquaredTheta12],
+    [s23, nT.sinSquaredTheta23],
+    [s13, nT.sinSquaredTheta13],
+    [rNu, rNuTarget],
+  ])
 
+  const extraEightLog10SumSq = sumCheckedLogSq([
+    [obs.vCb, cT.vCb],
+    [obs.vUb, cT.vUb],
+    [obs.deltaCkmDegrees, cT.deltaDegrees],
+    [s12, nT.sinSquaredTheta12],
+    [s23, nT.sinSquaredTheta23],
+    [s13, nT.sinSquaredTheta13],
+    [dm21, nT.deltaMass21SquaredEv2],
+    [dm31, nT.deltaMass31SquaredEv2],
+  ])
   const all18Log10SumSq =
-    trainLog10SumSq +
-    safeLogSq(obs.vCb, cT.vCb) +
-    safeLogSq(obs.vUb, cT.vUb) +
-    safeLogSq(obs.deltaCkmDegrees, cT.deltaDegrees) +
-    safeLogSq(s12, nT.sinSquaredTheta12) +
-    safeLogSq(s23, nT.sinSquaredTheta23) +
-    safeLogSq(s13, nT.sinSquaredTheta13) +
-    safeLogSq(dm21, nT.deltaMass21SquaredEv2) +
-    safeLogSq(dm31, nT.deltaMass31SquaredEv2)
+    trainLog10SumSq !== null && extraEightLog10SumSq !== null
+      ? trainLog10SumSq + extraEightLog10SumSq
+      : null
 
   const pullSq = (pred: number, target: number, sig: number): number => {
     const p = (pred - target) / sig
@@ -3129,7 +3226,7 @@ function enumerateMonotoneTriplesInRange(
   return out
 }
 
-// Exact deterministic factored optimizer for P6, P9, and P12 — supports BOTH full-18 fitting
+// Deterministic factored search optimizer for P6, P9, and P12 — supports BOTH full-18 fitting
 // AND strict zero-leakage out-of-sample CV training (charged-fermion masses + |V_us| ONLY!)
 function optimizePredictiveTierDeterministic(
   tierKind: 'P6' | 'P9' | 'P12',
@@ -3178,10 +3275,14 @@ function optimizePredictiveTierDeterministic(
       : Array.from({ length: 81 }, (_, idx) => [Math.floor(idx / 9), idx % 9] as const)
   const lrValues = trainingOnlyMode ? [15] : [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
-  const safeLogSq = (pred: number, target: number): number => {
-    if (pred <= 0) return 100
-    const d = Math.log10(pred / target)
-    return d * d
+  const sumCheckedLogSq = (pairs: readonly (readonly [number, number])[]): number | null => {
+    let acc = 0
+    for (const [pred, target] of pairs) {
+      if (!(pred > 0) || !Number.isFinite(pred)) return null
+      const d = Math.log10(pred / target)
+      acc += d * d
+    }
+    return acc
   }
 
   // Step 1: Pre-rank (n10, sU1) candidates by exact up-quark mass score (only 1540 * |sU1| SVDs!)
@@ -3200,11 +3301,12 @@ function optimizePredictiveTierDeterministic(
       const svdU = svdComplex3x3Jacobi(
         applyRealDiagonalSandwich3(profQ, CANONICAL_BASES.fourierF3, z24Profile([u0, n10[1], n10[2]])),
       )
-      const scoreU =
-        safeLogSq(svdU.singularValues[0] * vOverSqrt2, qT.up) +
-        safeLogSq(svdU.singularValues[1] * vOverSqrt2, qT.charm) +
-        safeLogSq(svdU.singularValues[2] * vOverSqrt2, qT.top)
-      if (scoreU < 0.75) {
+      const scoreU = sumCheckedLogSq([
+        [svdU.singularValues[0] * vOverSqrt2, qT.up],
+        [svdU.singularValues[1] * vOverSqrt2, qT.charm],
+        [svdU.singularValues[2] * vOverSqrt2, qT.top],
+      ])
+      if (scoreU !== null && scoreU < 0.75) {
         upCandidates.push({
           n10,
           sU1,
@@ -3265,11 +3367,12 @@ function optimizePredictiveTierDeterministic(
       const svdD = svdComplex3x3Jacobi(
         applyRealDiagonalSandwich3(profQ, CANONICAL_BASES.fourierF3Dag, z24Profile(n5bar)),
       )
-      const scoreD =
-        safeLogSq(svdD.singularValues[0] * vOverSqrt2, qT.down) +
-        safeLogSq(svdD.singularValues[1] * vOverSqrt2, qT.strange) +
-        safeLogSq(svdD.singularValues[2] * vOverSqrt2, qT.bottom)
-      if (scoreD < (tierKind === 'P6' ? 2.5 : 1.1)) {
+      const scoreD = sumCheckedLogSq([
+        [svdD.singularValues[0] * vOverSqrt2, qT.down],
+        [svdD.singularValues[1] * vOverSqrt2, qT.strange],
+        [svdD.singularValues[2] * vOverSqrt2, qT.bottom],
+      ])
+      if (scoreD !== null && scoreD < (tierKind === 'P6' ? 2.5 : 1.1)) {
         downCandidates.push({
           n5bar,
           downMassScore: scoreD,
@@ -3301,11 +3404,12 @@ function optimizePredictiveTierDeterministic(
               z24Profile([e0, upCand.n10[1], e2]),
             ),
           )
-          const scoreE =
-            safeLogSq(svdE.singularValues[0] * vOverSqrt2, lT.electron) +
-            safeLogSq(svdE.singularValues[1] * vOverSqrt2, lT.muon) +
-            safeLogSq(svdE.singularValues[2] * vOverSqrt2, lT.tau)
-          if (scoreE < bestLepMassScore) {
+          const scoreE = sumCheckedLogSq([
+            [svdE.singularValues[0] * vOverSqrt2, lT.electron],
+            [svdE.singularValues[1] * vOverSqrt2, lT.muon],
+            [svdE.singularValues[2] * vOverSqrt2, lT.tau],
+          ])
+          if (scoreE !== null && scoreE < bestLepMassScore) {
             bestLepMassScore = scoreE
             bestSE1 = sE1
             bestSE3 = sE3
@@ -3327,7 +3431,9 @@ function optimizePredictiveTierDeterministic(
 
         if (trainingOnlyMode) {
           // STRICT ZERO-LEAKAGE CV LOSS: 9 charged-fermion masses + |V_us| ONLY!
-          const score = chargedMassScore + safeLogSq(obs.vUs, cT.vUs)
+          const vUsScore = sumCheckedLogSq([[obs.vUs, cT.vUs]])
+          if (vUsScore === null) continue
+          const score = chargedMassScore + vUsScore
           if (score < bestScore) {
             bestScore = score
             bestCfg = {
@@ -3342,12 +3448,13 @@ function optimizePredictiveTierDeterministic(
             }
           }
         } else {
-          const ckmScore =
-            safeLogSq(obs.vUs, cT.vUs) +
-            safeLogSq(obs.vCb, cT.vCb) +
-            safeLogSq(obs.vUb, cT.vUb) +
-            safeLogSq(obs.deltaCkmDegrees, cT.deltaDegrees)
-          if (chargedMassScore + ckmScore >= bestScore) continue
+          const ckmScore = sumCheckedLogSq([
+            [obs.vUs, cT.vUs],
+            [obs.vCb, cT.vCb],
+            [obs.vUb, cT.vUb],
+            [obs.deltaCkmDegrees, cT.deltaDegrees],
+          ])
+          if (ckmScore === null || chargedMassScore + ckmScore >= bestScore) continue
 
           const nuEntry = nuCache.get(
             `${downCand.n5bar[0]},${downCand.n5bar[1]},${downCand.n5bar[2]}|${p1},${p2}`,
@@ -3358,10 +3465,12 @@ function optimizePredictiveTierDeterministic(
           if (c13 <= 1e-8) continue
           const s12 = squaredMagnitudeComplex(pmns[0][1]) / c13
           const s23 = squaredMagnitudeComplex(pmns[1][2]) / c13
-          const pmnsAngleScore =
-            safeLogSq(s12, nT.sinSquaredTheta12) +
-            safeLogSq(s23, nT.sinSquaredTheta23) +
-            safeLogSq(s13, nT.sinSquaredTheta13)
+          const pmnsAngleScore = sumCheckedLogSq([
+            [s12, nT.sinSquaredTheta12],
+            [s23, nT.sinSquaredTheta23],
+            [s13, nT.sinSquaredTheta13],
+          ])
+          if (pmnsAngleScore === null) continue
 
           for (const lr of lrValues) {
             const seesawScaleGeV =
@@ -3372,12 +3481,12 @@ function optimizePredictiveTierDeterministic(
             const m2 = nuEntry.takagiMasses[2] * seesawPref
             const dm21 = m1 * m1 - m0 * m0
             const dm31 = m2 * m2 - m0 * m0
-            const score =
-              chargedMassScore +
-              ckmScore +
-              pmnsAngleScore +
-              safeLogSq(dm21, nT.deltaMass21SquaredEv2) +
-              safeLogSq(dm31, nT.deltaMass31SquaredEv2)
+            const dmScore = sumCheckedLogSq([
+              [dm21, nT.deltaMass21SquaredEv2],
+              [dm31, nT.deltaMass31SquaredEv2],
+            ])
+            if (dmScore === null) continue
+            const score = chargedMassScore + ckmScore + pmnsAngleScore + dmScore
             if (score < bestScore) {
               bestScore = score
               bestCfg = {
@@ -3441,6 +3550,10 @@ export interface DeterministicNullEnsembleReport {
   readonly generatorName: string
   readonly pinnedSeedHex: string
   readonly trialCount: number
+  readonly degenerateNullAll18TrialCount: number
+  readonly nonDegenerateNullAll18TrialCount: number
+  readonly degenerateNullHeldOut7TrialCount: number
+  readonly nonDegenerateNullHeldOut7TrialCount: number
   readonly domainDescription: string
   readonly nullAll18DexRmsMean: number
   readonly nullAll18DexRmsStdDev: number
@@ -3682,6 +3795,9 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
   ): CrossValidationSplitReport => {
     const cvCfg = optimizePredictiveTierDeterministic(tierKind, true)
     const ev = evaluateDiscreteConfigFast(cvCfg)
+    if (ev.trainLog10SumSq === null || ev.heldOut7Log10SumSq === null) {
+      throw new Error(`Degenerate non-positive observable in CV split ${tierLabel}`)
+    }
     return {
       tierLabel,
       discreteParameterCount,
@@ -3703,16 +3819,32 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
   const cvP12 = runCvSplit('CV_P12_TRAIN10_PRED7', 'P12', 11)
   const crossValidationReports: readonly CrossValidationSplitReport[] = [cvP6, cvP9, cvP12]
 
+  if (
+    p6MinimalSu5Report.allEighteenLog10RmsDex === null ||
+    p9FullSu5Report.allEighteenLog10RmsDex === null ||
+    p12OrbifoldSplitReport.allEighteenLog10RmsDex === null
+  ) {
+    throw new Error('Predictive tier P6/P9/P12 unexpectedly produced a non-positive observable')
+  }
+  const p6All18Rms = p6MinimalSu5Report.allEighteenLog10RmsDex
+  const p9All18Rms = p9FullSu5Report.allEighteenLog10RmsDex
+  const p12All18Rms = p12OrbifoldSplitReport.allEighteenLog10RmsDex
+
   // 5. 5,000-Trial Deterministic Random Z/24 Flux Null Ensemble (pinned SplitMix64 seed 0x24093434n)
   // Draws monotone triples from the EXACT SAME P12 discrete search domain so the null is non-strawman!
+  // Degenerate trials (any scored observable <= 0) are tracked explicitly, ranked strictly worse than
+  // any finite model in nonparametric p_emp over all 5,000 trials, and EXCLUDED from parametric
+  // null mean, std dev, z_raw, and z_log (zero hardcoded sentinel penalties!).
   const pinnedSeed = 0x2409_3434n
   const trialCount = 5000
   const rng = new DeterministicSplitMix64(pinnedSeed)
   const n10Pool = enumerateMonotoneTriplesInRange(0, 19)
   const n5barPool = enumerateMonotoneTriplesInRange(11, 18)
-  const nullAll18Rms = new Float64Array(trialCount)
-  const nullHeldOut7Rms = new Float64Array(trialCount)
+  const finiteAll18RmsList: number[] = []
+  const finiteHeldOut7RmsList: number[] = []
 
+  let degenerateNullAll18TrialCount = 0
+  let degenerateNullHeldOut7TrialCount = 0
   let sumAll18 = 0
   let sumAll18Sq = 0
   let sumLogAll18 = 0
@@ -3748,69 +3880,96 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
       p1,
       p2,
     })
-    const rms18 = Math.sqrt(ev.all18Log10SumSq / 18)
-    const rms7 = Math.sqrt(ev.heldOut7Log10SumSq / 7)
-    const logRms18 = Math.log(rms18)
-    const logRms7 = Math.log(rms7)
-    nullAll18Rms[trial] = rms18
-    nullHeldOut7Rms[trial] = rms7
-    sumAll18 += rms18
-    sumAll18Sq += rms18 * rms18
-    sumLogAll18 += logRms18
-    sumLogAll18Sq += logRms18 * logRms18
-    sumHeld7 += rms7
-    sumHeld7Sq += rms7 * rms7
-    sumLogHeld7 += logRms7
-    sumLogHeld7Sq += logRms7 * logRms7
-    if (rms18 <= p6MinimalSu5Report.allEighteenLog10RmsDex) p6BeatCount += 1
-    if (rms18 <= p9FullSu5Report.allEighteenLog10RmsDex) p9BeatCount += 1
-    if (rms18 <= p12OrbifoldSplitReport.allEighteenLog10RmsDex) p12BeatCount += 1
-    if (rms7 <= cvP6.heldOutSevenObservableDexRms) cvP6BeatCount += 1
-    if (rms7 <= cvP9.heldOutSevenObservableDexRms) cvP9BeatCount += 1
-    if (rms7 <= cvP12.heldOutSevenObservableDexRms) cvP12BeatCount += 1
+
+    if (ev.all18Log10SumSq === null) {
+      degenerateNullAll18TrialCount += 1
+    } else {
+      const rms18 = Math.sqrt(ev.all18Log10SumSq / 18)
+      const logRms18 = Math.log(rms18)
+      finiteAll18RmsList.push(rms18)
+      sumAll18 += rms18
+      sumAll18Sq += rms18 * rms18
+      sumLogAll18 += logRms18
+      sumLogAll18Sq += logRms18 * logRms18
+      if (rms18 <= p6All18Rms) p6BeatCount += 1
+      if (rms18 <= p9All18Rms) p9BeatCount += 1
+      if (rms18 <= p12All18Rms) p12BeatCount += 1
+    }
+
+    if (ev.heldOut7Log10SumSq === null) {
+      degenerateNullHeldOut7TrialCount += 1
+    } else {
+      const rms7 = Math.sqrt(ev.heldOut7Log10SumSq / 7)
+      const logRms7 = Math.log(rms7)
+      finiteHeldOut7RmsList.push(rms7)
+      sumHeld7 += rms7
+      sumHeld7Sq += rms7 * rms7
+      sumLogHeld7 += logRms7
+      sumLogHeld7Sq += logRms7 * logRms7
+      if (rms7 <= cvP6.heldOutSevenObservableDexRms) cvP6BeatCount += 1
+      if (rms7 <= cvP9.heldOutSevenObservableDexRms) cvP9BeatCount += 1
+      if (rms7 <= cvP12.heldOutSevenObservableDexRms) cvP12BeatCount += 1
+    }
   }
 
-  const sortedAll18 = Array.from(nullAll18Rms).sort((a, b) => a - b)
-  const sortedHeld7 = Array.from(nullHeldOut7Rms).sort((a, b) => a - b)
-  const meanAll18 = sumAll18 / trialCount
-  const stdAll18 = Math.sqrt(Math.max(0, sumAll18Sq / trialCount - meanAll18 * meanAll18))
-  const meanLogAll18 = sumLogAll18 / trialCount
-  const stdLogAll18 = Math.sqrt(Math.max(0, sumLogAll18Sq / trialCount - meanLogAll18 * meanLogAll18))
-  const meanHeld7 = sumHeld7 / trialCount
-  const stdHeld7 = Math.sqrt(Math.max(0, sumHeld7Sq / trialCount - meanHeld7 * meanHeld7))
-  const meanLogHeld7 = sumLogHeld7 / trialCount
-  const stdLogHeld7 = Math.sqrt(Math.max(0, sumLogHeld7Sq / trialCount - meanLogHeld7 * meanLogHeld7))
+  const nonDegenerateNullAll18TrialCount = finiteAll18RmsList.length
+  const nonDegenerateNullHeldOut7TrialCount = finiteHeldOut7RmsList.length
+  if (nonDegenerateNullAll18TrialCount < 2 || nonDegenerateNullHeldOut7TrialCount < 2) {
+    throw new Error('Insufficient non-degenerate null trials for parametric statistics')
+  }
+
+  const sortedFiniteAll18 = [...finiteAll18RmsList].sort((a, b) => a - b)
+  const sortedFiniteHeld7 = [...finiteHeldOut7RmsList].sort((a, b) => a - b)
+  const meanAll18 = sumAll18 / nonDegenerateNullAll18TrialCount
+  const stdAll18 = Math.sqrt(
+    Math.max(0, sumAll18Sq / nonDegenerateNullAll18TrialCount - meanAll18 * meanAll18),
+  )
+  const meanLogAll18 = sumLogAll18 / nonDegenerateNullAll18TrialCount
+  const stdLogAll18 = Math.sqrt(
+    Math.max(0, sumLogAll18Sq / nonDegenerateNullAll18TrialCount - meanLogAll18 * meanLogAll18),
+  )
+  const meanHeld7 = sumHeld7 / nonDegenerateNullHeldOut7TrialCount
+  const stdHeld7 = Math.sqrt(
+    Math.max(0, sumHeld7Sq / nonDegenerateNullHeldOut7TrialCount - meanHeld7 * meanHeld7),
+  )
+  const meanLogHeld7 = sumLogHeld7 / nonDegenerateNullHeldOut7TrialCount
+  const stdLogHeld7 = Math.sqrt(
+    Math.max(0, sumLogHeld7Sq / nonDegenerateNullHeldOut7TrialCount - meanLogHeld7 * meanLogHeld7),
+  )
 
   const nullEnsemble5000Report: DeterministicNullEnsembleReport = {
     generatorName: 'SplitMix64 (64-bit deterministic BigInt, zero Math.random)',
     pinnedSeedHex: '0x24093434',
     trialCount,
+    degenerateNullAll18TrialCount,
+    nonDegenerateNullAll18TrialCount,
+    degenerateNullHeldOut7TrialCount,
+    nonDegenerateNullHeldOut7TrialCount,
     domainDescription:
       'Uniform over exact P12 monotone discrete domain: n10 in [0..19] monotone (1540), n5bar in [11..18] monotone (120), sU1 in [-2..5], sE1 in [-4..4], sE3 in [-2..12], L_R in [10..19], (p1,p2) in [0..8]^2',
     nullAll18DexRmsMean: meanAll18,
     nullAll18DexRmsStdDev: stdAll18,
-    nullAll18DexRmsMedian: sortedAll18[Math.floor(trialCount / 2)]!,
-    nullAll18DexRmsPercentile1: sortedAll18[Math.floor(0.01 * trialCount)]!,
-    nullAll18DexRmsMin: sortedAll18[0]!,
+    nullAll18DexRmsMedian: sortedFiniteAll18[Math.floor(nonDegenerateNullAll18TrialCount / 2)]!,
+    nullAll18DexRmsPercentile1:
+      sortedFiniteAll18[Math.floor(0.01 * nonDegenerateNullAll18TrialCount)]!,
+    nullAll18DexRmsMin: sortedFiniteAll18[0]!,
     nullAll18LogRmsMean: meanLogAll18,
     nullAll18LogRmsStdDev: stdLogAll18,
     nullHeldOut7DexRmsMean: meanHeld7,
     nullHeldOut7DexRmsStdDev: stdHeld7,
-    nullHeldOut7DexRmsPercentile1: sortedHeld7[Math.floor(0.01 * trialCount)]!,
+    nullHeldOut7DexRmsPercentile1:
+      sortedFiniteHeld7[Math.floor(0.01 * nonDegenerateNullHeldOut7TrialCount)]!,
     nullHeldOut7LogRmsMean: meanLogHeld7,
     nullHeldOut7LogRmsStdDev: stdLogHeld7,
     p6All18EmpiricalPValue: (1 + p6BeatCount) / (trialCount + 1),
-    p6All18ZScoreRaw: (p6MinimalSu5Report.allEighteenLog10RmsDex - meanAll18) / stdAll18,
-    p6All18ZScoreLogRms:
-      (Math.log(p6MinimalSu5Report.allEighteenLog10RmsDex) - meanLogAll18) / stdLogAll18,
+    p6All18ZScoreRaw: (p6All18Rms - meanAll18) / stdAll18,
+    p6All18ZScoreLogRms: (Math.log(p6All18Rms) - meanLogAll18) / stdLogAll18,
     p9All18EmpiricalPValue: (1 + p9BeatCount) / (trialCount + 1),
-    p9All18ZScoreRaw: (p9FullSu5Report.allEighteenLog10RmsDex - meanAll18) / stdAll18,
-    p9All18ZScoreLogRms:
-      (Math.log(p9FullSu5Report.allEighteenLog10RmsDex) - meanLogAll18) / stdLogAll18,
+    p9All18ZScoreRaw: (p9All18Rms - meanAll18) / stdAll18,
+    p9All18ZScoreLogRms: (Math.log(p9All18Rms) - meanLogAll18) / stdLogAll18,
     p12All18EmpiricalPValue: (1 + p12BeatCount) / (trialCount + 1),
-    p12All18ZScoreRaw: (p12OrbifoldSplitReport.allEighteenLog10RmsDex - meanAll18) / stdAll18,
-    p12All18ZScoreLogRms:
-      (Math.log(p12OrbifoldSplitReport.allEighteenLog10RmsDex) - meanLogAll18) / stdLogAll18,
+    p12All18ZScoreRaw: (p12All18Rms - meanAll18) / stdAll18,
+    p12All18ZScoreLogRms: (Math.log(p12All18Rms) - meanLogAll18) / stdLogAll18,
     p6CvHeldOutEmpiricalPValue: (1 + cvP6BeatCount) / (trialCount + 1),
     p6CvHeldOutZScoreLogRms:
       (Math.log(cvP6.heldOutSevenObservableDexRms) - meanLogHeld7) / stdLogHeld7,
@@ -3827,7 +3986,7 @@ export function runPartBPredictiveZ24FlavorLab(): PartBPredictiveZ24FlavorReport
     (t) => t.bicChiSquared < sm18.bicChiSquared,
   )
   const anyUnderParameterizedTierBeatsSmBicFactorTwoDex = predictiveTiers.some(
-    (t) => t.bicFactorTwoDex < sm18.bicFactorTwoDex,
+    (t) => t.bicFactorTwoDex !== null && t.bicFactorTwoDex < sm18.bicFactorTwoDex,
   )
 
   return {
@@ -3878,15 +4037,15 @@ export function runFiveDBraneLoopUnificationAndPredictiveZ24FlavorLab(): FiveDBr
 
   const disclosure: BraneLoopAndPredictiveFlavorDisclosure = {
     partARegulators:
-      'PDG 2024 MS-bar inputs at M_Z = 91.188 GeV, exact 5-flavor neutral-current top decoupling (Delta b_{1,2,3}^top = 2/3, b_em^(5f) = 17/9, B_33^(5f) = -116/3), 2-loop CKS top threshold at m_t = 162.5 GeV, RK4 step-doubling 64 vs 128 steps/decade (< 1e-12), exact Bessel J_0/J_1/Y_0/Y_1 and scaled I_0/I_1/K_0/K_1 (Wronskian < 1e-13), direct KK mode summation N = 200 vs 400 (< 1e-6) cross-checked against zeta/dimensional-regularized modified-Bessel Wronskian, UV cutoff ratios Lambda_UV / k in {2, 3, 4, 5, 2pi, 8} compared to NDA Lambda_NDA = 24 pi^3 / (N_5 g_5^2).',
+      'PDG 2024 MS-bar inputs at M_Z = 91.188 GeV, exact 5-flavor neutral-current top decoupling (Delta b_{1,2,3}^top = 2/3, b_em^(5f) = 17/9, B_33^(5f) = -116/3), 2-loop CKS top threshold at m_t = 162.5 GeV, RK4 step-doubling 64 vs 128 steps/decade (< 1e-12), exact Bessel J_0/J_1/Y_0/Y_1 and scaled I_0/I_1/K_0/K_1 (Wronskian < 1e-13), direct KK mode summation N = 200 vs 400 (< 1e-6) cross-checked against zeta/dimensional-regularized modified-Bessel Wronskian, 7 UV cutoff ratios Lambda_UV / k in {2, 3, 4, M_Pl_red/k = 4.329, 5, 2pi, 8} compared to NDA Lambda_NDA = 24 pi^3 / (N_5 g_5^2), plus explicit mu = k UV-brane scale matching spread audit and 5D (-,+) X,Y proton-decay localization disclosure.',
     partAParameterCounts:
-      'k_continuous = 0 for discrete bulk multiplet audits (k_discrete = 3: depth L_5 = 34 fixed, discrete bulk multiplet assignment among 6 explicit SU(5)/Spin(10) models, discrete UV cutoff choice among 6 values) against 3 PDG couplings + Super-K + M_KK >= 3.4 TeV. Continuous cutoff sensitivity audit reports exact bare and propagated 1-sigma bands in ln(Lambda_UV / k) (effectively k_continuous = 1 if Lambda_UV / k is treated as a continuous UV-matching parameter).',
+      'k_continuous = 0 for discrete bulk multiplet audits (k_discrete = 3: depth L_5 = 34 fixed, discrete bulk multiplet assignment among 6 explicit SU(5)/Spin(10) models, discrete UV cutoff choice among 7 values including M_Pl_red/k = 4.329) against 3 PDG couplings + Super-K + M_KK >= 3.4 TeV. Continuous cutoff sensitivity audit reports exact asymptotic UV-log slope, local total derivative dI_tot/d(ln r) at r_*, and bare/propagated 1-sigma bands in ln(Lambda_UV / k) (effectively k_continuous = 1 if Lambda_UV / k is treated as a continuous UV-matching parameter).',
     partBRegulators:
-      'Exact Z/24 bulk-flux lattice c_i = n_i / 24 on {3, 3, 3, 4, 3} at L_EW = 38 (k*L = 36.572099, exp(-kL/24) = 0.2179), canonical strictly unitary F_3 / F_3^dag UV textures (UV_cond = 1.000), native Z[zeta_9] triality twists (max |sin(9 arg z)| < 1e-14), dual-method complex Jacobi SVD vs Hermitian Y Y^dag eigendecomposition (tolerance 1e-16), out-of-sample CV zero-leakage split (10 train / 7 scale-invariant held-out), and 5,000-trial pinned-seed SplitMix64 (0x24093434) random Z/24 flux null ensemble.',
+      'Exact Z/24 bulk-flux lattice c_i = n_i / 24 on {3, 3, 3, 4, 3} at L_EW = 38 (k*L = 36.572099, exp(-kL/24) = 0.2179), canonical strictly unitary F_3 / F_3^dag UV textures (UV_cond = 1.000), native Z[zeta_9] triality twists (max |sin(9 arg z)| < 1e-14), dual-method complex Jacobi SVD vs Hermitian Y Y^dag eigendecomposition (tolerance 1e-16), out-of-sample CV zero-leakage split (10 train / 7 scale-invariant held-out), and 5,000-trial pinned-seed SplitMix64 (0x24093434) random Z/24 flux null ensemble with degenerate trials tracked separately (zero sentinel penalties).',
     partBParameterCounts:
       'k_continuous = 0 across all discrete tiers against 18 PDG 2024 + NuFIT 6.0 observables: P6 has k_d = 6 (dof = 12), P9 has k_d = 9 (dof = 9), P12 has k_d = 12 (dof = 6); compared side-by-side against over-parameterized partial beta_5 k_d = 19 (dof = -1), Tier-4 k_d = 25 (dof = -7), real k = 0 control (k_d = 10), and continuous SM_18 (k_c = 18, k_d = 0, dof = 0).',
     silentClampPolicy:
-      'Zero silent clamps: Bessel routines throw on non-positive/non-finite x, root finder throws on unbracketed intervals, RGE throws on inverseAlpha <= 0 or non-finite values, unit-interval projection fails closed beyond 1e-11 rounding noise via checkedUnitInterval.',
+      'Zero silent clamps and zero hardcoded sentinel penalties: Bessel routines throw on non-positive/non-finite x, root finder throws on unbracketed intervals, RGE throws on inverseAlpha <= 0 or non-finite values, unit-interval projection fails closed beyond 1e-11 rounding noise via checkedUnitInterval, non-positive flavor observables return null log-residuals (never zero fill-ins or return-100 sentinels), and degenerate null-ensemble trials are counted explicitly and excluded from parametric z-scores.',
   }
 
   return { disclosure, partA, partB }

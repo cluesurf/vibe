@@ -101,7 +101,7 @@ function main(): void {
     `Sublattice 2 D_4 subset D_4 (b=${sub.scalingFactorB}): index=${sub.sublatticeIndex2D4InD4} | planar q_tri=${sub.planarSubdivisionFineTrianglesQTri} (areaRatio=${fmt(sub.coarseToFineAreaRatio, 6)}, interiorLinks=${sub.interiorLinksIntegratedOut}, allValid=${sub.allFineSubTrianglesValidEquilateralD4})`,
   )
   console.log(
-    `4D transverse cells on coarse triangle: ${sub.coarseTetrahedraContainingCoarseTriangle} coarse tetrahedra (4 corner tets + 1 central octahedron verified=${sub.centralRegularOctahedronEdgesVerified}) + ${sub.oppositeNormalFineTetrahedraOnCenterTriangle} opposite fine tetrahedra = ${sub.totalTransverse4DCellsInNormalHexagon} hexagonal cells in Pi^perp (r^2=${fmt(sub.transverseHexagonRadiusSqInPiPerp, 6)}, step=${sub.transverseHexagonAngleStepDegrees} deg, symErr=${sci(sub.transverseHexagonSymmetryMaxError, 2)})`,
+    `4D transverse cells on coarse triangle: ${sub.coarseTetrahedraContainingCoarseTriangle} coarse tetrahedra (4 corner tets + 1 central octahedron edgesVerified=${sub.centralRegularOctahedronEdgesVerified}, faces=${sub.centralRegularOctahedronEquilateralFacesPerOctahedron} facesVerified=${sub.centralRegularOctahedronFacesVerified}) + ${sub.oppositeNormalFineTetrahedraOnCenterTriangle} opposite fine tetrahedra = ${sub.totalTransverse4DCellsInNormalHexagon} hexagonal cells in Pi^perp (r^2=${fmt(sub.transverseHexagonRadiusSqInPiPerp, 6)}, step=${sub.transverseHexagonAngleStepDegrees} deg, symErr=${sci(sub.transverseHexagonSymmetryMaxError, 2)})`,
   )
   console.log(
     `Transverse cosets: planar A_2 index=${sub.planarCosetIndexInA2} => zeta_{D_4}=${sub.nativeD4TransverseBondMovingZeta} (Z^4 proxy: q_sq=${sub.z4ReferencePlanarQSq}, zeta_{Z^4}=${sub.z4ReferenceTransverseZeta}, q*zeta=16 exact=${sub.volumeFactorPreservedExact})`,
@@ -109,8 +109,12 @@ function main(): void {
   console.log(
     `Exact D_4 A_2-plane partition: ${sub.totalA2PlanesInD4} A_2 planes = ${sub.exactLinkDisjointA2FamiliesCount} families x ${sub.a2PlanesPerFamily} link-disjoint planes (${sub.trianglesPerSitePerFamily} tri/site/family, eta_{D_4}=${fmt(sub.familyPlaquetteFractionEtaD4, 4)}, complete=${sub.allFourFamiliesVerifiedLinkDisjointAndComplete})`,
   )
+  const su2PerBetaSummary = sub.su2PlanarQ4PerBetaAudits.map(
+    (b) =>
+      `beta=${fmt(b.beta, 1)} (pt=${sci(b.pointwiseMaxRelError, 2)}, chi_j[0..6]=${sci(b.characterProjectionJ0To6MaxError, 2)})`,
+  ).join(' | ')
   console.log(
-    `Dual-method planar q_tri=4 SU(2) direct 2-stage group convolution vs Peter-Weyl u_j^4 maxErr = ${sci(sub.su2PlanarQ4GroupConvolutionVsPeterWeylMaxError, 2)}`,
+    `Dual-method planar q_tri=4 SU(2) 2-stage convolution vs Peter-Weyl: maxPointwise=${sci(sub.su2PlanarQ4GroupConvolutionVsPeterWeylMaxError, 2)} | maxCharProj(j=0..6)=${sci(sub.su2PlanarQ4CharacterProjectionJ0To6MaxError, 2)} | ${su2PerBetaSummary}`,
   )
 
   console.log('\n--- PART A3: WEAK-COUPLING DECIMATION DROP Delta beta_{D_4} & BALABAN-TO-FP STEPS ---')
@@ -172,7 +176,7 @@ function main(): void {
       `${row.modelName.padEnd(54)} | (${row.kContinuous},${row.kDiscrete})   | ${fmt(row.ratioTensor2ppOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioExcited0ppOverScalar0pp, 4).padStart(8)} | ${fmt(row.ratioPseudoscalar0mpOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioAxial1pmOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioOdderonDelta6OverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioOdderonDelta8OverScalar0pp, 4).padStart(7)} | ${fmt(row.scalarReggeLinearRSquared, 6).padStart(8)} | ${fmt(row.tensorReggeLinearRSquared, 6).padStart(8)} | ${sci(row.maxFdVsNumerovRelativeError, 2).padStart(9)} | ${sci(row.maxEinsteinConstraintResidual, 2).padStart(9)}`,
     )
     console.log(
-      `   0++ tower m_n^2 (n=0..4) = [${row.scalarReggeEigenvalues.map((v) => fmt(v, 4)).join(', ')}] | slope(0++)=${fmt(row.scalarReggeSlope, 4)} vs slope(2++)=${fmt(row.tensorReggeSlope, 4)}`,
+      `   sMax=${fmt(row.irCutoffSMax, 1)} (zMax=${fmt(row.irCutoffZMax, 3)}) | 0++ tower m_n^2 (n=0..4) = [${row.scalarReggeEigenvalues.map((v) => fmt(v, 4)).join(', ')}] | slope(0++)=${fmt(row.scalarReggeSlope, 4)} vs slope(2++)=${fmt(row.tensorReggeSlope, 4)}`,
     )
   }
   console.log(
@@ -185,11 +189,11 @@ function main(): void {
 
   console.log('\n--- PART B3: {3, 3, 3, 4, 3} DISCRETE CELL METRIC MODULATION STABILITY (eps_cell) ---')
   console.log(
-    'Baseline                  | eps_cell | 2++/0++ | 0++*/0++ | 0-+/0++ | 1+-/0++ | 1--(D6) | 1--(D8) | R^2(0++) | FD/NumErr',
+    'Baseline                  | kc | eps_cell | 2++/0++ | 0++*/0++ | 0-+/0++ | 1+-/0++ | 1--(D6) | 1--(D8) | R^2(0++) | FD/NumErr',
   )
   for (const row of partB.cellModulationStabilityTable) {
     console.log(
-      `${row.baselineLabel.padEnd(25)} | ${fmt(row.epsilonCell, 2).padStart(8)} | ${fmt(row.ratioTensor2ppOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioExcited0ppOverScalar0pp, 4).padStart(8)} | ${fmt(row.ratioPseudoscalar0mpOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioAxial1pmOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioOdderonDelta6OverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioOdderonDelta8OverScalar0pp, 4).padStart(7)} | ${fmt(row.scalarReggeRSquared, 6).padStart(8)} | ${sci(row.maxFdVsNumerovRelativeError, 2).padStart(9)}`,
+      `${row.baselineLabel.padEnd(25)} | ${String(row.kContinuous).padStart(2)} | ${fmt(row.epsilonCell, 2).padStart(8)} | ${fmt(row.ratioTensor2ppOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioExcited0ppOverScalar0pp, 4).padStart(8)} | ${fmt(row.ratioPseudoscalar0mpOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioAxial1pmOverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioOdderonDelta6OverScalar0pp, 4).padStart(7)} | ${fmt(row.ratioOdderonDelta8OverScalar0pp, 4).padStart(7)} | ${fmt(row.scalarReggeRSquared, 6).padStart(8)} | ${sci(row.maxFdVsNumerovRelativeError, 2).padStart(9)}`,
     )
   }
 
@@ -257,10 +261,12 @@ function main(): void {
   assertCondition(
     sub.coarseTetrahedraContainingCoarseTriangle === 3 &&
       sub.centralRegularOctahedronEdgesVerified &&
+      sub.centralRegularOctahedronFacesVerified &&
+      sub.centralRegularOctahedronEquilateralFacesPerOctahedron === 8 &&
       sub.oppositeNormalFineTetrahedraOnCenterTriangle === 3 &&
       sub.totalTransverse4DCellsInNormalHexagon === 6 &&
       sub.transverseHexagonSymmetryMaxError < 1e-14,
-    `4D transverse neighborhood must form exact 6-cell regular hexagon (3 coarse tets + central octahedra + 3 opposite tets) in Pi^perp`,
+    `4D transverse neighborhood must form exact 6-cell regular hexagon (3 coarse tets + central octahedra with 12 edges & 8 equilateral faces + 3 opposite tets) in Pi^perp`,
   )
   assertCondition(
     sub.nativeD4TransverseBondMovingZeta === 4 &&
@@ -275,8 +281,10 @@ function main(): void {
     `All 16 A_2 planes of D_4 must partition into 4 exact link-disjoint 4-plane covers (8 tri/site each)`,
   )
   assertCondition(
-    sub.su2PlanarQ4GroupConvolutionVsPeterWeylMaxError < 1e-12,
-    `SU(2) direct 2-stage group convolution for q_tri=4 must match Peter-Weyl u_j^4 to < 1e-12, got ${sub.su2PlanarQ4GroupConvolutionVsPeterWeylMaxError}`,
+    sub.su2PlanarQ4PerBetaAudits.length === 3 &&
+      sub.su2PlanarQ4GroupConvolutionVsPeterWeylMaxError < 1e-12 &&
+      sub.su2PlanarQ4CharacterProjectionJ0To6MaxError < 1e-12,
+    `SU(2) direct 2-stage group convolution for q_tri=4 across beta in {1.0, 2.5, 4.0} must match Peter-Weyl pointwise (j=0..24) and by individual character projection (j=0..6) to < 1e-12 (pt=${sub.su2PlanarQ4GroupConvolutionVsPeterWeylMaxError}, charProj=${sub.su2PlanarQ4CharacterProjectionJ0To6MaxError})`,
   )
 
   // Part A3: Dual-method steady-state weak-coupling decimation drop (< 1e-6) & Balaban-to-FP steps
@@ -443,16 +451,20 @@ function main(): void {
   const modLat0 = partB.cellModulationStabilityTable[3]!
   const modLat03 = partB.cellModulationStabilityTable[5]!
   assertCondition(
-    partB.cellModulationStabilityTable.every(
-      (r) => r.scalarReggeRSquared > 0.998 && r.maxFdVsNumerovRelativeError < 2e-3,
-    ) &&
+    modCanon0.kContinuous === 0 &&
+      modCanon03.kContinuous === 1 &&
+      modLat0.kContinuous === 1 &&
+      modLat03.kContinuous === 2 &&
+      partB.cellModulationStabilityTable.every(
+        (r) => r.scalarReggeRSquared > 0.998 && r.maxFdVsNumerovRelativeError < 2e-3,
+      ) &&
       Math.abs(modCanon03.ratioTensor2ppOverScalar0pp - modCanon0.ratioTensor2ppOverScalar0pp) /
         modCanon0.ratioTensor2ppOverScalar0pp <
         0.05 &&
       Math.abs(modLat03.ratioTensor2ppOverScalar0pp - modLat0.ratioTensor2ppOverScalar0pp) /
         modLat0.ratioTensor2ppOverScalar0pp <
         0.05,
-    `Discrete {3,3,3,4,3} cell modulation eps_cell <= 0.3 must preserve linear Regge (R^2 > 0.998), FD/Numerov match, and <5% shift in 2++/0++ across both baselines`,
+    `Discrete {3,3,3,4,3} cell modulation eps_cell <= 0.3 must report exact k_continuous (0->1 canonical, 1->2 lattice-matched), preserve linear Regge (R^2 > 0.998), FD/Numerov match, and <5% shift in 2++/0++ across both baselines`,
   )
 
   // Part B4: Paired negative controls (Pure AdS, sub-critical 2Q < 4/3, critical zero-log P = 0)

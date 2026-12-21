@@ -15,9 +15,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Five-Dimensional Warped Orbifold Brane-Loop Unification and Predictive `ℤ/24` Flavor Bounds
 
-Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing: (1) exact rational one-loop 5D orbifold brane-log and warped Bessel KK unification invariants `I_UV` and `I_KK` across `SU(5)` `24` gauge, `5_H` scalar, bulk conformal `24_F + 5_F + 5bar_F + 3×16_i`, and `Spin(10)` `45` Pati-Salam plus `10_H` multiplets (proving exact zero differential shift for any uniform `(+,+)` `SU(5)`-complete multiplet, exact sign reversal under `(+,+) ↔ (-,+)` parity flipping, exact values `I_UV = -5/12 < 0 < 3/8 = I_KK` for `M1`, `(-17/48, 5/16)` for `M2`, `(-23/48, 7/16)` for `M3`, `(-17/48, -17/48)` for `M4`, `(3, 0)` for `M5`, and `(-5/12, 0)` for `M6`); (2) strict monotonicity, existence, uniqueness, and exact sign-flip classification of the linearized one-loop brane-loop plus warped KK unification residual `Δ_eff(r) = Δ_0 - (c_KK + c_UV * log r)` at `r_* = exp ((Δ_0 - c_KK) / c_UV)`, proving the exact `M1` exponent identity and tight certified bracket `4 < 4.52 < r_* < 4.54 < 5` (`4.52 < r_* < 4.53` at the Lab 5 midpoint) across the `L_5 = 34` box together with unbounded-`r` obstructions for negative/zero `c_KK` (`M4`/`M6`) and the full `(+,+) ↔ (-,+)` parity-flip obstruction across `0 < r < exp(-(c_KK / c_UV))` (covering `0 < r ≤ 20`); and (3) exact `N = 18` flavor `BIC(χ², k) = χ² + k * log 18` crossover thresholds against `SM_18`, proving `dof = 18 - k ≥ 6` for `k ∈ {6, 9, 12}` vs over-parameterized `k ∈ {19, 25}`, `5/2 < log 18 < 3`, strict PDG `BIC` obstruction `BIC(χ², k) > BIC_SM` for every `k ≥ 6` and `χ² ≥ 36`, coarse `2×`-texture win for `χ² ≤ (5/2) (18 - k)`, `N_train = 10` cross-validation capacity bounds (`k_train ∈ {5, 8} < 10 < 11`), and exact vanishing of every Jarlskog quartet imaginary part on real `3 × 3` matrices contrasted with a concrete `ℤ[ζ_9]` non-vanishing witness.
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing: (1) exact rational one-loop 5D orbifold brane-log and warped Bessel KK unification invariants `I_UV` and `I_KK` across `SU(5)` `24` gauge, `5_H` scalar, bulk conformal `24_F + 5_F + 5bar_F + 3×16_i`, and `Spin(10)` `45` Pati-Salam plus `10_H` multiplets (proving exact zero differential shift for any uniform `(+,+)` `SU(5)`-complete multiplet, exact sign reversal under `(+,+) ↔ (-,+)` parity flipping, exact values `I_UV = -5/12 < 0 < 3/8 = I_KK` for `M1`, `(-17/48, 5/16)` for `M2`, `(-23/48, 7/16)` for `M3`, `(-17/48, -17/48)` for `M4`, `(3, 0)` for `M5`, and `(-5/12, 0)` for `M6`); (2) strict monotonicity, existence, uniqueness, and exact sign-flip classification of the linearized one-loop brane-loop plus warped KK unification residual `Δ_eff(r) = Δ_0 - (c_KK + c_UV * log r)` at `r_* = exp ((Δ_0 - c_KK) / c_UV)`, proving the exact `M1` exponent identity and tight certified bracket `4 < 4.52 < r_* < 4.54 < 5` (`4.52 < r_* < 4.53` at the warped brane-loop laboratory midpoint) across the `L_5 = 34` box together with unbounded-`r` obstructions for negative/zero `c_KK` (`M4`/`M6`) and the full `(+,+) ↔ (-,+)` parity-flip obstruction across `0 < r < exp(-(c_KK / c_UV))` (covering `0 < r ≤ 20`); and (3) exact `N = 18` flavor `BIC(χ², k) = χ² + k * log 18` crossover thresholds against `SM_18`, proving `dof = 18 - k ≥ 6` for `k ∈ {6, 9, 12}` vs over-parameterized `k ∈ {19, 25}`, `5/2 < log 18 < 3`, strict PDG `BIC` obstruction `BIC(χ², k) > BIC_SM` for every `k ≥ 6` and `χ² ≥ 36`, coarse `2×`-texture win for `χ² ≤ (5/2) (18 - k)`, `N_train = 10` cross-validation capacity bounds (`k_train ∈ {5, 8} < 10 < 11`), and exact vanishing of every Jarlskog quartet imaginary part on real `3 × 3` matrices contrasted with a concrete `ℤ[ζ_9]` non-vanishing witness.
 
-Does not prove: A derivation of the bare finite ultraviolet-brane kinetic matching constant `r_i^{UV,bare}` or cutoff ratio `Λ_UV / k` from a microscopic quantum-gravity UV completion; numerical two-loop Machacek-Vaughn RK4 gauge running or Bessel KK-tower root finding and spectral-determinant summation; closure of all 18 PDG 2024 and NuFIT 6.0 flavor observables to sub-percent precision or beating `SM_18` under PDG `BIC_chi2`; or a unique topological derivation of discrete `ℤ/24` bulk-flux integers from an underlying action principle.
+Does not prove: A derivation of the bare finite ultraviolet-brane kinetic matching constant `r_i^{UV,bare}` or cutoff ratio `Λ_UV / k` from a microscopic quantum-gravity UV completion; direct gauge unification at the ultraviolet brane curvature scale `μ = k = 5.6256e17 GeV` (the effective 4D matching point `M_GUT = 3.6440e16 GeV` sits `15.44×` below `k`, leaving an `O(4.18)` coupling spread at `μ = k` unless `k` is lowered to `~3.64e16 GeV` with `L_5 ~ 31` or non-universal `O(4.2)` UV-brane shifts are added); five-dimensional proton-decay suppression from `m_1(-,+) = 8.32 TeV` `X, Y` Kaluza-Klein bosons (the quoted `τ_p = 3.72e37 yr` uses standard 4D dimension-6 exchange at `M_GUT`, so 5D proton stability relies on UV-localized first- and second-generation fermion wavefunctions `c > 1/2` and absence of flavor-mixing decay through `c(10_3) = 0`); numerical two-loop Machacek-Vaughn RK4 gauge running or Bessel KK-tower root finding and spectral-determinant summation; closure of all 18 PDG 2024 and NuFIT 6.0 flavor observables to sub-percent precision or beating `SM_18` under PDG `BIC_chi2`; or a unique topological derivation of discrete `ℤ/24` bulk-flux integers from an underlying action principle.
 
 Headline theorems:
 1. `Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor.thm_orbifold_su5_differential_index_and_unbroken_vanishing`
@@ -388,7 +388,7 @@ private lemma orbifold_concrete_model_invariants :
     conditions yields exact zero differential UV-brane and warped-KK shifts (verified both
     universally and concretely on unbroken `SU(5)` `24 + 5_H` and `Spin(10)` `45 + 10_H`),
     while swapping `(+,+) ↔ (-,+)` negates both `I_UV` and `I_KK` identically. On the concrete
-    orbifold models of Lab 5, `M1` (`24` gauge + `5_H`) yields exact `I_UV = -5/12 < 0 < 3/8 = I_KK`
+    orbifold models of the warped brane-loop laboratory, `M1` (`24` gauge + `5_H`) yields exact `I_UV = -5/12 < 0 < 3/8 = I_KK`
     (proving exact sign opposition between pure UV-brane log and warped Bessel KK splitting),
     `M2` yields `(-17/48, 5/16)`, `M3` (`24` gauge only) yields `(-23/48, 7/16)` with exact
     traceless `Δb_UV = (115/36, -23/36, -23/9)` (and `5_H` alone `(1/180, 7/180, -2/45)`),
@@ -459,7 +459,7 @@ theorem thm_orbifold_su5_differential_index_and_unbroken_vanishing :
 
 /-- Linearized one-loop brane-loop plus warped Bessel KK unification invariant residual
     `Δ_eff(r) = Δ_0 - (c_KK + c_UV * log r)` as a function of `r = Λ_UV / k > 0`.
-    Matches Lab 5's sign convention: `c_KK = (I_KK / (2 π)) * L_warp` (`> 0` for `M1`) and
+    Matches the warped brane-loop laboratory sign convention: `c_KK = (I_KK / (2 π)) * L_warp` (`> 0` for `M1`) and
     `c_UV = I_UV / (2 π)` (`< 0` for `M1`, since `I_UV = -5/12`). -/
 def linearizedUnifResidual (Δ_0 c_KK c_UV r : ℝ) : ℝ :=
   Δ_0 - (c_KK + c_UV * Real.log r)
@@ -470,7 +470,7 @@ def closureCutoffRatio (Δ_0 c_KK c_UV : ℝ) : ℝ :=
   Real.exp ((Δ_0 - c_KK) / c_UV)
 
 /-- Full orbifold parity-flipped residual `(+,+) ↔ (-,+)` negating both `c_KK` and `c_UV`,
-    matching Lab 5 Control A2 (`Δ_wrong(r) = Δ_0 + c_KK + c_UV * log r`). -/
+    matching wrong-sign parity Control A2 (`Δ_wrong(r) = Δ_0 + c_KK + c_UV * log r`). -/
 def parityFlippedUnifResidual (Δ_0 c_KK c_UV r : ℝ) : ℝ :=
   linearizedUnifResidual Δ_0 (-c_KK) (-c_UV) r
 
@@ -848,8 +848,8 @@ private lemma wrong_sign_and_negative_splitting_obstructions :
     directly to Section 1's Model `M1` invariants (`I_KK = 3/8`, `I_UV = -5/12`), the closure
     exponent simplifies identically to `(9/10) L_warp - (24 π / 5) Δ_0`, certifying the tight
     bracket `4 < 4.52 < r_* < 4.54 < 5` across the entire `L_5 = 34` numerical box
-    (`L_warp ∈ [3.588, 3.589]`, `Δ_0 ∈ [0.1140, 0.1141]`) and `4.52 < r_* < 4.53` at the Lab 5
-    midpoint (with `r = 4` and canonical `M_Pl_red / k = 1000 / 231` on the overshoot side and
+    (`L_warp ∈ [3.588, 3.589]`, `Δ_0 ∈ [0.1140, 0.1141]`) and `4.52 < r_* < 4.53` at the warped
+    brane-loop laboratory midpoint (with `r = 4` and canonical `M_Pl_red / k = 1000 / 231` on the overshoot side and
     `r = 5` on the undershoot side). Conversely: (a) negative KK splitting (`c_KK < 0, c_UV < 0`,
     as in `M4`) strictly worsens unification (`Δ_eff(r) > Δ_0`) for all `r ≥ 1`, and pure UV
     log (`c_KK = 0, c_UV < 0`, as in `M6`) strictly worsens unification for all `r > 1`; and

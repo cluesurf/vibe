@@ -248,6 +248,12 @@ export function verifyTreeLevelD4VsZ4Normalization(): TreeLevelNormalizationAudi
   }
 }
 
+export interface Su2PlanarQ4ConvolutionPerBetaAudit {
+  readonly beta: number
+  readonly pointwiseMaxRelError: number
+  readonly characterProjectionJ0To6MaxError: number
+}
+
 export interface NativeD4SubdivisionAndDecompositionAudit {
   readonly scalingFactorB: number
   readonly sublatticeIndex2D4InD4: number
@@ -258,6 +264,8 @@ export interface NativeD4SubdivisionAndDecompositionAudit {
   readonly coarseTetrahedraContainingCoarseTriangle: number
   readonly fineCornerTetrahedraPerCoarseTetrahedron: number
   readonly centralRegularOctahedronEdgesVerified: boolean
+  readonly centralRegularOctahedronEquilateralFacesPerOctahedron: number
+  readonly centralRegularOctahedronFacesVerified: boolean
   readonly oppositeNormalFineTetrahedraOnCenterTriangle: number
   readonly totalTransverse4DCellsInNormalHexagon: number
   readonly transverseHexagonRadiusSqInPiPerp: number
@@ -274,24 +282,24 @@ export interface NativeD4SubdivisionAndDecompositionAudit {
   readonly trianglesPerSitePerFamily: number // 8
   readonly familyPlaquetteFractionEtaD4: number // 1/4
   readonly allFourFamiliesVerifiedLinkDisjointAndComplete: boolean
+  readonly su2PlanarQ4PerBetaAudits: readonly Su2PlanarQ4ConvolutionPerBetaAudit[]
   readonly su2PlanarQ4GroupConvolutionVsPeterWeylMaxError: number
+  readonly su2PlanarQ4CharacterProjectionJ0To6MaxError: number
 }
 
-// Verify 2-stage direct group-space SU(2) convolution (f * f) * (f * f) matches exact Peter-Weyl u_j^4
+// Verify 2-stage direct group-space SU(2) convolution (f * f) * (f * f) matches BOTH:
+// (a) full j = 0..24 Peter-Weyl class-function sum f_4(theta) pointwise, and
+// (b) exact Haar character projection onto individual chi_j(theta) reproducing u_j(beta)^4 across j = 0..6 (2j = 0..12).
 function verifySu2PlanarQ4ConvolutionVsPeterWeyl(
   su2Context: CompactGroupHarmonicContext,
   betaTest: number,
-): number {
+): Su2PlanarQ4ConvolutionPerBetaAudit {
   // SU(2) class function convolution:
   // (f * g)(theta) = int_0^pi (2/pi) sin^2(alpha) dalpha * (1/2) int_{-1}^1 d(cos phi)
   //                  f(alpha) g(acos(cos theta cos alpha + sin theta sin alpha cos phi))
   const alphaRule = buildGaussLegendreRule(96)
   const phiRule = buildGaussLegendreRule(64)
   const pointCount = su2Context.quadraturePointCount
-  const thetas = new Float64Array(pointCount)
-  for (let i = 0; i < pointCount; i += 1) {
-    thetas[i] = Math.acos(Math.max(-1, Math.min(1, su2Context.wilsonActionPerUnitBeta[i]!)))
-  }
 
   // Initial normalized Wilson weight W(theta) / c_0
   const evaluateWilsonRaw = (cosTheta: number): number => Math.exp(betaTest * (cosTheta - 1))
@@ -323,10 +331,9 @@ function verifySu2PlanarQ4ConvolutionVsPeterWeyl(
     initialRatios[doubleSpin] = integral / su2Context.dimensions[doubleSpin]!
   }
 
-  // Helper to evaluate a smooth class function given its Chebyshev/character expansion on arbitrary cosTheta
-  // Wait: to keep Method 2 100% independent of Peter-Weyl ratios u_j^4, evaluate f_1 directly from exp(beta cos),
-  // compute f_2 = f_1 * f_1 directly on the 96 alpha nodes, interpolate f_2 by exact Chebyshev-cos series
-  // (ordinary cosine transform, zero group-theory characters) to evaluate f_4 = f_2 * f_2!
+  // Keep Method 2 100% independent of Peter-Weyl ratios u_j^4: evaluate f_1 directly from exp(beta cos),
+  // compute f_2 = f_1 * f_1 directly on Chebyshev points, interpolate f_2 by ordinary cosine transform
+  // (zero group-theory characters), and compute f_4 = f_2 * f_2 directly.
   const alphaNodes = new Float64Array(alphaRule.nodeCount)
   const alphaCos = new Float64Array(alphaRule.nodeCount)
   const alphaSin = new Float64Array(alphaRule.nodeCount)
@@ -396,9 +403,11 @@ function verifySu2PlanarQ4ConvolutionVsPeterWeyl(
     return cosAngle * bCurr - bNext + chebCoeffs[0]!
   }
 
-  // Stage 2: f_4 = f_2 * f_2 evaluated on su2Context quadrature points, then compared with Peter-Weyl u_j^4
+  // Stage 2: f_4 = f_2 * f_2 evaluated on su2Context quadrature points
   const f4Direct = convolveClassFn(evalF2, evalF2, su2Context.wilsonActionPerUnitBeta)
-  let maxError = 0
+
+  // (a) Pointwise class-function agreement vs full j = 0..24 Peter-Weyl sum
+  let pointwiseMaxRelError = 0
   for (let i = 0; i < pointCount; i += 1) {
     let f4PeterWeyl = 1
     for (let doubleSpin = 1; doubleSpin < irrepCount; doubleSpin += 1) {
@@ -410,9 +419,33 @@ function verifySu2PlanarQ4ConvolutionVsPeterWeyl(
         su2Context.characterRealTable[doubleSpin * pointCount + i]!
     }
     const err = Math.abs(f4Direct[i]! - f4PeterWeyl) / Math.max(1, Math.abs(f4PeterWeyl))
-    if (err > maxError) maxError = err
+    if (err > pointwiseMaxRelError) pointwiseMaxRelError = err
   }
-  return maxError
+
+  // (b) Individual character projections of f_4(theta) onto chi_j(theta) vs u_j(beta)^4 across j = 0..6 (2j = 0..12)
+  const maxDoubleSpinChecked = Math.min(12, irrepCount - 1)
+  let characterProjectionJ0To6MaxError = 0
+  for (let doubleSpin = 0; doubleSpin <= maxDoubleSpinChecked; doubleSpin += 1) {
+    let integral = 0
+    const rowOffset = doubleSpin * pointCount
+    for (let i = 0; i < pointCount; i += 1) {
+      integral +=
+        su2Context.quadratureWeights[i]! *
+        f4Direct[i]! *
+        su2Context.characterRealTable[rowOffset + i]!
+    }
+    const projectedU4 = integral / su2Context.dimensions[doubleSpin]!
+    const u = initialRatios[doubleSpin]!
+    const expectedU4 = u * u * u * u
+    const err = Math.abs(projectedU4 - expectedU4)
+    if (err > characterProjectionJ0To6MaxError) characterProjectionJ0To6MaxError = err
+  }
+
+  return {
+    beta: betaTest,
+    pointwiseMaxRelError,
+    characterProjectionJ0To6MaxError,
+  }
 }
 
 export function verifyNativeD4SubdivisionAndDecomposition(
@@ -462,8 +495,11 @@ export function verifyNativeD4SubdivisionAndDecomposition(
   }
 
   // Verify each coarse tetrahedron {0, 2u, 2v, 2 w_i} decomposes into 4 fine corner tetrahedra
-  // plus 1 central regular octahedron {u, v, w_i, u+v, u+w_i, v+w_i} (12 edges of norm^2 = 2, 3 diagonals of norm^2 = 4)
+  // plus 1 central regular octahedron {u, v, w_i, u+v, u+w_i, v+w_i}
+  // (12 edges of norm^2 = 2, 3 diagonals of norm^2 = 4, and 8 equilateral D_4 faces of area^2 = 3/4 including t_4 = {u, v, u+v})
   let centralOctahedraVerified = wApexes.length === 3
+  let centralOctahedraFacesVerified = wApexes.length === 3
+  let equilateralFacesPerOctahedron = 0
   for (const w of wApexes) {
     const octVertices: readonly IntegerVector4[] = [
       u,
@@ -485,6 +521,32 @@ export function verifyNativeD4SubdivisionAndDecomposition(
       }
     }
     if (edgeLen2Count !== 12 || diagLen4Count !== 3) centralOctahedraVerified = false
+
+    // Explicitly enumerate all 8 equilateral triangular faces of this central regular octahedron
+    let faceCount = 0
+    let containsCenterTriangleT4 = false
+    for (let i = 0; i < octVertices.length; i += 1) {
+      for (let j = i + 1; j < octVertices.length; j += 1) {
+        if (normSqVec4(subVec4(octVertices[j]!, octVertices[i]!)) !== 2) continue
+        for (let k = j + 1; k < octVertices.length; k += 1) {
+          if (
+            normSqVec4(subVec4(octVertices[k]!, octVertices[i]!)) === 2 &&
+            normSqVec4(subVec4(octVertices[k]!, octVertices[j]!)) === 2
+          ) {
+            const bv = computeTriangleFluxBivector(
+              subVec4(octVertices[j]!, octVertices[i]!),
+              subVec4(octVertices[k]!, octVertices[i]!),
+            )
+            const faceAreaSq = bv.reduce((acc, x) => acc + x * x, 0)
+            if (Math.abs(faceAreaSq - 0.75) > 1e-14) centralOctahedraFacesVerified = false
+            faceCount += 1
+            if (i === 0 && j === 1 && k === 3) containsCenterTriangleT4 = true
+          }
+        }
+      }
+    }
+    equilateralFacesPerOctahedron = faceCount
+    if (faceCount !== 8 || !containsCenterTriangleT4) centralOctahedraFacesVerified = false
   }
 
   // Enumerate all opposite-normal fine tetrahedron apexes p_i forming regular tetrahedra {u, v, u+v, p_i}
@@ -640,7 +702,18 @@ export function verifyNativeD4SubdivisionAndDecomposition(
     }
   }
 
-  const su2PlanarQ4MaxError = verifySu2PlanarQ4ConvolutionVsPeterWeyl(su2Context, 2.5)
+  const su2PlanarQ4TestBetas = [1.0, 2.5, 4.0] as const
+  const su2PlanarQ4PerBetaAudits = su2PlanarQ4TestBetas.map((beta) =>
+    verifySu2PlanarQ4ConvolutionVsPeterWeyl(su2Context, beta),
+  )
+  const su2PlanarQ4MaxError = su2PlanarQ4PerBetaAudits.reduce(
+    (acc, row) => Math.max(acc, row.pointwiseMaxRelError),
+    0,
+  )
+  const su2PlanarQ4CharProjMaxError = su2PlanarQ4PerBetaAudits.reduce(
+    (acc, row) => Math.max(acc, row.characterProjectionJ0To6MaxError),
+    0,
+  )
 
   return {
     scalingFactorB: 2,
@@ -652,6 +725,8 @@ export function verifyNativeD4SubdivisionAndDecomposition(
     coarseTetrahedraContainingCoarseTriangle: wApexes.length,
     fineCornerTetrahedraPerCoarseTetrahedron: 4,
     centralRegularOctahedronEdgesVerified: centralOctahedraVerified,
+    centralRegularOctahedronEquilateralFacesPerOctahedron: equilateralFacesPerOctahedron,
+    centralRegularOctahedronFacesVerified: centralOctahedraFacesVerified,
     oppositeNormalFineTetrahedraOnCenterTriangle: pApexes.length,
     totalTransverse4DCellsInNormalHexagon: allSixApexes.length,
     transverseHexagonRadiusSqInPiPerp: hexRadiusSq,
@@ -669,7 +744,9 @@ export function verifyNativeD4SubdivisionAndDecomposition(
     trianglesPerSitePerFamily: 8,
     familyPlaquetteFractionEtaD4: 0.25,
     allFourFamiliesVerifiedLinkDisjointAndComplete: exactFourFamilyPartitionFound,
+    su2PlanarQ4PerBetaAudits,
     su2PlanarQ4GroupConvolutionVsPeterWeylMaxError: su2PlanarQ4MaxError,
+    su2PlanarQ4CharacterProjectionJ0To6MaxError: su2PlanarQ4CharProjMaxError,
   }
 }
 
@@ -2312,6 +2389,8 @@ export interface DynamicalIhqcdModelSpectrumRow {
   readonly modelName: string
   readonly kContinuous: number
   readonly kDiscrete: number
+  readonly irCutoffSMax: number
+  readonly irCutoffZMax: number
   readonly shapeParameterC1: number
   readonly shapeParameterC2: number
   readonly axionCouplingCa: number
@@ -2360,6 +2439,7 @@ export interface IhqcdRk4StepConvergenceAudit {
 
 export interface IhqcdCellModulationRow {
   readonly baselineLabel: string
+  readonly kContinuous: number
   readonly epsilonCell: number
   readonly ratioTensor2ppOverScalar0pp: number
   readonly ratioExcited0ppOverScalar0pp: number
@@ -2499,7 +2579,7 @@ function evaluateFullIhqcdModelSpectrum(input: {
     const fdRes = solveTridiagonalSpectrumFromPotential(
       fdPot.potentialsAtInteriorZ,
       fdPot.stepH,
-      Math.min(2, ch.count),
+      ch.count,
     )
     if (fdRes.maxResidual > maxFdRes) maxFdRes = fdRes.maxResidual
     for (let m = 0; m < fdRes.eigenvaluesMassSquared.length; m += 1) {
@@ -2532,6 +2612,8 @@ function evaluateFullIhqcdModelSpectrum(input: {
     modelName,
     kContinuous,
     kDiscrete,
+    irCutoffSMax: sMax,
+    irCutoffZMax: zMax,
     shapeParameterC1: params.shapeParameterC1,
     shapeParameterC2: params.shapeParameterC2,
     axionCouplingCa: params.axionCouplingCa,
@@ -2768,11 +2850,23 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
   ]
 
   // B3. Stability under {3, 3, 3, 4, 3} discrete hyperbolic cell metric modulation eps_cell in {0, 0.1, 0.3}
-  //     tested on BOTH canonical (c1=1.0) and lattice-matched (c1=18.0)!
+  //     tested on BOTH canonical (c1=1.0, kContinuous: 0 -> 1) and lattice-matched (c1=18.0, kContinuous: 1 -> 2)!
   const cellModulationStabilityTable: IhqcdCellModulationRow[] = []
   for (const spec of [
-    { label: 'Canonical (c1=1.0)', params: canonicalParams, sMax: 2.6, zeroRow: canonicalRow },
-    { label: 'Lattice-matched (c1=18.0)', params: broadParams, sMax: 2.1, zeroRow: broadRow },
+    {
+      label: 'Canonical (c1=1.0)',
+      params: canonicalParams,
+      sMax: 2.6,
+      zeroRow: canonicalRow,
+      baseKContinuous: 0,
+    },
+    {
+      label: 'Lattice-matched (c1=18.0)',
+      params: broadParams,
+      sMax: 2.1,
+      zeroRow: broadRow,
+      baseKContinuous: 1,
+    },
   ] as const) {
     for (const eps of [0, 0.1, 0.3]) {
       const row =
@@ -2780,7 +2874,7 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
           ? spec.zeroRow
           : evaluateFullIhqcdModelSpectrum({
               modelName: `${spec.label} + {3,3,3,4,3} eps=${eps}`,
-              kContinuous: 1,
+              kContinuous: spec.baseKContinuous + 1,
               kDiscrete: 0,
               params: spec.params,
               sMin: -6.0,
@@ -2791,6 +2885,7 @@ export function runPartBDynamicalIhqcdGlueballs(): PartBDynamicalIhqcdResult {
             })
       cellModulationStabilityTable.push({
         baselineLabel: spec.label,
+        kContinuous: row.kContinuous,
         epsilonCell: eps,
         ratioTensor2ppOverScalar0pp: row.ratioTensor2ppOverScalar0pp,
         ratioExcited0ppOverScalar0pp: row.ratioExcited0ppOverScalar0pp,
@@ -3035,10 +3130,10 @@ export function runNativeD4TetrahedralRgAndDynamicalIhqcdLab(): NativeD4RgAndDyn
     disclosure: {
       regulatorsAndTolerances: [
         'Part A Weyl quadrature: U(1) 128-node GL (|n|<=32), SU(2) 192-node GL (j<=24, 49 irreps), SU(3) 76x76 GL (p+q<=16, 153 full / 81 folded irreps)',
-        'Part A weak-coupling Cartan-torus dual-method check: beta=2e6, SU(2) 80-node GL on [0, 12 sigma], SU(3) 64x24 polar GL on [0, 9.5 sigma] x [0, pi/3]; SU(2) q=4 direct convolution 96x64 GL + order-48 Chebyshev',
+        'Part A weak-coupling Cartan-torus dual-method check: beta=2e6, SU(2) 80-node GL on [0, 12 sigma], SU(3) 64x24 polar GL on [0, 9.5 sigma] x [0, pi/3]; SU(2) q=4 direct convolution 96x64 GL + order-48 Chebyshev verified across beta in {1.0, 2.5, 4.0} pointwise (j=0..24) and by individual character projection (j=0..6)',
         'Part A Tomboulis decimation flow: k=10..56 steps depending on beta to reach asymptotic strong-coupling regime without clamps',
-        'Part B 5D Einstein-dilaton RK4 solver: s=ln(z) in [-6.0, 2.6] (z in [0.00248, 13.464]), scale anchor Phi(s=0)=0 (lambda(z=1)=1), step-doubling tested on N_s in {1600, 3200, 6400}; 1st-order superpotential flow cross-checked against backward full 2nd-order nonlinear ODEs on [sMin, 0.3]',
-        'Part B dual-method Schrodinger eigensolvers: Langer s=ln(z) 4th-order Cooley-Numerov shooting (N_s=960, tol 1e-13) cross-checked against uniform-z symmetric tridiagonal FD (N_z=480, Sturm tol 1e-14, forward conformal-z RK4 with zero interpolation)',
+        'Part B 5D Einstein-dilaton RK4 solver: s=ln(z) from sMin=-6.0 (zMin=0.00248) to per-model IR cutoffs sMax=2.6 (zMax=13.464) for c1=1.0, sMax=2.3 (zMax=9.974) for c1=6.0, and sMax=2.1 (zMax=8.166) for c1=18.0, scale anchor Phi(s=0)=0 (lambda(z=1)=1), step-doubling tested on N_s in {1600, 3200, 6400}; 1st-order superpotential flow cross-checked against backward full 2nd-order nonlinear ODEs on [sMin, 0.3]',
+        'Part B dual-method Schrodinger eigensolvers: Langer s=ln(z) 4th-order Cooley-Numerov shooting (N_s=960, tol 1e-13) cross-checked against uniform-z symmetric tridiagonal FD (N_z=480, Sturm tol 1e-14, forward conformal-z RK4 with zero interpolation) across ALL radial modes n=0..4 for 0++ and 2++ plus ground modes for 0-+, 1+-, 1-- (Delta=6, 8)',
       ],
       parameterCounts: [
         {
@@ -3049,25 +3144,32 @@ export function runNativeD4TetrahedralRgAndDynamicalIhqcdLab(): NativeD4RgAndDyn
           note: 'Zero fitted parameters; exact integer D_4 combinatorics and Weyl-group Peter-Weyl harmonic analysis',
         },
         {
-          component: 'Part B: Canonical confining dynamical IHQCD (c1=1.0, c1*c2=790/363, ca=1.0)',
+          component: 'Part B: Canonical confining dynamical IHQCD (c1=1.0, c1*c2=790/363, ca=1.0, sMax=2.6)',
           kContinuous: 0,
           kDiscrete: 0,
           independentObservables: 8,
           note: 'Zero continuous tuning: Q=2/3 and alpha=1/4 fixed by linear Regge theorem, c1*c2=790/363 fixed by exact 2-loop pure SU(3) Yang-Mills, c1=1 and ca=1 un-tuned unit baselines',
         },
         {
-          component: 'Part B: 1-parameter shape-scanned dynamical IHQCD (c1 in {6.0, 18.0}, c1*c2=790/363, ca=1.0)',
+          component: 'Part B: 1-parameter shape-scanned dynamical IHQCD (c1=6.0 sMax=2.3, c1=18.0 sMax=2.1, c1*c2=790/363, ca=1.0)',
           kContinuous: 1,
           kDiscrete: 0,
           independentObservables: 8,
           note: '1 continuous UV-to-IR crossover log amplitude c1 (c2 locked to 790/(363 c1), c3=0, ca=1 un-tuned)',
         },
         {
-          component: 'Part B: Discrete {3,3,3,4,3} hyperbolic shell modulation (eps_cell in {0, 0.1, 0.3})',
+          component: 'Part B: Canonical (c1=1.0) + discrete {3,3,3,4,3} shell modulation (eps_cell in {0.1, 0.3})',
           kContinuous: 1,
           kDiscrete: 0,
           independentObservables: 7,
           note: '1 continuous modulation amplitude eps_cell at fixed geometric cell step d_cell = 2 ln(phi)',
+        },
+        {
+          component: 'Part B: Lattice-matched (c1=18.0) + discrete {3,3,3,4,3} shell modulation (eps_cell in {0.1, 0.3})',
+          kContinuous: 2,
+          kDiscrete: 0,
+          independentObservables: 7,
+          note: '2 continuous parameters: UV-to-IR shape amplitude c1 plus shell modulation amplitude eps_cell at fixed d_cell = 2 ln(phi)',
         },
       ],
     },

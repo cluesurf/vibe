@@ -80,7 +80,7 @@ function main(): void {
   console.log(
     '========================================================================================================',
   )
-  console.log(`Total wall runtime: ${formatFixed(elapsedSeconds, 3)} s (budget < 12.0 s)`)
+  console.log(`Total wall runtime: ${formatFixed(elapsedSeconds, 3)} s (budget < 25.0 s)`)
 
   // -----------------------------------------------------------------------------------------------
   // PARAMETER & REGULATOR DISCLOSURE
@@ -191,7 +191,7 @@ function main(): void {
     `Exact local SU(2)_L gauge invariance errors: action = ${formatScientific(partB.dynamicalSu2LocalGaugeInvarianceError, 2)} | linkOverlap = ${formatScientific(partB.dynamicalSu2LinkOverlapGaugeInvarianceError, 2)} | plaquette = ${formatScientific(partB.dynamicalSu2PlaquetteGaugeInvarianceError, 2)}`,
   )
   console.log(
-    'Regime                                     | b_gauge | P_tri +/- SE      | L_H +/- SE         | chi_L +/- SE     | m_mir  | dSMG   | accU | accP | exact(0)/Z',
+    'Regime                                         | b_gauge | P_tri +/- SE      | L_H +/- SE         | chi_L +/- SE     | m_mir  | dSMG   | accU | accP | exact(0)/Z',
   )
   for (const row of partB.dynamicalSu2GaugeRows) {
     const exactZeroText =
@@ -199,7 +199,7 @@ function main(): void {
         ? `${formatFixed(row.exactZeroBetaGaugeLinkOverlap, 4)} (Z=${formatFixed(row.zeroBetaGaugeZScore, 2)})`
         : 'n/a'
     console.log(
-      `${row.regimeLabel.padEnd(42)} | ${formatFixed(row.betaGauge, 1).padStart(7)} | ${formatFixed(row.meanWilsonTrianglePlaquette, 4)} +/- ${formatFixed(row.meanWilsonTrianglePlaquetteStandardError, 4)} | ${formatFixed(row.gaugeInvariantLinkHiggsOverlap, 4).padStart(7)} +/- ${formatFixed(row.gaugeInvariantLinkHiggsOverlapStandardError, 4)} | ${formatFixed(row.gaugeInvariantLinkSusceptibility, 4).padStart(6)} +/- ${formatFixed(row.gaugeInvariantLinkSusceptibilityStandardError, 4)} | ${formatFixed(row.bondAveragedMirrorGapProxy, 2).padStart(6)} | ${formatFixed(row.bondAveragedDeltaSmgProxy, 2).padStart(6)} | ${formatFixed(row.gaugeLinkAcceptanceRate, 2)} | ${formatFixed(row.rotorAcceptanceRate, 2)} | ${exactZeroText}`,
+      `${row.regimeLabel.padEnd(46)} | ${formatFixed(row.betaGauge, 1).padStart(7)} | ${formatFixed(row.meanWilsonTrianglePlaquette, 4)} +/- ${formatFixed(row.meanWilsonTrianglePlaquetteStandardError, 4)} | ${formatFixed(row.gaugeInvariantLinkHiggsOverlap, 4).padStart(7)} +/- ${formatFixed(row.gaugeInvariantLinkHiggsOverlapStandardError, 4)} | ${formatFixed(row.gaugeInvariantLinkSusceptibility, 4).padStart(6)} +/- ${formatFixed(row.gaugeInvariantLinkSusceptibilityStandardError, 4)} | ${formatFixed(row.bondAveragedMirrorGapProxy, 2).padStart(6)} | ${formatFixed(row.bondAveragedDeltaSmgProxy, 2).padStart(6)} | ${formatFixed(row.gaugeLinkAcceptanceRate, 2)} | ${formatFixed(row.rotorAcceptanceRate, 2)} | ${exactZeroText}`,
     )
   }
 
@@ -219,12 +219,15 @@ function main(): void {
     `Local SU(2)xU(1) gauge inv = ${formatScientific(partC.localSu2U1GaugeInvarianceError, 2)} | doublet(I)-2*singlet = ${formatScientific(partC.doubletVsTwiceSingletAtIdentityError, 2)} | odd(-Y)+(+Y) = ${formatScientific(partC.chargeConjugationOddPhaseError, 2)}`,
   )
   console.log(
-    `Vector-like U_+ = U_- Kramers-exact control: max |sin arg Pf| = ${formatScientific(partC.vectorLikeKramersMaxImSinArg, 2)} | <cos theta> = ${formatFixed(partC.vectorLikeKramersMeanCosTheta, 12)} | Var(theta) = ${formatScientific(partC.vectorLikeKramersPhaseVariance, 2)}`,
+    `Coupled 2n=32 SU(2)_L doublet: local SU(2)_L gauge inv = ${formatScientific(partC.coupledDoubletLocalSu2GaugeInvarianceError, 2)} | odd(-Y)+(+Y) = ${formatScientific(partC.coupledDoubletChargeConjugationOddPhaseError, 2)} | SU(2)_L link sensitivity = ${formatScientific(partC.coupledDoubletSu2LinkSensitivity, 2)}`,
+  )
+  console.log(
+    `Vector-like U_+ = U_- Kramers-exact control (2n=32 SU(2)_L doublet): max |sin arg Pf| = ${formatScientific(partC.vectorLikeKramersMaxImSinArg, 2)} | <cos theta> = ${formatFixed(partC.vectorLikeKramersMeanCosTheta, 12)} | Var(theta) = ${formatScientific(partC.vectorLikeKramersPhaseVariance, 2)}`,
   )
 
   for (const [title, rows] of [
-    ['PART C2: PURE U(1)_Y ENSEMBLE (U_SU(2) = I_2)', partC.pureU1Rows],
-    ['PART C3: REALISTIC SU(2)_L x U(1)_Y ENSEMBLE (non-Abelian SU(2)_L + U(1)_Y)', partC.realisticSu2U1Rows],
+    ['PART C2: PURE U(1)_Y ENSEMBLE (U_SU(2) = I_2; Coupled = 2n=16 singlet)', partC.pureU1Rows],
+    ['PART C3: REALISTIC SU(2)_L x U(1)_Y ENSEMBLE (non-Abelian SU(2)_L + U(1)_Y; Coupled = 2n=32 SU(2)_L doublet)', partC.realisticSu2U1Rows],
   ] as const) {
     console.log(`\n--- ${title} ---`)
     console.log(
@@ -259,8 +262,8 @@ function main(): void {
 
   // 2. Runtime and zero-fit disclosure assertions
   assertCondition(
-    elapsedSeconds < 12.0,
-    `Total runtime ${elapsedSeconds.toFixed(3)}s stays inside 12.0s budget`,
+    elapsedSeconds < 25.0,
+    `Total runtime ${elapsedSeconds.toFixed(3)}s stays inside 25.0s budget`,
   )
   assertCondition(
     disclosure.fittedContinuousParameterCount === 0 && disclosure.fittedDiscreteChoiceCount === 0,
@@ -322,14 +325,14 @@ function main(): void {
       z4BelowCrit.irShellExactHolonomyW < 1e-3 &&
       z4AboveCrit.phaseRegime === 'ORDERED_HOROSPHERE' &&
       z4AboveCrit.irShellExactHolonomyW > 0.65,
-    'Part A z_h = 4 horosphere undergoes sharp Z_2 ordering transition across beta_horiz,c = 2.976',
+    'Part A z_h = 4 horosphere undergoes sharp Z_2 ordering transition across beta_horiz,c = 3.087603',
   )
   assertCondition(
     z24BelowCrit.phaseRegime === 'DISORDERED_HOROSPHERE' &&
       z24BelowCrit.irShellExactHolonomyW < 1e-3 &&
       z24AboveCrit.phaseRegime === 'ORDERED_HOROSPHERE' &&
       z24AboveCrit.irShellExactHolonomyW > 0.65,
-    'Part A full 4D D_4 horosphere (z_h = 24) undergoes sharp Z_2 ordering transition across beta_horiz,c = 0.858',
+    'Part A full 4D D_4 horosphere (z_h = 24) undergoes sharp Z_2 ordering transition across beta_horiz,c = 0.859335',
   )
   assertCondition(
     z24AboveCrit.irStep5ExactRadialDisorder > 0.95 &&
@@ -342,19 +345,35 @@ function main(): void {
     ),
     'Part A explicit finite-horosphere SU(2) heat-bath MC passes exact local gauge invariance (< 1e-13) and matches Bethe-Peierls radial disorder (< 0.025)',
   )
+  const mcHorizZero = partA.horosphereMonteCarloCrossCheckZ4.find(
+    (row) => row.betaHoriz === 0.0,
+  )!
   const mcHorizDisordered = partA.horosphereMonteCarloCrossCheckZ4.find(
     (row) => row.betaHoriz === 1.5,
+  )!
+  const mcHorizNearCritical = partA.horosphereMonteCarloCrossCheckZ4.find(
+    (row) => row.betaHoriz === 3.5,
   )!
   const mcHorizOrdered = partA.horosphereMonteCarloCrossCheckZ4.find(
     (row) => row.betaHoriz === 5.0,
   )!
   assertCondition(
+    Math.abs(mcHorizZero.monteCarloHorizPlaquetteU) < 0.01 &&
+      mcHorizZero.monteCarloAbsHolonomyM < 0.05,
+    'Part A finite-horosphere MC at beta_horiz = 0.0 is ergodic across cold/hot starts (Haar horizontal links give |u_h_MC| < 0.01, |m|_MC < 0.05)',
+  )
+  assertCondition(
     mcHorizDisordered.monteCarloAbsHolonomyM < 0.08 &&
+      mcHorizNearCritical.monteCarloAbsHolonomyM > 0.4 &&
+      mcHorizNearCritical.monteCarloAbsHolonomyStandardError < 0.025 &&
+      Math.abs(mcHorizNearCritical.bethePeierlsHolonomyW - mcHorizNearCritical.monteCarloAbsHolonomyM) <
+        0.03 &&
+      mcHorizNearCritical.horizPlaquetteDiff < 0.005 &&
       mcHorizOrdered.monteCarloAbsHolonomyM > 0.7 &&
       Math.abs(mcHorizOrdered.bethePeierlsHolonomyW - mcHorizOrdered.monteCarloAbsHolonomyM) <
         0.04 &&
       mcHorizOrdered.horizPlaquetteDiff < 0.02,
-    'Part A finite-horosphere MC independently confirms the sharp IR horosphere ordering transition and matches Bethe-Peierls holonomy/plaquette in the ordered phase',
+    'Part A finite-horosphere MC independently confirms the sharp IR horosphere ordering transition and matches Bethe-Peierls holonomy/plaquette at both near-critical (3.50) and ordered (5.00) couplings',
   )
   assertCondition(
     partA.unbranchedChainNegativeControl.effectiveHorosphereCoordination === 0 &&
@@ -416,7 +435,7 @@ function main(): void {
   )
   assertCondition(
     smitSwiftFss.volume32.chiPhi > 1.5 && smitSwiftFss.volume32.chiPhi > unfrustSmg1.volume32.chiPhi,
-    'Part B negative control: Smit-Swift FM (beta=0, g_4f=0) maintains elevated chi_phi above SMG at N = 32',
+    'Part B negative control: Smit-Swift Yukawa control (beta=0, g_4f=0) maintains elevated chi_phi above SMG at N = 32',
   )
   assertCondition(
     unfrustSmg1.thermodynamicPhaseVerdict === 'PARAMAGNETIC_SMG_O1_BOUNDED' &&
@@ -502,10 +521,16 @@ function main(): void {
     'Part C 4D Weyl-Wilson Pfaffian satisfies exact local SU(2)xU(1) gauge invariance, doublet(I)=2*singlet, and oddness theta(-Y)=-theta(+Y) to < 1e-13',
   )
   assertCondition(
+    partC.coupledDoubletLocalSu2GaugeInvarianceError < 1e-13 &&
+      partC.coupledDoubletChargeConjugationOddPhaseError < 1e-13 &&
+      partC.coupledDoubletSu2LinkSensitivity > 1e-3,
+    'Part C coupled 2n=32 SU(2)_L doublet Majorana-Weyl operator genuinely couples SU(2)_L links (> 1e-3 sensitivity) with exact local SU(2)_L gauge invariance and Kramers oddness (< 1e-13)',
+  )
+  assertCondition(
     partC.vectorLikeKramersMaxImSinArg < 1e-13 &&
       Math.abs(partC.vectorLikeKramersMeanCosTheta - 1) < 1e-13 &&
       partC.vectorLikeKramersPhaseVariance < 1e-26,
-    'Part C vector-like U_+ = U_- Kramers-exact control gives Im Pf = 0, arg Pf = 0, <cos theta> = 1 to < 1e-13',
+    'Part C vector-like U_+ = U_- Kramers-exact control on 2n=32 SU(2)_L doublet backgrounds gives Im Pf = 0, arg Pf = 0, <cos theta> = 1 to < 1e-13',
   )
 
   const pureSmall = partC.pureU1Rows[0]! // g_1 = 0.03

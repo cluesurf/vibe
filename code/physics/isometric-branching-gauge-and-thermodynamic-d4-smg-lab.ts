@@ -26,14 +26,14 @@
 // Part B: Finite-Size Scaling (N = 8, 16, 32) of D_4 Spin(7) SMG + Dynamical SU(2)_L Gauge Links
 //   - Exact 14-quartet Spin(7) Cayley 4-form operator W_Spin(7) with single-site spectrum
 //     {-2 (7x), 0 (8x), +14 (1x)} and exact 256-state (128 even + 128 odd) 2-site cluster profiles
-//     at fixed y_Yuk = 1.0, beta_T = 2.0 (N_q = 24 vs 36 Gauss-Legendre convergence verified).
+//     at fixed y_Yuk = 1.0, beta_T = 2.0 (N_q = 16 vs 24 Gauss-Legendre convergence verified).
 //   - (i) Genuine periodic 4D D_4 sublattices of sizes N = 8 ([2,2,2,2]), N = 16 (D_4 / 2 D_4),
 //         and N = 32 ([4,4,2,2]) with consistent 24-root-vector per-site normalization and exact
 //         global-minimum D_4 antiferromagnetic eigenvalue -8 on all six q* = (pi, pi, 0, 0) modes,
 //         measuring finite-size scaling of both chi_phi(N) and chi_stag(N) with 4-block SE across
 //         unfrustrated (beta_rotor = 0, g_4f in {0, 0.5, 1, 2, 3}), frustrated (beta_rotor < 0,
 //         g_4f >= 1), ordered Higgs (+0.5, 0), and deep-frustrated AF probe (-4.0, 2.0) controls.
-//   - (ii) Dynamical SU(2)_L gauge links U_{x, y} on N = 16 D_4 / 2 D_4 (96 links, 128 equilateral
+//   - (ii) Dynamical SU(2)_L gauge links U_{x, y} on N = 16 D_4 / 2 D_4 (96 links, 256 equilateral
 //          D_4 triangles) updated via exact Kennedy-Pendleton heat-bath proposal + exact Metropolis
 //          fermion reweighting across beta_gauge in {0.0, 0.5, 1.5, 3.0, Infinity}, verified for
 //          exact local SU(2)_L gauge invariance (< 1e-13) and exact beta_gauge = 0 analytical
@@ -43,7 +43,8 @@
 //   - Evaluates exact complex Pfaffians Pf(J M(U_+, U_-)) via Parlett-Reid skew-symmetric
 //     tridiagonalization cross-checked against complex LU and QR determinants (|Pf|^2 = |det|
 //     to < 1e-12) on 4D [2, 2, 1, 1] lattice SU(2)_L x U(1)_Y chiral operators (2n = 16 singlets,
-//     2n = 32 doublets, plus 2n = 16 non-block-diagonal coupled Majorana-Weyl operators).
+//     2n = 32 doublets, plus 2n = 16 singlet and 2n = 32 SU(2)_L doublet non-block-diagonal coupled
+//     Majorana-Weyl operators).
 //   - Measures phase angle theta = arg Pf, <cos theta>, and phase variance across smooth U(1)
 //     coupling strength g_1 in {0.03, 0.08, 0.16, 0.32, 0.64} and rough Haar U(1) backgrounds in
 //     both pure U(1)_Y and realistic SU(2)_L x U(1)_Y ensembles, comparing anomaly-free 1-gen SM
@@ -705,6 +706,30 @@ interface BranchingHorosphereGaugeComplex {
   readonly incidentHorizontalEdgesOfNode: readonly Int32Array[]
 }
 
+function computeGreatestCommonDivisor(first: number, second: number): number {
+  let a = Math.abs(first)
+  let b = Math.abs(second)
+  while (b !== 0) {
+    const remainder = a % b
+    a = b
+    b = remainder
+  }
+  return a
+}
+
+function selectCoprimeHorosphereStride(count: number): number {
+  // For count === 6, no stride in [2..4] is coprime to 6; stride = 2 still yields a 4-regular simple graph.
+  if (count === 6) return 2
+  const initial = count >= 9 ? Math.max(3, Math.floor(Math.sqrt(count))) : 2
+  for (let stride = initial; stride <= count - 2; stride += 1) {
+    if (computeGreatestCommonDivisor(stride, count) === 1) return stride
+  }
+  for (let stride = 2; stride < initial; stride += 1) {
+    if (computeGreatestCommonDivisor(stride, count) === 1) return stride
+  }
+  throw new Error(`No coprime horosphere stride found for shell size ${count}`)
+}
+
 function buildDeterministicRegularHorosphereEdges(
   shellNodes: Int32Array,
   targetDegree: number,
@@ -768,8 +793,8 @@ function buildDeterministicRegularHorosphereEdges(
         break
       }
       if (attempt === 31) {
-        // Fallback deterministic stride coprime to count
-        const stride = count >= 9 ? Math.max(3, Math.floor(Math.sqrt(count))) : 2
+        // Fallback deterministic stride genuinely coprime to count (except count === 6 -> stride = 2)
+        const stride = selectCoprimeHorosphereStride(count)
         for (let index = 0; index < count; index += 1) {
           addUndirected(index, (index + stride) % count)
         }
@@ -1134,7 +1159,7 @@ function sweepHorosphereHeatbath(
     )
   }
 
-  // 2. Update horizontal horosphere links
+  // 2. Update horizontal horosphere links (at betaHoriz === 0, Haar-sample directly so cold starts are ergodic)
   if (betaHoriz > 0) {
     for (let edge = 0; edge < complex.horizontalEdgeCount; edge += 1) {
       updateStripLinks(
@@ -1144,6 +1169,10 @@ function sweepHorosphereHeatbath(
         complex.horizontalEdgeB[edge]!,
         betaHoriz,
       )
+    }
+  } else if (complex.horizontalEdgeCount > 0) {
+    for (let index = 0; index < complex.horizontalEdgeCount * 2; index += 1) {
+      writeHaarSu2Quaternion(horizontalLinks, index * 4, sequence)
     }
   }
 
@@ -1572,8 +1601,8 @@ export function runPartAIsometricHyperbolicGauge(): PartAIsometricHyperbolicResu
     const blockAbsHolonomy: number[] = []
     const blockHorizU: number[] = []
     const blockRadialDisorder: number[] = []
-    const thermSweeps = betaHoriz > 2.5 ? 16 : 8
-    const measSweeps = 18
+    const thermSweeps = betaHoriz === 3.5 ? 48 : betaHoriz > 2.5 ? 16 : 8
+    const measSweeps = betaHoriz === 3.5 ? 32 : 18
 
     for (let blockIndex = 0; blockIndex < 4; blockIndex += 1) {
       const sequence = new DeterministicSplitMix64(
@@ -2054,6 +2083,11 @@ interface Spin7ThetaProfile {
   readonly logTracePartition: Float64Array
   readonly mirrorGap: Float64Array
   readonly deltaSmg: Float64Array
+  readonly interpolationNodeCount: number
+  readonly interpolationAngles: Float64Array
+  readonly interpolationLogTracePartition: Float64Array
+  readonly interpolationMirrorGap: Float64Array
+  readonly interpolationDeltaSmg: Float64Array
   readonly ferromagneticEnergyGain: number
 }
 
@@ -2181,6 +2215,29 @@ function buildSpin7ThetaProfile(
     fourFermionCoupling,
   )
 
+  const interpolationNodeCount = quadratureNodeCount + 2
+  const interpolationAngles = new Float64Array(interpolationNodeCount)
+  const interpolationLogTracePartition = new Float64Array(interpolationNodeCount)
+  const interpolationMirrorGap = new Float64Array(interpolationNodeCount)
+  const interpolationDeltaSmg = new Float64Array(interpolationNodeCount)
+
+  interpolationAngles[0] = 0
+  interpolationLogTracePartition[0] = aligned.logTracePartition
+  interpolationMirrorGap[0] = aligned.mirrorGap
+  interpolationDeltaSmg[0] = aligned.deltaSmg
+
+  for (let pointIndex = 0; pointIndex < quadratureNodeCount; pointIndex += 1) {
+    interpolationAngles[pointIndex + 1] = angles[pointIndex]!
+    interpolationLogTracePartition[pointIndex + 1] = logTracePartition[pointIndex]!
+    interpolationMirrorGap[pointIndex + 1] = mirrorGap[pointIndex]!
+    interpolationDeltaSmg[pointIndex + 1] = deltaSmg[pointIndex]!
+  }
+
+  interpolationAngles[interpolationNodeCount - 1] = Math.PI
+  interpolationLogTracePartition[interpolationNodeCount - 1] = antiAligned.logTracePartition
+  interpolationMirrorGap[interpolationNodeCount - 1] = antiAligned.mirrorGap
+  interpolationDeltaSmg[interpolationNodeCount - 1] = antiAligned.deltaSmg
+
   return {
     fourFermionCoupling,
     nodeCount: quadratureNodeCount,
@@ -2190,6 +2247,11 @@ function buildSpin7ThetaProfile(
     logTracePartition,
     mirrorGap,
     deltaSmg,
+    interpolationNodeCount,
+    interpolationAngles,
+    interpolationLogTracePartition,
+    interpolationMirrorGap,
+    interpolationDeltaSmg,
     ferromagneticEnergyGain: antiAligned.groundEnergy - aligned.groundEnergy,
   }
 }
@@ -2200,26 +2262,26 @@ function interpolateSpin7Profile(
 ): { readonly logTrace: number; readonly mirrorGap: number; readonly deltaSmg: number } {
   const validCosine = requireValidCosine(cosineValue, 'interpolateSpin7Profile')
   const theta = Math.acos(validCosine)
-  const count = profile.nodeCount
-  if (theta <= profile.angles[0]!) {
+  const count = profile.interpolationNodeCount
+  if (theta <= 0) {
     return {
-      logTrace: profile.logTracePartition[0]!,
-      mirrorGap: profile.mirrorGap[0]!,
-      deltaSmg: profile.deltaSmg[0]!,
+      logTrace: profile.interpolationLogTracePartition[0]!,
+      mirrorGap: profile.interpolationMirrorGap[0]!,
+      deltaSmg: profile.interpolationDeltaSmg[0]!,
     }
   }
-  if (theta >= profile.angles[count - 1]!) {
+  if (theta >= Math.PI) {
     return {
-      logTrace: profile.logTracePartition[count - 1]!,
-      mirrorGap: profile.mirrorGap[count - 1]!,
-      deltaSmg: profile.deltaSmg[count - 1]!,
+      logTrace: profile.interpolationLogTracePartition[count - 1]!,
+      mirrorGap: profile.interpolationMirrorGap[count - 1]!,
+      deltaSmg: profile.interpolationDeltaSmg[count - 1]!,
     }
   }
   let low = 0
   let high = count - 1
   while (high - low > 1) {
     const mid = (low + high) >> 1
-    if (profile.angles[mid]! <= theta) low = mid
+    if (profile.interpolationAngles[mid]! <= theta) low = mid
     else high = mid
   }
   const start = Math.max(0, Math.min(count - 4, low - 1))
@@ -2228,16 +2290,16 @@ function interpolateSpin7Profile(
   let deltaSmg = 0
   for (let i = 0; i < 4; i += 1) {
     const idxI = start + i
-    const xI = profile.angles[idxI]!
+    const xI = profile.interpolationAngles[idxI]!
     let basisWeight = 1
     for (let j = 0; j < 4; j += 1) {
       if (i === j) continue
-      const xJ = profile.angles[start + j]!
+      const xJ = profile.interpolationAngles[start + j]!
       basisWeight *= (theta - xJ) / (xI - xJ)
     }
-    logTrace += basisWeight * profile.logTracePartition[idxI]!
-    mirrorGap += basisWeight * profile.mirrorGap[idxI]!
-    deltaSmg += basisWeight * profile.deltaSmg[idxI]!
+    logTrace += basisWeight * profile.interpolationLogTracePartition[idxI]!
+    mirrorGap += basisWeight * profile.interpolationMirrorGap[idxI]!
+    deltaSmg += basisWeight * profile.interpolationDeltaSmg[idxI]!
   }
   return { logTrace, mirrorGap, deltaSmg }
 }
@@ -3175,7 +3237,7 @@ function simulateDynamicalSu2D4Mirror(
 
     let plaqSum = 0
     let overlapSum = 0
-    let overlapSqSum = 0
+    const overlapSamples = new Float64Array(measSweeps)
     let mirrorSum = 0
     let smgSum = 0
     for (let sweep = 0; sweep < measSweeps; sweep += 1) {
@@ -3190,12 +3252,17 @@ function simulateDynamicalSu2D4Mirror(
       )
       plaqSum += obs.meanTrianglePlaquette
       overlapSum += obs.meanLinkHiggsOverlap
-      overlapSqSum += obs.meanLinkHiggsOverlap * obs.meanLinkHiggsOverlap
+      overlapSamples[sweep] = obs.meanLinkHiggsOverlap
       mirrorSum += obs.meanMirrorGap
       smgSum += obs.meanDeltaSmg
     }
     const meanOv = overlapSum / measSweeps
-    const varOv = Math.max(0, overlapSqSum / measSweeps - meanOv * meanOv)
+    let overlapDiffSqSum = 0
+    for (let sweep = 0; sweep < measSweeps; sweep += 1) {
+      const deltaOv = overlapSamples[sweep]! - meanOv
+      overlapDiffSqSum += deltaOv * deltaOv
+    }
+    const varOv = overlapDiffSqSum / measSweeps
     blockPlaquette.push(plaqSum / measSweeps)
     blockOverlap.push(meanOv)
     blockLinkChi.push(lattice.edges.length * varOv)
@@ -3291,7 +3358,7 @@ export function runPartBThermodynamicD4Smg(): PartBThermodynamicD4SmgResult {
     readonly seed: bigint
   }[] = [
     { label: 'Ordered Higgs control (beta=+0.5, g_4f=0.0)', betaRotor: 0.5, fourFermionCoupling: 0.0, seed: 0xb1000001n },
-    { label: 'Unfrustrated Smit-Swift FM (beta=0.0, g_4f=0.0)', betaRotor: 0.0, fourFermionCoupling: 0.0, seed: 0xb1000002n },
+    { label: 'Smit-Swift Yukawa control (beta=0.0, g_4f=0.0)', betaRotor: 0.0, fourFermionCoupling: 0.0, seed: 0xb1000002n },
     { label: 'Unfrustrated crossover (beta=0.0, g_4f=0.5)', betaRotor: 0.0, fourFermionCoupling: 0.5, seed: 0xb1000003n },
     { label: 'Unfrustrated SMG (beta=0.0, g_4f=1.0)', betaRotor: 0.0, fourFermionCoupling: 1.0, seed: 0xb1000004n },
     { label: 'Unfrustrated SMG (beta=0.0, g_4f=2.0)', betaRotor: 0.0, fourFermionCoupling: 2.0, seed: 0xb1000005n },
@@ -3344,7 +3411,7 @@ export function runPartBThermodynamicD4Smg(): PartBThermodynamicD4SmgResult {
     })
   }
 
-  // Part B(ii): Dynamical SU(2)_L gauge links on N = 16 D_4 / (2 D_4) (96 links, 128 triangles)
+  // Part B(ii): Dynamical SU(2)_L gauge links on N = 16 D_4 / (2 D_4) (96 links, 256 triangles)
   const gaugeCheck = verifyDynamicalSu2LocalGaugeInvariance(
     lattice16,
     profiles.get(1.0)!,
@@ -3361,7 +3428,7 @@ export function runPartBThermodynamicD4Smg(): PartBThermodynamicD4SmgResult {
     readonly seedBase: bigint
   }[] = [
     {
-      regimeLabel: 'Smit-Swift FM control (beta=0.0, g_4f=0.0)',
+      regimeLabel: 'Smit-Swift Yukawa control (beta=0.0, g_4f=0.0)',
       betaRotor: 0.0,
       fourFermionCoupling: 0.0,
       betaGaugeValues: [0.0, 0.5, 1.5, 3.0, Infinity],
@@ -3657,23 +3724,29 @@ function buildWeylSkewMatrix(
 
 // Build non-block-diagonal coupled Majorana-Weyl skew matrix K(U_+, U_-) = [[-B(U_+), -A^T], [A, -B(U_-)^*]]
 // where A(U_+, U_-) = (1/2) [D_W(U_+) + D_W(U_-)^dag] and B(U) is strictly skew-symmetric (B^T = -B).
+// Supports both SU(2)_L singlets (isSu2Doublet = false, 2n = 16) and genuine SU(2)_L doublets
+// (isSu2Doublet = true, 2n = 32) coupling background.su2Links U_mu covariantly via (i tau_2) U_mu
+// with exact Kramers conjugation (i tau_2) U_mu^* (-i tau_2) = U_mu.
 // Exact properties:
-//   - Vector-like control (U_+ = U_-): A = A^dag Hermitian and C = B^*, so J K J^T = K^* => Pf(K) in R!
-//   - Chiral U(1)_Y (U_+ != U_-): K(U_-, U_+) = J K(U_+, U_-)^* J^T => arg Pf(-Y) = -arg Pf(+Y) identically!
+//   - Local SU(2)_L gauge invariance (isSu2Doublet = true): K(U^g) = diag(g^*, g) K(U) diag(g^*, g)^T => Pf invariant!
+//   - Vector-like control (U_+ = U_-): A = A^dag Hermitian and B_+ = B_-, so S K S^T = K^* => Pf(K) in R!
+//   - Chiral U(1)_Y (U_+ != U_-): C K(U, +Y)^* C^T = K(U, -Y) => arg Pf(-Y) = -arg Pf(+Y) identically!
 function buildCoupledMajoranaWeylSkewMatrix(
   background: Su2U1GaugeBackground,
+  isSu2Doublet: boolean,
   integerHypercharge6Y: number,
   vectorLikeControl: boolean,
 ): { readonly dimension: number; readonly real: Float64Array; readonly imaginary: Float64Array } {
-  const dPlus = build4DWeylWilsonMatrix(background, false, integerHypercharge6Y, 1)
+  const dPlus = build4DWeylWilsonMatrix(background, isSu2Doublet, integerHypercharge6Y, 1)
   const dMinus = build4DWeylWilsonMatrix(
     background,
-    false,
+    isSu2Doublet,
     integerHypercharge6Y,
     vectorLikeControl ? 1 : -1,
   )
-  const n = dPlus.dimension // 8
-  const twoN = 2 * n // 16
+  const colorDim = isSu2Doublet ? 2 : 1
+  const n = dPlus.dimension // 8 (singlet) or 16 (SU(2)_L doublet)
+  const twoN = 2 * n // 16 (singlet) or 32 (SU(2)_L doublet)
   const aReal = new Float64Array(n * n)
   const aImag = new Float64Array(n * n)
   for (let row = 0; row < n; row += 1) {
@@ -3684,37 +3757,99 @@ function buildCoupledMajoranaWeylSkewMatrix(
     }
   }
 
-  // Skew-symmetric Majorana pairing B(U): couples spin 0 <-> spin 1 via (i tau_2) on site & neighbors
+  const indexOf = (site: number, spin: number, color: number): number =>
+    (site * 2 + spin) * colorDim + color
+
+  // Skew-symmetric Majorana pairing B(U):
+  //   - Singlet (colorDim = 1): on-site kappa * (i tau_2)_spin + link hopping 0.25*kappa*e^{i q phi} (i tau_2)_spin
+  //   - Doublet (colorDim = 2): on-site kappa * I_spin (x) (i tau_2)_color (SU(2)_L invariant & skew-symmetric)
+  //     + link hopping 0.25*kappa*e^{i q phi} (i tau_2)_spin (x) ((i tau_2) U_mu)_color (SU(2)_L covariant & Kramers-exact)
   const buildPairingB = (u1Scale: number): { readonly real: Float64Array; readonly imag: Float64Array } => {
     const bReal = new Float64Array(n * n)
     const bImag = new Float64Array(n * n)
     for (let site = 0; site < CHIRAL_LATTICE_SITES; site += 1) {
-      // On-site antisymmetric spin pairing kappa * (i tau_2)
-      const i0 = site * 2
-      const i1 = site * 2 + 1
-      bReal[i0 * n + i1] = bReal[i0 * n + i1]! + COUPLED_MAJORANA_PAIRING_KAPPA
-      bReal[i1 * n + i0] = bReal[i1 * n + i0]! - COUPLED_MAJORANA_PAIRING_KAPPA
+      if (!isSu2Doublet) {
+        // On-site antisymmetric spin pairing kappa * (i tau_2)_spin
+        const i0 = indexOf(site, 0, 0)
+        const i1 = indexOf(site, 1, 0)
+        bReal[i0 * n + i1] = bReal[i0 * n + i1]! + COUPLED_MAJORANA_PAIRING_KAPPA
+        bReal[i1 * n + i0] = bReal[i1 * n + i0]! - COUPLED_MAJORANA_PAIRING_KAPPA
 
-      // Link-dressed antisymmetric hopping pairing along mu = 0, 1
-      for (let mu = 0; mu < 2; mu += 1) {
-        const target = chiralSiteNeighbor(site, mu, 1)
-        const angle = u1Scale * integerHypercharge6Y * background.u1Angles[site * 4 + mu]!
-        const c = 0.25 * COUPLED_MAJORANA_PAIRING_KAPPA * Math.cos(angle)
-        const s = 0.25 * COUPLED_MAJORANA_PAIRING_KAPPA * Math.sin(angle)
-        const a0 = site * 2
-        const a1 = site * 2 + 1
-        const b0 = target * 2
-        const b1 = target * 2 + 1
-        // Antisymmetric entry (a0, b1) = +(c + i s), (b1, a0) = -(c + i s)
-        bReal[a0 * n + b1] = bReal[a0 * n + b1]! + c
-        bImag[a0 * n + b1] = bImag[a0 * n + b1]! + s
-        bReal[b1 * n + a0] = bReal[b1 * n + a0]! - c
-        bImag[b1 * n + a0] = bImag[b1 * n + a0]! - s
-        // Antisymmetric entry (a1, b0) = -(c + i s), (b0, a1) = +(c + i s)
-        bReal[a1 * n + b0] = bReal[a1 * n + b0]! - c
-        bImag[a1 * n + b0] = bImag[a1 * n + b0]! - s
-        bReal[b0 * n + a1] = bReal[b0 * n + a1]! + c
-        bImag[b0 * n + a1] = bImag[b0 * n + a1]! + s
+        // Link-dressed antisymmetric hopping pairing along mu = 0, 1
+        for (let mu = 0; mu < 2; mu += 1) {
+          const target = chiralSiteNeighbor(site, mu, 1)
+          const angle = u1Scale * integerHypercharge6Y * background.u1Angles[site * 4 + mu]!
+          const c = 0.25 * COUPLED_MAJORANA_PAIRING_KAPPA * Math.cos(angle)
+          const s = 0.25 * COUPLED_MAJORANA_PAIRING_KAPPA * Math.sin(angle)
+          const a0 = indexOf(site, 0, 0)
+          const a1 = indexOf(site, 1, 0)
+          const b0 = indexOf(target, 0, 0)
+          const b1 = indexOf(target, 1, 0)
+          // Antisymmetric entry (a0, b1) = +(c + i s), (b1, a0) = -(c + i s)
+          bReal[a0 * n + b1] = bReal[a0 * n + b1]! + c
+          bImag[a0 * n + b1] = bImag[a0 * n + b1]! + s
+          bReal[b1 * n + a0] = bReal[b1 * n + a0]! - c
+          bImag[b1 * n + a0] = bImag[b1 * n + a0]! - s
+          // Antisymmetric entry (a1, b0) = -(c + i s), (b0, a1) = +(c + i s)
+          bReal[a1 * n + b0] = bReal[a1 * n + b0]! - c
+          bImag[a1 * n + b0] = bImag[a1 * n + b0]! - s
+          bReal[b0 * n + a1] = bReal[b0 * n + a1]! + c
+          bImag[b0 * n + a1] = bImag[b0 * n + a1]! + s
+        }
+      } else {
+        // On-site SU(2)_L-invariant antisymmetric color pairing kappa * I_spin (x) (i tau_2)_color
+        for (let spin = 0; spin < 2; spin += 1) {
+          const i0 = indexOf(site, spin, 0)
+          const i1 = indexOf(site, spin, 1)
+          bReal[i0 * n + i1] = bReal[i0 * n + i1]! + COUPLED_MAJORANA_PAIRING_KAPPA
+          bReal[i1 * n + i0] = bReal[i1 * n + i0]! - COUPLED_MAJORANA_PAIRING_KAPPA
+        }
+
+        // Link-dressed SU(2)_L-covariant hopping pairing along mu = 0, 1:
+        //   M_{site, target} = 0.25 * kappa * e^{i q phi} * (i tau_2)_spin (x) ((i tau_2) U_mu)_color
+        //   B_{target, site} = -M_{site, target}^T so B^T = -B identically.
+        for (let mu = 0; mu < 2; mu += 1) {
+          const target = chiralSiteNeighbor(site, mu, 1)
+          const linkIndex = site * 4 + mu
+          const angle = u1Scale * integerHypercharge6Y * background.u1Angles[linkIndex]!
+          const cosU1 = Math.cos(angle)
+          const sinU1 = Math.sin(angle)
+          const su2 = quaternionToSu2Matrix2x2(
+            background.su2Links[linkIndex * 4]!,
+            background.su2Links[linkIndex * 4 + 1]!,
+            background.su2Links[linkIndex * 4 + 2]!,
+            background.su2Links[linkIndex * 4 + 3]!,
+          )
+          // C = (i tau_2) U = [[U_10, U_11], [-U_00, -U_01]]
+          const cReal = [su2.real[2]!, su2.real[3]!, -su2.real[0]!, -su2.real[1]!] as const
+          const cImag = [su2.imag[2]!, su2.imag[3]!, -su2.imag[0]!, -su2.imag[1]!] as const
+          const scale = 0.25 * COUPLED_MAJORANA_PAIRING_KAPPA
+
+          for (let colRow = 0; colRow < 2; colRow += 1) {
+            for (let colCol = 0; colCol < 2; colCol += 1) {
+              const cIdx = colRow * 2 + colCol
+              const mReal = scale * (cReal[cIdx]! * cosU1 - cImag[cIdx]! * sinU1)
+              const mImag = scale * (cReal[cIdx]! * sinU1 + cImag[cIdx]! * cosU1)
+
+              const a0 = indexOf(site, 0, colRow)
+              const a1 = indexOf(site, 1, colRow)
+              const b0 = indexOf(target, 0, colCol)
+              const b1 = indexOf(target, 1, colCol)
+
+              // Spin (0, 1) entry +m and transpose -m
+              bReal[a0 * n + b1] = bReal[a0 * n + b1]! + mReal
+              bImag[a0 * n + b1] = bImag[a0 * n + b1]! + mImag
+              bReal[b1 * n + a0] = bReal[b1 * n + a0]! - mReal
+              bImag[b1 * n + a0] = bImag[b1 * n + a0]! - mImag
+
+              // Spin (1, 0) entry -m and transpose +m
+              bReal[a1 * n + b0] = bReal[a1 * n + b0]! - mReal
+              bImag[a1 * n + b0] = bImag[a1 * n + b0]! - mImag
+              bReal[b0 * n + a1] = bReal[b0 * n + a1]! + mReal
+              bImag[b0 * n + a1] = bImag[b0 * n + a1]! + mImag
+            }
+          }
+        }
       }
     }
     return { real: bReal, imag: bImag }
@@ -3797,6 +3932,9 @@ export interface PartCU1PfaffianPhaseResult {
   readonly maximumParlettReidReconstructionResidual: number
   readonly qrDeterminantSpotCheckError: number
   readonly localSu2U1GaugeInvarianceError: number
+  readonly coupledDoubletLocalSu2GaugeInvarianceError: number
+  readonly coupledDoubletChargeConjugationOddPhaseError: number
+  readonly coupledDoubletSu2LinkSensitivity: number
   readonly doubletVsTwiceSingletAtIdentityError: number
   readonly chargeConjugationOddPhaseError: number
   readonly vectorLikeKramersMaxImSinArg: number
@@ -3895,6 +4033,61 @@ export function runPartCU1HyperchargePfaffianAudit(): PartCU1PfaffianPhaseResult
     circularPhaseDistance(calPfAfter.phaseRadians, calPfBefore.phaseRadians),
   )
 
+  // Verify coupled SU(2)_L doublet Majorana-Weyl operator (2n = 32):
+  //   (a) exact local SU(2)_L gauge invariance under g_x in SU(2)
+  //   (b) exact Kramers charge-conjugation oddness arg Pf(U, -Y) = -arg Pf(U, +Y)
+  //   (c) genuine sensitivity to non-Abelian background.su2Links (vs U_{SU(2)} = I_2 on same u1Angles)
+  const calCoupledBefore = buildCoupledMajoranaWeylSkewMatrix(calBg, true, 6, false)
+  const calCoupledAfter = buildCoupledMajoranaWeylSkewMatrix(
+    { su2Links: transformedSu2, u1Angles: calBg.u1Angles },
+    true,
+    6,
+    false,
+  )
+  const calCoupledNeg = buildCoupledMajoranaWeylSkewMatrix(calBg, true, -6, false)
+  const identitySu2Links = new Float64Array(calBg.su2Links.length)
+  for (let linkIndex = 0; linkIndex < CHIRAL_LATTICE_SITES * 4; linkIndex += 1) {
+    identitySu2Links[linkIndex * 4] = 1
+  }
+  const calCoupledIdSu2 = buildCoupledMajoranaWeylSkewMatrix(
+    { su2Links: identitySu2Links, u1Angles: calBg.u1Angles },
+    true,
+    6,
+    false,
+  )
+  const calCoupledPfBefore = computeParlettReidPfaffianWithFactorization(
+    calCoupledBefore.dimension,
+    calCoupledBefore.real,
+    calCoupledBefore.imaginary,
+  )
+  const calCoupledPfAfter = computeParlettReidPfaffianWithFactorization(
+    calCoupledAfter.dimension,
+    calCoupledAfter.real,
+    calCoupledAfter.imaginary,
+  )
+  const calCoupledPfNeg = computeParlettReidPfaffianWithFactorization(
+    calCoupledNeg.dimension,
+    calCoupledNeg.real,
+    calCoupledNeg.imaginary,
+  )
+  const calCoupledPfIdSu2 = computeParlettReidPfaffianWithFactorization(
+    calCoupledIdSu2.dimension,
+    calCoupledIdSu2.real,
+    calCoupledIdSu2.imaginary,
+  )
+  const coupledDoubletLocalSu2GaugeInvarianceError = Math.max(
+    Math.abs(calCoupledPfAfter.logMagnitude - calCoupledPfBefore.logMagnitude),
+    circularPhaseDistance(calCoupledPfAfter.phaseRadians, calCoupledPfBefore.phaseRadians),
+  )
+  const coupledDoubletChargeConjugationOddPhaseError = circularPhaseDistance(
+    calCoupledPfNeg.phaseRadians,
+    -calCoupledPfBefore.phaseRadians,
+  )
+  const coupledDoubletSu2LinkSensitivity = Math.max(
+    Math.abs(calCoupledPfBefore.logMagnitude - calCoupledPfIdSu2.logMagnitude),
+    circularPhaseDistance(calCoupledPfBefore.phaseRadians, calCoupledPfIdSu2.phaseRadians),
+  )
+
   // Check doublet(I_2, q) == 2 * singlet(q) and oddness theta(-q) == -theta(+q)
   const pureCalBg = generateSu2U1GaugeBackground(0, 0.25, false, calSeq)
   const singPos = build4DWeylWilsonMatrix(pureCalBg, false, 6, 1)
@@ -3927,15 +4120,16 @@ export function runPartCU1HyperchargePfaffianAudit(): PartCU1PfaffianPhaseResult
   )
   const chargeConjugationOddPhaseError = circularPhaseDistance(thetaSingNeg, -thetaSingPos)
 
-  // Vector-like Kramers-exact control (U_+ = U_-) on non-block-diagonal coupled Majorana-Weyl operator
+  // Vector-like Kramers-exact control (U_+ = U_-) on non-block-diagonal 2n = 32 SU(2)_L doublet
+  // coupled Majorana-Weyl operator over genuine SU(2)_L x U(1)_Y backgrounds
   let vectorLikeKramersMaxImSinArg = 0
   let vecCosSum = 0
   let vecThetaSum = 0
-  let vecThetaSqSum = 0
+  const vecThetas = new Float64Array(sampleCount)
   const vecSeq = new DeterministicSplitMix64(0xc3100001n)
   for (let sample = 0; sample < sampleCount; sample += 1) {
     const bg = generateSu2U1GaugeBackground(0.5, 0.35, sample >= sampleCount / 2, vecSeq)
-    const coupledVec = buildCoupledMajoranaWeylSkewMatrix(bg, 6, true)
+    const coupledVec = buildCoupledMajoranaWeylSkewMatrix(bg, true, 6, true)
     const theta = trackCrossCheck(
       evaluateAndCrossCheckSkewPfaffian(coupledVec.dimension, coupledVec.real, coupledVec.imaginary),
     )
@@ -3945,14 +4139,16 @@ export function runPartCU1HyperchargePfaffianAudit(): PartCU1PfaffianPhaseResult
     const wrapped = wrapAngleRadians(theta)
     vecCosSum += Math.cos(wrapped)
     vecThetaSum += wrapped
-    vecThetaSqSum += wrapped * wrapped
+    vecThetas[sample] = wrapped
   }
   const vecMeanTheta = vecThetaSum / sampleCount
   const vectorLikeKramersMeanCosTheta = vecCosSum / sampleCount
-  const vectorLikeKramersPhaseVariance = Math.max(
-    0,
-    vecThetaSqSum / sampleCount - vecMeanTheta * vecMeanTheta,
-  )
+  let vecDiffSqSum = 0
+  for (let sample = 0; sample < sampleCount; sample += 1) {
+    const delta = vecThetas[sample]! - vecMeanTheta
+    vecDiffSqSum += delta * delta
+  }
+  const vectorLikeKramersPhaseVariance = vecDiffSqSum / sampleCount
 
   // Sweep helper for PURE_U1 and REALISTIC_SU2_X_U1 ensembles
   const runEnsembleSweep = (
@@ -4026,7 +4222,12 @@ export function runPartCU1HyperchargePfaffianAudit(): PartCU1PfaffianPhaseResult
           3 * thetaQL + 3 * thetaURc + 3 * thetaDRc + thetaLL - thetaERc,
         )
 
-        const coupledChiral = buildCoupledMajoranaWeylSkewMatrix(bg, 6, false)
+        const coupledChiral = buildCoupledMajoranaWeylSkewMatrix(
+          bg,
+          ensemble === 'REALISTIC_SU2_X_U1',
+          6,
+          false,
+        )
         const thetaCoupled = wrapAngleRadians(
           trackCrossCheck(
             evaluateAndCrossCheckSkewPfaffian(
@@ -4056,7 +4257,12 @@ export function runPartCU1HyperchargePfaffianAudit(): PartCU1PfaffianPhaseResult
           sqSum += t * t
         }
         const mean = sum / thetas.length
-        const variance = Math.max(0, sqSum / thetas.length - mean * mean)
+        let diffSqSum = 0
+        for (let idx = 0; idx < thetas.length; idx += 1) {
+          const delta = thetas[idx]! - mean
+          diffSqSum += delta * delta
+        }
+        const variance = diffSqSum / thetas.length
         return {
           meanCos: cosSum / thetas.length,
           variance,
@@ -4116,6 +4322,9 @@ export function runPartCU1HyperchargePfaffianAudit(): PartCU1PfaffianPhaseResult
     maximumParlettReidReconstructionResidual: maxReconResidual,
     qrDeterminantSpotCheckError,
     localSu2U1GaugeInvarianceError,
+    coupledDoubletLocalSu2GaugeInvarianceError,
+    coupledDoubletChargeConjugationOddPhaseError,
+    coupledDoubletSu2LinkSensitivity,
     doubletVsTwiceSingletAtIdentityError,
     chargeConjugationOddPhaseError,
     vectorLikeKramersMaxImSinArg,

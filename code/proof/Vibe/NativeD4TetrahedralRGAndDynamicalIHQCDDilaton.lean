@@ -18,7 +18,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Native 4D D_4 Tetrahedral RG Blocking and Dynamical 5D Einstein-Dilaton (IHQCD) Confinement
 
-Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing: (1) direct enumeration of the 24 minimal `D_4` roots and 96 origin equilateral triangles (32 triangles per site, unit-covolume `A_tri^2 = 3 / 8`), exact `6 × 6` bivector flux Gram isotropy (`G^{(D_4)} = 2 I_6` versus `G^{(ℤ^4)} = I_6`) giving exact tree-level continuum Yang-Mills matching `β^{(ℤ^4)} / β^{(D_4)} = 2`, universal index `[D_4 : 2 D_4] = 16`, exact `b = 2` planar subdivision `q_tri = 4` (`3` corners plus `1` inverted center), hexagonal transverse neighborhood (`r_⊥^2 = 4 / 3`, `ζ_{D_4} = 16 / 4 = 4`), explicit `4`-family link-disjoint `A_2`-plane partition of all `16` `A_2` planes (`η_{D_4} = 1 / 4 < 1 / 3 = η_{ℤ^4}`), the exact asymptotic Tomboulis spread-ratio triad (`9 / 8`, `9 / 16`, `3`), and the `2x` Migdal-Kadanoff physical `1 / g^2` running-speed distortion; (2) genuine `HasDerivAt` derivation of both second-order coupled 5D Einstein-dilaton field equations and exact Hamiltonian first-integral conservation from the first-order superpotential flow in both conformal (`z`) and domain-wall (`u`) coordinates, unconditional Gubser good-singularity safety (`L_1 < 7 / 6 < 4 / 3`) of the confining IHQCD superpotential, the pure-AdS negative control (`V_T(z) = 15 / (4 z^2)`), and the Gursoy-Kiritsis-Nitti confinement criticality trichotomy (`2 Q < 4 / 3` gapless continuum, `2 Q = 4 / 3, P = 0` gapped plateau, `2 Q = 4 / 3, P = 1 / 2` unique linear-Regge quadratic wall) backed by exact closed-form `HasDerivAt` solutions in every regime; and (3) exact rational pure-`SU(N)` / `SU(3)` two-loop universal RG ratio `b̄_1 / b̄_0^2 = 102 / 121` (`b_1 / b_0^2 = 51 / 121`) and UV superpotential lock `c_1 c_2 = 790 / 363`, together with the exact `{3, 3, 3, 4, 3}` discrete cell-step identity `cosh(2 ln φ) = 3 / 2` and sharp Weyl / Rayleigh-quotient and Courant-Fischer min-max eigenvalue stability bounds `|R(H_ε, ψ) - R(H_0, ψ)| ≤ |ε| * M` under bounded cosine cell modulation.
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing: (1) direct enumeration of the 24 minimal `D_4` roots and 96 origin equilateral triangles (32 triangles per site, unit-covolume `A_tri^2 = 3 / 8`), exact `6 × 6` bivector flux Gram isotropy (`G^{(D_4)} = 2 I_6` versus `G^{(ℤ^4)} = I_6`) giving exact tree-level continuum Yang-Mills matching `β^{(ℤ^4)} / β^{(D_4)} = 2`, universal index `[D_4 : 2 D_4] = 16`, universal planar sublattice index `[A_2 : 2 A_2] = 4`, exact `b = 2` planar subdivision `q_tri = 4` (`3` corners plus `1` inverted center), pairwise-distinct `6`-cell transverse regular-tetrahedron incidence and cyclic `60°` regular-hexagon geometry in `Π^⊥` (`r_⊥^2 = 4 / 3`, `3 dot_⊥ = 2`, `√3 cross_⊥ = 2`, `ζ_{D_4} = 16 / 4 = 4`), explicit `4`-family link-disjoint `A_2`-plane partition of all `16` `A_2` planes (`η_{D_4} = 1 / 4 < 1 / 3 = η_{ℤ^4}`), the exact asymptotic Tomboulis spread-ratio triad (`9 / 8`, `9 / 16`, `3`), and the `2x` Migdal-Kadanoff physical `1 / g^2` running-speed distortion; (2) genuine `HasDerivAt` derivation of both second-order coupled 5D Einstein-dilaton field equations and exact Hamiltonian first-integral conservation from the first-order superpotential flow in both conformal (`z`) and domain-wall (`u`) coordinates, unconditional Gubser good-singularity safety (`L_1 < 7 / 6 < 4 / 3`) of the confining IHQCD superpotential, the pure-AdS negative control (`V_T(z) = 15 / (4 z^2)`), and the Gursoy-Kiritsis-Nitti confinement criticality trichotomy (`2 Q < 4 / 3` gapless continuum, `2 Q = 4 / 3, P = 0` gapped plateau, `2 Q = 4 / 3, P = 1 / 2` unique linear-Regge quadratic wall) backed by exact closed-form `HasDerivAt` solutions in every regime; and (3) exact rational pure-`SU(N)` / `SU(3)` two-loop universal RG ratio `b̄_1 / b̄_0^2 = 102 / 121` (`b_1 / b_0^2 = 51 / 121`) and UV superpotential lock `c_1 c_2 = 790 / 363`, together with the exact `{3, 3, 3, 4, 3}` discrete cell-step identity `cosh(2 ln φ) = 3 / 2` and sharp Weyl / Rayleigh-quotient and Courant-Fischer min-max eigenvalue stability bounds `|R(H_ε, ψ) - R(H_0, ψ)| ≤ |ε| * M` under bounded cosine cell modulation.
 
 Does not prove: Closure of the unconditional 4D `D_4` Yang-Mills intermediate-coupling crossover windows (`[0.03128, 298.0]` for `SU(2)` and `[0.04989, 516.0]` for `SU(3)`), derivation of the 5D IHQCD Einstein-dilaton bulk action or dilaton potential `V(Φ)` directly from the 4D `D_4` lattice gauge measure, compact-group Haar/Cartan-torus numerical quadrature, RK4 numerical integration, or Sturm-Liouville finite-difference / Cooley-Numerov glueball eigenvalue computation (all verified numerically in the companion deterministic laboratory).
 
@@ -198,10 +198,46 @@ def d4TransverseApex (k : Fin 6) : Vec4 :=
   | 4 => (1, 1, 1,  1)
   | _ => (2, 0, 0,  0)
 
+/-- Exact inner product in `Π^⊥` scaled by `3`:
+    `3 dot_⊥(a, b) = (a_0 - a_1 - a_2)(b_0 - b_1 - b_2) + 3 a_3 b_3`. -/
+def transverseDotTimes3 (a b : Vec4) : ℤ :=
+  (a.1 - a.2.1 - a.2.2.1) * (b.1 - b.2.1 - b.2.2.1) + 3 * a.2.2.2 * b.2.2.2
+
+/-- Exact oriented 2D area cross product in `Π^⊥` scaled by `√3`:
+    `√3 cross_⊥(a, b) = (a_0 - a_1 - a_2) b_3 - a_3 (b_0 - b_1 - b_2)`. -/
+def transverseCrossTimesSqrt3 (a b : Vec4) : ℤ :=
+  (a.1 - a.2.1 - a.2.2.1) * b.2.2.2 - a.2.2.2 * (b.1 - b.2.1 - b.2.2.1)
+
 /-- Exact squared transverse radius in `Π^⊥` (scaled by `3`: `3 r_⊥^2 = (a_0 - a_1 - a_2)^2 + 3 a_3^2`). -/
 def transverseRadiusSqTimes3 (a : Vec4) : ℤ :=
-  let d := a.1 - a.2.1 - a.2.2.1
-  d * d + 3 * a.2.2.2 * a.2.2.2
+  transverseDotTimes3 a a
+
+/-- Cyclic counter-clockwise ordering (`0°, 60°, 120°, 180°, 240°, 300°`) of the `6` transverse
+    apexes around the regular hexagon in `Π^⊥`. -/
+def d4HexagonOrder (i : Fin 6) : Fin 6 :=
+  match i.val with
+  | 0 => ⟨5, by decide⟩
+  | 1 => ⟨0, by decide⟩
+  | 2 => ⟨4, by decide⟩
+  | 3 => ⟨2, by decide⟩
+  | 4 => ⟨3, by decide⟩
+  | _ => ⟨1, by decide⟩
+
+/-- Planar `A_2` lattice vector `a u + b v` spanned by `u = (1, 1, 0, 0)` and `v = (1, 0, 1, 0)`. -/
+def a2Vec (a b : ℤ) : Vec4 :=
+  add4 (scale4 a (1, 1, 0, 0)) (scale4 b (1, 0, 1, 0))
+
+/-- Membership predicate for the index-4 coarse planar sublattice `2 A_2 ⊂ A_2`. -/
+def inTwoA2 (v : Vec4) : Prop :=
+  ∃ c d : ℤ, v = scale4 2 (a2Vec c d)
+
+/-- Complete set of `4` canonical coset representatives `{0, u, v, u + v}` for `A_2 / 2 A_2`. -/
+def a2CosetRepVec (k : Fin 4) : Vec4 :=
+  match k.val with
+  | 0 => a2Vec 0 0
+  | 1 => a2Vec 1 0
+  | 2 => a2Vec 0 1
+  | _ => a2Vec 1 1
 
 /-- Exact enumeration of all `12` undirected minimal `D_4` root axes (first nonzero coordinate `+1`). -/
 def d4Axis (a : Fin 12) : Vec4 :=
@@ -427,6 +463,71 @@ private lemma d4_sublattice_index_sixteen :
       ext <;> dsimp <;> omega
   exact d4_coset_rep_distinct k' k hdiff
 
+private lemma a2_coset_rep_distinct (k1 k2 : Fin 4)
+    (h : inTwoA2 (sub4 (a2CosetRepVec k1) (a2CosetRepVec k2))) : k1 = k2 := by
+  rcases h with ⟨c, d, hEq⟩
+  have hcheck :
+      ∀ a b : Fin 4, a ≠ b →
+        let diff := sub4 (a2CosetRepVec a) (a2CosetRepVec b)
+        ¬ (diff.2.1 % 2 = 0 ∧ diff.2.2.1 % 2 = 0) := by
+    decide
+  by_contra hne
+  apply hcheck k1 k2 hne
+  have h1 : (sub4 (a2CosetRepVec k1) (a2CosetRepVec k2)).2.1 = 2 * c := by
+    have := congrArg (fun z => z.2.1) hEq
+    simpa [scale4, a2Vec, add4] using this
+  have h2 : (sub4 (a2CosetRepVec k1) (a2CosetRepVec k2)).2.2.1 = 2 * d := by
+    have := congrArg (fun z => z.2.2.1) hEq
+    simpa [scale4, a2Vec, add4] using this
+  exact ⟨by omega, by omega⟩
+
+private lemma a2_sublattice_index_four :
+    (∀ a b : ℤ, inD4 (a2Vec a b) = true) ∧
+    (∀ a b : ℤ, ∃! k : Fin 4, inTwoA2 (sub4 (a2Vec a b) (a2CosetRepVec k))) := by
+  refine ⟨?_, ?_⟩
+  · intro a b
+    simp only [inD4, a2Vec, add4, scale4, beq_iff_eq]
+    omega
+  · intro a b
+    let ra : ℤ := a % 2
+    let rb : ℤ := b % 2
+    let qa : ℤ := a / 2
+    let qb : ℤ := b / 2
+    have hra : ra = 0 ∨ ra = 1 := by omega
+    have hrb : rb = 0 ∨ rb = 1 := by omega
+    have hex : ∃ k : Fin 4, inTwoA2 (sub4 (a2Vec a b) (a2CosetRepVec k)) := by
+      rcases hra with ha | ha <;> rcases hrb with hb | hb
+      · refine ⟨⟨0, by decide⟩, qa, qb, ?_⟩
+        simp only [sub4, a2CosetRepVec, a2Vec, add4, scale4]
+        ext <;> dsimp <;> omega
+      · refine ⟨⟨2, by decide⟩, qa, qb, ?_⟩
+        simp only [sub4, a2CosetRepVec, a2Vec, add4, scale4]
+        ext <;> dsimp <;> omega
+      · refine ⟨⟨1, by decide⟩, qa, qb, ?_⟩
+        simp only [sub4, a2CosetRepVec, a2Vec, add4, scale4]
+        ext <;> dsimp <;> omega
+      · refine ⟨⟨3, by decide⟩, qa, qb, ?_⟩
+        simp only [sub4, a2CosetRepVec, a2Vec, add4, scale4]
+        ext <;> dsimp <;> omega
+    rcases hex with ⟨k, hk⟩
+    refine ⟨k, hk, ?_⟩
+    intro k' hk'
+    rcases hk with ⟨c, d, hEq⟩
+    rcases hk' with ⟨c', d', hEq'⟩
+    have hdiff : inTwoA2 (sub4 (a2CosetRepVec k') (a2CosetRepVec k)) := by
+      refine ⟨c - c', d - d', ?_⟩
+      have h0 := congrArg Prod.fst hEq
+      have h1 := congrArg (fun z => z.2.1) hEq
+      have h2 := congrArg (fun z => z.2.2.1) hEq
+      have h3 := congrArg (fun z => z.2.2.2) hEq
+      have h0' := congrArg Prod.fst hEq'
+      have h1' := congrArg (fun z => z.2.1) hEq'
+      have h2' := congrArg (fun z => z.2.2.1) hEq'
+      have h3' := congrArg (fun z => z.2.2.2) hEq'
+      simp only [sub4, scale4, a2Vec, add4] at h0 h1 h2 h3 h0' h1' h2' h3' ⊢
+      ext <;> dsimp <;> omega
+    exact a2_coset_rep_distinct k' k hdiff
+
 private lemma d4_subdivision_and_transverse_hexagon :
     (∀ t : Fin 4,
       let (a, b, c) := d4SubdivisionTriangle t
@@ -436,10 +537,39 @@ private lemma d4_subdivision_and_transverse_hexagon :
       dot4 (sub4 c b) (sub4 c b) = 2) ∧
     bivector2NormSq (scale4 2 (1, 1, 0, 0)) (scale4 2 (1, 0, 1, 0)) =
       16 * bivector2NormSq (1, 1, 0, 0) (1, 0, 1, 0) ∧
+    Function.Injective d4TransverseApex ∧
     (∀ k : Fin 6, inD4 (d4TransverseApex k) = true ∧
-      transverseRadiusSqTimes3 (d4TransverseApex k) = 4) ∧
+      transverseRadiusSqTimes3 (d4TransverseApex k) = 4 ∧
+      (k.val < 3 →
+        let w := d4TransverseApex k
+        dot4 w w = 2 ∧ dot4 w (1, 1, 0, 0) = 1 ∧ dot4 w (1, 0, 1, 0) = 1 ∧
+        dot4 (sub4 w (1, 1, 0, 0)) (sub4 w (1, 1, 0, 0)) = 2 ∧
+        dot4 (sub4 w (1, 0, 1, 0)) (sub4 w (1, 0, 1, 0)) = 2) ∧
+      (3 ≤ k.val →
+        let p := d4TransverseApex k
+        dot4 (sub4 p (1, 1, 0, 0)) (sub4 p (1, 1, 0, 0)) = 2 ∧
+        dot4 (sub4 p (1, 0, 1, 0)) (sub4 p (1, 0, 1, 0)) = 2 ∧
+        dot4 (sub4 p (2, 1, 1, 0)) (sub4 p (2, 1, 1, 0)) = 2)) ∧
+    (Function.Bijective d4HexagonOrder ∧
+      ∀ i : Fin 6,
+        let curr := d4TransverseApex (d4HexagonOrder i)
+        let next := d4TransverseApex (d4HexagonOrder ⟨(i.val + 1) % 6, Nat.mod_lt _ (by decide)⟩)
+        transverseDotTimes3 curr next = 2 ∧ transverseCrossTimesSqrt3 curr next = 2) ∧
+    ((∀ a b : ℤ, inD4 (a2Vec a b) = true) ∧
+      (∀ a b : ℤ, ∃! k : Fin 4, inTwoA2 (sub4 (a2Vec a b) (a2CosetRepVec k)))) ∧
     (16 : ℕ) / 4 = 4 ∧ (4 : ℕ) * 4 = 16 := by
-  decide
+  refine ⟨by decide, by decide, ?_, by decide, ⟨?_, by decide⟩, a2_sublattice_index_four,
+    by decide, by decide⟩
+  · intro a b h
+    revert a b h
+    decide
+  · refine ⟨?_, ?_⟩
+    · intro a b h
+      revert a b h
+      decide
+    · intro y
+      revert y
+      decide
 
 private lemma d4_four_family_a2_plane_cover :
     (∀ fam slot : Fin 4, isValidA2AxisTriple (a2FamilyPlane fam slot) = true) ∧
@@ -496,14 +626,16 @@ private lemma d4_vs_z4_spread_ratios_and_mk_distortion :
     triangles per site, integer `4 A_tri^2 = 3`, unit-covolume `A_tri^2 = 3 / 8`) versus `ℤ^4`
     (`24` origin squares = `6` per site), proves exact `6 × 6` bivector flux Gram isotropy
     `G^{(D_4)} = 2 I_6` versus `G^{(ℤ^4)} = I_6` yielding tree-level Yang-Mills matching
-    `β^{(ℤ^4)} / β^{(D_4)} = 2`, certifies the universal sublattice index `[D_4 : 2 D_4] = 16`,
-    exact `b = 2` planar subdivision `q_tri = 4` (`3` corners plus `1` inverted center) and
-    `6`-cell hexagonal transverse neighborhood (`3 r_⊥^2 = 4`, `ζ_{D_4} = 16 / 4 = 4`), exhibits
-    and verifies an explicit `4`-family link-disjoint `A_2`-plane partition of all `16` `A_2`
-    planes (`η_{D_4} = 1 / 4 < 1 / 3 = η_{ℤ^4}`), proves the exact asymptotic Tomboulis
-    spread-ratio triad (`9 / 8 > 1` same bare `β` per plaquette, `9 / 16 < 1` matched `2 β` per
-    plaquette, `3 > 1` matched `2 β` per unit 4-volume), and certifies the `2x` physical `1 / g^2`
-    Migdal-Kadanoff running-speed distortion under `Δβ_sym(N) = N^2 / 8`. -/
+    `β^{(ℤ^4)} / β^{(D_4)} = 2`, certifies the universal sublattice indices `[D_4 : 2 D_4] = 16`
+    and `[A_2 : 2 A_2] = 4`, exact `b = 2` planar subdivision `q_tri = 4` (`3` corners plus `1`
+    inverted center), pairwise distinctness, exact regular-tetrahedron incidence, and cyclic `60°`
+    regular-hexagon geometry (`3 r_⊥^2 = 4`, `3 dot_⊥ = 2`, `√3 cross_⊥ = 2`, `ζ_{D_4} = 16 / 4 = 4`)
+    of the `6`-cell transverse neighborhood in `Π^⊥`, exhibits and verifies an explicit `4`-family
+    link-disjoint `A_2`-plane partition of all `16` `A_2` planes (`η_{D_4} = 1 / 4 < 1 / 3 = η_{ℤ^4}`),
+    proves the exact asymptotic Tomboulis spread-ratio triad (`9 / 8 > 1` same bare `β` per
+    plaquette, `9 / 16 < 1` matched `2 β` per plaquette, `3 > 1` matched `2 β` per unit 4-volume),
+    and certifies the `2x` physical `1 / g^2` Migdal-Kadanoff running-speed distortion under
+    `Δβ_sym(N) = N^2 / 8`. -/
 theorem thm_d4_tree_matching_factor_two_and_tetrahedral_blocking_combinatorics :
     ((∀ i : Fin 24, inD4 (d4Root i) = true ∧ dot4 (d4Root i) (d4Root i) = 2) ∧
       (∀ i j : Fin 24, d4Root i = d4Root j → i = j) ∧
@@ -530,8 +662,26 @@ theorem thm_d4_tree_matching_factor_two_and_tetrahedral_blocking_combinatorics :
         dot4 (sub4 c b) (sub4 c b) = 2) ∧
       bivector2NormSq (scale4 2 (1, 1, 0, 0)) (scale4 2 (1, 0, 1, 0)) =
         16 * bivector2NormSq (1, 1, 0, 0) (1, 0, 1, 0) ∧
+      Function.Injective d4TransverseApex ∧
       (∀ k : Fin 6, inD4 (d4TransverseApex k) = true ∧
-        transverseRadiusSqTimes3 (d4TransverseApex k) = 4) ∧
+        transverseRadiusSqTimes3 (d4TransverseApex k) = 4 ∧
+        (k.val < 3 →
+          let w := d4TransverseApex k
+          dot4 w w = 2 ∧ dot4 w (1, 1, 0, 0) = 1 ∧ dot4 w (1, 0, 1, 0) = 1 ∧
+          dot4 (sub4 w (1, 1, 0, 0)) (sub4 w (1, 1, 0, 0)) = 2 ∧
+          dot4 (sub4 w (1, 0, 1, 0)) (sub4 w (1, 0, 1, 0)) = 2) ∧
+        (3 ≤ k.val →
+          let p := d4TransverseApex k
+          dot4 (sub4 p (1, 1, 0, 0)) (sub4 p (1, 1, 0, 0)) = 2 ∧
+          dot4 (sub4 p (1, 0, 1, 0)) (sub4 p (1, 0, 1, 0)) = 2 ∧
+          dot4 (sub4 p (2, 1, 1, 0)) (sub4 p (2, 1, 1, 0)) = 2)) ∧
+      (Function.Bijective d4HexagonOrder ∧
+        ∀ i : Fin 6,
+          let curr := d4TransverseApex (d4HexagonOrder i)
+          let next := d4TransverseApex (d4HexagonOrder ⟨(i.val + 1) % 6, Nat.mod_lt _ (by decide)⟩)
+          transverseDotTimes3 curr next = 2 ∧ transverseCrossTimesSqrt3 curr next = 2) ∧
+      ((∀ a b : ℤ, inD4 (a2Vec a b) = true) ∧
+        (∀ a b : ℤ, ∃! k : Fin 4, inTwoA2 (sub4 (a2Vec a b) (a2CosetRepVec k)))) ∧
       (16 : ℕ) / 4 = 4 ∧ (4 : ℕ) * 4 = 16) ∧
     ((∀ fam slot : Fin 4, isValidA2AxisTriple (a2FamilyPlane fam slot) = true) ∧
       (∀ f1 s1 f2 s2 : Fin 4, a2FamilyPlane f1 s1 = a2FamilyPlane f2 s2 → f1 = f2 ∧ s1 = s2) ∧

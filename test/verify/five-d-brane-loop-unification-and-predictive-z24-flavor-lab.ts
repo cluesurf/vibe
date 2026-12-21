@@ -126,8 +126,15 @@ for (const model of partA.modelAudits) {
 
 const sens = partA.cutoffSensitivityDisclosure
 console.log(
-  `\nCutoff Sensitivity Disclosure (${sens.primaryModelId}): dI/dln(Lambda/k)=${sens.dInvariantDlnLambdaOverK.toFixed(5)} | exact closure Lambda_UV/k=${sens.exactClosureCutoffRatioLambdaOverK.toFixed(3)} | bare 1-sigma band=[${sens.bareOneSigmaCutoffBand[0].toFixed(3)}, ${sens.bareOneSigmaCutoffBand[1].toFixed(3)}] | propagated 1-sigma band=[${sens.propagatedOneSigmaCutoffBand[0].toFixed(3)}, ${sens.propagatedOneSigmaCutoffBand[1].toFixed(3)}] | integerGridBare1s=${sens.integerGridInsideBareOneSigma} | canonicalMPlBare1s=${sens.canonicalReducedPlanckInsideBareOneSigma} | integerGridProp1s=${sens.integerGridInsidePropagatedOneSigma}`,
+  `\nCutoff Sensitivity Disclosure (${sens.primaryModelId}): asymptotic I_UV/(2pi)=${sens.dInvariantDlnLambdaOverK.toFixed(5)} | exact local dI_tot/d(ln r) at r_*=${sens.dInvariantLocalTotalDlnRAtClosure.toFixed(5)} (FD=${sens.dInvariantLocalTotalFiniteDiffCrossCheck.toFixed(5)}, err=${sens.dInvariantLocalSlopeAnalyticVsFdError.toExponential(2)}) | exact closure r_*=Lambda_UV/k=${sens.exactClosureCutoffRatioLambdaOverK.toFixed(4)} | I_req(r_*)=${sens.requiredUnificationInvariantAtClosure.toFixed(6)} | L_warp(r_*)=${sens.effectiveWarpLogAtClosure.toFixed(6)}`,
 )
+console.log(
+  `  Cutoff 1-sigma bands : bare=[${sens.bareOneSigmaCutoffBand[0].toFixed(3)}, ${sens.bareOneSigmaCutoffBand[1].toFixed(3)}] | propagated=[${sens.propagatedOneSigmaCutoffBand[0].toFixed(3)}, ${sens.propagatedOneSigmaCutoffBand[1].toFixed(3)}] | integerGridBare1s=${sens.integerGridInsideBareOneSigma} | canonicalMPlBare1s=${sens.canonicalReducedPlanckInsideBareOneSigma} | integerGridProp1s=${sens.integerGridInsidePropagatedOneSigma}`,
+)
+console.log(
+  `  UV-brane scale audit : k=${sens.uvBraneCurvatureScaleKGeV.toExponential(4)} GeV vs M_GUT(MPl)=${sens.bestGutScaleAtCanonicalMPlGeV.toExponential(4)} GeV (k/M_GUT=${sens.uvBraneOverGutScaleRatio.toFixed(2)}x) | spreadAtUvBraneK=${sens.spreadAtUvBraneK.toFixed(4)}`,
+)
+console.log(`  Matching/proton note : ${sens.uvBraneMatchingAndProtonDecayCaveat}`)
 
 // =================================================================================================
 // PART B REPORT
@@ -170,8 +177,13 @@ for (const tier of allPartBTiers) {
   console.log(
     `    PMNS    : s12^2=${tier.sin2Theta12.toFixed(4)} | s23^2=${tier.sin2Theta23.toFixed(4)} | s13^2=${tier.sin2Theta13.toFixed(5)} | dm21^2=${tier.deltaMass21SqEv2.toExponential(3)} | dm31^2=${tier.deltaMass31SqEv2.toExponential(3)} | r_nu=${tier.neutrinoMassRatioR.toFixed(5)}`,
   )
+  const all18RmsStr =
+    tier.allEighteenLog10RmsDex !== null
+      ? `${tier.allEighteenLog10RmsDex.toFixed(4)} dex`
+      : `null (${tier.finiteLogResidualCount}/18 finiteRMS=${tier.finiteOnlyLog10RmsDex !== null ? tier.finiteOnlyLog10RmsDex.toFixed(4) : 'null'} dex)`
+  const bicDexStr = tier.bicFactorTwoDex !== null ? tier.bicFactorTwoDex.toFixed(2) : 'null'
   console.log(
-    `    Fit/MDL : chargedRMS=${tier.chargedFermionLog10RmsDex.toFixed(4)} dex | all18RMS=${tier.allEighteenLog10RmsDex.toFixed(4)} dex | chi2=${tier.chiSquaredTotal.toFixed(1)} | chi2/dof=${redChi2Str} (chi2/18=${tier.chiSquaredPerEighteen.toFixed(1)}) | BIC_chi2=${tier.bicChiSquared.toFixed(1)} | BIC_dex2x=${tier.bicFactorTwoDex.toFixed(2)} | MDL_bits=${tier.mdlTotalBitsPdg.toFixed(1)} (params=${tier.discreteParameterBitsMdl.toFixed(1)} bits) | within2x=${tier.observablesWithinFactorTwo}/18 | <=3s=${tier.observablesWithinThreeSigma}/18 | worst=${tier.worstObservableName} (${tier.worstPullSigma.toFixed(1)}s)`,
+    `    Fit/MDL : chargedRMS=${tier.chargedFermionLog10RmsDex.toFixed(4)} dex | all18RMS=${all18RmsStr} | chi2=${tier.chiSquaredTotal.toFixed(1)} | chi2/dof=${redChi2Str} (chi2/18=${tier.chiSquaredPerEighteen.toFixed(1)}) | BIC_chi2=${tier.bicChiSquared.toFixed(1)} | BIC_dex2x=${bicDexStr} | MDL_bits=${tier.mdlTotalBitsPdg.toFixed(1)} (params=${tier.discreteParameterBitsMdl.toFixed(1)} bits) | within2x=${tier.observablesWithinFactorTwo}/18 | <=3s=${tier.observablesWithinThreeSigma}/18 | worst=${tier.worstObservableName} (${tier.worstPullSigma.toFixed(1)}s)`,
   )
   console.log(
     `    DualChk : ||V^dag V-I||_SVD=${tier.ckmUnitarityErrorSvd.toExponential(2)}, ||V^dag V-I||_Herm=${tier.ckmUnitarityErrorHermitian.toExponential(2)}, max|Delta|V_ij||=${tier.dualMethodMaxVijDifference.toExponential(2)}, |Delta J|=${tier.dualMethodJarlskogDifference.toExponential(2)}`,
@@ -208,6 +220,9 @@ console.log(
 )
 console.log(`  Domain      : ${nullRep.domainDescription}`)
 console.log(
+  `  Degenerate  : all-18 degenerate=${nullRep.degenerateNullAll18TrialCount}/${nullRep.trialCount} (finite=${nullRep.nonDegenerateNullAll18TrialCount}), held-out-7 degenerate=${nullRep.degenerateNullHeldOut7TrialCount}/${nullRep.trialCount} (finite=${nullRep.nonDegenerateNullHeldOut7TrialCount}) [excluded from parametric mean/std/z; ranked strictly worse in nonparametric p_emp]`,
+)
+console.log(
   `  Null All-18 : mean=${nullRep.nullAll18DexRmsMean.toFixed(4)} dex, std=${nullRep.nullAll18DexRmsStdDev.toFixed(4)} dex, median=${nullRep.nullAll18DexRmsMedian.toFixed(4)} dex, 1stPct=${nullRep.nullAll18DexRmsPercentile1.toFixed(4)} dex, min=${nullRep.nullAll18DexRmsMin.toFixed(4)} dex`,
 )
 console.log(
@@ -227,7 +242,7 @@ console.log(
 )
 
 // =================================================================================================
-// STRICT FAIL-CLOSED SUBSTANTIVE ASSERTIONS (1 AGGREGATE FINITENESS + 34 SUBSTANTIVE ASSERTIONS)
+// STRICT FAIL-CLOSED SUBSTANTIVE ASSERTIONS (1 AGGREGATE FINITENESS + 30 SUBSTANTIVE ASSERTIONS)
 // =================================================================================================
 
 // 1. Aggregate finiteness check across entire report
@@ -348,6 +363,20 @@ assertCondition(
     sens.propagatedOneSigmaCutoffBand[1] - sens.propagatedOneSigmaCutoffBand[0] > 4.0,
   'Cutoff sensitivity disclosure candidly shows bare 1-sigma holds at M_Pl_red/k = 4.329 but misses the coarse integer grid {2,3,4,5,2pi,8} due to narrow +/-8% bare band [4.17, 4.92] vs wide propagated band [2.84, 7.32]',
 )
+assertCondition(
+  sens.dInvariantLocalSlopeAnalyticVsFdError < 1e-9 &&
+    sens.dInvariantLocalTotalDlnRAtClosure < sens.dInvariantDlnLambdaOverK &&
+    sens.requiredUnificationInvariantAtClosure >= 0.1140 &&
+    sens.requiredUnificationInvariantAtClosure <= 0.1141 &&
+    sens.effectiveWarpLogAtClosure >= 3.588 &&
+    sens.effectiveWarpLogAtClosure <= 3.589 &&
+    sens.uvBraneOverGutScaleRatio > 15.0 &&
+    sens.uvBraneOverGutScaleRatio < 16.0 &&
+    sens.spreadAtUvBraneK > 3.5 &&
+    sens.spreadAtUvBraneK < 5.0,
+  'Exact local cutoff slope dI_tot/d(ln r) matches central finite difference (< 1e-9), Lean Theorem 2 bridge constants (I_req in [0.1140, 0.1141], L_warp in [3.588, 3.589]) hold verbatim, and UV-brane scale gap (k/M_GUT ~ 15.44x, spreadAtUvBraneK ~ 4.18) is explicitly computed',
+  `slopeErr=${sens.dInvariantLocalSlopeAnalyticVsFdError.toExponential(2)}, I_req=${sens.requiredUnificationInvariantAtClosure.toFixed(6)}, L_warp=${sens.effectiveWarpLogAtClosure.toFixed(6)}, spreadAtK=${sens.spreadAtUvBraneK.toFixed(4)}`,
+)
 
 // Part B substantive assertions
 assertCondition(
@@ -398,19 +427,33 @@ assertCondition(
   'Paired Negative Control B1: k = 0 purely real overlaps at P12 fluxes yield J_CP = 0 (< 1e-15) and sin(delta_CKM) = 0 identically',
 )
 assertCondition(
-  partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex <=
-    partB.p9FullSu5Report.allEighteenLog10RmsDex + 1e-12 &&
+  partB.realZeroPhaseNegativeControlP12.finiteLogResidualCount === 17 &&
+    partB.realZeroPhaseNegativeControlP12.allEighteenLog10RmsDex === null &&
+    partB.realZeroPhaseNegativeControlP12.bicFactorTwoDex === null &&
+    partB.realZeroPhaseNegativeControlP12.finiteOnlyLog10RmsDex !== null &&
+    Math.abs(partB.realZeroPhaseNegativeControlP12.finiteOnlyLog10RmsDex - 0.6154) < 0.001,
+  'Real negative control with delta_CKM = 0 reports finiteLogResidualCount = 17, allEighteenLog10RmsDex = null, bicFactorTwoDex = null, and 17-observable finiteOnlyLog10RmsDex ~ 0.6154 dex (zero silent zero-error fill-in)',
+  `count=${partB.realZeroPhaseNegativeControlP12.finiteLogResidualCount}, finiteRMS=${partB.realZeroPhaseNegativeControlP12.finiteOnlyLog10RmsDex?.toFixed(4)}`,
+)
+assertCondition(
+  partB.p6MinimalSu5Report.allEighteenLog10RmsDex !== null &&
+    partB.p9FullSu5Report.allEighteenLog10RmsDex !== null &&
+    partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex !== null &&
+    partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex <=
+      partB.p9FullSu5Report.allEighteenLog10RmsDex + 1e-12 &&
     partB.p9FullSu5Report.allEighteenLog10RmsDex <=
       partB.p6MinimalSu5Report.allEighteenLog10RmsDex + 1e-12,
   'Strictly nested predictive hierarchy P6 -> P9 -> P12 improves all-18 dex RMS monotonically',
-  `P6=${partB.p6MinimalSu5Report.allEighteenLog10RmsDex.toFixed(4)}, P9=${partB.p9FullSu5Report.allEighteenLog10RmsDex.toFixed(4)}, P12=${partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex.toFixed(4)}`,
+  `P6=${partB.p6MinimalSu5Report.allEighteenLog10RmsDex?.toFixed(4)}, P9=${partB.p9FullSu5Report.allEighteenLog10RmsDex?.toFixed(4)}, P12=${partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex?.toFixed(4)}`,
 )
 assertCondition(
-  partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex <
-    partB.coarsePartialBeta5BaselineReport.allEighteenLog10RmsDex &&
+  partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex !== null &&
+    partB.coarsePartialBeta5BaselineReport.allEighteenLog10RmsDex !== null &&
+    partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex <
+      partB.coarsePartialBeta5BaselineReport.allEighteenLog10RmsDex &&
     partB.p12OrbifoldSplitReport.observablesWithinFactorTwo >= 12,
   'Strictly predictive P12 (k_d = 12 < 18) outperforms over-parameterized coarse partial beta_5 baseline (k_d = 19) in all-18 dex RMS with >= 12/18 within 2x',
-  `P12=${partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex.toFixed(4)} (${partB.p12OrbifoldSplitReport.observablesWithinFactorTwo}/18) vs coarse=${partB.coarsePartialBeta5BaselineReport.allEighteenLog10RmsDex.toFixed(4)}`,
+  `P12=${partB.p12OrbifoldSplitReport.allEighteenLog10RmsDex?.toFixed(4)} (${partB.p12OrbifoldSplitReport.observablesWithinFactorTwo}/18) vs coarse=${partB.coarsePartialBeta5BaselineReport.allEighteenLog10RmsDex?.toFixed(4)}`,
 )
 assertCondition(
   partB.p12OrbifoldSplitReport.genuineReducedChiSquared !== null &&
@@ -437,6 +480,17 @@ assertCondition(
     cvP9.heldOutSevenObservableDexRms < cvP12.heldOutSevenObservableDexRms,
   'Out-of-sample split-sector CV (10 train -> 7 held-out with zero refit) demonstrates strong generalization for under-parameterized P9 (k_train=8 < 10) and candidly exposes bias-variance overfitting when P12 uses k_train=11 > 10',
   `CV6=${cvP6.heldOutSevenObservableDexRms.toFixed(4)}, CV9=${cvP9.heldOutSevenObservableDexRms.toFixed(4)}, CV12=${cvP12.heldOutSevenObservableDexRms.toFixed(4)}`,
+)
+assertCondition(
+  nullRep.trialCount === 5000 &&
+    nullRep.degenerateNullAll18TrialCount + nullRep.nonDegenerateNullAll18TrialCount ===
+      nullRep.trialCount &&
+    nullRep.degenerateNullHeldOut7TrialCount + nullRep.nonDegenerateNullHeldOut7TrialCount ===
+      nullRep.trialCount &&
+    nullRep.nonDegenerateNullAll18TrialCount > 0 &&
+    nullRep.nonDegenerateNullHeldOut7TrialCount > 0,
+  '5,000-trial null ensemble partitions degenerate (pred <= 0) vs finite trials cleanly with zero hardcoded sentinel penalties',
+  `deg18=${nullRep.degenerateNullAll18TrialCount}, fin18=${nullRep.nonDegenerateNullAll18TrialCount}, deg7=${nullRep.degenerateNullHeldOut7TrialCount}, fin7=${nullRep.nonDegenerateNullHeldOut7TrialCount}`,
 )
 assertCondition(
   nullRep.trialCount === 5000 &&
