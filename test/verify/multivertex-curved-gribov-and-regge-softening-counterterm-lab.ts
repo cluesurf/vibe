@@ -101,11 +101,20 @@ function main(): void {
     }
   }
   for (const cR of [0.01, 0.05, 0.1, 0.25]) {
-    for (const m of [1, 2, 3]) {
+    for (const m of [1, 2, 3, 4]) {
       const t0 = performance.now()
-      const r = solveKuhnStarGeneral(topos[m - 1]!, K, L, 0, 'radial_only_1N', cR, m === 2)
+      const r = solveKuhnStarGeneral(
+        topos[m - 1]!,
+        K,
+        L,
+        0,
+        'radial_only_1N',
+        cR,
+        m === 2,
+        'integrated_starobinsky_r2',
+      )
       console.log(
-        `  A(iii) cR=${cR.toFixed(2)} m=${m} (${((performance.now() - t0) / 1000).toFixed(2)}s): |g_z|=${r.fineGradientNorm.toExponential(1)}, |g_c|=${r.coarseGradientNorm.toExponential(1)}, fd=${r.schurVsFiniteDifferenceError.toExponential(1)}, gFD=${r.countertermHessianVsFiniteDifferenceError.toExponential(1)}, |lam_g|=${r.spectrum.gaugeQuadraticMean.toExponential(4)}, conf=${r.spectrum.conformalEigenvalue.toFixed(5)}, TT=[${r.spectrum.transverseTracelessEigenvalues.map((v) => v.toFixed(4)).join(',')}], ratio=${r.spectrum.gaugeToPhysicalMinimumRatio.toExponential(3)}`,
+        `  A(iii) Starobinsky cR=${cR.toFixed(2)} m=${m} (${((performance.now() - t0) / 1000).toFixed(2)}s): |g_z|=${r.fineGradientNorm.toExponential(1)}, |g_c|=${r.coarseGradientNorm.toExponential(1)}, fd=${r.schurVsFiniteDifferenceError.toExponential(1)}, gFD=${r.countertermHessianVsFiniteDifferenceError.toExponential(1)}, |lam_g|=${r.spectrum.gaugeQuadraticMean.toExponential(4)}, conf=${r.spectrum.conformalEigenvalue.toFixed(5)}, TT=[${r.spectrum.transverseTracelessEigenvalues.map((v) => v.toFixed(4)).join(',')}], ratio=${r.spectrum.gaugeToPhysicalMinimumRatio.toExponential(3)}`,
       )
     }
   }

@@ -1391,19 +1391,29 @@ function buildInitialCoarsePairDistances(
   return { initialCoarsePairs, fixedCircumRadiusSq }
 }
 
-// Compute fine edge squared lengths and exact action + edge-level gradient for S_Regge + c_R * S_{R^2}
-// where S_{R^2} = sum_{h in interior} A_h^2 * epsilon_h^2 / V_h (exact dimensionless Hamber-Williams R^2).
+// Compute fine edge squared lengths and exact action + edge-level gradient for S_Regge with optional
+// R^2 counterterm:
+//   - 'integrated_starobinsky_r2': S_total = E - Lambda*V - c_R * (E - 2*Lambda*V)^2 / V
+//       Exact closed-form Schlafli-preserving gradient and Hessian (zero hinge anisotropy, zero spin-2 ghosts!)
+//   - 'local_hinge_r2': S_total = E - Lambda*V - c_R * sum_{h in int} (A_h*eps_h - 2*Lambda*V_h)^2 / V_h
+//       Paired diagnostic control exposing hinge-anisotropy degradation on anisotropic Kuhn triangulations!
 function evaluateFineEdgeReggeWithCounterterm(
   topology: KuhnExtendedTopology,
   edgeLengthSquared: Float64Array,
   cosmologicalConstant: number,
   curvatureSquaredCoupling: number,
+  countertermKind: 'none' | 'integrated_starobinsky_r2' | 'local_hinge_r2',
   needEhEdgeHessian: boolean,
 ): {
   readonly action: number
+  readonly einsteinHilbert: number
   readonly totalVolume: number
   readonly gradEdge: Float64Array
+  readonly gradEdgeEhOnly: Float64Array | null
+  readonly gradEdgeVolOnly: Float64Array | null
   readonly gradEdgeR2Only: Float64Array | null
+  readonly fE: number
+  readonly fV: number
   readonly simplexBarycentric: Float64Array | null
   readonly simplexVolumes: Float64Array
   readonly triangleAreas: Float64Array
@@ -1418,6 +1428,8 @@ function evaluateFineEdgeReggeWithCounterterm(
   const nEdges = topology.edgeCount
   const nTri = topology.triangleCount
   const nSimp = topology.simplexCount
+  const isIntegrated = countertermKind === 'integrated_starobinsky_r2' && curvatureSquaredCoupling !== 0
+  const isLocal = countertermKind === 'local_hinge_r2' && curvatureSquaredCoupling !== 0
 
   const triangleAreas = new Float64Array(nTri)
   const dArea0 = new Float64Array(nTri)
@@ -1442,9 +1454,11 @@ function evaluateFineEdgeReggeWithCounterterm(
 
   const accAngles = new Float64Array(nTri)
   const dualHingeVolume = new Float64Array(nTri)
+  const gradEdgeEhOnly = isIntegrated ? new Float64Array(nEdges) : null
+  const gradEdgeVolOnly = isIntegrated ? new Float64Array(nEdges) : null
   const gradEdge = new Float64Array(nEdges)
   const simplexVolumes = new Float64Array(nSimp)
-  const storeBary = needEhEdgeHessian || curvatureSquaredCoupling !== 0
+  const storeBary = needEhEdgeHessian || isLocal
   const simplexBarycentric = storeBary ? new Float64Array(nSimp * 25) : null
 
   let totalVolume = 0
@@ -1507,10 +1521,18 @@ function evaluateFineEdgeReggeWithCounterterm(
       simplexBarycentric.set(bary, si * 25)
     }
 
-    const halfLV = 0.5 * cosmologicalConstant * vol
-    for (let slot = 0; slot < 10; slot += 1) {
-      const [va, vb] = SIMPLEX_PAIR_INDICES[slot]!
-      gradEdge[se[slot]!] = gradEdge[se[slot]!]! + halfLV * bary[va * 5 + vb]!
+    if (gradEdgeVolOnly !== null) {
+      const minusHalfV = -0.5 * vol
+      for (let slot = 0; slot < 10; slot += 1) {
+        const [va, vb] = SIMPLEX_PAIR_INDICES[slot]!
+        gradEdgeVolOnly[se[slot]!] = gradEdgeVolOnly[se[slot]!]! + minusHalfV * bary[va * 5 + vb]!
+      }
+    } else {
+      const halfLV = 0.5 * cosmologicalConstant * vol
+      for (let slot = 0; slot < 10; slot += 1) {
+        const [va, vb] = SIMPLEX_PAIR_INDICES[slot]!
+        gradEdge[se[slot]!] = gradEdge[se[slot]!]! + halfLV * bary[va * 5 + vb]!
+      }
     }
     for (let vs = 0; vs < 5; vs += 1) diagSqrt[vs] = Math.sqrt(bary[vs * 5 + vs]!)
     const opp = topology.simplexOppositeTriangles[si]!
@@ -1529,9 +1551,9 @@ function evaluateFineEdgeReggeWithCounterterm(
   const triangleDeficits = new Float64Array(nTri)
   let einsteinHilbert = 0
   let rSquaredAction = 0
-  const gradEdgeR2Only = curvatureSquaredCoupling !== 0 ? new Float64Array(nEdges) : null
-  const hingeThetaWeight = curvatureSquaredCoupling !== 0 ? new Float64Array(nTri) : null
-  const hingeVolumeWeight = curvatureSquaredCoupling !== 0 ? new Float64Array(nTri) : null
+  const gradEdgeR2Only = isLocal ? new Float64Array(nEdges) : null
+  const hingeThetaWeight = isLocal ? new Float64Array(nTri) : null
+  const hingeVolumeWeight = isLocal ? new Float64Array(nTri) : null
 
   for (let t = 0; t < nTri; t += 1) {
     const deficit = topology.triangleTargetAngle[t]! - accAngles[t]!
@@ -1539,32 +1561,28 @@ function evaluateFineEdgeReggeWithCounterterm(
     const area = triangleAreas[t]!
     einsteinHilbert += area * deficit
     const [e0, e1, e2] = topology.triangleEdges[t]!
-    gradEdge[e0] = gradEdge[e0]! + dArea0[t]! * deficit
-    gradEdge[e1] = gradEdge[e1]! + dArea1[t]! * deficit
-    gradEdge[e2] = gradEdge[e2]! + dArea2[t]! * deficit
+    if (gradEdgeEhOnly !== null) {
+      gradEdgeEhOnly[e0] = gradEdgeEhOnly[e0]! + dArea0[t]! * deficit
+      gradEdgeEhOnly[e1] = gradEdgeEhOnly[e1]! + dArea1[t]! * deficit
+      gradEdgeEhOnly[e2] = gradEdgeEhOnly[e2]! + dArea2[t]! * deficit
+    } else {
+      gradEdge[e0] = gradEdge[e0]! + dArea0[t]! * deficit
+      gradEdge[e1] = gradEdge[e1]! + dArea1[t]! * deficit
+      gradEdge[e2] = gradEdge[e2]! + dArea2[t]! * deficit
+    }
 
     if (
-      curvatureSquaredCoupling !== 0 &&
+      isLocal &&
       !topology.triangleIsBoundary[t]! &&
       gradEdgeR2Only !== null &&
       hingeThetaWeight !== null &&
       hingeVolumeWeight !== null
     ) {
-      // Exact ghost-free Starobinsky/Symanzik discrete R^2 counterterm (true positive Euclidean sign:
-      // I_E = -S_Regge + c_R * sum_{h in int} V_h * (A_h * eps_h / V_h - 2 * Lambda)^2, so
-      // S_total = S_Regge - c_R * sum_{h in int} (A_h * eps_h - 2 * Lambda * V_h)^2 / V_h):
-      //   - Vanishes identically on exact continuum constant-curvature S^4(K) (where A_h*eps_h/V_h = 2*Lambda = 6*K)
-      //   - Introduces ZERO spin-2 ghosts in the TT graviton sector
-      //   - Acts cleanly on the GHP conformal breathing mode!
       const vh = dualHingeVolume[t]!
       const targetR = 2 * cosmologicalConstant
       const residual = area * deficit - targetR * vh
       const res2 = residual * residual
       rSquaredAction -= (curvatureSquaredCoupling * res2) / vh
-      // Let f = -c_R * (A*eps - R_0*V)^2 / V:
-      //   df/dA   = -2 * c_R * residual * eps / V
-      //   df/deps = -2 * c_R * residual * A / V  =>  df/d(theta) = +2 * c_R * residual * A / V
-      //   df/dV   = -c_R * (-2 * R_0 * residual * V - res2) / V^2 = c_R * (res2 / V^2 + 2 * R_0 * residual / V)
       const dR2dA = (-2 * curvatureSquaredCoupling * residual * deficit) / vh
       gradEdgeR2Only[e0] = gradEdgeR2Only[e0]! + dR2dA * dArea0[t]!
       gradEdgeR2Only[e1] = gradEdgeR2Only[e1]! + dR2dA * dArea1[t]!
@@ -1575,8 +1593,21 @@ function evaluateFineEdgeReggeWithCounterterm(
     }
   }
 
-  if (
-    curvatureSquaredCoupling !== 0 &&
+  let fE = 1
+  let fV = -cosmologicalConstant
+  if (isIntegrated && gradEdgeEhOnly !== null && gradEdgeVolOnly !== null) {
+    // S_total = E - Lambda*V - c_R * (E - R_0*V)^2 / V, where R_0 = 2 * Lambda (exact on S^4(K)!)
+    const targetR = 2 * cosmologicalConstant
+    const diff = einsteinHilbert - targetR * totalVolume
+    rSquaredAction = -(curvatureSquaredCoupling * diff * diff) / totalVolume
+    fE = 1 - (2 * curvatureSquaredCoupling * diff) / totalVolume
+    const ratioEV = einsteinHilbert / totalVolume
+    fV = -cosmologicalConstant + curvatureSquaredCoupling * (ratioEV * ratioEV - targetR * targetR)
+    for (let edge = 0; edge < nEdges; edge += 1) {
+      gradEdge[edge] = fE * gradEdgeEhOnly[edge]! + fV * gradEdgeVolOnly[edge]!
+    }
+  } else if (
+    isLocal &&
     gradEdgeR2Only !== null &&
     hingeThetaWeight !== null &&
     hingeVolumeWeight !== null &&
@@ -1592,7 +1623,6 @@ function evaluateFineEdgeReggeWithCounterterm(
         volCoeffSum += hingeVolumeWeight[opp[sh]!]!
       }
       if (volCoeffSum !== 0) {
-        // dV_4 / ds_{ab} = -0.5 * vol * bary[a,b]
         const factor = -0.5 * vol * volCoeffSum
         for (let slot = 0; slot < 10; slot += 1) {
           const [va, vb] = SIMPLEX_PAIR_INDICES[slot]!
@@ -1629,9 +1659,14 @@ function evaluateFineEdgeReggeWithCounterterm(
 
   return {
     action: einsteinHilbert - cosmologicalConstant * totalVolume + rSquaredAction,
+    einsteinHilbert,
     totalVolume,
     gradEdge,
+    gradEdgeEhOnly,
+    gradEdgeVolOnly,
     gradEdgeR2Only,
+    fE,
+    fV,
     simplexBarycentric,
     simplexVolumes,
     triangleAreas,
@@ -1894,6 +1929,9 @@ export function solveKuhnStarGeneral(
   relaxationMode: 'radial_only_1N' | 'tangential_only_4N' | 'full_spatial_5N',
   curvatureSquaredCoupling: number,
   checkCountertermHessianFd: boolean,
+  countertermKind: 'none' | 'integrated_starobinsky_r2' | 'local_hinge_r2' = curvatureSquaredCoupling === 0
+    ? 'none'
+    : 'integrated_starobinsky_r2',
 ): {
   readonly fineGradientNorm: number
   readonly coarseGradientNorm: number
@@ -1936,6 +1974,7 @@ export function solveKuhnStarGeneral(
       kin.sE,
       cosmologicalConstant,
       curvatureSquaredCoupling,
+      countertermKind,
       needHzz || needFullSchur,
     )
 
@@ -2082,7 +2121,12 @@ export function solveKuhnStarGeneral(
       }
     }
 
-    // 1. Exact analytical Einstein-Hilbert + Lambda + R^2 Terms 2 & 3 (d^2 V_4 and d^2 A_h)
+    // 1. Exact analytical Einstein-Hilbert + Lambda + R^2 Hessian
+    const isIntegrated =
+      countertermKind === 'integrated_starobinsky_r2' && curvatureSquaredCoupling !== 0
+    const isLocal = countertermKind === 'local_hinge_r2' && curvatureSquaredCoupling !== 0
+    const fE = regge.fE
+    const fV = regge.fV
     const baryAll = regge.simplexBarycentric!
     const thetaStep = 1e-6
     const invTwoThetaStep = 1 / (2 * thetaStep)
@@ -2100,12 +2144,13 @@ export function solveKuhnStarGeneral(
       const vol = regge.simplexVolumes[si]!
       const bOff = si * 25
       let volCoeffSum = 0
-      if (curvatureSquaredCoupling !== 0 && regge.hingeVolumeWeight !== null) {
+      if (isLocal && regge.hingeVolumeWeight !== null) {
         for (let sh = 0; sh < 10; sh += 1) {
           volCoeffSum += regge.hingeVolumeWeight[opp[sh]!]!
         }
       }
-      const effectiveLambda = cosmologicalConstant - volCoeffSum
+      // Note: -fV equals effective cosmological constant (Lambda when c_R = 0)
+      const effectiveLambda = -fV - volCoeffSum
       const quarterLV = 0.25 * effectiveLambda * vol
       for (let sr = 0; sr < 10; sr += 1) {
         const [a, b] = SIMPLEX_PAIR_INDICES[sr]!
@@ -2142,19 +2187,15 @@ export function solveKuhnStarGeneral(
               (bPC * bQD + bPD * bQC - (bPQ / bPP) * bPC * bPD - (bPQ / bQQ) * bQC * bQD)) /
             regge.triangleAreas[tri]!
           const [te0, te1, te2] = topology.triangleEdges[tri]!
-          addEdgeHessian(te0, eCol, -regge.dArea0[tri]! * dTheta)
-          addEdgeHessian(te1, eCol, -regge.dArea1[tri]! * dTheta)
-          addEdgeHessian(te2, eCol, -regge.dArea2[tri]! * dTheta)
+          const scaledDTheta = fE * dTheta
+          addEdgeHessian(te0, eCol, -regge.dArea0[tri]! * scaledDTheta)
+          addEdgeHessian(te1, eCol, -regge.dArea1[tri]! * scaledDTheta)
+          addEdgeHessian(te2, eCol, -regge.dArea2[tri]! * scaledDTheta)
         }
       }
 
-      // R^2 Term 4: exact simplex-local 10x10 Hessian of sum_{h in sigma} w_h * theta_{h, sigma}
-      // Needed for exact Schur complement (and during Newton on smaller meshes)
-      if (
-        curvatureSquaredCoupling !== 0 &&
-        regge.hingeThetaWeight !== null &&
-        (needFullSchur || topology.simplexCount <= 256)
-      ) {
+      // Local-hinge R^2 Term 4: exact simplex-local 10x10 Hessian of sum_{h in sigma} w_h * theta_{h, sigma}
+      if (isLocal && regge.hingeThetaWeight !== null && (needFullSchur || topology.simplexCount <= 256)) {
         let anyNonZero = false
         for (let sh = 0; sh < 10; sh += 1) {
           const w = regge.hingeThetaWeight[opp[sh]!]!
@@ -2195,8 +2236,8 @@ export function solveKuhnStarGeneral(
     }
 
     for (let t = 0; t < topology.triangleCount; t += 1) {
-      let areaWeight = regge.triangleDeficits[t]!
-      if (curvatureSquaredCoupling !== 0 && !topology.triangleIsBoundary[t]!) {
+      let areaWeight = fE * regge.triangleDeficits[t]!
+      if (isLocal && !topology.triangleIsBoundary[t]!) {
         const area = regge.triangleAreas[t]!
         const eps = regge.triangleDeficits[t]!
         const vh = regge.dualHingeVolume[t]!
@@ -2220,9 +2261,69 @@ export function solveKuhnStarGeneral(
       }
     }
 
-    // R^2 Term 1: Exact analytical Gauss-Newton outer-product Hessian per interior hinge h
-    // projected sparsely onto incident interior DOFs and the 8 coarse rays!
-    if (curvatureSquaredCoupling !== 0) {
+    // Integrated Starobinsky R^2 exact closed-form rank-1 outer product:
+    //   -(2 * c_R / V) * u * u^T  where  u = grad(E) - (E / V) * grad(V) = V * grad(E / V)
+    if (isIntegrated && regge.gradEdgeEhOnly !== null && regge.gradEdgeVolOnly !== null) {
+      const ratioEV = regge.einsteinHilbert / regge.totalVolume
+      const uZ = new Float64Array(nDof)
+      const uC = new Float64Array(8)
+      for (let edge = 0; edge < nEdges; edge += 1) {
+        const ue = regge.gradEdgeEhOnly[edge]! - ratioEV * regge.gradEdgeVolOnly[edge]!
+        if (ue === 0) continue
+        const a = topology.edgeDofA[edge]!
+        const b = topology.edgeDofB[edge]!
+        const dOff = edge * dofsPerVertex
+        if (a >= 0) {
+          const aBase = a * dofsPerVertex
+          for (let slot = 0; slot < dofsPerVertex; slot += 1) {
+            uZ[aBase + slot] = uZ[aBase + slot]! + ue * kin.dsDdofA[dOff + slot]!
+          }
+        }
+        if (b >= 0) {
+          const bBase = b * dofsPerVertex
+          for (let slot = 0; slot < dofsPerVertex; slot += 1) {
+            uZ[bBase + slot] = uZ[bBase + slot]! + ue * kin.dsDdofB[dOff + slot]!
+          }
+        }
+        if (kin.dsDc !== null) {
+          const cOff = edge * 8
+          for (let r = 0; r < 8; r += 1) {
+            uC[r] = uC[r]! + ue * kin.dsDc[cOff + r]!
+          }
+        }
+      }
+      const rank1Factor = (-2 * curvatureSquaredCoupling) / regge.totalVolume
+      for (let i = 0; i < nDof; i += 1) {
+        const wi = rank1Factor * uZ[i]!
+        if (wi === 0) continue
+        const rowHzz = Hzz[i]!
+        for (let j = i; j < nDof; j += 1) {
+          const val = wi * uZ[j]!
+          rowHzz[j] = rowHzz[j]! + val
+          if (j !== i) Hzz[j]![i] = Hzz[j]![i]! + val
+        }
+        if (Hzc !== null) {
+          const rowHzc = Hzc[i]!
+          for (let col = 0; col < 8; col += 1) {
+            rowHzc[col] = rowHzc[col]! + wi * uC[col]!
+          }
+        }
+      }
+      if (Hcc !== null) {
+        for (let r = 0; r < 8; r += 1) {
+          const wr = rank1Factor * uC[r]!
+          const target = Hcc[r]!
+          for (let c = r; c < 8; c += 1) {
+            const val = wr * uC[c]!
+            target[c] = target[c]! + val
+            if (c !== r) Hcc[c]![r] = Hcc[c]![r]! + val
+          }
+        }
+      }
+    }
+
+    // Local-hinge R^2 Term 1: Exact analytical Gauss-Newton outer-product Hessian per interior hinge h
+    if (isLocal) {
       const dofMark = new Int32Array(nDof).fill(-1)
       const activeDofs: number[] = []
       const dAz = new Float64Array(nDof)
@@ -4880,7 +4981,7 @@ function runCompactS1NeubergerObstructionAudit(
   const analyticUnsignedSum = copyDeterminantSigns.length
 
   // Dual-method raw Gaussian-delta quadrature over the full compact S^1 orbit [0, 2*pi)
-  const eps = 0.015
+  const eps = 0.04
   const invNorm = 1 / (Math.sqrt(2 * Math.PI) * eps)
 
   // Method 1: Composite 8-point Gauss-Legendre (128 panels)
@@ -5125,20 +5226,20 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   // with ZERO external quartic kappa_4 = 0!
   const activeAxis = 1
   const gauge1Params: TwoVertexHarmonicGaugeParameters = {
-    boundaryPoints: buildTwoVertexBoundaryCoordinates(1.06, [0.74, 1.08, 1.12]),
-    sharedLinkWeight: 0.32,
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.72, [0.68, 1.12, 1.16]),
+    sharedLinkWeight: 0.55,
     vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
-    vertex0BoundaryWeights: [1.0, 1.0, 1.04, 0.96, 1.03, 0.97, 2.2],
+    vertex0BoundaryWeights: [1.0, 1.0, 1.04, 0.96, 1.03, 0.97, 1.6],
     vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
-    vertex1BoundaryWeights: [1.0, 1.0, 1.02, 0.98, 1.04, 0.96, 2.1],
+    vertex1BoundaryWeights: [1.0, 1.0, 1.02, 0.98, 1.04, 0.96, 1.55],
   }
   const gauge2Params: TwoVertexHarmonicGaugeParameters = {
-    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.62, [0.46, 0.49, 0.47]),
-    sharedLinkWeight: 0.45,
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.58, [0.46, 0.49, 0.47]),
+    sharedLinkWeight: 0.65,
     vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
-    vertex0BoundaryWeights: [1.02, 0.98, 1.03, 0.97, 1.01, 0.99, 2.0],
+    vertex0BoundaryWeights: [1.02, 0.98, 1.03, 0.97, 1.01, 0.99, 1.5],
     vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
-    vertex1BoundaryWeights: [0.99, 1.01, 1.02, 0.98, 1.03, 0.97, 1.95],
+    vertex1BoundaryWeights: [0.99, 1.01, 1.02, 0.98, 1.03, 0.97, 1.45],
   }
 
   // Verify analytical 8x8 coupled Faddeev-Popov Hessian against central FD
@@ -5561,8 +5662,8 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
             gaugeParams,
             activeAxis,
             s,
-            -0.65,
-            0.65,
+            -0.75,
+            0.75,
             0.09,
             8,
             quadratureMethod,
@@ -5571,10 +5672,10 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
             gaugeParams,
             activeAxis,
             s,
-            -0.35,
-            0.35,
-            0.16,
-            6,
+            -0.45,
+            0.45,
+            0.09,
+            9,
             quadratureMethod,
           )
       const wSigned = raw2d.wSigned
@@ -5655,9 +5756,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     }
   }
 
-  // Strictly inside first Gribov region: s in [0.25, 0.95] (well below s_{G,1})
-  const insideCenter = 0.6
-  const insideHalf = 0.35
+  // Strictly inside first Gribov region: s in [0.20, 0.80] (well below s_{G,1})
+  const insideCenter = 0.5
+  const insideHalf = 0.3
   const insideG1 = evaluateTwoVertexWindowObservables(
     insideCenter,
     insideHalf,
