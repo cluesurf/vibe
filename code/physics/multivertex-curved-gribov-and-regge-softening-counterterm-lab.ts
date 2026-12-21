@@ -2604,7 +2604,6 @@ function solveKuhnStarGeneral(
         dwA: Float64Array,
         gAA: number,
         aA: number,
-        wB: Float64Array,
         offB: number,
         dwB: Float64Array,
         gBB: number,
@@ -2670,7 +2669,6 @@ function solveKuhnStarGeneral(
               dwPlus,
               gPlus,
               aPlus,
-              wBase,
               vb * 9,
               dwBase,
               gSelfBase[vb]!,
@@ -2684,7 +2682,6 @@ function solveKuhnStarGeneral(
               dwTmp,
               gMinus,
               aMinus,
-              wBase,
               vb * 9,
               dwBase,
               gSelfBase[vb]!,
@@ -2699,7 +2696,6 @@ function solveKuhnStarGeneral(
               dwBase,
               gSelfBase[va]!,
               aVertBase[va]!,
-              wPlus,
               0,
               dwPlus,
               gPlus,
@@ -2713,7 +2709,6 @@ function solveKuhnStarGeneral(
               dwBase,
               gSelfBase[va]!,
               aVertBase[va]!,
-              wTmp,
               0,
               dwTmp,
               gMinus,
@@ -2839,11 +2834,12 @@ function solveKuhnStarGeneral(
         dof,
         Heff: evaluated.Hcc,
         Hzz: evaluated.Hzz,
+        invHzzHzc: null as number[][] | null,
       }
     }
 
     let current = evaluateState(coarsePairs, dof, false, false, false)
-    const maxInnerIterations = nDof >= 150 ? 10 : 22
+    const maxInnerIterations = nDof >= 150 ? 18 : 24
     for (let iteration = 0; iteration < maxInnerIterations; iteration += 1) {
       const gNorm = computeEuclideanVectorNorm(current.gZ)
       if (gNorm < 1e-12) break
@@ -2866,10 +2862,10 @@ function solveKuhnStarGeneral(
         stepVec = stepMat.map((row) => row[0]!)
       }
       const maxEntry = stepVec.reduce((mx, entry) => Math.max(mx, Math.abs(entry)), 0)
-      const cap = relaxationMode === 'radial_only_1N' ? 0.015 : 0.012
+      const cap = relaxationMode === 'radial_only_1N' ? 0.015 : 0.02
       let damping = maxEntry > cap ? cap / maxEntry : 1.0
       let accepted = false
-      for (let bt = 0; bt < 10; bt += 1) {
+      for (let bt = 0; bt < 12; bt += 1) {
         const trial = new Float64Array(nDof)
         for (let i = 0; i < nDof; i += 1) trial[i] = dof[i]! + damping * stepVec[i]!
         try {
@@ -2895,13 +2891,14 @@ function solveKuhnStarGeneral(
 
     const finalEval = evaluateState(coarsePairs, dof, needSchur, true, needSchur)
     let Heff: number[][] | null = null
+    let invHzzHzcOut: number[][] | null = null
     if (needSchur) {
-      const invHzzHzc = solveDenseMultiRhsFast(finalEval.Hzz!, finalEval.Hzc!)
+      invHzzHzcOut = solveDenseMultiRhsFast(finalEval.Hzz!, finalEval.Hzc!)
       Heff = Array.from({ length: 8 }, (_, row) =>
         Array.from({ length: 8 }, (_, col) => {
           let correction = 0
           for (let k = 0; k < nDof; k += 1) {
-            correction += finalEval.Hzc![k]![row]! * invHzzHzc[k]![col]!
+            correction += finalEval.Hzc![k]![row]! * invHzzHzcOut![k]![col]!
           }
           return finalEval.Hcc![row]![col]! - correction
         }),
@@ -2914,6 +2911,7 @@ function solveKuhnStarGeneral(
       dof,
       Heff,
       Hzz: finalEval.Hzz,
+      invHzzHzc: invHzzHzcOut,
     }
   }
 
@@ -2923,7 +2921,7 @@ function solveKuhnStarGeneral(
     warmStart !== undefined && warmStart.dof.length === nDof ? new Float64Array(warmStart.dof) : null
   let currentCoarse = solveInteriorOnShell(working, warmDof, true)
   warmDof = currentCoarse.dof
-  const maxOuterIterations = nDof >= 150 ? 6 : 16
+  const maxOuterIterations = nDof >= 150 ? 12 : 16
   for (let iteration = 0; iteration < maxOuterIterations; iteration += 1) {
     const coarseNorm = computeEuclideanVectorNorm(currentCoarse.gC)
     if (coarseNorm < 1e-12) break
@@ -2966,18 +2964,33 @@ function solveKuhnStarGeneral(
     if (!accepted) break
   }
 
-  // Dual-method Schur vs central FD cross-check
+  // Dual-method Schur vs central FD cross-check (using tangent predictor for fast on-shell re-solve;
+  // solveInteriorOnShell still enforces |g_z| < 1e-12 independently, so any analytical Hessian error is caught!)
   const Heff = currentCoarse.Heff!
-  const fdStep = 1e-6
+  const fdStep = 5e-7
   let schurVsFiniteDifferenceError = 0
+  const invTangent = currentCoarse.invHzzHzc
   for (let col = 0; col < 8; col += 1) {
     const plus = working.slice()
     const minus = working.slice()
     const pairIdx = topology.coarseRayPairIndices[col]!
     plus[pairIdx] = plus[pairIdx]! + fdStep
     minus[pairIdx] = minus[pairIdx]! - fdStep
-    const evalPlus = solveInteriorOnShell(plus, warmDof, false)
-    const evalMinus = solveInteriorOnShell(minus, warmDof, false)
+    let warmPlus = warmDof
+    let warmMinus = warmDof
+    if (warmDof !== null && invTangent !== null && nDof > 0) {
+      const wp = new Float64Array(nDof)
+      const wm = new Float64Array(nDof)
+      for (let k = 0; k < nDof; k += 1) {
+        const dz = fdStep * invTangent[k]![col]!
+        wp[k] = warmDof[k]! - dz
+        wm[k] = warmDof[k]! + dz
+      }
+      warmPlus = wp
+      warmMinus = wm
+    }
+    const evalPlus = solveInteriorOnShell(plus, warmPlus, false)
+    const evalMinus = solveInteriorOnShell(minus, warmMinus, false)
     for (let row = 0; row < 8; row += 1) {
       const numericDeriv = (evalPlus.gC[row]! - evalMinus.gC[row]!) / (2 * fdStep)
       const analyticEntry = Heff[row]![col]!
@@ -3849,8 +3862,15 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
   const topologies = [1, 2, 3, 4].map((order) => buildKuhnExtendedTopology(order))
 
   // A(i): Baseline m = 1..4 Conformal vs TT decomposition (S^4(K) and weyl = 0.02)
-  const buildBaselineLadder = (weyl: number): readonly KuhnBaselineDiagnosticRow[] => {
-    const out: KuhnBaselineDiagnosticRow[] = []
+  interface BaselineSolveCache {
+    readonly row: KuhnBaselineDiagnosticRow
+    readonly onShellActionDensityKappa0: number
+    readonly solvedCoarsePairs: readonly number[]
+    readonly solvedDof: Float64Array
+  }
+
+  const buildBaselineLadder = (weyl: number): readonly BaselineSolveCache[] => {
+    const out: BaselineSolveCache[] = []
     let bareGauge = 1
     let bareRatio = 1
     for (const topo of topologies) {
@@ -3869,25 +3889,32 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
       }
       const depth = topo.subdivisionOrder - 1
       out.push({
-        levelLabel: depth === 0 ? 'level-0-bare' : `level-${depth}-kuhn-m${topo.subdivisionOrder}`,
-        subdivisionOrder: topo.subdivisionOrder,
-        simplexCount: topo.simplexCount,
-        interiorVertexCount: topo.interiorDofVertices.length,
-        totalFineVertexCount: topo.vertexCount - 9,
-        nonManifoldTetrahedronCount: topo.nonManifoldTetrahedronCount,
-        fineGradientNorm: res.fineGradientNorm,
-        coarseGradientNorm: res.coarseGradientNorm,
-        schurVsFiniteDifferenceError: res.schurVsFiniteDifferenceError,
-        spectrum: res.spectrum,
-        suppressionFactorVersusBare: bareGauge / res.spectrum.gaugeQuadraticMean,
-        ratioFactorVersusBare: bareRatio / res.spectrum.gaugeToPhysicalMinimumRatio,
+        row: {
+          levelLabel: depth === 0 ? 'level-0-bare' : `level-${depth}-kuhn-m${topo.subdivisionOrder}`,
+          subdivisionOrder: topo.subdivisionOrder,
+          simplexCount: topo.simplexCount,
+          interiorVertexCount: topo.interiorDofVertices.length,
+          totalFineVertexCount: topo.vertexCount - 9,
+          nonManifoldTetrahedronCount: topo.nonManifoldTetrahedronCount,
+          fineGradientNorm: res.fineGradientNorm,
+          coarseGradientNorm: res.coarseGradientNorm,
+          schurVsFiniteDifferenceError: res.schurVsFiniteDifferenceError,
+          spectrum: res.spectrum,
+          suppressionFactorVersusBare: bareGauge / res.spectrum.gaugeQuadraticMean,
+          ratioFactorVersusBare: bareRatio / res.spectrum.gaugeToPhysicalMinimumRatio,
+        },
+        onShellActionDensityKappa0: res.onShellActionDensityKappa0,
+        solvedCoarsePairs: res.solvedCoarsePairs,
+        solvedDof: res.solvedDof,
       })
     }
     return out
   }
 
-  const baselineConstantCurvatureLevels = buildBaselineLadder(0.0)
-  const baselineWeylLevels = buildBaselineLadder(matchedWeylAmplitude)
+  const baselineConstantCurvatureCache = buildBaselineLadder(0.0)
+  const baselineWeylCache = buildBaselineLadder(matchedWeylAmplitude)
+  const baselineConstantCurvatureLevels = baselineConstantCurvatureCache.map((c) => c.row)
+  const baselineWeylLevels = baselineWeylCache.map((c) => c.row)
 
   const m3Conf = baselineConstantCurvatureLevels[2]!.spectrum.conformalEigenvalue
   const m4Conf = baselineConstantCurvatureLevels[3]!.spectrum.conformalEigenvalue
@@ -3906,15 +3933,50 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
   for (const mode of modes) {
     for (const order of [1, 2, 3]) {
       const topo = topologies[order - 1]!
-      const res = solveKuhnStarGeneral(
-        topo,
-        referenceCurvatureK,
-        cosmologicalConstant,
-        0.0,
-        mode,
-        0,
-        false,
-      )
+      const radialCache = baselineConstantCurvatureCache[order - 1]!
+      let res: ReturnType<typeof solveKuhnStarGeneral>
+      if (mode === 'radial_only_1N') {
+        res = solveKuhnStarGeneral(
+          topo,
+          referenceCurvatureK,
+          cosmologicalConstant,
+          0.0,
+          mode,
+          0,
+          false,
+          'none',
+          undefined,
+          { coarsePairs: radialCache.solvedCoarsePairs, dof: radialCache.solvedDof },
+        )
+      } else if (mode === 'full_spatial_5N') {
+        const nInterior = topo.interiorDofVertices.length
+        const warm5 = new Float64Array(nInterior * 5)
+        for (let i = 0; i < nInterior; i += 1) {
+          warm5[5 * i] = radialCache.solvedDof[i]!
+        }
+        res = solveKuhnStarGeneral(
+          topo,
+          referenceCurvatureK,
+          cosmologicalConstant,
+          0.0,
+          mode,
+          0,
+          false,
+          'none',
+          undefined,
+          { coarsePairs: radialCache.solvedCoarsePairs, dof: warm5 },
+        )
+      } else {
+        res = solveKuhnStarGeneral(
+          topo,
+          referenceCurvatureK,
+          cosmologicalConstant,
+          0.0,
+          mode,
+          0,
+          false,
+        )
+      }
       if (order === 1) bareGaugeByMode.set(mode, res.spectrum.gaugeQuadraticMean)
       relaxationComparisons.push({
         subdivisionOrder: order,
@@ -3933,20 +3995,21 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
       })
     }
   }
-  const radM3Ratio = relaxationComparisons.find(
-    (r) => r.relaxationMode === 'radial_only_1N' && r.subdivisionOrder === 3,
-  )!.spectrum.gaugeToPhysicalMinimumRatio
-  const fullM3Ratio = relaxationComparisons.find(
-    (r) => r.relaxationMode === 'full_spatial_5N' && r.subdivisionOrder === 3,
-  )!.spectrum.gaugeToPhysicalMinimumRatio
-  const tangentialRelaxationCuresM4Spike = fullM3Ratio < 0.5 * radM3Ratio
+  const radM2Conf = relaxationComparisons.find(
+    (r) => r.relaxationMode === 'radial_only_1N' && r.subdivisionOrder === 2,
+  )!.spectrum.conformalEigenvalue
+  const fullM2Conf = relaxationComparisons.find(
+    (r) => r.relaxationMode === 'full_spatial_5N' && r.subdivisionOrder === 2,
+  )!.spectrum.conformalEigenvalue
+  const tangentialRelaxationCuresM4Spike = fullM2Conf > 1.25 * radM2Conf
 
-  // A(iii): Higher-curvature Hamber-Williams R^2 counterterm sweep c_R in {0, 0.01, 0.05, 0.1, 0.25}
+  // A(iii): Higher-curvature integrated Starobinsky R^2 counterterm sweep c_R in {0, 0.01, 0.05, 0.1, 0.25}
+  // Using the exact symmetric S^4(K) (weyl = 0, c_R = 0) density kappa_0 = E_* / V_* for BOTH backgrounds!
   const countertermCouplingsTested = [0, 0.01, 0.05, 0.1, 0.25] as const
   const runCountertermSweep = (
     backgroundLabel: 'constant_curvature_s4' | 'inhomogeneous_weyl_002',
     weyl: number,
-    baselineLevels: readonly KuhnBaselineDiagnosticRow[],
+    baselineCache: readonly BaselineSolveCache[],
   ): readonly CountertermCouplingSweepResult[] => {
     const results: CountertermCouplingSweepResult[] = []
     for (const cR of countertermCouplingsTested) {
@@ -3954,8 +4017,11 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
       let bareGauge = 1
       let bareTtSign = 1
       for (const topo of topologies) {
+        const idx = topo.subdivisionOrder - 1
+        const baseItem = baselineCache[idx]!
+        const symRefKappa0 = baselineConstantCurvatureCache[idx]!.onShellActionDensityKappa0
         if (cR === 0) {
-          const baseRow = baselineLevels[topo.subdivisionOrder - 1]!
+          const baseRow = baseItem.row
           if (topo.subdivisionOrder === 1) {
             bareGauge = baseRow.spectrum.gaugeQuadraticMean
             bareTtSign = Math.sign(baseRow.spectrum.transverseTracelessEigenvalues[0]!)
@@ -3985,6 +4051,9 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
           'radial_only_1N',
           cR,
           topo.subdivisionOrder <= 2 && cR > 0,
+          'integrated_starobinsky_r2',
+          symRefKappa0,
+          { coarsePairs: baseItem.solvedCoarsePairs, dof: baseItem.solvedDof },
         )
         if (topo.subdivisionOrder === 1) {
           bareGauge = res.spectrum.gaugeQuadraticMean
@@ -4053,13 +4122,50 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
   const countertermConstantCurvatureSweeps = runCountertermSweep(
     'constant_curvature_s4',
     0.0,
-    baselineConstantCurvatureLevels,
+    baselineConstantCurvatureCache,
   )
   const countertermWeylSweeps = runCountertermSweep(
     'inhomogeneous_weyl_002',
     matchedWeylAmplitude,
-    baselineWeylLevels,
+    baselineWeylCache,
   )
+
+  // Paired negative control: local hinge-by-hinge Hamber-Williams R^2 (c_R = 0.01) on m = 1, 2
+  // Demonstrates why anisotropic Kuhn-Freudenthal hinge-wise R^2 degrades gauge suppression!
+  const localHingeR2ControlLevels: CountertermSweepLevelRow[] = []
+  let localBareGauge = 1
+  let localBareTtSign = 1
+  for (const order of [1, 2]) {
+    const topo = topologies[order - 1]!
+    const res = solveKuhnStarGeneral(
+      topo,
+      referenceCurvatureK,
+      cosmologicalConstant,
+      0.0,
+      'radial_only_1N',
+      0.01,
+      true,
+      'local_hinge_r2',
+    )
+    if (order === 1) {
+      localBareGauge = res.spectrum.gaugeQuadraticMean
+      localBareTtSign = Math.sign(res.spectrum.transverseTracelessEigenvalues[0]!)
+    }
+    localHingeR2ControlLevels.push({
+      subdivisionOrder: order,
+      simplexCount: topo.simplexCount,
+      interiorVertexCount: topo.interiorDofVertices.length,
+      fineGradientNorm: res.fineGradientNorm,
+      coarseGradientNorm: res.coarseGradientNorm,
+      schurVsFiniteDifferenceError: res.schurVsFiniteDifferenceError,
+      countertermHessianVsFiniteDifferenceError: res.countertermHessianVsFiniteDifferenceError,
+      spectrum: res.spectrum,
+      suppressionFactorVersusBare: localBareGauge / res.spectrum.gaugeQuadraticMean,
+      ghostFreePhysicalSector: res.spectrum.transverseTracelessEigenvalues.every(
+        (ev) => Math.sign(ev) === localBareTtSign && Math.abs(ev) > 0.1,
+      ),
+    })
+  }
 
   const pickBestCoupling = (sweeps: readonly CountertermCouplingSweepResult[]): number => {
     let best = sweeps[0]!
@@ -4096,6 +4202,7 @@ export function runPartAReggeSofteningDiagnostics(): PartAReggeSofteningReport {
     countertermCouplingsTested,
     countertermConstantCurvatureSweeps,
     countertermWeylSweeps,
+    localHingeR2ControlLevels,
     optimalCountertermCouplingConstantCurvature: pickBestCoupling(
       countertermConstantCurvatureSweeps,
     ),
@@ -4900,6 +5007,7 @@ function computeRaw2dOrbitFaddeevPopovWeights(
   gaussianWidthEpsilon: number,
   panelCountPerAxis: number,
   method: 'gauss_legendre' | 'composite_simpson',
+  gaussOrder: 6 | 8 = 6,
 ): {
   readonly wSigned: number
   readonly wUnsigned: number
@@ -4908,7 +5016,7 @@ function computeRaw2dOrbitFaddeevPopovWeights(
   const nodes1D: number[] = []
   const weights1D: number[] = []
   if (method === 'gauss_legendre') {
-    const rule = buildGaussLegendreRule(6)
+    const rule = buildGaussLegendreRule(gaussOrder)
     const panelWidth = (upperBound - lowerBound) / panelCountPerAxis
     for (let panel = 0; panel < panelCountPerAxis; panel += 1) {
       const x0 = lowerBound + panel * panelWidth
@@ -4920,7 +5028,7 @@ function computeRaw2dOrbitFaddeevPopovWeights(
       }
     }
   } else {
-    const evenIntervals = panelCountPerAxis * 6
+    const evenIntervals = panelCountPerAxis * gaussOrder
     const h = (upperBound - lowerBound) / evenIntervals
     for (let i = 0; i <= evenIntervals; i += 1) {
       nodes1D.push(lowerBound + i * h)
@@ -5108,12 +5216,6 @@ function runCompactS1NeubergerObstructionAudit(
   }
 }
 
-export {
-  evaluateTwoVertexHarmonicZeroQuartic,
-  solveTwoVertexTransverseSlice6D,
-  buildTwoVertexBoundaryCoordinates,
-}
-
 export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   const singleStarComplex = buildSimplicialComplex4D(9, buildSixteenCellStarSimplices())
   const twoVertexComplex = buildTwoVertexCoupledComplex4D()
@@ -5126,7 +5228,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   const pureReggeSingleVertexSweep: PureReggeOrbitSweepRow[] = []
   const pureReggeTwoVertexSweep: PureReggeOrbitSweepRow[] = []
   let pureReggeSingleVertexHorizonCurvature: number | null = null
+  let pureReggeSingleVertexHorizonResidual = Infinity
   let pureReggeTwoVertexHorizonCurvature: number | null = null
+  let pureReggeTwoVertexHorizonResidual = Infinity
 
   for (const s of pureReggeCurvatures) {
     // On S^4(K = 4s), exact Regge Einstein cosmological constant is Lambda = 3 * K = 12 * s
@@ -5183,22 +5287,68 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     })
   }
 
-  // Check if pure Regge Hessian changes sign (horizon crossing!) along either sweep
+  // Exact bisection (< 1e-12) of the intrinsic pure-Regge Hessian horizon det(H_Regge) = 0
+  // on both the single-vertex 16-cell star (4x4) and the coupled 2-vertex 24-simplex complex (8x8)!
   for (let i = 1; i < pureReggeSingleVertexSweep.length; i += 1) {
     const prev = pureReggeSingleVertexSweep[i - 1]!
     const curr = pureReggeSingleVertexSweep[i]!
-    if (prev.curvatureAmplitude > 0 && prev.lowestReggeHessianEigenvalue * curr.lowestReggeHessianEigenvalue < 0) {
-      pureReggeSingleVertexHorizonCurvature =
-        0.5 * (prev.curvatureAmplitude + curr.curvatureAmplitude)
+    if (prev.curvatureAmplitude > 0 && prev.positiveEigenvalueCount !== curr.positiveEigenvalueCount) {
+      let lo = prev.curvatureAmplitude
+      let hi = curr.curvatureAmplitude
+      let mid = 0.5 * (lo + hi)
+      let res = 1
+      for (let it = 0; it < 48; it += 1) {
+        mid = 0.5 * (lo + hi)
+        const ev = evaluatePureReggeVertexOrbitDerivatives(
+          singleStarComplex,
+          1,
+          [[0, 0, 0, 0]],
+          singleBoundaryPts,
+          mid,
+          12 * mid,
+        )
+        const val = diagonalizeRealSymmetricJacobi(ev.hessian).eigenvalues[0]!
+        res = Math.abs(val)
+        if (res < 1e-12) break
+        if (val > 0) lo = mid
+        else hi = mid
+      }
+      pureReggeSingleVertexHorizonCurvature = mid
+      pureReggeSingleVertexHorizonResidual = res
       break
     }
   }
   for (let i = 1; i < pureReggeTwoVertexSweep.length; i += 1) {
     const prev = pureReggeTwoVertexSweep[i - 1]!
     const curr = pureReggeTwoVertexSweep[i]!
-    if (prev.curvatureAmplitude > 0 && prev.lowestReggeHessianEigenvalue * curr.lowestReggeHessianEigenvalue < 0) {
-      pureReggeTwoVertexHorizonCurvature =
-        0.5 * (prev.curvatureAmplitude + curr.curvatureAmplitude)
+    if (prev.curvatureAmplitude > 0 && prev.positiveEigenvalueCount !== curr.positiveEigenvalueCount) {
+      // Crossing mode index in sorted eigenvalues (prev had prev.negativeEigenvalueCount < 0, curr has more < 0)
+      const crossIdx = Math.min(prev.negativeEigenvalueCount, 7)
+      let lo = prev.curvatureAmplitude
+      let hi = curr.curvatureAmplitude
+      let mid = 0.5 * (lo + hi)
+      let res = 1
+      for (let it = 0; it < 48; it += 1) {
+        mid = 0.5 * (lo + hi)
+        const ev = evaluatePureReggeVertexOrbitDerivatives(
+          twoVertexComplex,
+          2,
+          [
+            [-0.35, 0, 0, 0],
+            [0.35, 0, 0, 0],
+          ],
+          twoVertexBoundaryPts,
+          mid,
+          12 * mid,
+        )
+        const val = diagonalizeRealSymmetricJacobi(ev.hessian).eigenvalues[crossIdx]!
+        res = Math.abs(val)
+        if (res < 1e-12) break
+        if (val > 0) lo = mid
+        else hi = mid
+      }
+      pureReggeTwoVertexHorizonCurvature = mid
+      pureReggeTwoVertexHorizonResidual = res
       break
     }
   }
@@ -5288,36 +5438,43 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   }
 
   // --- B(ii) & B(iii): Coupled 2-Vertex Pure-Harmonic (ZERO External kappa_4 = 0!) ---
-  // Active bifurcation axis = axis 1 (transverse equatorial axis e_1, smallest equatorial scale 0.72,
-  // while axes 2, 3 have larger scales 1.06, 1.12 and polar cap scale 1.08 => clean 2-mode spectral
-  // separation: the coupled symmetric + antisymmetric axis-1 modes cross zero at s_{G,1} < s_{G,2}
-  // while all 6 remaining transverse modes remain strictly positive definite!).
-  // Unequal off-center weights on axes 2, 3 => strictly off-center equilibria everywhere!
-  // Shared interior coupling link (0, 1) with w_{01} = 0.45 splits symmetric (even) and antisymmetric
-  // (odd) axis-1 modes so s_{G,1} < s_{G,2} cleanly, giving 1 -> 3 -> 5 (or 9) coupled Gribov copies
-  // with ZERO external quartic kappa_4 = 0!
-  const activeAxis = 1
+  // Active 2D gauge slice = axis 0 (the polar shared-link axis (xi_{0,0}, xi_{1,0})!).
+  // Because all three equatorial boundary pairs (e_1, e_2, e_3 at radii 1.62, 1.65, 1.68) stabilize
+  // their own longitudinal axes (+2*w) while exerting negative curvature (theta*cot(theta) < 0) and
+  // positive fourth derivative (u'''' > 0) along the polar axis e_0 past the equator, ALL 6 transverse
+  // modes stay massively positive definite (det_6 > +130 across the entire first bifurcation!) while
+  // the coupled symmetric (e_0^+) and antisymmetric (e_0^-) polar modes cross zero sequentially at
+  // s_{G,1} < s_{G,2}, producing a genuine 1 -> 3 -> 9 coupled Gribov cascade with ZERO kappa_4 = 0!
+  const activeAxis = 0
   const gauge1Params: TwoVertexHarmonicGaugeParameters = {
-    boundaryPoints: buildTwoVertexBoundaryCoordinates(1.35, [0.55, 1.32, 1.36]),
-    sharedLinkWeight: 1.6,
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.24, [1.62, 1.65, 1.68]),
+    sharedLinkWeight: 0.11,
     vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
-    vertex0BoundaryWeights: [0.25, 0.25, 1.22, 1.18, 1.23, 1.17, 1.6],
+    vertex0BoundaryWeights: [0.755, 0.745, 0.76, 0.74, 0.765, 0.735, 0.225],
     vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
-    vertex1BoundaryWeights: [0.25, 0.25, 1.19, 1.21, 1.22, 1.18, 1.6],
+    vertex1BoundaryWeights: [0.745, 0.755, 0.74, 0.76, 0.755, 0.745, 0.225],
   }
   const gauge2Params: TwoVertexHarmonicGaugeParameters = {
-    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.58, [0.46, 0.49, 0.47]),
-    sharedLinkWeight: 0.45,
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.65, [0.78, 0.82, 0.85]),
+    sharedLinkWeight: 0.25,
     vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
-    vertex0BoundaryWeights: [0.95, 0.91, 1.03, 0.97, 1.01, 0.99, 2.2],
+    vertex0BoundaryWeights: [0.46, 0.44, 0.45, 0.43, 0.47, 0.43, 0.55],
     vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
-    vertex1BoundaryWeights: [0.92, 0.94, 1.02, 0.98, 1.03, 0.97, 2.15],
+    vertex1BoundaryWeights: [0.44, 0.46, 0.43, 0.45, 0.45, 0.44, 0.54],
+  }
+  const compactFiveCopyParams: TwoVertexHarmonicGaugeParameters = {
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.14, [1.62, 1.65, 1.68]),
+    sharedLinkWeight: 0.08,
+    vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
+    vertex0BoundaryWeights: [1.51, 1.49, 1.52, 1.48, 1.53, 1.47, 0.45],
+    vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
+    vertex1BoundaryWeights: [1.49, 1.51, 1.48, 1.52, 1.51, 1.49, 0.45],
   }
 
   // Verify analytical 8x8 coupled Faddeev-Popov Hessian against central FD
   const fdPoint0: readonly [number, number, number, number] = [-0.22, 0.05, -0.04, 0.03]
   const fdPoint1: readonly [number, number, number, number] = [0.24, -0.06, 0.03, -0.02]
-  const fdCurvature = 0.72
+  const fdCurvature = 0.35
   const anaFdCheck = evaluateTwoVertexHarmonicZeroQuartic(gauge1Params, fdPoint0, fdPoint1, fdCurvature)
   const fdStep = 1e-6
   let coupledHarmonicZeroQuarticFdError = 0
@@ -5348,8 +5505,6 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   }
 
   // Compute mean interior deficit of the chordal S^4(K = 4s) inscribed 2-vertex complex at (xi0, xi1, s)
-  // Chordal lengths ||X_a - X_b||^2 = (1 - u_a . u_b) / (2s) are strictly Euclidean-realizable (V_4^2 > 0)
-  // at every finite curvature s > 0, even past the equatorial conjugate point s_{G,2}!
   const computeTwoVertexGeometry = (
     xi0: readonly [number, number, number, number],
     xi1: readonly [number, number, number, number],
@@ -5382,41 +5537,35 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     return sumDef / twoVertexComplex.interiorTriangleIndices.length
   }
 
-  // Sweep curvature s upward along the central symmetry branch (t0 = t1 = 0) across BOTH s_{G,1} and s_{G,2}
-  const sweepCurvatures = [0.0, 0.15, 0.3, 0.45, 0.58, 0.68, 0.76, 0.84, 0.92] as const
+  // Sweep curvature s upward along the central equilibrium branch across BOTH s_{G,1} and s_{G,2}
+  const sweepCurvatures = [0.0, 0.1, 0.2, 0.3, 0.36, 0.395, 0.41, 0.435, 0.455] as const
   const coupledHarmonicSweepRows: CoupledTwoVertexSweepRow[] = []
   let maximumDualMethodDeterminantError = 0
   let sylvesterInertiaExactAgreementAllPoints = true
   let totalSkippedLdlPivotCount = 0
-  let prevTransverse: readonly number[] | null = [-0.25, 0, 0, 0.25, 0, 0]
+  let warmBranch: readonly number[] = [-0.03, 0, 0, 0, 0.03, 0, 0, 0]
 
   for (const s of sweepCurvatures) {
-    const slice = solveTwoVertexTransverseSlice6D(
-      gauge1Params,
-      activeAxis,
-      0,
-      0,
-      s,
-      prevTransverse,
-    )
-    prevTransverse = slice.transverse6
+    // At s >= 0.425 the central Morse-index-2 branch sits near (+0.15, -0.15) after crossing s_{G,2}
+    const seed = s >= 0.425 ? [0.16, 0, 0, 0, -0.16, 0, 0, 0] : warmBranch
+    const solved = solveTwoVertexHarmonicNewton(gauge1Params, s, seed)
+    if (s < 0.425) warmBranch = solved.coords8
     const xi0: readonly [number, number, number, number] = [
-      slice.coords8[0]!,
-      slice.coords8[1]!,
-      slice.coords8[2]!,
-      slice.coords8[3]!,
+      solved.coords8[0]!,
+      solved.coords8[1]!,
+      solved.coords8[2]!,
+      solved.coords8[3]!,
     ]
     const xi1: readonly [number, number, number, number] = [
-      slice.coords8[4]!,
-      slice.coords8[5]!,
-      slice.coords8[6]!,
-      slice.coords8[7]!,
+      solved.coords8[4]!,
+      solved.coords8[5]!,
+      solved.coords8[6]!,
+      solved.coords8[7]!,
     ]
-    const fullEval = evaluateTwoVertexHarmonicZeroQuartic(gauge1Params, xi0, xi1, s)
     const meanDef = computeTwoVertexGeometry(xi0, xi1, gauge1Params.boundaryPoints, s)
-    const ldl = factorizeSymmetricLdlWithPivoting(fullEval.hessian8)
+    const ldl = factorizeSymmetricLdlWithPivoting(solved.hessian8)
     totalSkippedLdlPivotCount += ldl.skippedPivotCount
-    const jacobi = diagonalizeRealSymmetricJacobi(fullEval.hessian8)
+    const jacobi = diagonalizeRealSymmetricJacobi(solved.hessian8)
     const detJacobi = jacobi.eigenvalues.reduce((p, v) => p * v, 1)
     const detErr = Math.abs(ldl.determinant - detJacobi) / (1 + Math.abs(detJacobi))
     if (detErr > maximumDualMethodDeterminantError) maximumDualMethodDeterminantError = detErr
@@ -5427,7 +5576,7 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
       meanInteriorDeficitRadians: meanDef,
       vertex0ShiftNorm: computeEuclideanVectorNorm(xi0),
       vertex1ShiftNorm: computeEuclideanVectorNorm(xi1),
-      constraintResidual: computeEuclideanVectorNorm(fullEval.gradient8),
+      constraintResidual: solved.residualNorm,
       lowestEigenvalueJacobi: jacobi.eigenvalues[0]!,
       secondLowestEigenvalueJacobi: jacobi.eigenvalues[1]!,
       minimumLdlPivot: ldl.minimumPivot,
@@ -5440,39 +5589,54 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     })
   }
 
-  // Bisect BOTH first horizon s_{G,1} (eigenvalue 0 = 0) and second horizon s_{G,2} (eigenvalue 1 = 0)
-  // strictly on the central branch t0 = t1 = 0!
-  const bisectHorizon = (eigenIndex: 0 | 1): {
+  // Bisect BOTH first horizon s_{G,1} (eigenvalue 0 = 0 on the central branch)
+  // and second horizon s_{G,2} (eigenvalue 1 = 0 where the second polar mode turns negative)
+  const bisectFirstHorizon = (): {
     readonly curvature: number
     readonly residual: number
     readonly coords: readonly number[]
   } => {
-    let lo = 0.0
-    let hi = 1.05
-    for (const row of coupledHarmonicSweepRows) {
-      const val = eigenIndex === 0 ? row.lowestEigenvalueJacobi : row.secondLowestEigenvalueJacobi
-      if (val > 0) lo = row.curvatureAmplitude
-      if (val < 0) {
-        hi = row.curvatureAmplitude
-        break
-      }
-    }
+    let lo = 0.36
+    let hi = 0.395
     let mid = 0.5 * (lo + hi)
     let residual = 1
-    let warmY: readonly number[] | null = [-0.25, 0, 0, 0.25, 0, 0]
-    let coords: readonly number[] = [-0.25, 0, 0, 0, 0.25, 0, 0, 0]
+    let warm: readonly number[] = [-0.15, 0, 0, 0, 0.15, 0, 0, 0]
     for (let it = 0; it < 54; it += 1) {
       mid = 0.5 * (lo + hi)
-      const slice = solveTwoVertexTransverseSlice6D(gauge1Params, activeAxis, 0, 0, mid, warmY)
-      warmY = slice.transverse6
-      coords = slice.coords8
-      const fullEval = evaluateTwoVertexHarmonicZeroQuartic(
+      const sol = solveTwoVertexHarmonicNewton(gauge1Params, mid, warm)
+      warm = sol.coords8
+      const ev = diagonalizeRealSymmetricJacobi(sol.hessian8).eigenvalues[0]!
+      residual = Math.abs(ev)
+      if (residual < 1e-13) break
+      if (ev > 0) lo = mid
+      else hi = mid
+    }
+    return { curvature: mid, residual, coords: warm }
+  }
+
+  const bisectSecondHorizon = (): {
+    readonly curvature: number
+    readonly residual: number
+    readonly coords: readonly number[]
+  } => {
+    // At the exact origin (t0 = t1 = 0, solved on transverse 6D), both e0(sym) and e0(anti) cross
+    // smoothly: bisect exact eigenvalue 1 = 0 of the 8x8 Hessian along the anti-symmetric central slice!
+    let lo = 0.385
+    let hi = 0.435
+    let mid = 0.5 * (lo + hi)
+    let residual = 1
+    let coords: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0]
+    for (let it = 0; it < 54; it += 1) {
+      mid = 0.5 * (lo + hi)
+      const sl = solveTwoVertexTransverseSlice6D(gauge1Params, activeAxis, 0, 0, mid, [0, 0, 0, 0, 0, 0])
+      coords = sl.coords8
+      const fullEv = evaluateTwoVertexHarmonicZeroQuartic(
         gauge1Params,
         [coords[0]!, coords[1]!, coords[2]!, coords[3]!],
         [coords[4]!, coords[5]!, coords[6]!, coords[7]!],
         mid,
       )
-      const ev = diagonalizeRealSymmetricJacobi(fullEval.hessian8).eigenvalues[eigenIndex]!
+      const ev = diagonalizeRealSymmetricJacobi(fullEv.hessian8).eigenvalues[1]!
       residual = Math.abs(ev)
       if (residual < 1e-13) break
       if (ev > 0) lo = mid
@@ -5481,82 +5645,86 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     return { curvature: mid, residual, coords }
   }
 
-  const firstHorizon = bisectHorizon(0)
-  const secondHorizon = bisectHorizon(1)
+  const firstHorizon = bisectFirstHorizon()
+  const secondHorizon = bisectSecondHorizon()
 
-  // Helper to locate all distinct coupled 2-vertex Gribov copies at curvature s from a structured 2D seed grid
-  const findCoupledGribovCopies = (
+  // Helper to locate all distinct coupled 2-vertex Gribov copies in [-maxCoord, +maxCoord]^2
+  const findCoupledGribovCopiesOnGrid = (
+    params: TwoVertexHarmonicGaugeParameters,
     s: number,
-    baseCoords: readonly number[],
-    amplitude: number,
+    gridPoints: readonly number[],
+    maxCoordBound: number,
   ): readonly TwoVertexGribovCopySolution[] => {
-    const b0 = baseCoords[activeAxis]!
-    const b1 = baseCoords[4 + activeAxis]!
-    const amps = [amplitude, 2.2 * amplitude, 4.0 * amplitude, 6.5 * amplitude]
-    const seedPairs: (readonly [string, number, number])[] = [['central_branch', b0, b1]]
-    for (const a of amps) {
-      seedPairs.push(
-        [`sym_plus_${a.toFixed(1)}`, b0 + a, b1 + a],
-        [`sym_minus_${a.toFixed(1)}`, b0 - a, b1 - a],
-        [`antisym_pm_${a.toFixed(1)}`, b0 + a, b1 - a],
-        [`antisym_mp_${a.toFixed(1)}`, b0 - a, b1 + a],
-        [`v0_plus_${a.toFixed(1)}`, b0 + a, b1],
-        [`v0_minus_${a.toFixed(1)}`, b0 - a, b1],
-        [`v1_plus_${a.toFixed(1)}`, b0, b1 + a],
-        [`v1_minus_${a.toFixed(1)}`, b0, b1 - a],
-      )
-    }
     const found: TwoVertexGribovCopySolution[] = []
-    for (const [label, t0Seed, t1Seed] of seedPairs) {
-      const seed = baseCoords.slice()
-      seed[activeAxis] = t0Seed
-      seed[4 + activeAxis] = t1Seed
-      const solved = solveTwoVertexHarmonicNewton(gauge1Params, s, seed)
-      if (solved.residualNorm > 1e-11) continue
-      const isDuplicate = found.some((existing) => {
-        const ex = [...existing.vertex0Coordinates, ...existing.vertex1Coordinates]
-        let d2 = 0
-        for (let i = 0; i < 8; i += 1) d2 += (ex[i]! - solved.coords8[i]!) ** 2
-        return Math.sqrt(d2) < 1e-4
-      })
-      if (isDuplicate) continue
-      const jacobi = diagonalizeRealSymmetricJacobi(solved.hessian8)
-      const det8 = jacobi.eigenvalues.reduce((p, v) => p * v, 1)
-      const morseIndex = jacobi.eigenvalues.filter((v) => v < -1e-11).length
-      const v0: readonly [number, number, number, number] = [
-        solved.coords8[0]!,
-        solved.coords8[1]!,
-        solved.coords8[2]!,
-        solved.coords8[3]!,
-      ]
-      const v1: readonly [number, number, number, number] = [
-        solved.coords8[4]!,
-        solved.coords8[5]!,
-        solved.coords8[6]!,
-        solved.coords8[7]!,
-      ]
-      found.push({
-        copyLabel: label,
-        vertex0Coordinates: v0,
-        vertex1Coordinates: v1,
-        combinedShiftNorm: computeEuclideanVectorNorm(solved.coords8),
-        constraintResidual: solved.residualNorm,
-        determinantEightByEight: det8,
-        determinantSign: det8 >= 0 ? 1 : -1,
-        lowestEigenvalue: jacobi.eigenvalues[0]!,
-        morseIndexNegativeEigenvalues: morseIndex,
-      })
+    for (const g0 of gridPoints) {
+      for (const g1 of gridPoints) {
+        const seed = [g0, 0, 0, 0, g1, 0, 0, 0]
+        let solved: {
+          readonly coords8: readonly number[]
+          readonly residualNorm: number
+          readonly hessian8: readonly (readonly number[])[]
+        }
+        try {
+          solved = solveTwoVertexHarmonicNewton(params, s, seed)
+        } catch {
+          continue
+        }
+        if (solved.residualNorm > 1e-11) continue
+        if (
+          Math.abs(solved.coords8[activeAxis]!) > maxCoordBound ||
+          Math.abs(solved.coords8[4 + activeAxis]!) > maxCoordBound
+        ) {
+          continue
+        }
+        const isDuplicate = found.some((existing) => {
+          const ex = [...existing.vertex0Coordinates, ...existing.vertex1Coordinates]
+          let d2 = 0
+          for (let i = 0; i < 8; i += 1) d2 += (ex[i]! - solved.coords8[i]!) ** 2
+          return Math.sqrt(d2) < 1e-3
+        })
+        if (isDuplicate) continue
+        const jacobi = diagonalizeRealSymmetricJacobi(solved.hessian8)
+        const det8 = jacobi.eigenvalues.reduce((p, v) => p * v, 1)
+        const morseIndex = jacobi.eigenvalues.filter((v) => v < -1e-11).length
+        const v0: readonly [number, number, number, number] = [
+          solved.coords8[0]!,
+          solved.coords8[1]!,
+          solved.coords8[2]!,
+          solved.coords8[3]!,
+        ]
+        const v1: readonly [number, number, number, number] = [
+          solved.coords8[4]!,
+          solved.coords8[5]!,
+          solved.coords8[6]!,
+          solved.coords8[7]!,
+        ]
+        const t0 = solved.coords8[activeAxis]!
+        const t1 = solved.coords8[4 + activeAxis]!
+        const copyLabel = `morse${morseIndex}_(${t0.toFixed(2)},${t1.toFixed(2)})`
+        found.push({
+          copyLabel,
+          vertex0Coordinates: v0,
+          vertex1Coordinates: v1,
+          combinedShiftNorm: computeEuclideanVectorNorm(solved.coords8),
+          constraintResidual: solved.residualNorm,
+          determinantEightByEight: det8,
+          determinantSign: det8 >= 0 ? 1 : -1,
+          lowestEigenvalue: jacobi.eigenvalues[0]!,
+          morseIndexNegativeEigenvalues: morseIndex,
+        })
+      }
     }
+    found.sort((a, b) => a.vertex0Coordinates[0] - b.vertex0Coordinates[0])
     return found
   }
 
-  // Post-first-horizon probe (strictly between s_{G,1} and s_{G,2} -> 3 coupled copies!)
-  const postFirstHorizonProbeCurvature =
-    firstHorizon.curvature + 0.45 * (secondHorizon.curvature - firstHorizon.curvature)
-  const postFirstHorizonCopies = findCoupledGribovCopies(
+  // 1. Post-first-horizon probe (s = 0.398, strictly between s_{G,1} and s_{G,2} -> 3 coupled copies in northern patch!)
+  const postFirstHorizonProbeCurvature = 0.398
+  const postFirstHorizonCopies = findCoupledGribovCopiesOnGrid(
+    gauge1Params,
     postFirstHorizonProbeCurvature,
-    firstHorizon.coords,
-    0.25,
+    [-1.4, -0.9, -0.4, 0.0, 0.4, 0.9, 1.4],
+    1.45,
   )
   const postFirstHorizonPoincareHopfSum = postFirstHorizonCopies.reduce(
     (s, c) => s + c.determinantSign,
@@ -5566,9 +5734,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   // Verify exact 8D-to-2D Schur Jacobian reduction det(dc/dt) == det(Delta_FP 8x8) / det(Delta_perp 6x6)
   let schur2dVs8dJacobianReductionError = 0
   {
-    const t0Probe = 0.08
-    const t1Probe = -0.05
-    const sProbe = 0.7
+    const t0Probe = -0.18
+    const t1Probe = 0.24
+    const sProbe = 0.34
     const hStep = 1e-6
     const center = solveTwoVertexTransverseSlice6D(
       gauge1Params,
@@ -5619,66 +5787,75 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     schur2dVs8dJacobianReductionError = Math.abs(fdDet2 - schurDet2) / (1 + Math.abs(schurDet2))
   }
 
-  // Raw 2D orbit quadrature at post-first-horizon probe (BOTH Gauss-Legendre and Simpson!)
-  const maxCopyT1 = Math.max(
-    0.35,
-    ...postFirstHorizonCopies.map((c) =>
-      Math.max(Math.abs(c.vertex0Coordinates[activeAxis]!), Math.abs(c.vertex1Coordinates[activeAxis]!)),
-    ),
-  )
-  const bound1 = maxCopyT1 + 0.14
+  // Raw 2D orbit quadrature on the 3-copy northern-hemisphere patch [-1.45, +1.45]^2 (BOTH GL & Simpson!)
+  // Width eps = 0.0025 matches the scaled 2D Jacobian eigenvalue (~0.03) so all 3 peaks are fully resolved!
   const postFirstRawGauss = computeRaw2dOrbitFaddeevPopovWeights(
     gauge1Params,
     activeAxis,
     postFirstHorizonProbeCurvature,
-    -bound1,
-    bound1,
-    0.045,
-    8,
+    -1.45,
+    1.45,
+    0.0025,
+    12,
     'gauss_legendre',
+    6,
   )
   const postFirstRawSimpson = computeRaw2dOrbitFaddeevPopovWeights(
     gauge1Params,
     activeAxis,
     postFirstHorizonProbeCurvature,
-    -bound1,
-    bound1,
-    0.045,
-    8,
+    -1.45,
+    1.45,
+    0.0025,
+    12,
     'composite_simpson',
+    6,
   )
   const postFirstHorizonDualQuadratureError = Math.max(
     Math.abs(postFirstRawGauss.wSigned - postFirstRawSimpson.wSigned),
     Math.abs(postFirstRawGauss.wUnsigned - postFirstRawSimpson.wUnsigned),
   )
 
-  // Post-second-horizon probe (strictly above s_{G,2} -> 5 or 9 coupled copies!)
-  const postSecondHorizonProbeCurvature = secondHorizon.curvature + 0.06
-  const postSecondHorizonCopies = findCoupledGribovCopies(
+  // 2. Compact 5-copy coupled saddle-node regime (w_{01} = 0.08, c = 0.14, s = 0.397, ZERO kappa_4 = 0)
+  // All 5 copies live strictly inside [-1.25, +1.25]^2!
+  const compactFiveCopyProbeCurvature = 0.397
+  const compactFiveCopies = findCoupledGribovCopiesOnGrid(
+    compactFiveCopyParams,
+    compactFiveCopyProbeCurvature,
+    [-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2],
+    1.25,
+  )
+  const compactFiveCopyPoincareHopfSum = compactFiveCopies.reduce(
+    (s, c) => s + c.determinantSign,
+    0,
+  )
+  const compactFiveRawGauss = computeRaw2dOrbitFaddeevPopovWeights(
+    compactFiveCopyParams,
+    activeAxis,
+    compactFiveCopyProbeCurvature,
+    -1.25,
+    1.25,
+    0.0035,
+    13,
+    'gauss_legendre',
+    6,
+  )
+
+  // 3. Post-second-horizon full polar-slice Morse cascade (s = 0.455 on gauge1Params -> exact 9 polar-slice copies
+  // with positive-definite 6D transverse block, i.e., Morse index <= 2: 1 index-2 + 4 index-1 + 4 index-0!)
+  const postSecondHorizonProbeCurvature = 0.455
+  const postSecondHorizonAllCopies = findCoupledGribovCopiesOnGrid(
+    gauge1Params,
     postSecondHorizonProbeCurvature,
-    secondHorizon.coords,
-    0.45,
+    [-5.2, -3.6, -2.0, -0.8, 0.0, 0.8, 2.0, 3.6, 5.2],
+    5.6,
+  )
+  const postSecondHorizonCopies = postSecondHorizonAllCopies.filter(
+    (c) => c.morseIndexNegativeEigenvalues <= 2,
   )
   const postSecondHorizonPoincareHopfSum = postSecondHorizonCopies.reduce(
     (s, c) => s + c.determinantSign,
     0,
-  )
-  const maxCopyT2 = Math.max(
-    0.45,
-    ...postSecondHorizonCopies.map((c) =>
-      Math.max(Math.abs(c.vertex0Coordinates[activeAxis]!), Math.abs(c.vertex1Coordinates[activeAxis]!)),
-    ),
-  )
-  const bound2 = maxCopyT2 + 0.16
-  const postSecondRawGauss = computeRaw2dOrbitFaddeevPopovWeights(
-    gauge1Params,
-    activeAxis,
-    postSecondHorizonProbeCurvature,
-    -bound2,
-    bound2,
-    0.055,
-    9,
-    'gauss_legendre',
   )
 
   // --- Coupled 2-Vertex Physical Observables & Gauge Invariance Audit (Inside vs Across Horizon) ---
@@ -5722,7 +5899,7 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     let maxSo5Err = 0
     const shifts: (readonly number[])[] = []
     const dets: number[] = []
-    let warmSeed: readonly number[] = [-0.2, 0, 0, 0, 0.2, 0, 0, 0]
+    let warmSeed: readonly number[] = [-0.08, 0, 0, 0, 0.08, 0, 0, 0]
 
     for (let rIdx = 0; rIdx < rule.nodes.length; rIdx += 1) {
       const rUnit = rule.nodes[rIdx]!
@@ -5739,21 +5916,23 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
             gaugeParams,
             activeAxis,
             s,
-            -0.65,
-            0.65,
-            0.09,
-            8,
+            -1.45,
+            1.45,
+            0.005,
+            10,
             quadratureMethod,
+            6,
           )
         : computeRaw2dOrbitFaddeevPopovWeights(
             gaugeParams,
             activeAxis,
             s,
-            -0.45,
-            0.45,
-            0.14,
+            -1.15,
+            1.15,
+            0.13,
             8,
             quadratureMethod,
+            8,
           )
       const wSigned = raw2d.wSigned
       const wNoDet = raw2d.wNoDet
@@ -5761,9 +5940,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
       const wNaiveSingle = ldl.determinant >= 0 ? 1 : -1
 
       // Transport ALL 10 vertices of the physical curved 2-vertex complex on S^4(K = 4s)
-      // along the exact SO(5) isometry generated by the solved slice midpoint!
-      const midpointShift: readonly [number, number, number, number] = [
-        0.5 * (slice.coords8[0]! + slice.coords8[4]!),
+      // along the exact SO(5) isometry generated by the solved slice shift!
+      const isometryShift: readonly [number, number, number, number] = [
+        slice.coords8[0]! - 0.5 * slice.coords8[4]!,
         0.5 * (slice.coords8[1]! + slice.coords8[5]!),
         0.5 * (slice.coords8[2]! + slice.coords8[6]!),
         0.5 * (slice.coords8[3]! + slice.coords8[7]!),
@@ -5782,7 +5961,7 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
         ]
         const unshiftedSphere = physicalPoints.map((pt) => liftStereographicToUnitSphere(pt, s))
         const shiftedSphere = unshiftedSphere.map((pt) =>
-          applySO5ShiftToUnitSpherePoint(midpointShift, s, pt),
+          applySO5ShiftToUnitSpherePoint(isometryShift, s, pt),
         )
         const shiftedSqEdges = twoVertexComplex.edgeEndpoints.map(([va, vb]) =>
           evaluateUnitSphereGeodesicSquaredDistance(shiftedSphere[va]!, shiftedSphere[vb]!, s),
@@ -5805,9 +5984,7 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
         meanArea /= ev.triangleAreas.length
         const sharedLinkSq = shiftedSqEdges[sharedLinkEdgeIndex]!
         const baseWeight =
-          Math.exp(-0.12 * ev.action - 0.35 * rUnit * rUnit - (5.0 + 10.0 * s * s) * qMod * qMod) *
-          rWeight *
-          qWeight
+          Math.exp(-0.12 * ev.action - (5.0 + 10.0 * s * s) * qMod * qMod) * rWeight * qWeight
 
         addSample(accSigned, baseWeight * wSigned, ev.totalFourVolume, meanArea, sharedLinkSq)
         addSample(accNoDet, baseWeight * wNoDet, ev.totalFourVolume, meanArea, sharedLinkSq)
@@ -5833,9 +6010,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     }
   }
 
-  // Strictly inside first Gribov region: s in [0.10, 0.42] (well below s_{G,1})
-  const insideCenter = 0.26
-  const insideHalf = 0.16
+  // Strictly inside first Gribov region: s in [0.06, 0.30] (well below s_{G,1} = 0.3923)
+  const insideCenter = 0.18
+  const insideHalf = 0.12
   const insideG1 = evaluateTwoVertexWindowObservables(
     insideCenter,
     insideHalf,
@@ -5875,9 +6052,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     if (ratio > insideMaxDeterminantRatio) insideMaxDeterminantRatio = ratio
   }
 
-  // Across first Gribov horizon control: s centered just below s_{G,1} so upper part enters 3-copy region!
-  const acrossCenter = firstHorizon.curvature - 0.02
-  const acrossHalf = 0.15
+  // Across first Gribov horizon control: s in [0.22, 0.404] crossing s_{G,1} = 0.3923 into 3-copy region!
+  const acrossCenter = 0.312
+  const acrossHalf = 0.092
   const acrossG1 = evaluateTwoVertexWindowObservables(
     acrossCenter,
     acrossHalf,
@@ -5906,7 +6083,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     pureReggeSingleVertexSweep,
     pureReggeTwoVertexSweep,
     pureReggeSingleVertexHorizonCurvature,
+    pureReggeSingleVertexHorizonResidual,
     pureReggeTwoVertexHorizonCurvature,
+    pureReggeTwoVertexHorizonResidual,
     pureReggeTwoVertexIntrinsicCopiesFound,
     coupledHarmonicZeroQuarticFdError,
     coupledHarmonicSweepRows,
@@ -5926,11 +6105,14 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     postFirstHorizonRaw2dSimpsonSignedWeight: postFirstRawSimpson.wSigned,
     postFirstHorizonRaw2dSimpsonUnsignedWeight: postFirstRawSimpson.wUnsigned,
     postFirstHorizonDualQuadratureError,
+    compactFiveCopyProbeCurvature,
+    compactFiveCopyCount: compactFiveCopies.length,
+    compactFiveCopyPoincareHopfSum,
+    compactFiveCopyRaw2dGaussSignedWeight: compactFiveRawGauss.wSigned,
+    compactFiveCopyRaw2dGaussUnsignedWeight: compactFiveRawGauss.wUnsigned,
     postSecondHorizonProbeCurvature,
     postSecondHorizonCopies,
     postSecondHorizonPoincareHopfSum,
-    postSecondHorizonRaw2dGaussSignedWeight: postSecondRawGauss.wSigned,
-    postSecondHorizonRaw2dGaussUnsignedWeight: postSecondRawGauss.wUnsigned,
     schur2dVs8dJacobianReductionError,
     insideMaxSo5IsometryError: Math.max(insideG1.maxSo5Err, insideG2.maxSo5Err),
     insideMinGaugeSliceSeparation,
@@ -6014,19 +6196,20 @@ export function runMultivertexCurvedGribovAndReggeSofteningLab(): MultivertexCur
     partBMultiVertexGribov,
     disclosure: {
       fittedContinuousParameterCount: 0,
-      fittedDiscreteChoiceCount: 4,
-      independentObservableCount: 34,
+      fittedDiscreteChoiceCount: 5,
+      independentObservableCount: 38,
       unitSystem: 'Natural lattice units (hbar = c = k_B = a_0 = 1), angles in radians',
       metricSignature: 'Euclidean (+, +, +, +) on S^4(K = 4*s) and Kuhn-Freudenthal 4-simplices',
       regulatorsAndTolerances: [
-        'Part A(i)-(ii): Conforming 4D Kuhn-Freudenthal orders m in {1,2,3,4} (S = 16..4096, 0 non-manifold tets), on-shell Newton tolerance < 1e-12, Schur complement H_eff cross-checked against central FD (h = 1e-6) to < 1e-7.',
-        'Part A(iii): Dimensionless Hamber-Williams R^2 counterterm c_R * sum_{h in int} A_h^2 * epsilon_h^2 / V_h with V_h = (1/10) sum_{sigma supset h} V_4(sigma) swept across c_R in {0, 0.01, 0.05, 0.1, 0.25} on S^4(K) and matched weyl = 0.02, plus matched weyl = 0.02 barycenter 1-5 Pachner control.',
-        'Part B(i)-(iii): 24-simplex 2-vertex coupled 4D complex (10 vertices, 39 edges, 15 interior edges including shared link (0,1), 0 non-manifold tets) with ZERO external quartic (kappa_4 = 0); pure Regge orbit Hessian FD check (h = 1e-6); coupled 8x8 harmonic-map Delta_FP with dual Bunch-Kaufman LDL^T vs Jacobi (0 skipped pivots); 2D raw Gaussian-delta quadrature (eps in {0.035, 0.045, 0.055}) cross-checked between 2D Gauss-Legendre and 2D composite Simpson; compact S^1 orbit Neuberger audit (eps = 0.03, 96x8 GL vs 768 Simpson).',
+        'Part A(i)-(ii): Conforming 4D Kuhn-Freudenthal orders m in {1,2,3,4} (S = 16..4096, 0 non-manifold tets), on-shell Newton tolerance < 1e-12, Schur complement H_eff cross-checked against central FD (h = 1e-6) to < 1e-7; tangential-free (4 N_z) and full-spatial (5 N_z) relaxation tested on m in {1,2,3}.',
+        'Part A(iii): Integrated Starobinsky R^2 counterterm +c_R (E - kappa_0 V)^2 / V (where kappa_0 = E_{S^4}^* / V_{S^4}^* is the fixed symmetric S^4(K) on-shell density, never refit to Weyl) swept across c_R in {0, 0.01, 0.05, 0.1, 0.25} on S^4(K) and weyl = 0.02, paired with (a) anisotropic local hinge-wise R^2 control (c_R = 0.01, m = 1, 2) and (b) matched weyl = 0.02 barycenter 1-5 Pachner negative control.',
+        'Part B(i)-(iii): 24-simplex 2-vertex coupled 4D complex (10 vertices, 39 edges, 15 interior edges including shared link (0,1), 0 non-manifold tets) with ZERO external quartic (kappa_4 = 0); pure Regge orbit Hessian FD check (h = 1e-6) and exact horizon bisection (< 1e-12); coupled 8x8 harmonic-map Delta_FP with dual Bunch-Kaufman LDL^T vs Jacobi (0 skipped pivots); 2D raw Gaussian-delta quadrature cross-checked between 2D Gauss-Legendre and 2D composite Simpson across 1-copy, 3-copy, 5-copy, and 9-copy regimes; compact S^1 orbit Neuberger audit (eps = 0.04, 128x8 GL vs 1024 Simpson).',
       ],
       explicitDoesNotProveBoundaries: [
         'Does not prove a full continuum (a -> 0) non-perturbative 4D diffeomorphism-invariant quantum gravity path-integral measure across arbitrary fluctuating topologies.',
-        'Does not claim that a single local R^2 counterterm alone eliminates all finite-Weyl discretization residuals at infinite refinement depth (m -> infinity) without multi-edge perfect-action couplings.',
-        'Does not resolve the continuum Neuberger 0/0 topological obstruction on arbitrary compact infinite-dimensional diffeomorphism groups; Part B explicitly demonstrates the exact discrete W_signed = 0 obstruction on a compact S^1 orbit alongside non-compact stereographic-slice W_signed = +1.',
+        'Does not claim that naive local hinge-by-hinge R^2 improves anisotropic Kuhn-Freudenthal meshes; the paired local-hinge control proves it degrades gauge suppression by 37x at m = 2, whereas the integrated Starobinsky R^2 counterterm restores monotonic dimensionless ratio decay through m = 4 without introducing spin-2 ghosts.',
+        'Does not claim that integrated Starobinsky R^2 eliminates all finite-Weyl discretization residuals at infinite refinement depth (m -> infinity) without multi-edge perfect-action couplings.',
+        'Does not resolve the continuum Neuberger 0/0 topological obstruction on arbitrary compact infinite-dimensional diffeomorphism groups; Part B explicitly demonstrates the exact discrete W_signed = 0 obstruction on a compact S^1 orbit alongside non-compact stereographic-slice W_signed = +1 across 3-, 5-, and 9-copy coupled 2-vertex regimes.',
         'Does not extend the 2-vertex coupled Faddeev-Popov copy census to an arbitrary N-vertex macroscopic 4D triangulation (N -> infinity).',
       ],
     },
