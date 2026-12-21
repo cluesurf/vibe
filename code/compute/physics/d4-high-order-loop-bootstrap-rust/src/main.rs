@@ -46,7 +46,7 @@ struct CliArguments {
     #[arg(long, default_value = "full")]
     mode: String,
     /// Optional deterministic JSON output path
-    #[arg(long)]
+    #[arg(long, alias = "out")]
     output: Option<PathBuf>,
 }
 
