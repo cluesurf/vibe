@@ -150,7 +150,7 @@ GWTC Gaussian priors: `sigma_{ln M_c} = 0.03`, `sigma_eta = 0.015`, `sigma_{chi_
 ### B3. Pooled 14-BBH Marginalized Dispersion Bounds (Primary Calibrated Stack)
 
 - Fixed-catalog 3-parameter baseline: `alpha_4 = 1.373e+142 +/- 1.942e+142`, `Q_4 / df = 1.025`, `E_QG,4 = 2.5593e-8 eV` (reproduces the prior fixed-catalog stack identically)
-- GWTC-prior 6-parameter Laplace: `alpha_4 = -7.727e+142 +/- 3.645e+142` (`Z = -2.120`, `Q_4 / df = 1.064`, `df = 13`), `E_QG,4 = 1.9660e-8 eV` (`1.88x` SE widening driven primarily by `GW190412` widening `1.93x`, giving `0.7682x` on `E_QG,4`)
+- GWTC-prior 6-parameter Laplace: `alpha_4 = -7.727e+142 +/- 3.645e+142` (`Z = -2.120`, `Q_4 / df = 1.064`, `df = 13`), `E_QG,4 = 1.9660e-8 eV` (`1.88x` pooled SE widening driven primarily by `GW190412` widening `1.93x`, giving `0.7682x = (1 / 2.871)^{1/4}` on `E_QG,4`, which combines the `1.88x` SE widening with the `-2.12 sigma` pooled-mean shift relative to the fixed-zero-mean `1.88^{-1/4} = 0.854x` scaling in Lean Theorem 3)
 - GWTC-prior 6-parameter 4-chain MCMC: `alpha_4 = -7.561e+142 +/- 3.660e+142`, `E_QG,4 = 1.9706e-8 eV` (`0.23%` agreement with Laplace)
 - Physically bounded (`eta <= 0.25`, `|chi_eff| <= 0.99`) 4-chain MCMC sensitivity: `E_QG,4 = 1.9744e-8 eV`
 - Uninformative flat-prior (`P_prior = 0`) 6-parameter sensitivity: `22.89x` SE widening -> `E_QG,4 = 1.2324e-8 eV` (retains `> 1.2e-8 eV` because `E_QG,4` scales as `|alpha_4|^{-1/4}`)
