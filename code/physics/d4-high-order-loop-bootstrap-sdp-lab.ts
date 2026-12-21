@@ -79,7 +79,9 @@ export interface LeanSparseCertificatePairPayload {
   upper_active_block_indices: number[]
   upper_spec: SparseProblemSpecPayload
   upper_cert: RationalDualCertificatePayload
+  full_l8_lower_spec: SparseProblemSpecPayload
   full_l8_lower_cert: RationalDualCertificatePayload
+  full_l8_upper_spec: SparseProblemSpecPayload
   full_l8_upper_cert: RationalDualCertificatePayload
   full_l8_upper_active_names: string[]
   su3_upper_active_block_indices: number[]
@@ -111,6 +113,7 @@ export interface Su2MonteCarloMeasurement {
   m2_z: number
   sd_p_residual: number
   creutz_rhomb_22: number | null
+  creutz_rhomb_22_err: number | null
 }
 
 export interface Su3MonteCarloMeasurement {
@@ -206,6 +209,9 @@ export interface HighOrderBootstrapPayload {
     high_order_su2_sdp_vars: number
     high_order_su2_sdp_eqs: number
     high_order_su2_sdp_blocks: number
+    z4_expanded_sdp_vars: number
+    z4_expanded_sdp_eqs: number
+    z4_expanded_sdp_blocks: number
     z2_mandelstam_distinct_orbits: number
     l4_sd_triangle_multiplicities: [number, number, number, number]
   }

@@ -103,6 +103,18 @@ async function main(): Promise<void> {
       assert(!pattern.test(source), `Banned Lean token found: ${label}`)
     }
     assert(!source.includes('\u2014'), 'Em-dash found in Lean file')
+    assert(
+      !/IsHighOrderD4Su2Feasible\s+\d+\s+\S+\s+0\s+0/.test(source),
+      'Dummy zero tangent constants found in IsHighOrderD4Su2Feasible',
+    )
+    for (const witnessName of [
+      'ho_su2_nonvacuous_half',
+      'ho_su2_nonvacuous_one',
+      'ho_su2_nonvacuous_two',
+      'ho_su3_nonvacuous',
+    ]) {
+      assert(source.includes(witnessName), `Missing constructive non-vacuity proof ${witnessName}`)
+    }
 
     // Check exact numerator/denominator sync for all 9 Lean-kernel certificates (6 SU(2) + 3 SU(3))
     assert(
@@ -303,19 +315,39 @@ async function main(): Promise<void> {
       if (resSu3.minPivotNumber < minPivotOverall) minPivotOverall = resSu3.minPivotNumber
       sparseVerified++
 
-      // 4. Full 62-var L<=8 SU(2) lower and upper Rust certs
-      assert(
-        pair.full_l8_lower_cert.exact_ldlt_verified && pair.full_l8_lower_cert.min_pivot_rat_f64 > 0,
-        `Full L<=8 lower cert invalid @ beta=${pair.beta}`,
+      // 4. Independent TS BigInt exact rational LDL^T verification of ALL 6/6 full 62-var L<=8 SU(2) certs!
+      const fullBoxLo = buildSymmetricBoxNum2(pair.full_l8_lower_spec.n_vars)
+      const fullResLo = verifySparseHighOrderDualCertificateTs(
+        pair.full_l8_lower_spec,
+        pair.full_l8_lower_cert,
+        1,
+        fullBoxLo.lowerNum2,
+        fullBoxLo.upperNum2,
       )
       assert(
-        pair.full_l8_upper_cert.exact_ldlt_verified && pair.full_l8_upper_cert.min_pivot_rat_f64 > 0,
-        `Full L<=8 upper cert invalid @ beta=${pair.beta}`,
+        fullResLo.verified && pair.full_l8_lower_cert.exact_ldlt_verified,
+        `TS BigInt full 62-var L<=8 lower cert failed @ beta=${pair.beta}: ${fullResLo.reason}`,
       )
-      fullVerified += 2
+      if (fullResLo.minPivotNumber < minPivotOverall) minPivotOverall = fullResLo.minPivotNumber
+      fullVerified++
+
+      const fullBoxHi = buildSymmetricBoxNum2(pair.full_l8_upper_spec.n_vars)
+      const fullResHi = verifySparseHighOrderDualCertificateTs(
+        pair.full_l8_upper_spec,
+        pair.full_l8_upper_cert,
+        -1,
+        fullBoxHi.lowerNum2,
+        fullBoxHi.upperNum2,
+      )
+      assert(
+        fullResHi.verified && pair.full_l8_upper_cert.exact_ldlt_verified,
+        `TS BigInt full 62-var L<=8 upper cert failed @ beta=${pair.beta}: ${fullResHi.reason}`,
+      )
+      if (fullResHi.minPivotNumber < minPivotOverall) minPivotOverall = fullResHi.minPivotNumber
+      fullVerified++
     }
 
-    return `${sparseVerified}/9 sparse Lean-kernel certs exact BigInt LDL^T verified, ${fullVerified}/6 full 62-var L<=8 certs verified, min pivot=${minPivotOverall.toExponential(2)}`
+    return `${sparseVerified}/9 sparse Lean-kernel + ${fullVerified}/6 full 62-var L<=8 certs (${sparseVerified + fullVerified}/15 total) independently verified in TS BigInt LDL^T, min pivot=${minPivotOverall.toExponential(2)}`
   })
 
   // G05: Creutz ratio monotonicity, disclosure (k_continuous=0, k_discrete=0), and continuum scope boundary
@@ -399,6 +431,15 @@ async function main(): Promise<void> {
         row.mc_l6_d4_su3.hot_cold_diff,
       ]) {
         if (hc > maxHotCold) maxHotCold = hc
+      }
+      if (row.beta >= 1.25) {
+        assert(
+          row.mc_l6_d4_su2.creutz_rhomb_22 !== null &&
+            row.mc_l6_d4_su2.creutz_rhomb_22_err !== null &&
+            Number.isFinite(row.mc_l6_d4_su2.creutz_rhomb_22_err) &&
+            row.mc_l6_d4_su2.creutz_rhomb_22_err > 0,
+          `Missing block-jackknife Creutz SE @ beta=${row.beta}`,
+        )
       }
       totalChecks += 4
     }

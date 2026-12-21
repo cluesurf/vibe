@@ -359,8 +359,9 @@ private theorem mat3_newton_and_cayley_hamilton (u : Mat3C) :
 
 /-- **Theorem 1:** Exact `D_4` `L = 3..8` closed non-backtracking Wilson-loop witnesses,
     exact `H_23 = {x_2 = x_3}` diagonal link-hyperplane self-reflection for every crossing
-    `D_4` triangle, `W(F_4)` vs `B_4` orbit compression (`|W(F_4)| = 1152 = 3 * 384`,
-    `D_4` `L = 8` compression `171,068,016 / 10,887 > 13 * (28,944 / 25)` over `Z^4`),
+    `D_4` triangle, `W(F_4)` vs `B_4` symmetry ratio (`|W(F_4)| = 1152 = 3 * 384`) together with
+    the rational ratio check (`171,068,016 / 10,887 > 13 * (28,944 / 25)`) on the externally
+    enumerated `L = 8` orbit counts from the dual Rust/TS DFS+DP pipeline,
     and exact `SU(3)` Cayley-Hamilton + trace-character identities (`Tr(U^2) = (Tr U)^2 - 2 Tr(U^dag)`,
     `Tr(U^3) - Tr(U) Tr(U^2) + Tr(U^dag) Tr(U) - 3 = 0`, and
     `Re((Tr(U)/3)^2) = (1/3) Re(Tr(U^2)/3) + (2/3) Re(Tr(U)/3)`). -/
@@ -927,7 +928,9 @@ def hoSu3BlockFiZ (k : Fin 10) (i : Fin 21) (p q : Fin (hoSu3BlockDim k)) : ℤ 
   | 9, 19, 0, 1 => 588 | 9, 9, 1, 1 => 588 | 9, 5, 1, 1 => -196 | 9, 0, 1, 1 => -392
   | _, _, _, _ => 0
 
-/-- Exact `SU(3)` box lower bounds (`* 2`): `0` for `u_P, h_pp`, `-2` for `d_disc`, `-1` for `Re W(U)`. -/
+/-- Exact `SU(3)` box lower bounds (`* 2`): `0` for `u_P, h_pp`, `-2` for `d_disc`, `-1` for `Re W(U)`.
+    For every `U in SU(3)`, `W(U) = (1/3) Tr(U)` lies in `conv{1, omega, omega^2}`, so
+    `|Im W(U)| <= (1 / sqrt 3) (1 - Re W(U)) <= sqrt 3 / 2`; hence `|d_disc_k| = |<Im W(A) Im W(B)>| <= 3/4 < 1`. -/
 def hoSu3BoxLo2Z (i : Fin 21) : ℤ :=
   match i.val with
   | 0 => 0 | 9 => 0
@@ -1177,6 +1180,10 @@ def mkHoSu3Witness
 -- Outward-rounded heat-bath constants (* 10^6) for hb_lower_secant and hb_upper_tan_5 (z0 = 40)
 def hoA0HalfM : ℤ := 103129
 def hoA1HalfM : ℤ := 71894
+def hoA0OneM : ℤ := 222239
+def hoA1OneM : ℤ := 77957
+def hoA0TwoM : ℤ := 304655
+def hoA1TwoM : ℤ := 78839
 
 -- 6 High-Order L<=8 D4 SU(2) witnesses (beta = 1/2, 1, 2; lower and upper)
 def hoWitSu2LoHalf : HoSu2DualWitness :=
@@ -1360,23 +1367,23 @@ private theorem chk_su2_hi_half_val :
 private theorem chk_su2_lo_one_D : ∀ k : Fin 8, ∀ p : Fin (hoSu2BlockDim k), (0 : ℤ) ≤ hoWitSu2LoOne.dNum k p := by decide
 -- [helper]
 private theorem chk_su2_lo_one_val :
-    1077941919891 * 16000000 ≤ evalHoSu2DualScaledZ 2 cHbOneM 0 0 1 hoWitSu2LoOne := by decide
+    1077941919891 * 16000000 ≤ evalHoSu2DualScaledZ 2 cHbOneM hoA0OneM hoA1OneM 1 hoWitSu2LoOne := by decide
 -- [helper]
 private theorem chk_su2_hi_one_D : ∀ k : Fin 8, ∀ p : Fin (hoSu2BlockDim k), (0 : ℤ) ≤ hoWitSu2HiOne.dNum k p := by decide
 -- [helper]
 private theorem chk_su2_hi_one_val :
-    -(3566299498189 * 32000000) ≤ evalHoSu2DualScaledZ 2 cHbOneM 0 0 (-1) hoWitSu2HiOne := by decide
+    -(3566299498189 * 32000000) ≤ evalHoSu2DualScaledZ 2 cHbOneM hoA0OneM hoA1OneM (-1) hoWitSu2HiOne := by decide
 
 -- [helper]
 private theorem chk_su2_lo_two_D : ∀ k : Fin 8, ∀ p : Fin (hoSu2BlockDim k), (0 : ℤ) ≤ hoWitSu2LoTwo.dNum k p := by decide
 -- [helper]
 private theorem chk_su2_lo_two_val :
-    1249965205459 * 16000000 ≤ evalHoSu2DualScaledZ 4 cHbTwoM 0 0 1 hoWitSu2LoTwo := by decide
+    1249965205459 * 16000000 ≤ evalHoSu2DualScaledZ 4 cHbTwoM hoA0TwoM hoA1TwoM 1 hoWitSu2LoTwo := by decide
 -- [helper]
 private theorem chk_su2_hi_two_D : ∀ k : Fin 8, ∀ p : Fin (hoSu2BlockDim k), (0 : ℤ) ≤ hoWitSu2HiTwo.dNum k p := by decide
 -- [helper]
 private theorem chk_su2_hi_two_val :
-    -(34100060435211 * 4000000) ≤ evalHoSu2DualScaledZ 4 cHbTwoM 0 0 (-1) hoWitSu2HiTwo := by decide
+    -(34100060435211 * 4000000) ≤ evalHoSu2DualScaledZ 4 cHbTwoM hoA0TwoM hoA1TwoM (-1) hoWitSu2HiTwo := by decide
 
 -- [helper]
 private theorem chk_su3_hi_half_D : ∀ k : Fin 10, ∀ p : Fin (hoSu3BlockDim k), (0 : ℤ) ≤ hoWitSu3HiHalf.dNum k p := by decide
@@ -1394,47 +1401,513 @@ private theorem chk_su3_hi_two_D : ∀ k : Fin 10, ∀ p : Fin (hoSu3BlockDim k)
 private theorem chk_su3_hi_two_val :
     -(6478783527700093 * 9) ≤ evalHoSu3DualScaledZ 4 (-1) hoWitSu3HiTwo := by decide
 
-/-- **Theorem 2:** Direct Lean-kernel rational `LDL^T` dual SDP certificates for the high-order
-    `L <= 8` `D_4` `SU(2)` and `SU(3)` bootstrap across `beta in {1/2, 1, 2}`:
-    (a) For every feasible `24`-variable `L <= 8` `D_4` `SU(2)` loop expectation vector `x`,
-        the kernel-verified rational `LDL^T` dual witnesses certify two-sided brackets:
+/-! ### Constructive Non-Vacuity Witnesses for All `6` High-Order SDP Systems (`SU(2)` & `SU(3)` at `beta in {1/2, 1, 2}`) -/
+
+/-- Any diagonal matrix with non-negative diagonal entries is positive semidefinite. -/
+-- [helper]
+private theorem isPsd_of_diag_nonneg {d : ℕ} {M : Fin d → Fin d → ℝ}
+    (hdiag : ∀ p : Fin d, 0 ≤ M p p) (hoff : ∀ p q : Fin d, p ≠ q → M p q = 0) : IsPsd M := by
+  intro v
+  unfold quadForm
+  refine Finset.sum_nonneg fun p _ => ?_
+  rw [Finset.sum_eq_single p
+    (fun q _ hqp => by rw [hoff p q (Ne.symm hqp), mul_zero, zero_mul])
+    (fun h => absurd (Finset.mem_univ p) h)]
+  have hsq : v p * M p p * v p = M p p * v p ^ 2 := by ring
+  rw [hsq]
+  exact mul_nonneg (hdiag p) (sq_nonneg (v p))
+
+/-- Explicit diagonal primal witness (`h_pp = 1`, all other entries `0`) proving non-vacuity of
+    `IsHighOrderD4Su3Feasible beta2` for every `beta2 : ℤ`. -/
+def su3PrimalWitness (i : Fin 21) : ℝ :=
+  if i.val = 9 then 1 else 0
+
+-- [helper]
+private theorem su3_witness_diag_nonneg :
+    ∀ k : Fin 10, ∀ p : Fin (hoSu3BlockDim k),
+      (0 : ℤ) ≤ hoSu3BlockF0Z k p p + hoSu3BlockFiZ k ⟨9, by omega⟩ p p := by
+  intro k; fin_cases k <;> decide
+
+-- [helper]
+private theorem su3_witness_offdiag_zero :
+    ∀ k : Fin 10, ∀ p q : Fin (hoSu3BlockDim k), p ≠ q →
+      hoSu3BlockF0Z k p q + hoSu3BlockFiZ k ⟨9, by omega⟩ p q = 0 := by
+  intro k; fin_cases k <;> decide
+
+-- [helper]
+private theorem ho_su3_nonvacuous (beta2 : ℤ) : IsHighOrderD4Su3Feasible beta2 su3PrimalWitness := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i
+    fin_cases i <;> norm_num [su3PrimalWitness, hoSu3BoxLo2Z]
+  · intro r
+    rw [Finset.sum_eq_single ⟨9, by omega⟩
+      (fun i _ hi => by
+        have hv : i.val ≠ 9 := fun h => hi (Fin.ext h)
+        simp [su3PrimalWitness, hv])
+      (fun h => absurd (Finset.mem_univ _) h)]
+    fin_cases r <;> simp [su3PrimalWitness, hoSu3EqAZ, hoSu3EqBZ]
+  · intro k
+    have hsum : ∀ p q : Fin (hoSu3BlockDim k),
+        ((hoSu3BlockF0Z k p q : ℝ) / 1176) +
+          ∑ i : Fin 21, su3PrimalWitness i * ((hoSu3BlockFiZ k i p q : ℝ) / 1176) =
+        ((hoSu3BlockF0Z k p q + hoSu3BlockFiZ k ⟨9, by omega⟩ p q : ℤ) : ℝ) / 1176 := by
+      intro p q
+      rw [Finset.sum_eq_single ⟨9, by omega⟩
+        (fun i _ hi => by
+          have hv : i.val ≠ 9 := fun h => hi (Fin.ext h)
+          simp [su3PrimalWitness, hv])
+        (fun h => absurd (Finset.mem_univ _) h)]
+      simp only [su3PrimalWitness, ↓reduceIte, one_mul]
+      push_cast; ring
+    refine isPsd_of_diag_nonneg ?_ ?_
+    · intro p
+      rw [hsum p p]
+      have h0 : (0 : ℝ) ≤ ((hoSu3BlockF0Z k p p + hoSu3BlockFiZ k ⟨9, by omega⟩ p p : ℤ) : ℝ) := by
+        exact_mod_cast su3_witness_diag_nonneg k p
+      linarith
+    · intro p q hpq
+      rw [hsum p q, su3_witness_offdiag_zero k p q hpq]
+      norm_num
+
+/-- Exact integer-scaled (`* 480`) primal witness vector for the `24`-variable `L <= 8` `D_4` `SU(2)` SDP. -/
+def su2Wit480Z (u480 w4_480 w6_480 x19_480 x21_480 : ℤ) (i : Fin 24) : ℤ :=
+  match i.val with
+  | 0 => u480
+  | 1 => w4_480 | 2 => w4_480 | 3 => w4_480
+  | 5 => w6_480 | 6 => w6_480 | 7 => w6_480 | 8 => w6_480
+  | 13 => 240 | 18 => 240
+  | 19 => x19_480
+  | 21 => x21_480 | 23 => x21_480
+  | _ => 0
+
+/-- Exact integer-scaled (`* 480 * 8_000_000`) matrix entry of `F_0 + sum_i (x480_i / 480) F_i`. -/
+def hoSu2EvalMatZ (cHbM a0M a1M : ℤ) (x480 : Fin 24 → ℤ) (k : Fin 8)
+    (p q : Fin (hoSu2BlockDim k)) : ℤ :=
+  480 * hoSu2BlockF0Z cHbM a0M a1M k p q +
+    sumFinZ (fun i : Fin 24 => x480 i * hoSu2BlockFiZ cHbM a1M k i p q)
+
+-- [helper]
+private theorem hoSu2_feasible_of_int480 (beta2 cHbM a0M a1M : ℤ) (x480 : Fin 24 → ℤ)
+    (hbox : ∀ i : Fin 24, -480 ≤ x480 i ∧ x480 i ≤ 480)
+    (heq : ∀ r : Fin 4, sumFinZ (fun i : Fin 24 => hoSu2EqAZ beta2 r i * x480 i) = 480 * hoSu2EqBZ beta2 r)
+    (h0 : IsPsd (fun p q : Fin 5 => (hoSu2EvalMatZ cHbM a0M a1M x480 0 p q : ℝ)))
+    (h1 : IsPsd (fun p q : Fin 6 => (hoSu2EvalMatZ cHbM a0M a1M x480 1 p q : ℝ)))
+    (h2 : IsPsd (fun p q : Fin 4 => (hoSu2EvalMatZ cHbM a0M a1M x480 2 p q : ℝ)))
+    (h3 : IsPsd (fun p q : Fin 1 => (hoSu2EvalMatZ cHbM a0M a1M x480 3 p q : ℝ)))
+    (h4 : IsPsd (fun p q : Fin 1 => (hoSu2EvalMatZ cHbM a0M a1M x480 4 p q : ℝ)))
+    (h5 : IsPsd (fun p q : Fin 4 => (hoSu2EvalMatZ cHbM a0M a1M x480 5 p q : ℝ)))
+    (h6 : IsPsd (fun p q : Fin 4 => (hoSu2EvalMatZ cHbM a0M a1M x480 6 p q : ℝ)))
+    (h7 : IsPsd (fun p q : Fin 4 => (hoSu2EvalMatZ cHbM a0M a1M x480 7 p q : ℝ))) :
+    IsHighOrderD4Su2Feasible beta2 cHbM a0M a1M (fun i => (x480 i : ℝ) / 480) := by
+  have hpsd : ∀ k : Fin 8, IsPsd (fun p q => (hoSu2EvalMatZ cHbM a0M a1M x480 k p q : ℝ)) := by
+    intro k
+    match k with
+    | ⟨0, _⟩ => exact h0
+    | ⟨1, _⟩ => exact h1
+    | ⟨2, _⟩ => exact h2
+    | ⟨3, _⟩ => exact h3
+    | ⟨4, _⟩ => exact h4
+    | ⟨5, _⟩ => exact h5
+    | ⟨6, _⟩ => exact h6
+    | ⟨7, _⟩ => exact h7
+  refine ⟨?_, ?_, ?_⟩
+  · intro i
+    rcases hbox i with ⟨hl, hu⟩
+    have hlR : (-480 : ℝ) ≤ (x480 i : ℝ) := by exact_mod_cast hl
+    have huR : (x480 i : ℝ) ≤ 480 := by exact_mod_cast hu
+    rw [abs_le]
+    constructor <;> linarith
+  · intro r
+    have heqR : ((sumFinZ (fun i : Fin 24 => hoSu2EqAZ beta2 r i * x480 i) : ℤ) : ℝ) =
+        ((480 * hoSu2EqBZ beta2 r : ℤ) : ℝ) := by exact_mod_cast heq r
+    rw [sumFinZ_eq_sum_local] at heqR
+    push_cast at heqR
+    have hsum : (∑ i : Fin 24, ((hoSu2EqAZ beta2 r i : ℝ) / 16) * ((x480 i : ℝ) / 480)) =
+        (∑ i : Fin 24, (hoSu2EqAZ beta2 r i : ℝ) * (x480 i : ℝ)) / (16 * 480) := by
+      rw [div_eq_mul_inv, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ => by ring
+    rw [hsum, heqR]; ring
+  · intro k v
+    have hEntry : ∀ p q : Fin (hoSu2BlockDim k),
+        ((hoSu2BlockF0Z cHbM a0M a1M k p q : ℝ) / 8000000) +
+          ∑ i : Fin 24, ((x480 i : ℝ) / 480) * ((hoSu2BlockFiZ cHbM a1M k i p q : ℝ) / 8000000) =
+        (hoSu2EvalMatZ cHbM a0M a1M x480 k p q : ℝ) / (480 * 8000000) := by
+      intro p q
+      unfold hoSu2EvalMatZ
+      rw [sumFinZ_eq_sum_local]
+      push_cast
+      rw [add_div, div_eq_mul_inv, Finset.sum_mul]
+      congr 1
+      · ring
+      · refine Finset.sum_congr rfl fun i _ => by ring
+    have hQuad :
+        (∑ p : Fin (hoSu2BlockDim k), ∑ q : Fin (hoSu2BlockDim k),
+          v p * (((hoSu2BlockF0Z cHbM a0M a1M k p q : ℝ) / 8000000) +
+            ∑ i : Fin 24, ((x480 i : ℝ) / 480) * ((hoSu2BlockFiZ cHbM a1M k i p q : ℝ) / 8000000)) * v q) =
+        (∑ p : Fin (hoSu2BlockDim k), ∑ q : Fin (hoSu2BlockDim k),
+          v p * (hoSu2EvalMatZ cHbM a0M a1M x480 k p q : ℝ) * v q) / (480 * 8000000) := by
+      rw [div_eq_mul_inv, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun p _ => ?_
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun q _ => ?_
+      rw [hEntry p q]; ring
+    unfold quadForm
+    rw [hQuad]
+    exact div_nonneg (hpsd k v) (by norm_num)
+
+/-- Concrete integer-scaled (`* 480`) primal witnesses at `beta = 1/2, 1, 2`. -/
+def su2WitHalf : Fin 24 → ℤ := su2Wit480Z 96 96 0 (-120) 12
+def su2WitOne : Fin 24 → ℤ := su2Wit480Z 144 120 57 (-54) 15
+def su2WitTwo : Fin 24 → ℤ := su2Wit480Z 240 160 110 0 20
+
+/-- Helper reducing a `4x4` integer matrix to an exact rational `LDL^T` sum of squares. -/
+-- [helper]
+private theorem isPsd_int_4x4_of_sos (M : Fin 4 → Fin 4 → ℤ)
+    (d0 d1 d2 d3 l10 l20 l21 l30 l31 l32 : ℝ)
+    (hd0 : 0 ≤ d0) (hd1 : 0 ≤ d1) (hd2 : 0 ≤ d2) (hd3 : 0 ≤ d3)
+    (h00 : (M 0 0 : ℝ) = d0)
+    (h01 : (M 0 1 : ℝ) + (M 1 0 : ℝ) = 2 * d0 * l10)
+    (h02 : (M 0 2 : ℝ) + (M 2 0 : ℝ) = 2 * d0 * l20)
+    (h03 : (M 0 3 : ℝ) + (M 3 0 : ℝ) = 2 * d0 * l30)
+    (h11 : (M 1 1 : ℝ) = d0 * l10 ^ 2 + d1)
+    (h12 : (M 1 2 : ℝ) + (M 2 1 : ℝ) = 2 * d0 * l10 * l20 + 2 * d1 * l21)
+    (h13 : (M 1 3 : ℝ) + (M 3 1 : ℝ) = 2 * d0 * l10 * l30 + 2 * d1 * l31)
+    (h22 : (M 2 2 : ℝ) = d0 * l20 ^ 2 + d1 * l21 ^ 2 + d2)
+    (h23 : (M 2 3 : ℝ) + (M 3 2 : ℝ) = 2 * d0 * l20 * l30 + 2 * d1 * l21 * l31 + 2 * d2 * l32)
+    (h33 : (M 3 3 : ℝ) = d0 * l30 ^ 2 + d1 * l31 ^ 2 + d2 * l32 ^ 2 + d3) :
+    IsPsd (fun p q => (M p q : ℝ)) := by
+  intro v
+  unfold quadForm
+  have h : (∑ p : Fin 4, ∑ q : Fin 4, v p * (M p q : ℝ) * v q) =
+      d0 * (v 0 + l10 * v 1 + l20 * v 2 + l30 * v 3) ^ 2 +
+      d1 * (v 1 + l21 * v 2 + l31 * v 3) ^ 2 +
+      d2 * (v 2 + l32 * v 3) ^ 2 +
+      d3 * v 3 ^ 2 := by
+    simp only [Fin.sum_univ_four]
+    linarith [
+      show v 0 * (M 0 0 : ℝ) * v 0 = d0 * v 0 ^ 2 by rw [h00]; ring,
+      show v 0 * (M 0 1 : ℝ) * v 1 + v 1 * (M 1 0 : ℝ) * v 0 = (2 * d0 * l10) * v 0 * v 1 by rw [← h01]; ring,
+      show v 0 * (M 0 2 : ℝ) * v 2 + v 2 * (M 2 0 : ℝ) * v 0 = (2 * d0 * l20) * v 0 * v 2 by rw [← h02]; ring,
+      show v 0 * (M 0 3 : ℝ) * v 3 + v 3 * (M 3 0 : ℝ) * v 0 = (2 * d0 * l30) * v 0 * v 3 by rw [← h03]; ring,
+      show v 1 * (M 1 1 : ℝ) * v 1 = (d0 * l10 ^ 2 + d1) * v 1 ^ 2 by rw [h11]; ring,
+      show v 1 * (M 1 2 : ℝ) * v 2 + v 2 * (M 2 1 : ℝ) * v 1 = (2 * d0 * l10 * l20 + 2 * d1 * l21) * v 1 * v 2 by rw [← h12]; ring,
+      show v 1 * (M 1 3 : ℝ) * v 3 + v 3 * (M 3 1 : ℝ) * v 1 = (2 * d0 * l10 * l30 + 2 * d1 * l31) * v 1 * v 3 by rw [← h13]; ring,
+      show v 2 * (M 2 2 : ℝ) * v 2 = (d0 * l20 ^ 2 + d1 * l21 ^ 2 + d2) * v 2 ^ 2 by rw [h22]; ring,
+      show v 2 * (M 2 3 : ℝ) * v 3 + v 3 * (M 3 2 : ℝ) * v 2 = (2 * d0 * l20 * l30 + 2 * d1 * l21 * l31 + 2 * d2 * l32) * v 2 * v 3 by rw [← h23]; ring,
+      show v 3 * (M 3 3 : ℝ) * v 3 = (d0 * l30 ^ 2 + d1 * l31 ^ 2 + d2 * l32 ^ 2 + d3) * v 3 ^ 2 by rw [h33]; ring]
+  rw [h]
+  positivity
+
+/-- Helper reducing a `5x5` integer RP Block 0 (`u480, w4_480`) to a 3-term sum of squares. -/
+-- [helper]
+private theorem isPsd_rp_block0 (M : Fin 5 → Fin 5 → ℤ) (u w4 : ℝ)
+    (hw1 : w4 ≤ 1) (hwu : u ^ 2 ≤ w4)
+    (he : ∀ p q : Fin 5, (M p q : ℝ) =
+      3840000000 * (if p = 0 ∧ q = 0 then 1
+        else if p = 0 ∨ q = 0 then u
+        else if (p = 1 ∧ q = 1) ∨ (p = 2 ∧ q = 2) then (1 + w4) / 2
+        else w4)) :
+    IsPsd (fun p q => (M p q : ℝ)) := by
+  intro v
+  unfold quadForm
+  have h : (∑ p : Fin 5, ∑ q : Fin 5, v p * (M p q : ℝ) * v q) =
+      3840000000 * ((v 0 + u * (v 1 + v 2 + v 3 + v 4)) ^ 2 +
+        (w4 - u ^ 2) * (v 1 + v 2 + v 3 + v 4) ^ 2 + ((1 - w4) / 2) * (v 1 ^ 2 + v 2 ^ 2)) := by
+    simp only [Fin.sum_univ_five, he]
+    norm_num
+    ring
+  rw [h]
+  have h1 : 0 ≤ w4 - u ^ 2 := by linarith
+  have h2 : 0 ≤ (1 - w4) / 2 := by linarith
+  positivity
+
+/-- Helper reducing a `6x6` integer RP Block 1 (`u480, w4_480`) to a 2-term sum of squares. -/
+-- [helper]
+private theorem isPsd_rp_block1 (M : Fin 6 → Fin 6 → ℤ) (u w4 : ℝ) (hwu : u ^ 2 ≤ w4)
+    (he : ∀ p q : Fin 6, (M p q : ℝ) =
+      3840000000 * (if p.val = 5 ∨ q.val = 5 then 0
+        else if p = 0 ∧ q = 0 then 1
+        else if p = 0 ∨ q = 0 then u
+        else w4)) :
+    IsPsd (fun p q => (M p q : ℝ)) := by
+  intro v
+  unfold quadForm
+  have h : (∑ p : Fin 6, ∑ q : Fin 6, v p * (M p q : ℝ) * v q) =
+      3840000000 * ((v 0 + u * (v 1 + v 2 + v 3 + v 4)) ^ 2 +
+        (w4 - u ^ 2) * (v 1 + v 2 + v 3 + v 4) ^ 2) := by
+    simp only [Fin.sum_univ_six, he]
+    norm_num
+    ring
+  rw [h]
+  have h1 : 0 ≤ w4 - u ^ 2 := by linarith
+  positivity
+
+/-- Helper reducing a `1x1` non-negative integer matrix to `IsPsd`. -/
+-- [helper]
+private theorem isPsd_int_1x1 (M : Fin 1 → Fin 1 → ℤ) (h : (0 : ℤ) ≤ M 0 0) :
+    IsPsd (fun p q => (M p q : ℝ)) := by
+  intro v
+  unfold quadForm
+  simp only [Fin.sum_univ_one]
+  have hR : (0 : ℝ) ≤ (M 0 0 : ℝ) := by exact_mod_cast h
+  have hsq : v 0 * (M 0 0 : ℝ) * v 0 = (M 0 0 : ℝ) * v 0 ^ 2 := by ring
+  rw [hsq]
+  exact mul_nonneg hR (sq_nonneg (v 0))
+
+-- Exact integer entry checks (`by decide`) for all 3 SU(2) non-vacuity witnesses
+-- [helper]
+private theorem chk_wit_half_box : ∀ i : Fin 24, -480 ≤ su2WitHalf i ∧ su2WitHalf i ≤ 480 := by decide
+-- [helper]
+private theorem chk_wit_half_eq : ∀ r : Fin 4, sumFinZ (fun i : Fin 24 => hoSu2EqAZ 1 r i * su2WitHalf i) = 480 * hoSu2EqBZ 1 r := by decide
+-- [helper]
+private theorem chk_wit_one_box : ∀ i : Fin 24, -480 ≤ su2WitOne i ∧ su2WitOne i ≤ 480 := by decide
+-- [helper]
+private theorem chk_wit_one_eq : ∀ r : Fin 4, sumFinZ (fun i : Fin 24 => hoSu2EqAZ 2 r i * su2WitOne i) = 480 * hoSu2EqBZ 2 r := by decide
+-- [helper]
+private theorem chk_wit_two_box : ∀ i : Fin 24, -480 ≤ su2WitTwo i ∧ su2WitTwo i ≤ 480 := by decide
+-- [helper]
+private theorem chk_wit_two_eq : ∀ r : Fin 4, sumFinZ (fun i : Fin 24 => hoSu2EqAZ 4 r i * su2WitTwo i) = 480 * hoSu2EqBZ 4 r := by decide
+
+-- [helper]
+private theorem ho_su2_nonvacuous_half :
+    IsHighOrderD4Su2Feasible 1 cHbHalfM hoA0HalfM hoA1HalfM (fun i => (su2WitHalf i : ℝ) / 480) := by
+  refine hoSu2_feasible_of_int480 1 cHbHalfM hoA0HalfM hoA1HalfM su2WitHalf chk_wit_half_box chk_wit_half_eq
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine isPsd_rp_block0 _ (1 / 5) (1 / 5) (by norm_num) (by norm_num) ?_
+    have hz : ∀ p q : Fin 5, hoSu2EvalMatZ cHbHalfM hoA0HalfM hoA1HalfM su2WitHalf 0 p q =
+        if p = 0 ∧ q = 0 then 3840000000 else if p = 0 ∨ q = 0 then 768000000
+        else if (p = 1 ∧ q = 1) ∨ (p = 2 ∧ q = 2) then 2304000000 else 768000000 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    intro p q; rw [hz p q]; fin_cases p <;> fin_cases q <;> norm_num
+  · refine isPsd_rp_block1 _ (1 / 5) (1 / 5) (by norm_num) ?_
+    have hz : ∀ p q : Fin 6, hoSu2EvalMatZ cHbHalfM hoA0HalfM hoA1HalfM su2WitHalf 1 p q =
+        if p.val = 5 ∨ q.val = 5 then 0 else if p = 0 ∧ q = 0 then 3840000000
+        else 768000000 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    intro p q; rw [hz p q]; fin_cases p <;> fin_cases q <;> norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbHalfM hoA0HalfM hoA1HalfM su2WitHalf 2 p q =
+        if p = 0 ∧ q = 0 then 3840000000 else if (p = 1 ∧ q = 1) ∨ (p = 3 ∧ q = 3) then 1920000000
+        else if (p = 0 ∧ q = 2) ∨ (p = 2 ∧ q = 0) ∨ (p = 2 ∧ q = 2) then 768000000 else 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 1920000000 614400000 1920000000
+        0 (1 / 5) 0 0 0 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · exact isPsd_int_1x1 _ (by decide)
+  · exact isPsd_int_1x1 _ (by decide)
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbHalfM hoA0HalfM hoA1HalfM su2WitHalf 5 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1152000000 | 3, 3 => 1152000000
+        | 0, 1 => 768000000 | 1, 0 => 768000000 | 0, 2 => 768000000 | 2, 0 => 768000000
+        | 0, 3 => 768000000 | 3, 0 => 768000000 | 1, 2 => 192000000 | 2, 1 => 192000000
+        | 1, 3 => -960000000 | 3, 1 => -960000000 | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 (3840000000 * (24 / 25)) (3840000000 * (499 / 1920)) (3840000000 * (417 / 2495))
+        (1 / 5) (1 / 5) (1 / 96) (1 / 5) (-29 / 96) (-71 / 499)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbHalfM hoA0HalfM hoA1HalfM su2WitHalf 6 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1152000000 | 3, 3 => 1152000000
+        | 0, 2 => 768000000 | 2, 0 => 768000000 | 0, 3 => 768000000 | 3, 0 => 768000000
+        | 1, 2 => 96000000 | 2, 1 => 96000000 | 1, 3 => 96000000 | 3, 1 => 96000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 3840000000 (3840000000 * (83 / 320)) (3840000000 * (21 / 83))
+        0 (1 / 5) (1 / 40) (1 / 5) (1 / 40) (-13 / 83)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbHalfM hoA0HalfM hoA1HalfM su2WitHalf 7 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1152000000 | 3, 3 => 1152000000
+        | 0, 2 => 768000000 | 2, 0 => 768000000 | 0, 3 => 768000000 | 3, 0 => 768000000
+        | 1, 2 => 96000000 | 2, 1 => 96000000 | 1, 3 => 96000000 | 3, 1 => 96000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 3840000000 (3840000000 * (83 / 320)) (3840000000 * (21 / 83))
+        0 (1 / 5) (1 / 40) (1 / 5) (1 / 40) (-13 / 83)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+
+-- [helper]
+private theorem ho_su2_nonvacuous_one :
+    IsHighOrderD4Su2Feasible 2 cHbOneM hoA0OneM hoA1OneM (fun i => (su2WitOne i : ℝ) / 480) := by
+  refine hoSu2_feasible_of_int480 2 cHbOneM hoA0OneM hoA1OneM su2WitOne chk_wit_one_box chk_wit_one_eq
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine isPsd_rp_block0 _ (3 / 10) (1 / 4) (by norm_num) (by norm_num) ?_
+    have hz : ∀ p q : Fin 5, hoSu2EvalMatZ cHbOneM hoA0OneM hoA1OneM su2WitOne 0 p q =
+        if p = 0 ∧ q = 0 then 3840000000 else if p = 0 ∨ q = 0 then 1152000000
+        else if (p = 1 ∧ q = 1) ∨ (p = 2 ∧ q = 2) then 2400000000 else 960000000 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    intro p q; rw [hz p q]; fin_cases p <;> fin_cases q <;> norm_num
+  · refine isPsd_rp_block1 _ (3 / 10) (1 / 4) (by norm_num) ?_
+    have hz : ∀ p q : Fin 6, hoSu2EvalMatZ cHbOneM hoA0OneM hoA1OneM su2WitOne 1 p q =
+        if p.val = 5 ∨ q.val = 5 then 0 else if p = 0 ∧ q = 0 then 3840000000
+        else if p = 0 ∨ q = 0 then 1152000000 else 960000000 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    intro p q; rw [hz p q]; fin_cases p <;> fin_cases q <;> norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbOneM hoA0OneM hoA1OneM su2WitOne 2 p q =
+        if p = 0 ∧ q = 0 then 3840000000 else if (p = 1 ∧ q = 1) ∨ (p = 3 ∧ q = 3) then 1920000000
+        else if (p = 0 ∧ q = 2) ∨ (p = 2 ∧ q = 0) then 1152000000
+        else if p = 2 ∧ q = 2 then 960000000 else 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 1920000000 614400000 1920000000
+        0 (3 / 10) 0 0 0 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · exact isPsd_int_1x1 _ (by decide)
+  · exact isPsd_int_1x1 _ (by decide)
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbOneM hoA0OneM hoA1OneM su2WitOne 5 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1320000000 | 3, 3 => 1320000000
+        | 0, 1 => 960000000 | 1, 0 => 960000000 | 0, 2 => 1152000000 | 2, 0 => 1152000000
+        | 0, 3 => 1152000000 | 3, 0 => 1152000000 | 1, 2 => 288000000 | 2, 1 => 288000000
+        | 1, 3 => -432000000 | 3, 1 => -432000000 | 2, 3 => 456000000 | 3, 2 => 456000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 (3840000000 * (15 / 16)) (3840000000 * (203 / 800)) (3840000000 * (3459 / 16240))
+        (1 / 4) (3 / 10) 0 (3 / 10) (-1 / 5) (23 / 203)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbOneM hoA0OneM hoA1OneM su2WitOne 6 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1320000000 | 3, 3 => 1320000000
+        | 0, 2 => 1152000000 | 2, 0 => 1152000000 | 0, 3 => 1152000000 | 3, 0 => 1152000000
+        | 1, 2 => 120000000 | 2, 1 => 120000000 | 1, 3 => 120000000 | 3, 1 => 120000000
+        | 2, 3 => 456000000 | 3, 2 => 456000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 3840000000 (3840000000 * (6471 / 25600)) (3840000000 * (3591 / 14380))
+        0 (3 / 10) (1 / 32) (3 / 10) (1 / 32) (79 / 719)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbOneM hoA0OneM hoA1OneM su2WitOne 7 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1320000000 | 3, 3 => 1320000000
+        | 0, 2 => 1152000000 | 2, 0 => 1152000000 | 0, 3 => 1152000000 | 3, 0 => 1152000000
+        | 1, 2 => 120000000 | 2, 1 => 120000000 | 1, 3 => 120000000 | 3, 1 => 120000000
+        | 2, 3 => 456000000 | 3, 2 => 456000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 3840000000 (3840000000 * (6471 / 25600)) (3840000000 * (3591 / 14380))
+        0 (3 / 10) (1 / 32) (3 / 10) (1 / 32) (79 / 719)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+
+-- [helper]
+private theorem ho_su2_nonvacuous_two :
+    IsHighOrderD4Su2Feasible 4 cHbTwoM hoA0TwoM hoA1TwoM (fun i => (su2WitTwo i : ℝ) / 480) := by
+  refine hoSu2_feasible_of_int480 4 cHbTwoM hoA0TwoM hoA1TwoM su2WitTwo chk_wit_two_box chk_wit_two_eq
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · refine isPsd_rp_block0 _ (1 / 2) (1 / 3) (by norm_num) (by norm_num) ?_
+    have hz : ∀ p q : Fin 5, hoSu2EvalMatZ cHbTwoM hoA0TwoM hoA1TwoM su2WitTwo 0 p q =
+        if p = 0 ∧ q = 0 then 3840000000 else if p = 0 ∨ q = 0 then 1920000000
+        else if (p = 1 ∧ q = 1) ∨ (p = 2 ∧ q = 2) then 2560000000 else 1280000000 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    intro p q; rw [hz p q]; fin_cases p <;> fin_cases q <;> norm_num
+  · refine isPsd_rp_block1 _ (1 / 2) (1 / 3) (by norm_num) ?_
+    have hz : ∀ p q : Fin 6, hoSu2EvalMatZ cHbTwoM hoA0TwoM hoA1TwoM su2WitTwo 1 p q =
+        if p.val = 5 ∨ q.val = 5 then 0 else if p = 0 ∧ q = 0 then 3840000000
+        else if p = 0 ∨ q = 0 then 1920000000 else 1280000000 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    intro p q; rw [hz p q]; fin_cases p <;> fin_cases q <;> norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbTwoM hoA0TwoM hoA1TwoM su2WitTwo 2 p q =
+        if p = 0 ∧ q = 0 then 3840000000 else if (p = 1 ∧ q = 1) ∨ (p = 3 ∧ q = 3) then 1920000000
+        else if (p = 0 ∧ q = 2) ∨ (p = 2 ∧ q = 0) then 1920000000
+        else if p = 2 ∧ q = 2 then 1280000000 else 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 1920000000 320000000 1920000000
+        0 (1 / 2) 0 0 0 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · exact isPsd_int_1x1 _ (by decide)
+  · exact isPsd_int_1x1 _ (by decide)
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbTwoM hoA0TwoM hoA1TwoM su2WitTwo 5 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1600000000 | 3, 3 => 1600000000
+        | 0, 1 => 1280000000 | 1, 0 => 1280000000 | 0, 2 => 1920000000 | 2, 0 => 1920000000
+        | 0, 3 => 1920000000 | 3, 0 => 1920000000 | 1, 2 => 480000000 | 2, 1 => 480000000
+        | 2, 3 => 880000000 | 3, 2 => 880000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 (3840000000 * (8 / 9)) (3840000000 * (253 / 1536)) (3840000000 * (3 / 23))
+        (1 / 3) (1 / 2) (-3 / 64) (1 / 2) (-3 / 16) (-4 / 23)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbTwoM hoA0TwoM hoA1TwoM su2WitTwo 6 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1600000000 | 3, 3 => 1600000000
+        | 0, 2 => 1920000000 | 2, 0 => 1920000000 | 0, 3 => 1920000000 | 3, 0 => 1920000000
+        | 1, 2 => 160000000 | 2, 1 => 160000000 | 1, 3 => 160000000 | 3, 1 => 160000000
+        | 2, 3 => 880000000 | 3, 2 => 880000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 3840000000 (3840000000 * (95 / 576)) (3840000000 * (123 / 760))
+        0 (1 / 2) (1 / 24) (1 / 2) (1 / 24) (-13 / 95)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+  · have hm : ∀ p q : Fin 4, hoSu2EvalMatZ cHbTwoM hoA0TwoM hoA1TwoM su2WitTwo 7 p q =
+        match p.val, q.val with
+        | 0, 0 => 3840000000 | 1, 1 => 3840000000 | 2, 2 => 1600000000 | 3, 3 => 1600000000
+        | 0, 2 => 1920000000 | 2, 0 => 1920000000 | 0, 3 => 1920000000 | 3, 0 => 1920000000
+        | 1, 2 => 160000000 | 2, 1 => 160000000 | 1, 3 => 160000000 | 3, 1 => 160000000
+        | 2, 3 => 880000000 | 3, 2 => 880000000
+        | _, _ => 0 := by
+      intro p q; fin_cases p <;> fin_cases q <;> decide
+    refine isPsd_int_4x4_of_sos _ 3840000000 3840000000 (3840000000 * (95 / 576)) (3840000000 * (123 / 760))
+        0 (1 / 2) (1 / 24) (1 / 2) (1 / 24) (-13 / 95)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    all_goals simp only [hm]; norm_num
+
+/-- **Theorem 2:** Direct Lean-kernel rational `LDL^T` dual SDP certificates and constructive
+    non-vacuity witnesses for the high-order `L <= 8` `D_4` `SU(2)` and `SU(3)` bootstrap across
+    `beta in {1/2, 1, 2}`:
+    (a) Every `24`-variable `L <= 8` `D_4` `SU(2)` feasible set (with exact outward-rounded
+        positive `z_0 = 40` heat-bath tangents `(hoA0*M, hoA1*M)` at all three couplings) is
+        explicitly proved non-empty (`Exists x, IsHighOrderD4Su2Feasible ...`), and every feasible
+        vector satisfies:
         - `beta = 1/2`: `[+0.08534, +0.45838]` (vs `L <= 6` baseline `[+0.04203, +0.50617]`),
         - `beta = 1`:   `[+0.10779, +0.71326]` (vs `L <= 6` baseline `[+0.04478, +0.73890]`),
         - `beta = 2`:   `[+0.12500, +0.85250]` (vs `L <= 6` baseline `[+0.04112, +0.86729]`);
     (b) Every `L <= 8` `SU(2)` bracket strictly tightens BOTH lower AND upper bounds relative to
         `Vibe.D4LoopBootstrapSDP`'s `L <= 6` baseline (`kernelLo* < hoSu2Lo*` and `hoSu2Hi* < kernelHi*`);
-    (c) For every feasible `21`-variable high-order `D_4` `SU(3)` expectation vector `y`, the
-        kernel-verified rational `LDL^T` dual witnesses certify `0 <= y 0 <= hoSu3Hi*` with
-        `hoSu3HiHalf < 39/100`, `hoSu3HiOne < 66/100`, and `hoSu3HiTwo < 83/100`. -/
+    (c) Every `21`-variable high-order `D_4` `SU(3)` feasible set is explicitly proved non-empty
+        (`Exists y, IsHighOrderD4Su3Feasible ...`), and every feasible vector satisfies
+        `0 <= y 0 <= hoSu3Hi*` with `hoSu3HiHalf < 39/100`, `hoSu3HiOne < 66/100`, and
+        `hoSu3HiTwo < 83/100`. -/
 theorem thm_dhbs_high_order_rational_ldlt_crossover_certificates :
-    (∀ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 1 cHbHalfM hoA0HalfM hoA1HalfM x →
-      (hoSu2LoHalf : ℝ) ≤ x 0 ∧ x 0 ≤ (hoSu2HiHalf : ℝ)) ∧
-    (∀ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 2 cHbOneM 0 0 x →
-      (hoSu2LoOne : ℝ) ≤ x 0 ∧ x 0 ≤ (hoSu2HiOne : ℝ)) ∧
-    (∀ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 4 cHbTwoM 0 0 x →
-      (hoSu2LoTwo : ℝ) ≤ x 0 ∧ x 0 ≤ (hoSu2HiTwo : ℝ)) ∧
+    ((∃ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 1 cHbHalfM hoA0HalfM hoA1HalfM x) ∧
+     (∀ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 1 cHbHalfM hoA0HalfM hoA1HalfM x →
+      (hoSu2LoHalf : ℝ) ≤ x 0 ∧ x 0 ≤ (hoSu2HiHalf : ℝ))) ∧
+    ((∃ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 2 cHbOneM hoA0OneM hoA1OneM x) ∧
+     (∀ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 2 cHbOneM hoA0OneM hoA1OneM x →
+      (hoSu2LoOne : ℝ) ≤ x 0 ∧ x 0 ≤ (hoSu2HiOne : ℝ))) ∧
+    ((∃ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 4 cHbTwoM hoA0TwoM hoA1TwoM x) ∧
+     (∀ x : Fin 24 → ℝ, IsHighOrderD4Su2Feasible 4 cHbTwoM hoA0TwoM hoA1TwoM x →
+      (hoSu2LoTwo : ℝ) ≤ x 0 ∧ x 0 ≤ (hoSu2HiTwo : ℝ))) ∧
     (kernelLoHalf < hoSu2LoHalf ∧ hoSu2HiHalf < kernelHiHalf ∧
      kernelLoOne < hoSu2LoOne ∧ hoSu2HiOne < kernelHiOne ∧
      kernelLoTwo < hoSu2LoTwo ∧ hoSu2HiTwo < kernelHiTwo) ∧
-    (∀ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 1 y → 0 ≤ y 0 ∧ y 0 ≤ (hoSu3HiHalf : ℝ)) ∧
-    (∀ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 2 y → 0 ≤ y 0 ∧ y 0 ≤ (hoSu3HiOne : ℝ)) ∧
-    (∀ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 4 y → 0 ≤ y 0 ∧ y 0 ≤ (hoSu3HiTwo : ℝ)) ∧
+    ((∃ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 1 y) ∧
+     (∀ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 1 y → 0 ≤ y 0 ∧ y 0 ≤ (hoSu3HiHalf : ℝ))) ∧
+    ((∃ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 2 y) ∧
+     (∀ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 2 y → 0 ≤ y 0 ∧ y 0 ≤ (hoSu3HiOne : ℝ))) ∧
+    ((∃ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 4 y) ∧
+     (∀ y : Fin 21 → ℝ, IsHighOrderD4Su3Feasible 4 y → 0 ≤ y 0 ∧ y 0 ≤ (hoSu3HiTwo : ℝ))) ∧
     (hoSu3HiHalf < (39 / 100 : ℚ) ∧ hoSu3HiOne < (66 / 100 : ℚ) ∧ hoSu3HiTwo < (83 / 100 : ℚ)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨⟨_, ho_su2_nonvacuous_half⟩, ?_⟩, ⟨⟨_, ho_su2_nonvacuous_one⟩, ?_⟩, ⟨⟨_, ho_su2_nonvacuous_two⟩, ?_⟩,
+    ?_, ⟨⟨_, ho_su3_nonvacuous 1⟩, ?_⟩, ⟨⟨_, ho_su3_nonvacuous 2⟩, ?_⟩, ⟨⟨_, ho_su3_nonvacuous 4⟩, ?_⟩, ?_⟩
   · intro x hx
     exact ⟨apply_ho_su2_lower 1 cHbHalfM hoA0HalfM hoA1HalfM (853445071891 * 16000000) hoSu2LoHalf
         hoWitSu2LoHalf chk_su2_lo_half_D chk_su2_lo_half_val (by unfold hoSu2LoHalf; norm_num) hx,
       apply_ho_su2_upper 1 cHbHalfM hoA0HalfM hoA1HalfM (4583814581567 * 16000000) hoSu2HiHalf
         hoWitSu2HiHalf chk_su2_hi_half_D chk_su2_hi_half_val (by unfold hoSu2HiHalf; norm_num) hx⟩
   · intro x hx
-    exact ⟨apply_ho_su2_lower 2 cHbOneM 0 0 (1077941919891 * 16000000) hoSu2LoOne
+    exact ⟨apply_ho_su2_lower 2 cHbOneM hoA0OneM hoA1OneM (1077941919891 * 16000000) hoSu2LoOne
         hoWitSu2LoOne chk_su2_lo_one_D chk_su2_lo_one_val (by unfold hoSu2LoOne; norm_num) hx,
-      apply_ho_su2_upper 2 cHbOneM 0 0 (3566299498189 * 32000000) hoSu2HiOne
+      apply_ho_su2_upper 2 cHbOneM hoA0OneM hoA1OneM (3566299498189 * 32000000) hoSu2HiOne
         hoWitSu2HiOne chk_su2_hi_one_D chk_su2_hi_one_val (by unfold hoSu2HiOne; norm_num) hx⟩
   · intro x hx
-    exact ⟨apply_ho_su2_lower 4 cHbTwoM 0 0 (1249965205459 * 16000000) hoSu2LoTwo
+    exact ⟨apply_ho_su2_lower 4 cHbTwoM hoA0TwoM hoA1TwoM (1249965205459 * 16000000) hoSu2LoTwo
         hoWitSu2LoTwo chk_su2_lo_two_D chk_su2_lo_two_val (by unfold hoSu2LoTwo; norm_num) hx,
-      apply_ho_su2_upper 4 cHbTwoM 0 0 (34100060435211 * 4000000) hoSu2HiTwo
+      apply_ho_su2_upper 4 cHbTwoM hoA0TwoM hoA1TwoM (34100060435211 * 4000000) hoSu2HiTwo
         hoWitSu2HiTwo chk_su2_hi_two_D chk_su2_hi_two_val (by unfold hoSu2HiTwo; norm_num) hx⟩
   · unfold kernelLoHalf kernelHiHalf kernelLoOne kernelHiOne kernelLoTwo kernelHiTwo
       hoSu2LoHalf hoSu2HiHalf hoSu2LoOne hoSu2HiOne hoSu2LoTwo hoSu2HiTwo
