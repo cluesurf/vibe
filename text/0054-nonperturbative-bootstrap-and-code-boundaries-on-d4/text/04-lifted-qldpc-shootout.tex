@@ -43,7 +43,7 @@ w^{-1} x \;=\; z^{-1} y,
 \qquad
 w z^{-1} \;=\; x y^{-1}.
 \]
-Reindexing the finite group sum by $w$ gives $L(a) R(b) = R(b) L(a)$ by group associativity and ring commutativity alone, hence $H_X H_Z^T = L(a) R(b) - R(b) L(a) = 0$. Row sums over left and right translates preserve support cardinality, fixing $w_X = w_Z = 6$. Two rows of $H_X$ share two distinct columns if and only if either two intra-block ratios coincide or a left shift $x' x^{-1}$ is conjugate to a right shift, establishing symmetric $4$-cycle exclusion on $H_X$ and $H_Z$. All three statements over $\mathbb{F}_2$ and $\mathbb{F}_3$ together with the $\mathrm{SL}(2, 3)$ generator witnesses are machine-checked in Lean~4~\cite{pollard2026repo}.
+Reindexing the finite group sum by $w$ gives $L(a) R(b) = R(b) L(a)$ by group associativity and ring commutativity alone, hence $H_X H_Z^T = L(a) R(b) - R(b) L(a) = 0$. Row sums over left and right translates preserve support cardinality, fixing $w_X = w_Z = 6$. Two rows of $H_X$ share two distinct columns if and only if either two intra-block ratios coincide or a left shift $x' x^{-1}$ is conjugate to a right shift, establishing symmetric $4$-cycle exclusion on $H_X$ and $H_Z$. In $\mathrm{SL}(2, 3)$, $t j^{-1} i t^{-1} j i^{-1} = I$ would force $t (j i) t^{-1} = -(j i)$, contradicting $t^3 = I$ since $t^3 (j i) t^{-3} = -(j i) \neq j i$. All three statements over $\mathbb{F}_2$ and $\mathbb{F}_3$ together with the $\mathrm{SL}(2, 3)$ generator witnesses are machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 In parallel, replacing the asymmetric direct $D_4$ $16$-cell simplicial complex ($w_X = 8, w_Z = 4, g(M_X) = 2$) with the four-dimensional $(2 D_2 \oplus 2 D_2)$-twisted cubical toric quotient $T^4 / \Lambda$ defined by the block lattice matrix
@@ -128,8 +128,8 @@ All eight codes are evaluated head-to-head at $2{,}000$ deterministic shots per 
 \centering
 \caption{Physical $^{87}\mathrm{Rb}$ optical-tweezer hardware parameters and operating regimes used in the two-sector BP-OSD-2 shootout~\cite{bluvstein2024,pollard2026repo}.}
 \label{tab:rb87-hardware}
-\scriptsize
-\renewcommand{\arraystretch}{1.07}
+\footnotesize
+\renewcommand{\arraystretch}{1.10}
 \setlength{\tabcolsep}{3.8pt}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -151,9 +151,13 @@ Regime~3 (Near-threshold) & Stress + atom loss: $p_{2\mathrm{q}} = 4.0 \times 10
 \needspace{4\baselineskip}
 \begin{theorem}[Neutral-Atom Metric Dominance Thresholds]
 \label{thm:dlqb-metric-tradeoff}
-For a fault-tolerant memory with strictly positive parameters $k_{\mathrm{eq}}, N_{\mathrm{atom}}, p_1, R, t_{\mathrm{round}} > 0$ (qubit-equivalent dimension, dedicated atom count, logical error rate per cycle, rounds per cycle, and physical round time), define logical clock $f = (R\,t_{\mathrm{round}})^{-1}$, cycles per atom $C_{\mathrm{atom}} = k_{\mathrm{eq}} / (N_{\mathrm{atom}}\,p_1)$, and passive memory lifetime per atom
+For a fault-tolerant memory with strictly positive parameters $k_{\mathrm{eq}}, N_{\mathrm{atom}}, p_1, R, t_{\mathrm{round}} > 0$ (qubit-equivalent dimension, dedicated atom count, logical error rate per cycle, rounds per cycle, and physical round time), define logical clock rate, cycles per atom, and passive memory lifetime per atom by
 \begin{equation}
 \label{eq:tau-atom-identity}
+f \;=\; \frac{1}{R\,t_{\mathrm{round}}},
+\qquad
+C_{\mathrm{atom}} \;=\; \frac{k_{\mathrm{eq}}}{N_{\mathrm{atom}}\,p_1},
+\qquad
 \tau_{\mathrm{atom}} \;=\; \frac{k_{\mathrm{eq}}\,R\,t_{\mathrm{round}}}{N_{\mathrm{atom}}\,p_1} \;=\; \frac{C_{\mathrm{atom}}}{f}.
 \end{equation}
 Comparing architecture $A$ against baseline $B$ yields exact necessary and sufficient dominance thresholds:
@@ -207,9 +211,33 @@ R3 & $4\mathrm{D}$ Twisted ($\mathbb{F}_3$) & $1$ & $896$ & $200.2$ & $374/2000$
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:qldpc-shootout} and Figure~\ref{fig:lifted-qldpc-shootout} resolve the head-to-head shootout cleanly with symmetric $H_X$ versus $H_Z$ error counts across every symmetric code. In Nominal Regime~2, the redesigned four-dimensional $(2 D_2 \oplus 2 D_2)$-twisted single-shot $\mathbb{F}_2$ code cuts failures $66.0\times$ relative to direct $D_4$ $V = 9$ ($3/2{,}000$ versus $198/2{,}000$) at an idealized $230.2\,\mathrm{Hz}$ ($13.3\times$ faster than IBM BB12), while the $\mathbb{F}_3$ variant cuts failures $39.6\times$ ($5/2{,}000$). Because IBM BB12, $2T \times \mathbb{Z}_3$, and $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ all hit $0/2{,}000$ failures in Regime~2, Nominal Regime~2 does not separate the zero-failure $R = 12$ codes, and $R = 1$ single-shot memory still trails $R = 12$ BB12 on passive lifetime by $> 41.4\times$ precisely as Theorem~\ref{thm:dlqb-metric-tradeoff} predicts.
+\begin{table}[tb]
+\centering
+\caption{Regime~1 (Ideal equal-error baseline: $p_{2\mathrm{q}} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$, $1.0\times$ qutrit, zero leakage and atom loss, $2{,}000$ shots per point) across all eight sub-thousand-atom qLDPC codes~\cite{pollard2026repo}.}
+\label{tab:qldpc-regime1}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Code family & $R$ & Ded. & Clk (Hz) & $H_X / N$ & $H_Z / N$ & Joint $/ N$ & $p_1/\text{cyc}$ (Wilson 95\% CI) & Cyc/at & $\tau$/at (s) \\
+\midrule
+IBM BB12 ($\mathbb{F}_2$) & $12$ & $288$ & $17.3$ & $1/2000$ & $1/2000$ & $2/2000$ & $8.34\!\times\!10^{-5}\;[2.3\!\times\!10^{-5}, 3.0\!\times\!10^{-4}]$ & $500$ & $28.8$ \\
+Direct $D_4$ $V = 9$ ($\mathbb{F}_3$) & $1$ & $612$ & $188.8$ & $45/2000$ & $0/2000$ & $45/2000$ & $5.98\!\times\!10^{-4}\;[4.5\!\times\!10^{-4}, 8.0\!\times\!10^{-4}]$ & $26.0$ & $0.138$ \\
+$2T \times \mathbb{Z}_3$ ($\mathbb{F}_2$, $288$ at) & $12$ & $288$ & $17.3$ & $1/2000$ & $2/2000$ & $3/2000$ & $1.88\!\times\!10^{-4}\;[6.4\!\times\!10^{-5}, 5.5\!\times\!10^{-4}]$ & $148$ & $8.54$ \\
+$2T \times \mathbb{Z}_3$ ($\mathbb{F}_3$, $288$ at) & $12$ & $288$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.18\!\times\!10^{-4}\;[0, 1.51\!\times\!10^{-4}]$ & $>373$ & $>21.5$ \\
+$2T \times \mathbb{Z}_8$ ($\mathbb{F}_2$, $g = 8$) & $12$ & $768$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.87\!\times\!10^{-4}\;[0, 2.40\!\times\!10^{-4}]$ & $>55.6$ & $>3.22$ \\
+$2T \times \mathbb{Z}_8$ ($\mathbb{F}_3$, $g = 8$) & $12$ & $768$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.18\!\times\!10^{-4}\;[0, 1.51\!\times\!10^{-4}]$ & $>140$ & $>8.08$ \\
+$4\mathrm{D}$ Twisted ($\mathbb{F}_2$) & $1$ & $896$ & $230.2$ & $1/2000$ & $0/2000$ & $1/2000$ & $2.08\!\times\!10^{-5}\;[3.7\!\times\!10^{-6}, 1.2\!\times\!10^{-4}]$ & $321$ & $1.40$ \\
+$4\mathrm{D}$ Twisted ($\mathbb{F}_3$) & $1$ & $896$ & $230.2$ & $0/2000$ & $0/2000$ & $0/2000$ & $<3.94\!\times\!10^{-5}\;[0, 5.04\!\times\!10^{-5}]$ & $>270$ & $>1.17$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
-Near-threshold Regime~3 resolves all point estimates with non-overlapping Wilson 95\% confidence intervals. Against $288$-atom IBM BB12 ($79/2{,}000$), the $768$-atom non-Abelian girth-$8$ $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ code records $0/2{,}000$ joint failures, yielding a 95\% confidence upper bound of $> 17.9\times$ lower $p_1$ (Rule-of-Three, or $> 11.3\times$ comparing Wilson CI endpoints) and $> 4.48\times$ longer passive lifetime per atom at matched $16.8\,\mathrm{Hz}$ idealized clock. Carrying the full $1.5\times$ qutrit penalty plus leakage, $768$-atom $2T \times \mathbb{Z}_8$ $\mathbb{F}_3$ ($29/2{,}000$) still lowers $p_1$ by $2.91\times$ and raises passive lifetime $1.27\times$ while trailing BB12 on idealized clock ($15.2$ versus $16.8\,\mathrm{Hz}$). Three qualifications keep this comparison fair: moving from $288$-atom BB12 to $768$-atom $2T \times \mathbb{Z}_8$ simultaneously increases block length $n$, certified distance $d$, and Tanner girth $g$, so the gain reflects all three factors together rather than girth alone; larger sub-thousand-atom Abelian bivariate-bicycle codes in~\cite{bravyi2024} ($[[288, 12, 18]]_2$ at $576$ dedicated atoms and $[[360, 12, \le 24]]_2$ at $720$ dedicated atoms) were not benchmarked here; and realized crossed-AOD clock speeds will sit below the idealized RMS upper bounds.
+Table~\ref{tab:qldpc-regime1}, Table~\ref{tab:qldpc-shootout}, and Figure~\ref{fig:lifted-qldpc-shootout} resolve the head-to-head shootout cleanly with symmetric $H_X$ versus $H_Z$ error counts across every symmetric code. In Ideal Regime~1, where qutrits pay no hardware penalty, all non-Abelian qutrit lifts and the four-dimensional twisted $\mathbb{F}_3$ code record zero failures at $2{,}000$ shots, while direct $D_4$ $V = 9$ already suffers $45/2{,}000$ weight-$8$ $H_X$ failures. In Nominal Regime~2, the redesigned four-dimensional $(2 D_2 \oplus 2 D_2)$-twisted single-shot $\mathbb{F}_2$ code cuts failures $66.0\times$ relative to direct $D_4$ $V = 9$ ($3/2{,}000$ versus $198/2{,}000$) at an idealized $230.2\,\mathrm{Hz}$ ($13.3\times$ faster than IBM BB12), while the $\mathbb{F}_3$ variant cuts failures $39.6\times$ ($5/2{,}000$). Because IBM BB12, $2T \times \mathbb{Z}_3$, and $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ all hit $0/2{,}000$ failures in Regime~2, Nominal Regime~2 does not separate the zero-failure $R = 12$ codes, and $R = 1$ single-shot memory still trails $R = 12$ BB12 on passive lifetime by $> 41.4\times$ precisely as Theorem~\ref{thm:dlqb-metric-tradeoff} predicts.
+
+Near-threshold Regime~3 resolves all point estimates with non-overlapping Wilson 95\% confidence intervals. Against $288$-atom IBM BB12 ($79/2{,}000$), the $768$-atom non-Abelian girth-$8$ $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ code records $0/2{,}000$ joint failures, yielding a 95\% confidence upper bound of $> 17.9\times$ lower $p_1$ (Rule-of-Three, or $> 11.2\times$ comparing Wilson CI endpoints) and $> 4.48\times$ longer passive lifetime per atom at matched $16.8\,\mathrm{Hz}$ idealized clock. Carrying the full $1.5\times$ qutrit penalty plus leakage, $768$-atom $2T \times \mathbb{Z}_8$ $\mathbb{F}_3$ ($29/2{,}000$) still lowers $p_1$ by $2.91\times$ and raises passive lifetime $1.27\times$ while trailing BB12 on idealized clock ($15.2$ versus $16.8\,\mathrm{Hz}$). Three qualifications keep this comparison fair. First, moving from $288$-atom BB12 to $768$-atom $2T \times \mathbb{Z}_8$ simultaneously increases block length $n$, certified distance $d$, and Tanner girth $g$, so the gain reflects all three factors together rather than girth alone. Second, larger sub-thousand-atom Abelian bivariate-bicycle codes in~\cite{bravyi2024} ($[[288, 12, 18]]_2$ at $576$ dedicated atoms and $[[360, 12, \le 24]]_2$ at $720$ dedicated atoms) were not benchmarked here. Third, realized crossed-AOD clock speeds will sit below the idealized RMS upper bounds.
 
 \begin{figure}[tb]
 \centering

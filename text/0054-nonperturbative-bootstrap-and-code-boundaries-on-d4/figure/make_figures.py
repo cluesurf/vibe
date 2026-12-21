@@ -85,7 +85,8 @@ def make_fig1():
     ax1.text(2.5e-14, 0.55, "machine zero", fontsize=6.2, color=TW_ZINC, va="center", ha="left")
 
     for yi, v in zip(y, vals):
-        ax1.text(v * 1.5, yi, f"{v:.2e}", va="center", ha="left", fontsize=6.3, color=TW_ZINC_INK)
+        halo = dict(facecolor="white", edgecolor="none", pad=0.9, alpha=0.92) if v < 1e-16 else None
+        ax1.text(v * 1.5, yi, f"{v:.2e}", va="center", ha="left", fontsize=6.3, color=TW_ZINC_INK, bbox=halo)
 
     # Panel B: Warped 5D {3,3,3,4,3} IR suppression vs bulk localization c
     c_vals = np.array([-0.50, 0.00, 1.0 / 17.0, 0.25, 0.50, 0.60, 0.75, 1.00])
@@ -333,11 +334,12 @@ def make_fig4():
 
     ax2.text(0 - 0.5 * w, 0.068, "2.3–2.5" + r"$\times$", ha="center", fontsize=6.2, color=TW_ZINC_INK, fontweight="bold")
     ax2.text(1 - 0.5 * w, 0.072, "3.7–6.1" + r"$\times$", ha="center", fontsize=6.2, color=TW_ZINC_INK, fontweight="bold")
-    ax2.text(2 + 0.0 * w, 0.195, "3.4–6.2" + r"$\times$", ha="center", fontsize=6.2, color=TW_PINK, fontweight="bold")
+    ax2.text(2 + 0.0 * w, 0.204, "3.4–6.2" + r"$\times$", ha="center", fontsize=6.2, color=TW_PINK, fontweight="bold",
+             bbox=dict(facecolor="white", edgecolor="none", pad=0.8, alpha=0.9))
 
     ax2.set_xticks(vols)
     ax2.set_xticklabels([r"$N\!=\!8$", r"$N\!=\!16$", r"$N\!=\!32$"])
-    ax2.set_ylim(0.0, 0.215)
+    ax2.set_ylim(0.0, 0.228)
     ax2.set_xlabel("Matched four-torus volume")
     ax2.set_ylabel(r"$\mathbf{16}_L$ rough-Haar phase RMS")
     ax2.set_title(r"B. Rough-Haar $\mathrm{U}(1)_Y$ Phase RMS", loc="left", pad=6)

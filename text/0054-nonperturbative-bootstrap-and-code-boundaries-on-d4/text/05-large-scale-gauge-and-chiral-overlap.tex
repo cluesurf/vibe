@@ -55,7 +55,30 @@ Bipartite $z_h = 24$ & $128$ vs $648$ & Bipartite control & $0.86426 \pm 0.00183
 \end{tabular}}
 \end{table}
 
-Because universal Binder amplitudes $U_4^*$ depend mildly on torus aspect geometry, the strictly same-shape orthogonal pair $[4^4]$ versus $[6^4]$ ($128$ versus $648$) provides the cleanest comparison, resolving a suggestive upward local-clustering / $3$-cycle shift of $+0.00775 \pm 0.00285$ ($+2.72\sigma$, below $3\sigma$) above the matched simple bipartite control and $+0.01267$ ($+5.8\sigma$) above the infinite-tree Bethe--Peierls threshold $\beta_{\mathrm{BP}} = 0.859335$. Both mixed-shape pairs involving isotropic $D_4 / (4 D_4)$ match in crossing position and sign but remain individually below $2\sigma$ ($+1.62\sigma$ and $+1.23\sigma$). Meanwhile, warped radial plaquettes remain disordered at $\beta_{\mathrm{horiz}} = 2.50$ ($1 - u_{\mathrm{rad}}(5) = 0.98445 \pm 0.00145$ at $N = 648$ versus $0.15838 \pm 0.00350$ on the unwarped $N = 128$ control).
+\begin{table}[tb]
+\centering
+\caption{Critical-window horosphere scan on strictly simple four-dimensional $D_4$ ($N = 128, 256, 648$, $w = \varphi^{-2}$, $L_5 = 6$) reporting horizontal plaquette $u_h$, Binder cumulants $U_4 \pm \mathrm{SE}$, scaled susceptibility $N m^2$, and warped radial disorder $(1 - u_5)_{D_4}$~\cite{pollard2026repo}.}
+\label{tab:binder-scan}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$\beta_{\mathrm{horiz}}$ & $u_h(648)$ & $U_4(128) \pm \mathrm{SE}$ & $U_4(256) \pm \mathrm{SE}$ & $U_4(648) \pm \mathrm{SE}$ & $N m^2$ ($128 / 256 / 648$) & $(1 - u_5)_{D_4}(648)$ \\
+\midrule
+$0.830000$ & $0.2035$ & $0.157 \pm 0.011$ & $0.111 \pm 0.014$ & $0.089 \pm 0.037$ & $2.74 / 3.05 / 3.31$ & $0.98248 \pm 0.00038$ \\
+$0.850000$ & $0.2091$ & $0.273 \pm 0.007$ & $0.198 \pm 0.011$ & $0.133 \pm 0.036$ & $4.02 / 4.83 / 6.25$ & $0.98169 \pm 0.00022$ \\
+$0.859335$ & $0.2120$ & $0.292 \pm 0.011$ & $0.274 \pm 0.014$ & $0.225 \pm 0.030$ & $4.89 / 6.41 / 8.83$ & $0.98202 \pm 0.00035$ \\
+$0.868000$ & $0.2152$ & $0.353 \pm 0.012$ & $0.333 \pm 0.018$ & $0.318 \pm 0.029$ & $6.21 / 8.57 / 13.04$ & $0.98195 \pm 0.00030$ \\
+$0.876000$ & $0.2197$ & $0.408 \pm 0.012$ & $0.421 \pm 0.012$ & $0.442 \pm 0.016$ & $7.62 / 11.72 / 22.80$ & $0.98189 \pm 0.00012$ \\
+$0.884000$ & $0.2251$ & $0.447 \pm 0.012$ & $0.480 \pm 0.011$ & $0.548 \pm 0.010$ & $9.08 / 15.52 / 36.35$ & $0.98226 \pm 0.00036$ \\
+$0.895000$ & $0.2337$ & $0.506 \pm 0.006$ & $0.556 \pm 0.006$ & $0.617 \pm 0.006$ & $12.03 / 22.46 / 58.34$ & $0.98210 \pm 0.00032$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Because universal Binder amplitudes $U_4^*$ depend mildly on torus aspect geometry, the strictly same-shape orthogonal pair $[4^4]$ versus $[6^4]$ ($128$ versus $648$, full scan in Table~\ref{tab:binder-scan}) provides the cleanest comparison, resolving a suggestive upward local-clustering / $3$-cycle shift of $+0.00775 \pm 0.00285$ ($+2.72\sigma$, below $3\sigma$) above the matched simple bipartite control and $+0.01267$ ($+5.8\sigma$) above the infinite-tree Bethe--Peierls threshold $\beta_{\mathrm{BP}} = 0.859335$. Both mixed-shape pairs involving isotropic $D_4 / (4 D_4)$ match in crossing position and sign but remain individually below $2\sigma$ ($+1.62\sigma$ and $+1.23\sigma$). Meanwhile, warped radial plaquettes remain disordered at $\beta_{\mathrm{horiz}} = 2.50$ ($1 - u_{\mathrm{rad}}(5) = 0.98445 \pm 0.00145$ at $N = 648$ versus $0.15838 \pm 0.00350$ on the unwarped $N = 128$ control).
 
 \subsection{Gauged Mirrors}
 \label{subsec:gauged-mirrors}
@@ -68,38 +91,51 @@ L_H &\;=\; \langle o_{xy} \rangle,
 \qquad
 \chi_{\mathrm{Landau}} \;=\; \frac{1}{N}\left\langle \Bigl\|\sum_x \phi_x^{\mathrm{L}}\Bigr\|^2 \right\rangle,
 \qquad
-\chi_{\mathrm{gauge}} \;=\; \frac{1}{N^2}\sum_{x_0, y} \bigl\langle \phi_{x_0} \cdot \bigl(U_{\gamma(x_0, y)} \phi_y\bigr) \bigr\rangle, \nonumber
+\chi_{\mathrm{gauge}} \;=\; \frac{1}{N^2}\sum_{x_0} \left\langle \Bigl\|\sum_{y} U_{\gamma(x_0, y)} \phi_y\Bigr\|^2 \right\rangle, \nonumber
 \end{align}
-with analogous staggered projections $\chi_{\mathrm{stag}, L}$ and $\chi_{\mathrm{stag}, g}$ averaged over all six $D_4$ staggered modes $q^* = (\pi, \pi, 0, 0)$ (comparing against the standard Smit--Swift Yukawa point $(0, 0)$~\cite{swift1984,smit1986}). Local $\mathrm{SU}(2)_L$ gauge invariance holds to $\le 2.22 \times 10^{-16}$, exact $\beta_{\mathrm{gauge}} = 0$ single-link integrals match Monte Carlo within $0.00167$ ($\max Z = 2.08$), Landau gauge fixing converges below $\max|\partial_\mu A_\mu| \le 4.000 \times 10^{-8}$, SMG hot-versus-cold blocks agree within $\max \Delta L_H = 0.0028$, and all $6$ five-copy Gribov audits across $\beta_{\mathrm{gauge}} \in \{1, 2, 4\}$ stay within $\le 5.35 \times 10^{-7}$.
+where $\gamma(x_0, y)$ denotes the breadth-first spanning-tree path from root $x_0$ (so $\chi_{\mathrm{gauge}}$ reduces identically to $\chi_{\mathrm{Landau}}$ at $U = I$), with analogous staggered projections $\chi_{\mathrm{stag}, L}$ and $\chi_{\mathrm{stag}, g}$ averaged over all six $D_4$ staggered modes $q^* = (\pi, \pi, 0, 0)$ (comparing against the standard Smit--Swift Yukawa point $(0, 0)$~\cite{swift1984,smit1986}). Local $\mathrm{SU}(2)_L$ gauge invariance holds to $\le 2.22 \times 10^{-16}$, exact $\beta_{\mathrm{gauge}} = 0$ single-link integrals match Monte Carlo within $0.00167$ ($\max Z = 2.08$), Landau gauge fixing converges below $\max|\partial_\mu A_\mu| \le 4.000 \times 10^{-8}$, SMG hot-versus-cold blocks agree within $\max \Delta L_H = 0.0028$, and all $6$ five-copy Gribov audits across $\beta_{\mathrm{gauge}} \in \{1, 2, 4\}$ stay within $\le 5.35 \times 10^{-7}$.
 
 \begin{table}[tb]
 \centering
 \caption{Unit-multiplicity simple $D_4$ ($N = 128 \to 256$) dynamical $\mathrm{SU}(2)_L$-gauged $\mathrm{Spin}(7)$ SMG scaling across $\beta_{\mathrm{gauge}} \in \{0, 1, 2, 4, \infty\}$ alongside Higgs FM, Smit--Swift~\cite{swift1984,smit1986}, and AF-seeded N\'eel controls~\cite{pollard2026repo}.}
 \label{tab:simple-smg-fss}
-\scriptsize
-\renewcommand{\arraystretch}{1.08}
-\setlength{\tabcolsep}{2.8pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lcccccccl@{}}
+\footnotesize
+\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccccc@{}}
 \toprule
-Regime & $\beta_{\mathrm{gauge}}$ & $P_{\mathrm{tri}}$ & $L_H$ & $\chi_{\mathrm{gauge}}$ & $\chi_{\mathrm{stag}, g}$ & $\chi_{\mathrm{Landau}}$ & $\alpha_L / \alpha_{sL}$ & Verdict \\
-$(\beta_{\mathrm{rotor}}, g_{4f})$ & & $(256)$ & $(256)$ & $(128 \to 256)$ & $(128 \to 256)$ & $(128 \to 256)$ & & \\
+\multicolumn{8}{@{}l}{\textbf{Panel A: Ordered Higgs FM, Smit--Swift crossover, and AF-seeded N\'eel controls}} \\
 \midrule
-Higgs FM $(+0.8, 0.0)$ & $0.0$ & $0.000$ & $+0.069$ & $1.17 \to 1.19$ & $0.96 \to 0.95$ & $1.95 \to 2.34 \pm 0.13$ & $+0.27 / +0.03$ & Strong / cross. \\
-Higgs FM $(+0.8, 0.0)$ & $2.0$ & $0.720$ & $+0.297$ & $17.74 \to 32.49$ & $0.67 \to 0.73$ & $36.92 \to 75.58 \pm 3.17$ & $+1.03 / -0.07$ & Ordered Higgs \\
-Higgs FM $(+0.8, 0.0)$ & $4.0$ & $0.866$ & $+0.371$ & $34.97 \to 55.93$ & $0.53 \to 0.63$ & $50.63 \to 92.77 \pm 7.39$ & $+0.87 / -0.12$ & Ordered Higgs \\
-Higgs FM $(+0.8, 0.0)$ & $\infty$ & $1.000$ & $+0.488$ & $59.38 \to 117.68$ & $0.38 \to 0.40$ & $59.19 \to 118.16 \pm 0.73$ & $+1.00 / +0.05$ & Ordered Higgs \\
-Smit--Swift $(0.0, 0.0)$ & $4.0$ & $0.866$ & $+0.022$ & $1.41 \to 1.31$ & $0.93 \to 0.94$ & $1.55 \to 1.56 \pm 0.06$ & $+0.01 / -0.08$ & Crossover \\
+Regime $(\beta_r, g_{4f})$ & $\beta_g$ & $P_{\mathrm{tri}}$ & $L_H$ & $\chi_{\mathrm{gauge}}$ & $\chi_{\mathrm{stag}, g}$ & $\chi_{\mathrm{Landau}}$ & $\alpha_L$ / $\alpha_{sL}$ \\
+ & & $(256)$ & $(256)$ & $(128 \to 256)$ & $(128 \to 256)$ & $(128 \to 256)$ & \\
 \midrule
-Unfrust. SMG $(0.0, 1.0)$ & $0\text{--}\infty$ & $0\text{--}1$ & $0.001\text{--}0.003$ & $0.99\text{--}1.03 \to 0.97\text{--}1.13$ & $0.92\text{--}1.01 \to 0.98\text{--}1.01$ & $1.00\text{--}1.06 \to 0.98\text{--}1.11$ & $-0.12\text{--}0.14 / -0.02\text{--}0.13$ & Paramag. ($5/5$) \\
-Strong SMG $(0.0, 2.0)$ & $0\text{--}\infty$ & $0\text{--}1$ & $-0.001\text{--}0.001$ & $0.99\text{--}1.07 \to 0.99\text{--}1.05$ & $0.97\text{--}1.07 \to 0.96\text{--}1.01$ & $0.94\text{--}1.03 \to 0.96\text{--}1.07$ & $-0.04\text{--}0.10 / 0.01\text{--}0.09$ & Paramag. ($5/5$) \\
-Frust. SMG $(-0.5, 1.0)$ & $0\text{--}\infty$ & $0\text{--}1$ & $-0.031\text{--}{-0.025}$ & $0.62\text{--}0.93 \to 0.56\text{--}0.93$ & $1.01\text{--}1.43 \to 1.02\text{--}1.31$ & $0.56\text{--}0.76 \to 0.56\text{--}0.75$ & $-0.05\text{--}0.02 / -0.12\text{--}0.10$ & Paramag. ($5/5$) \\
-\midrule
-AF N\'eel $(-4.0, 2.0)$ & $2.0$ & $0.717$ & $-0.166$ & $0.43 \to 0.48$ & $5.18 \to 10.71$ & $0.15 \to 0.15 \pm 0.01$ & $+0.01 / +1.15$ & AF N\'eel grow \\
-AF N\'eel $(-4.0, 2.0)$ & $4.0$ & $0.866$ & $-0.170$ & $0.31 \to 0.40$ & $9.60 \to 18.08$ & $0.14 \to 0.14 \pm 0.01$ & $-0.00 / +0.99$ & AF N\'eel grow \\
-AF N\'eel $(-4.0, 2.0)$ & $\infty$ & $1.000$ & $-0.197$ & $0.13 \to 0.11$ & $21.65 \to 41.46$ & $0.12 \to 0.12 \pm 0.00$ & $-0.02 / +0.94$ & AF N\'eel grow \\
+Higgs $(+0.8, 0)$ & $0$ & $0.000$ & $+0.069$ & $1.17 \to 1.19$ & $0.96 \to 0.95$ & $1.95 \to 2.34 \pm 0.13$ & $+0.27$ / $+0.03$ \\
+Higgs $(+0.8, 0)$ & $2$ & $0.720$ & $+0.297$ & $17.74 \to 32.49$ & $0.67 \to 0.73$ & $36.92 \to 75.58 \pm 3.17$ & $+1.03$ / $-0.07$ \\
+Higgs $(+0.8, 0)$ & $4$ & $0.866$ & $+0.371$ & $34.97 \to 55.93$ & $0.53 \to 0.63$ & $50.63 \to 92.77 \pm 7.39$ & $+0.87$ / $-0.12$ \\
+Higgs $(+0.8, 0)$ & $\infty$ & $1.000$ & $+0.488$ & $59.38 \to 117.68$ & $0.38 \to 0.40$ & $59.19 \to 118.16 \pm 0.73$ & $+1.00$ / $+0.05$ \\
+Smit--Swift $(0, 0)$ & $4$ & $0.866$ & $+0.022$ & $1.41 \to 1.31$ & $0.93 \to 0.94$ & $1.55 \to 1.56 \pm 0.06$ & $+0.01$ / $-0.08$ \\
+\addlinespace[2.0pt]
+AF N\'eel $(-4, 2)$ & $2$ & $0.717$ & $-0.166$ & $0.43 \to 0.48$ & $5.18 \to 10.71$ & $0.15 \to 0.15 \pm 0.01$ & $+0.01$ / $+1.15$ \\
+AF N\'eel $(-4, 2)$ & $4$ & $0.866$ & $-0.170$ & $0.31 \to 0.40$ & $9.60 \to 18.08$ & $0.14 \to 0.14 \pm 0.01$ & $-0.00$ / $+0.99$ \\
+AF N\'eel $(-4, 2)$ & $\infty$ & $1.000$ & $-0.197$ & $0.13 \to 0.11$ & $21.65 \to 41.46$ & $0.12 \to 0.12 \pm 0.00$ & $-0.02$ / $+0.94$ \\
 \bottomrule
-\end{tabular}}
+\end{tabular*}
+\vspace{4pt}
+
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+\toprule
+\multicolumn{6}{@{}l}{\textbf{Panel B: Paramagnetic SMG window ($15/15$ rows across $\beta_g \in \{0, 1, 2, 4, \infty\}$, $P_{\mathrm{tri}} \in [0, 1]$)}} \\
+\midrule
+SMG $(\beta_r, g_{4f})$ & $L_H (256)$ & $\chi_{\mathrm{gauge}}$ $(128 \to 256)$ & $\chi_{\mathrm{stag}, g}$ $(128 \to 256)$ & $\chi_{\mathrm{Landau}}$ $(128 \to 256)$ & $\alpha_L$ / $\alpha_{sL}$ \\
+\midrule
+Unfrust. $(0, 1)$ & $[0.001, 0.003]$ & \shortstack{$0.99\text{--}1.03$ \\ $\to 0.97\text{--}1.13$} & \shortstack{$0.92\text{--}1.01$ \\ $\to 0.98\text{--}1.01$} & \shortstack{$1.00\text{--}1.06$ \\ $\to 0.98\text{--}1.11$} & \shortstack{$-0.12\text{--}0.14$ \\ / $-0.02\text{--}0.13$} \\
+\addlinespace[3.0pt]
+Strong $(0, 2)$ & $[-0.001, 0.001]$ & \shortstack{$0.99\text{--}1.07$ \\ $\to 0.99\text{--}1.05$} & \shortstack{$0.97\text{--}1.07$ \\ $\to 0.96\text{--}1.01$} & \shortstack{$0.94\text{--}1.03$ \\ $\to 0.96\text{--}1.07$} & \shortstack{$-0.04\text{--}0.10$ \\ / $0.01\text{--}0.09$} \\
+\addlinespace[3.0pt]
+Frust. $(-0.5, 1)$ & $[-0.031, -0.025]$ & \shortstack{$0.62\text{--}0.93$ \\ $\to 0.56\text{--}0.93$} & \shortstack{$1.01\text{--}1.43$ \\ $\to 1.02\text{--}1.31$} & \shortstack{$0.56\text{--}0.76$ \\ $\to 0.56\text{--}0.75$} & \shortstack{$-0.05\text{--}0.02$ \\ / $-0.12\text{--}0.10$} \\
+\bottomrule
+\end{tabular*}
 \end{table}
 
 Table~\ref{tab:simple-smg-fss} confirms clean separation on $2$-cycle-free four-dimensional $D_4$: all $15/15$ SMG rows stay strictly $O(1)$ paramagnetic bounded ($|\alpha_L| \le 0.14$, $|\alpha_{sL}| \le 0.13$, $\chi_{\mathrm{stag}, g}(256) \le 1.31$), whereas ordered Higgs FM ($\alpha_L \in [0.87, 1.03]$) and AF-seeded N\'eel ($\alpha_{sL} \in [0.94, 1.15]$, $\chi_{\mathrm{stag}, g}$ doubling from $5.18 \to 10.71$ up to $21.65 \to 41.46$) scale as $O(N)$ at $\beta_{\mathrm{gauge}} = 2, 4, \infty$. The two-site $\mathrm{Spin}(7)$ cluster weight remains a finite-cluster effective proxy rather than an unquenched lattice-wide four-fermion determinant at $N = 256$.
@@ -154,7 +190,11 @@ giving $0 \le W_{D_4}(c) \le 8/3$ with equality at $0$ strictly when all $c_\mu$
 \label{thm:dlgc-binder-fss}
 For finite-size scaling of Binder cumulants and gauge-covariant susceptibilities:
 \begin{enumerate}
-\item Under the Binder ansatz $U_4(\beta, L) = U^* + a_1 (\beta - \beta_c) L^{1/\nu} + c L^{-\omega}$ ($a_1, \nu, \omega > 0$), any two linear sizes $0 < L_1 < L_2$ intersect at a unique crossing
+\item Under the finite-size Binder scaling ansatz ($a_1, \nu, \omega > 0$)
+\[
+U_4(\beta, L) \;=\; U^* + a_1 (\beta - \beta_c) L^{1/\nu} + c L^{-\omega},
+\]
+any two linear sizes $0 < L_1 < L_2$ intersect at a unique crossing
 \begin{equation}
 \label{eq:binder-fss-crossing}
 \beta_\times(L_1, L_2) \;=\; \beta_c + \frac{c}{a_1}\,\frac{L_1^{-\omega} - L_2^{-\omega}}{L_2^{1/\nu} - L_1^{1/\nu}},
@@ -165,7 +205,11 @@ whose sign matches $\sgn(c)$ and whose shift $|\beta_\times - \beta_c|$ contract
 \end{theorem}
 
 \begin{proof}
-Equating $U_4(\beta, L_1) = U_4(\beta, L_2)$ solves uniquely for~\eqref{eq:binder-fss-crossing}, and substituting $(r L_1, r L_2)$ factors $r^{-\omega} / r^{1/\nu} = r^{-(\omega + 1/\nu)} < 1$. Substituting $256 = 2 \cdot 128$ yields $\chi(256)/\chi(128) = 2^\alpha$, which equals $1$ at $\alpha = 0$ and is at least $\sqrt{2}$ for $\alpha \ge 1/2$. Both parts and the finite-volume scope accounting are machine-checked in Lean~4~\cite{pollard2026repo}.
+Equating $U_4(\beta, L_1) = U_4(\beta, L_2)$ solves uniquely for~\eqref{eq:binder-fss-crossing}, and substituting $(r L_1, r L_2)$ factors
+\[
+\frac{r^{-\omega}}{r^{1/\nu}} \;=\; r^{-(\omega + 1/\nu)} \;<\; 1.
+\]
+Substituting $256 = 2 \cdot 128$ yields $\chi(256)/\chi(128) = 2^\alpha$, which equals $1$ at $\alpha = 0$ and is at least $\sqrt{2}$ for $\alpha \ge 1/2$. Both parts and the scope boundary are machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 Dense complex Hermitian eigendecomposition ($O(N^3)$) restricts exact overlap audits to volumes $N \in \{8, 16, 32\}$ ($32 \times 32$ to $128 \times 128$ matrices). Because $2$-cycle-free $D_4$ quotients require $L_\mu \ge 4$ ($N \ge 128$), Table~\ref{tab:overlap-topology} discloses the exact torus topology of every overlap lattice: all three native $D_4$ overlap tori are strictly self-loop-free while retaining period-$2$ parallel $2$-cycles, whereas $\mathbb{Z}^4 [2, 2, 2, 1]$ ($N = 8$) carries $8$ self-loops along its $L_3 = 1$ axis ($N = 16$ and $N = 32$ are strictly self-loop-free on both lattices).
@@ -199,8 +243,8 @@ Exact machine-precision overlap identities on isotropic $D_4 / (2 D_4)$ ($N = 16
 \centering
 \caption{Native four-dimensional $D_4$ massless overlap algebraic residuals ($N = 16$ isotropic $D_4 / (2 D_4)$, $N = 8$ TS parity) and small-amplitude ($g_1 = 0.03 \to 0.08$) anomaly scaling ($N = 32$ $[4, 4, 2, 2]$)~\cite{pollard2026repo}.}
 \label{tab:overlap-identities}
-\scriptsize
-\renewcommand{\arraystretch}{1.07}
+\footnotesize
+\renewcommand{\arraystretch}{1.10}
 \setlength{\tabcolsep}{3.6pt}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -212,7 +256,7 @@ Determinant, Kramers, cocycle & Dual LU vs QR $\le 2.06 \times 10^{-13}$, CC odd
 \addlinespace[1.8pt]
 $N = 8$ pure-TS parity & Free $\min|\lambda(H_W)|$ diff $1.11 \times 10^{-15}$, GW $4.82 \times 10^{-14}$, $\ln|\det|$ diff $7.28 \times 10^{-14}$, phase diff $1.51 \times 10^{-14}$ \\
 \addlinespace[1.8pt]
-$N = 32$ anomaly slopes & GW free $4.14 \times 10^{-14}$, interacting $4.72 \times 10^{-14}$, vector-like $6.88 \times 10^{-15}$; $\mathbf{16}_L$ $g_1^{5.03}$ (curved $s^{5.01}$) vs Cubic $g_1^{3.02}$ ($s^{2.96}$) and Lin+Cub $g_1^{3.02}$ ($s^{2.95}$) \\
+$N = 32$ anomaly slopes & GW free $4.14 \times 10^{-14}$, interacting $4.72 \times 10^{-14}$, vector-like $6.88 \times 10^{-15}$, $\mathbf{16}_L$ $g_1^{5.03}$ (curved $s^{5.01}$) vs Cubic $g_1^{3.02}$ ($s^{2.96}$) and Lin+Cub $g_1^{3.02}$ ($s^{2.95}$) \\
 \bottomrule
 \end{tabularx}
 \end{table}

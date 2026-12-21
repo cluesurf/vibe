@@ -59,7 +59,7 @@ H Q_j H^\dagger \;=\; Q_k,
 \qquad
 H Q_k H^\dagger \;=\; Q_i,
 \]
-while the adjoint action $\pi(U)$ satisfies $\pi(-U) = \pi(U)$ and $\pi(Q_i)^2 = I_3$. On any finite graph, parallel transport along $U_{x, r} \mapsto \Omega_x U_{x, r} \Omega_{x-r}^\dagger$ intertwines the gauge action with $U_{\mathrm{step}}$ and preserves $\ell^2$ norm via link, site, and coin unitarity, whereas an explicit two-site witness proves covariance failure when $U_{x, r} = I_2$. In the two-site quantum-link Hilbert space, $U_{\mathrm{hop}}$ acts diagonally in the link group basis $|h\rangle$ by multiplying the color spinor by $\rho(h)$ on forward hops and $\rho(h)^\dagger$ on backward hops, while the site Gauss generators $G_0(g), G_1(g)$ and electric generator $H_E$ shift the link register $h$ by left or right group multiplication. Because the conjugacy-class weight is invariant under conjugation ($w(g^{-1} c g) = w(c)$), $H_E$ commutes with both left and right shifts in $G_0(g)$ and $G_1(g)$, so~\eqref{eq:qlink-gauss-comm} holds for all $\varepsilon \in \mathbb{R}$, whereas $H_E$ fails to commute with the $h$-dependent spinor action of $U_{\mathrm{hop}}$ on $\langle Q_i \rangle \subset 2T$. Every statement is machine-checked in Lean~4~\cite{pollard2026repo}.
+while the adjoint action $\pi(U)$ satisfies $\pi(-U) = \pi(U)$ and $\pi(Q_i)^2 = I_3$. On any finite graph, parallel transport along $U_{x, r} \mapsto \Omega_x U_{x, r} \Omega_{x-r}^\dagger$ intertwines the gauge action with $U_{\mathrm{step}}$ and preserves $\ell^2$ norm via link, site, and coin unitarity, whereas an explicit two-site witness proves covariance failure when $U_{x, r} = I_2$. In the two-site quantum-link Hilbert space, $U_{\mathrm{hop}}$ acts diagonally in the link group basis $|h\rangle$ by multiplying the color spinor by $\rho(h)$ on forward hops and $\rho(h)^\dagger$ on backward hops, while the site Gauss generators $G_0(g), G_1(g)$ and electric generator $H_E$ shift the link register $h$ by left or right group multiplication. Because the conjugacy-class weight is invariant under conjugation ($w(g^{-1} c g) = w(c)$), $H_E$ commutes with both left and right shifts in $G_0(g)$ and $G_1(g)$, hence $[U_E(\varepsilon), G_x(g)] = 0$ follows by matrix exponentiation for all $\varepsilon \in \mathbb{R}$, establishing~\eqref{eq:qlink-gauss-comm}, whereas $H_E$ fails to commute with the $h$-dependent spinor action of $U_{\mathrm{hop}}$ on $\langle Q_i \rangle \subset 2T$. Every algebraic relation and generator witness is machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 Four deterministic fixed-clock operators test these mechanisms across distinct Hilbert spaces without conflating background-link transport with dynamical quantum links (four continuous parameters $g_{\mathrm{plaq}} = 0.65$, $\varepsilon_E = 0.45$, $\theta = 0.55$, $g_{\mathrm{int}} = 1.15$, summarized in Table~\ref{tab:d31-operators}). Operators~1 and~3 evolve spinors over static background non-Abelian links: dense $U_{\mathrm{step}}$ ($288$-dim) verifies exact $2T$ and continuous $\mathrm{SU}(2)$ covariance against a frozen-link control, while the sparse $7 \times 7 \times 7$ three-dimensional $\mathrm{SU}(2)$ light-cone walk ($4{,}116$-dim) confirms strict causal propagation with zero spacelike leakage. Operator~2 ($96$-dim) introduces dynamical link degrees of freedom on two sites via $U_{\mathrm{dyn}} = U_E(\varepsilon_E) U_{\mathrm{hop}}$ (with $H_E$ built from the order-$6$ conjugacy class $C_4 = \{\pm Q_i, \pm Q_j, \pm Q_k\}$ and no magnetic plaquette term $H_B$ on a two-site bond), confirming exact Gauss commutation and strong non-static non-commutativity ($\|[U_E, U_{\mathrm{hop}}]\|_F = 8.540598$). Operator~4 ($128$-site one-dimensional null channel) verifies exact two-body ring unitarity, the optical theorem, and dual-method agreement between exact $S$-matrix extraction and live Gaussian wavepacket scattering across four momenta $k \in \{0.45, 0.75, 1.05, 1.35\}$.
@@ -68,8 +68,8 @@ Four deterministic fixed-clock operators test these mechanisms across distinct H
 \centering
 \caption{Fixed-clock $D_{3,1} \subset L_{4,2}$ dynamical operators, single-spinor $2T$ double-cover monodromy, and paired zero-link or bosonic controls~\cite{pollard2026repo}.}
 \label{tab:d31-operators}
-\scriptsize
-\renewcommand{\arraystretch}{1.08}
+\footnotesize
+\renewcommand{\arraystretch}{1.10}
 \setlength{\tabcolsep}{3.4pt}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -88,7 +88,26 @@ Op.~4: $128$-site $2$-body walk & $\|S^\dagger S - I\| \le \mbox{$4.88 \times 10
 \end{tabularx}
 \end{table}
 
-Dynamical quantum links therefore restore local non-Abelian gauge covariance cleanly on a fixed foliation while keeping single-spinor rotational signs separate from many-body fermionic braiding. Reliance on a fixed spatial clock, however, immediately exposes every finite-degree local rule on $D_{3,1}$ to an algebraic Lorentz-boost obstruction.
+\begin{table}[tb]
+\centering
+\caption{One-dimensional $128$-site two-body interacting walk (Op.~4, $g_{\mathrm{int}} = 1.15$, ring unitarity error $1.020 \times 10^{-16}$) across four center-of-mass momenta, verifying $S$-matrix unitarity, optical theorem, free control, and live Gaussian wavepacket convergence~\cite{pollard2026repo}.}
+\label{tab:op4-scattering}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{6.0pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Momentum $k$ & $\|S^\dagger S - I\|$ & $\|S - I\|$ & Free control ($g_{\mathrm{int}} = 0$) & Optical err & Live packet err \\
+\midrule
+$0.45$ & $3.250 \times 10^{-16}$ & $1.930209$ & $1.170 \times 10^{-15}$ & $0.000 \times 10^{0}$ & $1.534 \times 10^{-2}$ \\
+$0.75$ & $4.880 \times 10^{-16}$ & $1.831024$ & $4.356 \times 10^{-16}$ & $4.441 \times 10^{-16}$ & $2.270 \times 10^{-3}$ \\
+$1.05$ & $5.520 \times 10^{-17}$ & $1.782298$ & $3.622 \times 10^{-16}$ & $0.000 \times 10^{0}$ & $8.138 \times 10^{-4}$ \\
+$1.35$ & $3.544 \times 10^{-16}$ & $1.777906$ & $3.385 \times 10^{-16}$ & $2.220 \times 10^{-16}$ & $8.557 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dynamical quantum links therefore restore local non-Abelian gauge covariance cleanly on a fixed foliation while keeping single-spinor rotational signs separate from many-body fermionic braiding (with Op.~4 scattering details tabulated in Table~\ref{tab:op4-scattering}). Reliance on a fixed spatial clock, however, immediately exposes every finite-degree local rule on $D_{3,1}$ to an algebraic Lorentz-boost obstruction.
 
 \subsection{Radiative Floor}
 \label{subsec:radiative-floor}
@@ -138,7 +157,11 @@ Spatial permutations and sign flips in $O_h$ annihilate all off-diagonal entries
 \[
 (M\Lambda_{xy} - \Lambda_{xy} M)_{01} \;=\; 2(a - b) \;=\; 0,
 \]
-forcing $a = b$ and hence $M = c I_4$, which vanishes once $\Tr(M) = 0$. Direct multiplication checks that $v_0 = (0, 1, 1, 0)$ itself lies in $\ker(\Lambda_{xy}^2 - 6\Lambda_{xy} + I_4)$, so $\Lambda_{xy}^{m+2} v_0 = 6\Lambda_{xy}^{m+1} v_0 - \Lambda_{xy}^m v_0$ yields $(\Lambda_{xy}^{m+1} v_0)_0 \ge 4 \cdot 5^m$ by induction, proving unbounded orbit growth. All three statements are machine-checked in Lean~4~\cite{pollard2026repo}.
+forcing $a = b$ and hence $M = c I_4$, which vanishes once $\Tr(M) = 0$. Direct multiplication checks that $v_0 = (0, 1, 1, 0)$ itself lies in $\ker(\Lambda_{xy}^2 - 6\Lambda_{xy} + I_4)$, so the linear recurrence
+\[
+\Lambda_{xy}^{m+2} v_0 \;=\; 6\Lambda_{xy}^{m+1} v_0 - \Lambda_{xy}^m v_0
+\]
+yields $(\Lambda_{xy}^{m+1} v_0)_0 \ge 4 \cdot 5^m$ by induction, proving unbounded orbit growth. All three statements are machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 Direct integer enumeration verifies the stencil escape across cumulative Euclidean balls $\|v\|^2 \le 2 R$: while all $5$ spatial $O_h$ generators preserve every ball ($24/24$ at $R = 1$, $48/48$ at $R = 2$, and $144/144$ at $R = 3$), $\Lambda_{xy}$ ejects $18/24$ vectors at $R = 1$, $36/48$ at $R = 2$, and $106/144$ at $R = 3$ (reaching squared Euclidean norm $50$, $100$, and $198$). Because $M_{\mathrm{LV}}$ is allowed by $O_h$, any radiative loop lacking accidental Euclidean $W(F_4)$ symmetry generates a finite speed splitting $\Delta c / g^2$.
@@ -270,7 +293,11 @@ Since $\lambda > 2.618$, direct arithmetic verifies $\lambda^{41} > 10^{17}$. Ra
 \[
 \sum_{k=0}^{N} r^k \;=\; \frac{1 - r^{N+1}}{1 - r} \;<\; \frac{1}{1 - r},
 \]
-and $1 - z^{1 - 2c} \in (0, 1)$, establishing~\eqref{eq:uv-overlap-floor}. For $c < 1/2$, keeping the single $k = N$ term gives $F_{\mathrm{UV}}^{\mathrm{disc}}(c, N) \le r^{-N} = \lambda^{-N(1 - 2c)}$, while $z^{1 - 2c} \ge 2$ implies $z^{1 - 2c} - 1 \ge z^{1 - 2c}/2$, establishing~\eqref{eq:ir-overlap-decay}. All four inequalities are machine-checked in Lean~4~\cite{pollard2026repo}.
+and $1 - z^{1 - 2c} \in (0, 1)$, establishing~\eqref{eq:uv-overlap-floor}. For $c < 1/2$, keeping the single $k = N$ term gives
+\[
+F_{\mathrm{UV}}^{\mathrm{disc}}(c, N) \;\le\; r^{-N} \;=\; \lambda^{-N(1 - 2c)},
+\]
+while $z^{1 - 2c} \ge 2$ implies $z^{1 - 2c} - 1 \ge z^{1 - 2c}/2$, establishing~\eqref{eq:ir-overlap-decay}. All four inequalities are machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{figure}[tb]
