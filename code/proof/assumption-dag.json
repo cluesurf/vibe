@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 420,
-  "leanModuleCount": 334,
-  "theoremCount": 2223,
+  "moduleCount": 424,
+  "leanModuleCount": 338,
+  "theoremCount": 2235,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 251,
+    "frontier_boundary": 255,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1167,
+    "frontier_boundary": 1179,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -166,6 +166,7 @@
     "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
     "Vibe.D4EdgeBosonizationAndUnifiedRing",
     "Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps",
+    "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion",
     "Vibe.D4HawkingPagePLRigidityAndModularScaling",
     "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
     "Vibe.D4HypercubePurityAndQutritGapBootstrap",
@@ -240,6 +241,7 @@
     "Vibe.GWOSCO3O4EchoDispersionAndExpandedIntracranialPool",
     "Vibe.GWOSCO4StackAndTweezerQLDPCShootout",
     "Vibe.Gauge",
+    "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov",
     "Vibe.GaussCodazziHuskGravityAndDeSitterDrift",
     "Vibe.GeneralizedSymmetriesAndDoubleCopy",
     "Vibe.Geometry",
@@ -293,6 +295,7 @@
     "Vibe.LogicEmergence",
     "Vibe.LoopLorentzProtectionAndHierarchy",
     "Vibe.Loopy3434Order12SeriesSpinGlassAndRadius4Quotients",
+    "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian",
     "Vibe.LorentzBoost",
     "Vibe.LorentzCurvedQFTUV",
     "Vibe.LorentzPoincare",
@@ -411,6 +414,7 @@
     "Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy",
     "Vibe.UStarSolitonCollider",
     "Vibe.UStarUniquenessClassification",
+    "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge",
     "Vibe.Unified3DD4ScatteringBLKTAndCyclotomicFlavor",
     "Vibe.UnifiedHuskPhysicsFromWork",
     "Vibe.UnifiedLinkBeatAndBellTransport",
@@ -3761,6 +3765,22 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion",
+      "file": "Vibe/D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.D4HawkingPagePLRigidityAndModularScaling",
       "file": "Vibe/D4HawkingPagePLRigidityAndModularScaling.lean",
       "isLeanModule": true,
@@ -5727,6 +5747,22 @@
       ]
     },
     {
+      "module": "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov",
+      "file": "Vibe/GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.GaussCodazziHuskGravityAndDeSitterDrift",
       "file": "Vibe/GaussCodazziHuskGravityAndDeSitterDrift.lean",
       "isLeanModule": true,
@@ -7154,6 +7190,22 @@
         "Vibe.SpectralSharp",
         "Vibe.SpectralSharpExt"
       ]
+    },
+    {
+      "module": "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian",
+      "file": "Vibe/LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.LorentzBoost",
@@ -10062,6 +10114,22 @@
       "transitiveVibeImports": [
         "Vibe.Base.D4Roots"
       ]
+    },
+    {
+      "module": "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge",
+      "file": "Vibe/UVBraneThresholdMatchingAndSubpercentFlavorBridge.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.Unified3DD4ScatteringBLKTAndCyclotomicFlavor",

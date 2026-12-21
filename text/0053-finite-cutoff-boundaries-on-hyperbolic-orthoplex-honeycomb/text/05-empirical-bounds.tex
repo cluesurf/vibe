@@ -1,0 +1,278 @@
+\section{Empirical Bounds}
+\label{sec:empirical}
+
+Two direct laboratory and astrophysical audits test structures descending from four-dimensional $D_4$ horospheres against hardware physics and public detector data. In quantum error correction, we construct direct four-dimensional $D_4$ / $\{3, 3, 4, 3\}$ $16$-cell ternary codes beyond hypercubic ternary toric codes $T^4_3$~\cite{pollard2026closure}, certify their exact minimum distances, and benchmark joint two-sector circuit-level BP-OSD-2 and exact Edmonds Blossom matching against the IBM bivariate-bicycle code (BB12) and rotated surface codes under realistic qutrit penalties and atom loss~\cite{edmonds1965,roffe2020,bravyi2024,bluvstein2024}. In gravitational-wave astrophysics, we audit the $26$-binary Gravitational Wave Open Science Center (GWOSC) O1--O4b archive with full $6$-parameter inspiral and causal $9$-parameter multi-mode Bayesian dispersion fits~\cite{abbott2023gwosc,khan2016,dersimonian1986}.
+
+\subsection{Honeycomb Codes}
+\label{subsec:honeycomb-codes}
+
+Periodic quotients of the four-dimensional $D_4$ regular $16$-cell honeycomb $\{3, 3, 4, 3\}$ are built directly from the three right-handed deep-hole $16$-cell orientations per vertex using Hurwitz-integer sublattices $M_3 = 1 + i + j$ ($V = 9$), $2 D_4$ ($V = 16$), and $M_5 = 2 + i$ ($V = 25$). Every quotient generates an exact four-chain complex over $\mathbb{F}_3$ with $f$-vector $(V, 12 V, 32 V, 24 V, 3 V)$ and vanishing Euler characteristic,
+\begin{equation}
+\label{eq:d4-chain-complex}
+C_4 \xrightarrow{\;\partial_4\;} C_3 \xrightarrow{\;\partial_3\;} C_2 \xrightarrow{\;\partial_2\;} C_1 \xrightarrow{\;\partial_1\;} C_0.
+\end{equation}
+Assigning data qutrits to the $32 V$ triangles ($C_2$), $Z$-stabilizers to the $24 V$ tetrahedra ($H_Z = \partial_3^T$, row weight $4$), $X$-stabilizers to the $12 V$ minimal edges ($H_X = \partial_2$, row weight $8$), $Z$-metachecks to the $3 V$ $16$-cells ($M_Z = \partial_4^T$, row weight $16$), and $X$-metachecks to the $V$ vertices ($M_X = \partial_1$, row weight $24$) yields exact Calderbank--Shor--Steane (CSS) orthogonality, single-shot metachecks, and symplectically paired logical operators~\cite{bombin2015,campbell2019},
+\begin{equation}
+\label{eq:d4-css-relations}
+H_X H_Z^T \equiv 0,
+\quad
+M_X H_X \equiv 0,
+\quad
+M_Z H_Z \equiv 0,
+\quad
+L_X L_Z^T \equiv I_6 \pmod 3.
+\end{equation}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Direct $D_4$ $16$-Cell Homology]
+\label{thm:d4-16cell-code}
+For every periodic $V$-vertex four-torus quotient of the $D_4$ $16$-cell honeycomb $\{3, 3, 4, 3\}$ ($V \in \{9, 16, 25\}$):
+\begin{enumerate}
+\item Exact incidence double-counting fixes asymmetric check weights $w(H_Z) = 4 < 8 = w(H_X)$, metacheck weights $w(M_Z) = 16 < 24 = w(M_X)$, and metacheck rank asymmetry
+\begin{equation}
+\label{eq:d4-metacheck-asym}
+\rank_{\mathbb{F}_3}(M_X) \;=\; V - 1 \;<\; 3 V - 1 \;=\; \rank_{\mathbb{F}_3}(M_Z),
+\quad
+b_1 \;=\; b_3 \;=\; 4,
+\quad
+k \;=\; b_2 \;=\; 6,
+\end{equation}
+encoding $6$ logical qutrits ($9.51$ qubit-equivalents) with $4 + 8 = 12$ sequential $X + Z$ shuttle layers per round.
+\item Combining exact minimum-remaining-values (MRV) branch-and-bound with lossless $V$-fold translational orbit exclusion, homologically verified Bravyi--Terhal dual-logical translate packing~\cite{bravyi2009}, and dual permuted information-set decoding (ISD) and BP-OSD codeword witnesses certifies exact overall CSS minimum distances
+\begin{align}
+\label{eq:d4-certified-dist}
+d_{\min}(V = 9) &\;=\; d_Z \;=\; 6 \qquad \bigl(d_X \in [11, 18]\bigr), \\
+d_{\min}(V = 16) &\;=\; d_Z \;=\; 8 \qquad \bigl(d_X \in [11, 24]\bigr), \nonumber
+\end{align}
+yielding certified code parameters $[[288, 6, 6]]_3$ ($V = 9$) and $[[512, 6, 8]]_3$ ($V = 16$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Each triangle has $3$ edges and lies in $3$ tetrahedra, while each tetrahedron has $4$ triangular faces and each minimal edge belongs to $8$ triangles, enforcing the incidence identities and exact $\mathbb{F}_3$ boundary ranks
+\[
+3 f_2 \;=\; 4 f_3 \;=\; 8 f_1 \;=\; 96 V,
+\quad
+\rank(H_X) \;=\; 11 V - 3,
+\quad
+\rank(H_Z) \;=\; 21 V - 3,
+\]
+so $w(H_Z) = 4$, $w(H_X) = 8$, and exact boundary nilpotency $\partial_{r-1}\partial_r = 0$ induces four-torus Betti numbers $(1, 4, 6, 4, 1)$ and~\eqref{eq:d4-metacheck-asym}. For $V = 9$ and $V = 16$, MRV branch-and-bound exhausts all nontrivial $Z$-logicals up to weights $5$ ($9{,}392$ nodes) and $7$ ($126{,}711$ nodes) while ISD finds verified $Z$-logical witnesses of weights $6$ and $8$ ($H_X v = 0, L_X v \neq 0$). In the complementary $X$-sector, branch-and-bound exhausts all weights $\le 10$ ($41{,}701$ and $41{,}598$ nodes) with ISD upper bounds $18$ and $24$, so $d_X \ge 11 > d_Z$ certifies $d_{\min} = \min(d_X, d_Z) = d_Z$ exactly. The $f$-vector, metacheck rank asymmetry, translate-packing admissibility, and CSS distance-composition inequalities are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Exact algebraic parameters, check/metacheck weights, incidence girths, and certified distance brackets for direct four-dimensional $D_4$ $16$-cell ternary codes alongside hypercubic $T^4_3$, IBM BB12, and rotated surface baselines~\cite{bravyi2024,pollard2026repo}.}
+\label{tab:d4-qldpc-algebra}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Code family & $q$ & $n_{\mathrm{data}}$ & $n_{\mathrm{phys}}$ & $k_q$ ($k_{\mathrm{eq}}$) & $w_X / w_Z$ & $w_{M_X} / w_{M_Z}$ & $g(M_X)/g(M_Z)$ & $d_Z$ bracket & $d_X$ bracket & Certified $d_{\min}$ \\
+\midrule
+Surface $d \in \{3, 5, 7\}$ & $2$ & $9\text{--}49$ & $13\text{--}73$ & $1$ ($1.00$) & $2\text{--}4 / 2\text{--}4$ & n/a & n/a & $3, 5, 7$ & $3, 5, 7$ & $3, 5, 7$ \\
+IBM BB $[[144, 12, 12]]$ & $2$ & $144$ & $216$ & $12$ ($12.00$) & $6 / 6$ & n/a & n/a & $12$ & $12$ & $12$ \\
+$T^4_3(3, 3, 2, 2)$ & $3$ & $216$ & $360$ & $6$ ($9.51$) & $6 / 6$ & $8 / 8$ & $2 / 2$ & $4$ & $4$ & $4$ \\
+\midrule
+$D_4$ $16$-cell $V = 9$ & $3$ & $288$ & $504$ & $6$ ($9.51$) & $8 / 4$ & $24 / 16$ & $2 / 3$ & $[6, 6]$ & $[11, 18]$ & $6$ (exact) \\
+$D_4$ $16$-cell $V = 16$ & $3$ & $512$ & $896$ & $6$ ($9.51$) & $8 / 4$ & $24 / 16$ & $2 / 3$ & $[8, 8]$ & $[11, 24]$ & $8$ (exact) \\
+$D_4$ $16$-cell $V = 25$ (simple) & $3$ & $800$ & $1{,}400$ & $6$ ($9.51$) & $8 / 4$ & $24 / 16$ & $3 / 3$ & $\le 20$ & open & $\le 20$ (open) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:d4-qldpc-algebra} exposes an immediate topological asymmetry. Whereas the strictly simple quotient $V = 25$ ($M_5 = 2 + i$, minimum nonzero squared norm $10 > 8$, zero parallel edges) achieves girth $3$ in both metacheck graphs, the sub-thousand-atom quotients $V = 9$ and $V = 16$ have parallel edges in $M_X = \partial_1$ (girth $2$, weight $24$, only $V - 1$ independent checks) alongside girth-$3$ tetrahedral $Z$-metachecks $M_Z$ ($3 V - 1$ checks, weight $16$). For rotated surface baselines, our $O(V^3)$ primal-dual Edmonds Weighted Blossom solver~\cite{edmonds1965} agrees identically (discrepancy $0.0$) with an independent exact $O(V^2 2^V)$ bitmask dynamic-programming solver across $32$ adversarial graphs including Petersen double-blossoms (weak duality and odd-set gap machine-checked in Lean~4~\cite{pollard2026repo}).
+
+\subsection{Circuit Benchmarks}
+\label{subsec:circuit-benchmarks}
+
+We benchmark all code families on $^{87}\mathrm{Rb}$ optical-tweezer hardware ($f_{\mathrm{trap}} = 50\,\mathrm{kHz}$, $T_2 = 1.5\,\mathrm{s}$, minimum-jerk shuttle heating) under explicit two-phase CSS circuits across three noise regimes. Regime~1 uses ideal equal error rates ($p_{2\mathrm{q}} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$). Regime~2 applies a realistic $1.5\times$ qutrit gate, readout, and measurement-time penalty ($t_{\mathrm{meas}} = 750\,\mu\mathrm{s}$) plus persistent qutrit leakage ($p_{\mathrm{leak}} = 7.5 \times 10^{-4}$, $70\%$ repump per cycle) while keeping qubit codes at $1.0\times$. Regime~3 adds atom loss ($p_{\mathrm{loss}}$ up to $3 \times 10^{-3}$) with $150\,\mu\mathrm{s}$ reservoir reload and heralded erasure priors. IBM BB12 runs sliding-window $3\mathrm{D}$ space-time $\mathbb{F}_2$ BP-OSD-2 ($W \le 6$, commit $\le 3$)~\cite{panteleev2021,roffe2020}, while $4\mathrm{D}$ ternary codes run two-stage $\mathbb{F}_3$ BP-OSD-2 ($T = 4$ sustained noisy single-shot cycles with metacheck repair and joint $[H \mid I_m]$ decoding).
+
+Replacing greedy decoding with genuine $3\mathrm{D}$ space-time BP-OSD-2 reduces single-sector IBM BB12 failures from $45/160$ to $0/160$ ($\ge 12.34\times$ improvement, $> 1.65\,\mathrm{s/atom}$ passive memory). On the $X$-error sector ($H_Z$, weight $4$) alone, direct $D_4$ $V = 9$ likewise achieves $0/180$ failures in both Regimes~1 and~2, outperforming distance-$4$ $T^4_3(3, 3, 2, 2)$ by $> 5.5\times$--$13.9\times$ and validating $174\times$ $M_Z$ single-shot protection at $p_{\mathrm{meas}} = 1.5 \times 10^{-2}$.
+
+Evolving both $X$- and $Z$-errors simultaneously under the full uniform $80$-element two-qutrit depolarizing channel, however, reveals the dominant weight-$8$ $H_X$ bottleneck (Table~\ref{tab:joint-css-benchmarks} and Figure~\ref{fig:qldpc-tradeoff}, with $95\%$ Clopper--Pearson confidence intervals, CP CI). Across every regime, the $Z$-error sector detected by weight-$8$ $H_X$ dominates the joint failure budget of direct $D_4$ $\{3, 3, 4, 3\}$ because $d_Z < d_X$, $w(H_X) = 2 w(H_Z)$ doubles ancilla hook opportunities, and $M_X$ has girth $2$.
+
+\begin{table}[tb]
+\centering
+\caption{Full joint two-sector CSS ($H_X + H_Z$) circuit-level BP-OSD-2 benchmarks across Regime~1 (ideal equal-error), Regime~2 ($1.5\times$ qutrit penalty plus leakage), and Regime~3 ($p_{\mathrm{loss}} = 3 \times 10^{-3}$ atom loss with reload), reporting $95\%$ Clopper--Pearson confidence intervals (CP CI)~\cite{pollard2026repo}.}
+\label{tab:joint-css-benchmarks}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+Regime & Code ID & $n_{\mathrm{phys}}$ & Clk (Hz) & $H_X$ Fail & $H_Z$ Fail & Joint Fail & Joint $p_1$ ($95\%$ CP CI) & Cyc/atom & $\tau$/atom (s) \\
+\midrule
+Regime 1 & $D_4$ $V = 9$ ($[[288, 6, 6]]_3$) & $504$ & $259.0$ & $2/120$ & $0/120$ & $2/120$ & $4.42\!\times\!10^{-4}\;[5.3\!\times\!10^{-5}, 1.6\!\times\!10^{-3}]$ & $42.7$ & $1.65\!\times\!10^{-1}$ \\
+Regime 1 & $D_4$ $V = 16$ ($[[512, 6, 8]]_3$) & $896$ & $230.2$ & $2/64$ & $0/64$ & $2/64$ & $8.34\!\times\!10^{-4}\;[1.0\!\times\!10^{-4}, 3.0\!\times\!10^{-3}]$ & $12.7$ & $5.53\!\times\!10^{-2}$ \\
+Regime 1 & IBM BB12 ($R = 12$) & $216$ & $21.6$ & $0/80$ & $0/80$ & $0/80$ & $< 3.12\!\times\!10^{-3}\;[0, 3.84\!\times\!10^{-3}]$ & $> 17.8$ & $> 8.26\!\times\!10^{-1}$ \\
+\midrule
+Regime 2 & $D_4$ $V = 9$ ($[[288, 6, 6]]_3$) & $504$ & $229.3$ & $17/120$ & $0/120$ & $17/120$ & $4.01\!\times\!10^{-3}\;[2.3\!\times\!10^{-3}, 6.4\!\times\!10^{-3}]$ & $4.71$ & $2.05\!\times\!10^{-2}$ \\
+Regime 2 & $D_4$ $V = 16$ ($[[512, 6, 8]]_3$) & $896$ & $206.4$ & $10/64$ & $0/64$ & $10/64$ & $4.46\!\times\!10^{-3}\;[2.1\!\times\!10^{-3}, 8.2\!\times\!10^{-3}]$ & $2.38$ & $1.15\!\times\!10^{-2}$ \\
+Regime 2 & IBM BB12 ($R = 12$) & $216$ & $21.6$ & $0/80$ & $0/80$ & $0/80$ & $< 3.12\!\times\!10^{-3}\;[0, 3.84\!\times\!10^{-3}]$ & $> 17.8$ & $> 8.26\!\times\!10^{-1}$ \\
+\midrule
+Regime 3 & $D_4$ $V = 9$ ($p_{\mathrm{loss}} = 3\!\times\!10^{-3}$) & $504$ & $221.6$ & $11/100$ & $1/100$ & $12/100$ & $3.35\!\times\!10^{-3}\;[1.7\!\times\!10^{-3}, 5.9\!\times\!10^{-3}]$ & $5.62$ & $2.54\!\times\!10^{-2}$ \\
+Regime 3 & $D_4$ $V = 16$ ($p_{\mathrm{loss}} = 3\!\times\!10^{-3}$) & $896$ & $200.2$ & $5/56$ & $0/56$ & $5/56$ & $2.46\!\times\!10^{-3}\;[7.9\!\times\!10^{-4}, 5.7\!\times\!10^{-3}]$ & $4.32$ & $2.16\!\times\!10^{-2}$ \\
+Regime 3 & IBM BB12 ($p_{\mathrm{loss}} = 3\!\times\!10^{-3}$) & $216$ & $20.8$ & $0/80$ & $0/80$ & $0/80$ & $< 3.12\!\times\!10^{-3}\;[0, 3.84\!\times\!10^{-3}]$ & $> 17.8$ & $> 8.58\!\times\!10^{-1}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % Panel A: Clock Speed (Hz) vs Passive Memory Lifetime per Atom (log10 s/atom)
+  \begin{scope}[shift={(0, 0)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {A. Joint CSS Clock vs Passive Memory};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.80, 0.55) node[right, font=\tiny\bfseries] {$\tau/\text{atom}\;(\mathrm{s})$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.20) node[above=2pt, font=\tiny\bfseries] {Clock (Hz)};
+
+    % X = 0.50 + (log10(tau) + 2.2) * 2.50 -> tau=0.01: x=1.00, tau=0.1: x=3.50, tau=1.0: x=6.00
+    \foreach \lbl/\x in {10^{-2}/1.00, 10^{-1}/3.50, 1/6.00} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.23) {$\lbl$};
+    }
+    % Y = 0.55 + clk / 85.0
+    \foreach \lbl/\y in {0/0.55, 100/1.73, 200/2.90, 300/4.08} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
+    }
+
+    % D4 V=9 Regime 1: tau=0.165 -> x=4.04, clk=259 -> y=3.60
+    \fill[twEmerald] (4.04, 3.60) circle (2.8pt);
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald, align=left] at (4.16, 3.72) {$D_4$ $V\!=\!9$ ideal\\($259\,\mathrm{Hz}$, $42.7$ cyc/at)};
+
+    % D4 V=9 Regime 2: tau=0.0205 -> x=1.78, clk=229.3 -> y=3.25
+    \fill[twPink] (1.78, 3.25) circle (2.8pt);
+    \draw[twPink, ->, line width=0.8pt, dashed] (3.92, 3.58) -- (1.92, 3.28);
+    \node[anchor=west, font=\tiny\bfseries, text=twPink, align=left] at (2.00, 2.74) {$D_4$ $V\!=\!9$ qutrit\\($229\,\mathrm{Hz}$, $H_X$ cliff)};
+
+    % D4 V=16 Regime 1: tau=0.0553 -> x=2.86, clk=230.2 -> y=3.26
+    \draw[twEmerald, fill=white, line width=0.9pt] (2.86, 3.26) circle (2.4pt);
+    \node[anchor=west, font=\tiny, text=twEmerald] at (2.98, 3.22) {$V\!=\!16$ ideal};
+    % D4 V=16 Regime 2: tau=0.0115 -> x=1.15, clk=206.4 -> y=2.98
+    \draw[twPink, fill=white, line width=0.9pt] (1.15, 2.98) circle (2.4pt);
+    \node[anchor=west, font=\tiny, text=twZinc] at (0.30, 2.60) {$V\!=\!16$ qutrit};
+
+    % IBM BB12 R=6: tau > 0.516 -> x=5.28, clk=43.2 -> y=1.06
+    \fill[twBlue] (5.28, 1.06) circle (2.6pt);
+    \draw[twBlue, ->, line width=0.65pt] (5.38, 1.06) -- (5.85, 1.06);
+    \node[anchor=east, font=\tiny, text=twBlue] at (5.12, 1.24) {BB12 $R\!=\!6$};
+
+    % IBM BB12 R=12: tau > 0.826 -> x=5.79, clk=21.6 -> y=0.80
+    \fill[twViolet] (5.79, 0.80) circle (2.8pt);
+    \draw[twViolet, ->, line width=0.65pt] (5.89, 0.80) -- (6.36, 0.80);
+    \draw[twViolet, line width=0.5pt] (5.68, 0.80) -- (4.92, 0.80);
+    \node[anchor=east, font=\tiny\bfseries, text=twViolet, align=right] at (4.86, 0.84) {BB12 $R\!=\!12$ ($21.6\,\mathrm{Hz}$,\\$>\!0.826\,\mathrm{s/at}$)};
+
+    % Surface d=7 (Regime 2, single-sector): tau > 0.0123 -> x=1.22, clk=89.8 -> y=1.61
+    \fill[twZinc] (1.22, 1.61) circle (2.2pt);
+    \draw[twZinc, ->, line width=0.65pt] (1.30, 1.61) -- (1.72, 1.61);
+    \node[anchor=west, font=\tiny, text=twZinc] at (1.78, 1.61) {Surface $d\!=\!7$ ($90\,\mathrm{Hz}$)};
+  \end{scope}
+
+  % Panel B: Weight-8 H_X Bottleneck & 3-Arm Metacheck Ablation on D4 V=9
+  \begin{scope}[shift={(9.15, 0)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 4.92) {B. $D_4$ $V\!=\!9$ Sector Asymmetry \& $H_X$ Ablation};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.80, 0.55);
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.20) node[above=2pt, font=\tiny\bfseries] {Failure Rate ($\%$)};
+
+    \foreach \lbl/\y in {0/0.55, 25/1.35, 50/2.15, 75/2.95, 100/3.75} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
+    }
+
+    % Bar height = 0.55 + pct * 0.032 (100% -> y = 3.75, leaving clean space for labels)
+    % Left group: Regime 2 (qutrit penalty, 120 trials) — well-separated x-centers
+    \node[font=\tiny\bfseries, text=twZincInk] at (1.05, 4.30) {Regime 2};
+    % H_Z: 0/120 = 0%
+    \fill[twEmerald!80] (0.25, 0.55) rectangle (0.80, 0.62);
+    \node[font=\tiny\bfseries, text=twEmerald] at (0.525, 0.80) {$0\%$};
+    \node[font=\tiny, text=twZinc, align=center] at (0.525, 0.25) {$H_Z$\\($w\!=\!4$)};
+    % H_X: 17/120 = 14.17% -> y = 1.003
+    \fill[twPink!80] (1.30, 0.55) rectangle (1.85, 1.003);
+    \node[font=\tiny\bfseries, text=twPink] at (1.575, 1.18) {$14.2\%$};
+    \node[font=\tiny, text=twZinc, align=center] at (1.575, 0.25) {$H_X$\\($w\!=\!8$)};
+
+    \draw[twZincRule, dashed, line width=0.6pt] (2.25, 0.55) -- (2.25, 4.20);
+
+    % Right group: 3-arm H_X ablation (p_meas = 1.5e-2) + rushed shuttle
+    \node[font=\tiny\bfseries, text=twZincInk] at (4.55, 4.30) {$H_X$ Ablation ($p_{\mathrm{meas}} = 1.5\%$) \& Rushed};
+    % Arm 1: M_X OFF + Slack ON = 0/100
+    \fill[twEmerald!80] (2.55, 0.55) rectangle (3.15, 0.62);
+    \node[font=\tiny\bfseries, text=twEmerald] at (2.85, 0.80) {$0\%$};
+    \node[font=\tiny, text=twZinc, align=center] at (2.85, 0.25) {Slack\\only};
+    % Arm 2: M_X ON + Slack ON = 4/100 -> y = 0.678
+    \fill[twBlue!80] (3.45, 0.55) rectangle (4.05, 0.678);
+    \node[font=\tiny\bfseries, text=twBlue] at (3.75, 0.86) {$4\%$};
+    \node[font=\tiny, text=twZinc, align=center] at (3.75, 0.25) {Girth-$2$\\$M_X$};
+    % Arm 3: Direct H_X = 97/100 -> y = 3.654
+    \fill[twViolet!75] (4.35, 0.55) rectangle (4.95, 3.654);
+    \node[font=\tiny\bfseries, text=twViolet] at (4.65, 3.84) {$97\%$};
+    \node[font=\tiny, text=twZinc, align=center] at (4.65, 0.25) {Direct\\$H_X$};
+    % Rushed 0.4x shuttle = 100/100 -> y = 3.750
+    \fill[twPink!80] (5.35, 0.55) rectangle (5.95, 3.750);
+    \node[font=\tiny\bfseries, text=twPink] at (5.65, 3.94) {$100\%$};
+    \node[font=\tiny, text=twZinc, align=center] at (5.65, 0.25) {Rushed\\$0.4\times$};
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: joint CSS logical clock speed versus passive memory lifetime per physical atom below $1{,}000$ atoms (Surface $d = 7$ is single-sector, and rightward arrows mark zero-failure lower bounds), showing direct $D_4$ $[[288, 6, 6]]_3$ clocking $10.6\times$--$12.0\times$ faster than IBM BB12 via single-shot ($R = 1$) extraction versus $R = 12$ repeated rounds while losing passive lifetime and realistic-qutrit cycles/atom under the weight-$8$ $H_X$ cliff. Right: Regime~2 sector asymmetry ($0/120$ on $H_Z$ versus $17/120$ on $H_X$), $3$-arm $H_X$ metacheck ablation showing Stage-$2$ $[H_X \mid I_{m_X}]$ provides $82.10\times$ protection while girth-$2$ $M_X$ adds overhead, and $100/100$ rushed-shuttle collapse~\cite{pollard2026repo}.}
+\label{fig:qldpc-tradeoff}
+\end{figure}
+
+In Regime~1, $D_4$ $V = 9$ clocks $10.6\times$--$12.0\times$ faster than IBM BB12 because four-dimensional single-shot ($R = 1$) extraction replaces $R = 12$ repeated rounds on two-dimensional BB12. Under realistic qutrit penalties (Regime~2), however, weight-$8$ $H_X$ drives a steep failure cliff, allowing IBM BB12 ($0/80$ joint failures, giving the sample-size lower bounds $> 17.8$ cycles/atom and $> 0.826\,\mathrm{s/atom}$) to win both passive memory and cycles/atom while $D_4$ retains only its logical clock advantage. Regime~3 atom-loss counts overlap Regime~2 within $95\%$ Clopper--Pearson intervals because detected loss reloads fresh reservoir atoms and resets leakage flags. Paired controls confirm that rushed $0.4\times$ shuttling ($5.70 \times 10^3\times$ heating) saturates $D_4$ $V = 9$ ($100/100$), super-threshold noise saturates to $80/80$, and a $3$-arm $H_X$ ablation at $p_{\mathrm{meas}} = 1.5 \times 10^{-2}$ attributes essentially all $82.10\times$ protection to Stage-$2$ slack $[H_X \mid I_{m_X}]$ ($0/100$ versus $97/100$ direct $H_X$) while girth-$2$ $M_X$ adds slight mis-correction overhead ($4/100$).
+
+\subsection{Merger Dispersion}
+\label{subsec:merger-dispersion}
+
+On Euclidean $D_4$ horosphere slices, spherical $5$-design isotropy pushes leading gravitational-wave dispersion to quartic order $O(E^4 / M_{\mathrm{Pl}}^4)$, inducing a cosmological phase shift across Planck~2018 distance $D_n(z)$~\cite{planck2018} of the form
+\begin{equation}
+\label{eq:gw-disp-phase}
+\Delta\Psi_n(f) \;=\; \pi\,\frac{D_n(z)}{c}\,f\,\alpha_n\!\left(\frac{h f}{M_{\mathrm{Pl}} c^2}\right)^{\!n},
+\quad
+D_n(z) \;=\; \frac{c}{H_0}\int_0^z \frac{(1 + z')^n}{\sqrt{\Omega_m(1 + z')^3 + \Omega_\Lambda}}\,dz'.
+\end{equation}
+We analyze the offline fixed-snapshot $26$-binary GWOSC O1--O4b coincident H1+L1 strain archive~\cite{abbott2023gwosc,pollard2026repo}, partitioned at $f_{\mathrm{ISCO}} = 48\,\mathrm{Hz}$ into $14$ inspiral-valid binaries ($f_{\mathrm{ISCO}} \ge 48\,\mathrm{Hz}$) and $12$ heavy mergers ($f_{\mathrm{ISCO}} < 48\,\mathrm{Hz}$).
+
+For the $14$ inspiral-valid binaries, $6$-parameter $(\phi_c, t_c, \ln\mathcal{M}_c, \eta, \chi_{\mathrm{eff}}, c_p)$ Bayesian marginalization under GWTC Gaussian priors cross-checks the $6 \times 6$ Laplace Schur complement (numerical residuals $< 10^{-10}$) against $4$-chain Metropolis--Hastings MCMC ($48{,}000$ draws/event, $\max\hat{R} = 1.0170$, $\min\mathrm{ESS} = 1{,}465$). Marginalization widens the pooled $\alpha_4$ standard error by $1.88\times$ and shifts the $95\%$ CL bound to the GWTC-prior-conditioned value in Table~\ref{tab:gwosc-dispersion} (reusing catalog posteriors as Gaussian priors, with $0.23\%$ Laplace/MCMC agreement and $1.9744 \times 10^{-8}\,\mathrm{eV}$ under $\eta \le 0.25$). Under an uninformative flat prior ($22.89\times$ widening), fourth-root scaling $E_{\mathrm{QG}, 4} \propto |\alpha_4|^{-1/4}$ (machine-checked in Lean~4~\cite{pollard2026repo}) yields the prior-independent limit $1.2324 \times 10^{-8}\,\mathrm{eV}$, still $36$ decades below $M_{\mathrm{Pl}}$.
+
+On the $12$ heavy mergers ($f_{\mathrm{ISCO}} < 48\,\mathrm{Hz}$), a $C^1$ Ajith-style~\cite{ajith2008} $6$-parameter continuation recovers synthetic injections yet fails real-data calibration ($Q_4/\mathrm{df} = 10.816$), with residuals correlating with post-ISCO band depth ($r = +0.685$) and spin ($r = +0.497$). Upgrading to a closed-form $3$-region $C^1$ IMRPhenomD-style phase ansatz~\cite{khan2016} (causal $+\arctan$ Kerr $(2, 2, 0)$ Lorentzian ringdown~\cite{berti2006} with positive group delay, without full numerical-relativity polynomial fits) under $9$-parameter Collapsed Metropolis-within-Gibbs MCMC ($14{,}000$ draws/event, $\max\hat{R} = 1.0082$, $\min\mathrm{ESS} = 2{,}520$) plus a mass-asymmetry-scaled $(3, 3)$ higher-mode variance envelope (HM33) passes all blind and multimodal synthetic controls (Table~\ref{tab:gwosc-dispersion}).
+
+\begin{table}[tb]
+\centering
+\caption{Calibrated $14$-BBH inspiral dispersion bounds, heavy-merger $9$-parameter IMRPhenomD-style plus $(3, 3)$ higher-mode envelope (HM33) audit, paired synthetic controls, and scale-normalized DerSimonian--Laird heterogeneity with Cauchy--Schwarz (CS) floors on the $26$-BBH GWOSC archive~\cite{abbott2023gwosc,dersimonian1986,pollard2026repo}.}
+\label{tab:gwosc-dispersion}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.7pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+GWOSC stack or synthetic control & Events & $Q_4 / \mathrm{df}$ & $\tau_{\mathrm{excess}} / \mathrm{SE}$ (CS floor) & Calibrated & $95\%$ CL $E_{\mathrm{QG}, 4}$ (eV) & Status \\
+\midrule
+$14$ inspiral, fixed $3$-param baseline & $14$ & $1.025$ & n/a & Yes & $2.5593\!\times\!10^{-8}$ & Reference \\
+$14$ inspiral, $6$-param GWTC Laplace & $14$ & $1.064$ & n/a & Yes & $1.9660\!\times\!10^{-8}$ & GWTC-prior headline \\
+$14$ inspiral, $6$-param GWTC MCMC & $14$ & n/a & n/a & Yes & $1.9706\!\times\!10^{-8}$ & $0.23\%$ vs Laplace \\
+$14$ inspiral, $6$-param flat prior & $14$ & n/a & n/a & Yes & $1.2324\!\times\!10^{-8}$ & Prior-independent \\
+\midrule
+$12$ heavy, baseline $6$-param $C^1$ IMR & $12$ & $10.816$ & n/a & No & $8.0872\!\times\!10^{-8}$ & Diagnostic only \\
+$12$ heavy, $9$-param PhenomD-style + HM33 & $12$ & $5.378$ & $8.54$ ($7.25$) & No & $7.7955\!\times\!10^{-8}$ & Diagnostic only \\
+$26$ combined ($14$ insp. + $12$ PhenomD+HM33) & $26$ & $3.101$ & $8.92$ ($7.39$) & No & $7.7996\!\times\!10^{-8}$ & Diagnostic only \\
+\midrule
+Synthetic blind $c_4 = +0.150$ ($9$-param) & $12$ & $0.752$ & $0$ & Yes & $\hat{c}_4 = 0.1473 \pm 0.0022$ & $Z_{\mathrm{bias}} = -1.25$ \\
+Synthetic multimodal null ($6$-param vs $9$+HM33) & $12$ & $3.735 \to 0.321$ & $0$ & No $\to$ Yes & $\hat{c}_4 = -0.0013 \pm 0.0026$ & Control passed \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+On real heavy-merger strain, enforcing the causal $+\arctan$ ringdown sign halves $Q_4$ ($118.98 \to 59.15$) and reduces the worst post-ISCO outliers ($\mathrm{GW231028\_153006}$, $\mathrm{GW231123\_135430}$ with $14.0\%$ non-Gaussian ringdown broadening, and $\mathrm{GW241127\_061008}$) by more than half. Nevertheless, large phase residuals ($+3.32$ to $+3.85$) survive on $\mathrm{GW191109\_010717}$, $\mathrm{GW190706\_222641}$, and $\mathrm{GW190521}$, leaving severe overdispersion and scale-normalized DerSimonian--Laird heterogeneity (Table~\ref{tab:gwosc-dispersion}, computed with scale-normalized weights $u_i = s_0 / \mathrm{SE}_i \in (0, 1]$ to avoid float64 underflow at $\mathrm{SE}_i \sim 10^{140}$). Here $C_{\mathrm{DL}} > 0$ and strict positivity $\tau_{\mathrm{excess}}^2 > 0$ for $Q > m - 1$ are machine-checked in Lean~4~\cite{pollard2026repo}, while the analytical Cauchy--Schwarz floor
+\[
+\frac{\tau_{\mathrm{excess}}}{\mathrm{SE}} \;\ge\; \sqrt{\frac{m}{m - 1}\bigl(Q - (m - 1)\bigr)} \;=\; 7.25
+\]
+at $m = 12$ (and $7.39$ across all $m = 26$ binaries) is verified analytically and numerically. Calibrated dispersion inference therefore stops strictly at the $14$ inspiral-valid binaries (Table~\ref{tab:gwosc-dispersion}), requiring full raw-strain precessing eccentric higher-mode parameter estimation for heavy mergers.
+
+Section~\ref{sec:unification} closes the body by testing whether dynamical five-dimensional warped orbifold loops, non-universal ultraviolet matching, proton-decay bounds, and discrete-to-continuous flavor hierarchies can coexist on $\{3, 3, 3, 4, 3\}$.

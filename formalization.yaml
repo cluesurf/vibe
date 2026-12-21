@@ -22,7 +22,7 @@ sources:
     authors:
       - "Lance Pollard"
     type: "repository"
-    location: "note/master-closure-ledger.md, text/0018..0052 (34 audited preprints excl. monograph 0043)"
+    location: "note/master-closure-ledger.md, text/0018..0053 (35 audited preprints excl. monograph 0043)"
     relationship: "formalizes"
 
 classification:
@@ -39,8 +39,8 @@ classification:
 
 status:
   scope: >-
-    420 active Lean 4.35.0 DAG modules (334 Lean module-system files, 2,223 audited headline
-    theorems across 391 manifest lists, 18,105 hashed definitions), 0 sorry, 0 custom axioms,
+    424 active Lean 4.35.0 DAG modules (338 Lean module-system files, 2,235 audited headline
+    theorems across 395 manifest lists, 18,225 hashed definitions), 0 sorry, 0 custom axioms,
     0 native_decide, transitive kernel AST freeze in code/proof/comparator.json, and acyclic
     epistemic layer DAG in code/proof/assumption-dag.json.
   sorry_count: 0
@@ -630,6 +630,10 @@ alignment:
     - "Vibe.MultivertexCurvedGribovAndReggeSofteningCounterterm"
     - "Vibe.BPOSDBlossomD4QLDPCAndBayesianGWOSCDispersion"
     - "Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor"
+    - "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian"
+    - "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov"
+    - "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion"
+    - "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -1162,4 +1166,52 @@ alignment:
     - source: "Predictive Z/24 Bulk-Flux BIC Crossover and Real-Texture Jarlskog Vanishing"
       lean: "Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor.thm_z24_predictive_bic_crossover_and_real_jarlskog_vanishing"
       module: "Vibe.FiveDBraneLoopUnificationAndPredictiveZ24Flavor"
+      status: "proved"
+    - source: "Loopy D_4 Horosphere 3-Cycle Census, Binder Cumulant Limits, and Cavity Shift Bound"
+      lean: "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.thm_ld4_loopy_horosphere_binder_and_tree_shift_bound"
+      module: "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian"
+      status: "proved"
+    - source: "Root-Triangle-Weighted Gauged SU(2)_L Spin(7) SMG Invariance and FSS Exponent Separation"
+      lean: "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.thm_ld4_gauged_smg_fss_exponent_separation"
+      module: "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian"
+      status: "proved"
+    - source: "Massless Ginsparg-Wilson Overlap Chiral Projectors and Exact Luscher Gauge Cocycle"
+      lean: "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.thm_ld4_ginsparg_wilson_overlap_chiral_projectors_and_luscher_cocycle"
+      module: "Vibe.LoopyD4HorosphereGaugedSMGAndOverlapPfaffian"
+      status: "proved"
+    - source: "Tangential Quadratic Gauge-Fixing Conditioning and Radial Schur Subspace Plateau"
+      lean: "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.thm_gfsr_tangential_gauge_fixing_conditioning_and_subspace_plateau"
+      module: "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov"
+      status: "proved"
+    - source: "Coupled Z_2-Symmetric Two-Star Local Star-Averaged R^2 Lift of k = 0 and k != 0 Conformal Modes"
+      lean: "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.thm_gfsr_two_star_local_r2_k_nonzero_conformal_lift"
+      module: "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov"
+      status: "proved"
+    - source: "Coupled Three-Vertex Curved S^4 Gribov Horizon Cascade, 1:2 Gap Ratio, and 3D Poincare-Hopf Degree"
+      lean: "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.thm_gfsr_three_vertex_gribov_cascade_poincare_hopf_degree"
+      module: "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov"
+      status: "proved"
+    - source: "Direct 4D D_4 Chain Complex Metacheck Asymmetry and Exact CSS Minimum-Distance Brackets"
+      lean: "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.thm_d4hx_chain_metacheck_and_exact_distance_brackets"
+      module: "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion"
+      status: "proved"
+    - source: "Joint Two-Sector CSS Bottleneck Dominance and Clock-vs-Memory Trade-Off"
+      lean: "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.thm_d4hx_joint_css_bottleneck_and_metacheck_dominance"
+      module: "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion"
+      status: "proved"
+    - source: "Multi-Mode Nested Schur Marginalization and DerSimonian-Laird Heterogeneity Obstruction"
+      lean: "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.thm_d4hx_multimode_marginalization_and_dersimonian_laird_obstruction"
+      module: "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion"
+      status: "proved"
+    - source: "Minimal Non-Universal 5D UV-Brane Matching Spread, NDA Ordering, and Golden-Warp LHC Corridor"
+      lean: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_nonuniversal_uv_matching_nda_and_lhc_corridor"
+      module: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge"
+      status: "proved"
+    - source: "Warped 5D (-,+) X,Y Overlap and Quartic Flavor-Mixed Proton-Decay Crossover Wall"
+      lean: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_flavor_mixed_5d_proton_decay_wall"
+      module: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge"
+      status: "proved"
+    - source: "Discrete Bulk-Flux Lattice Refinement Inclusion, Look-Elsewhere Inflation, and Rigid-Texture BIC Floor"
+      lean: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_discrete_flavor_refinement_and_search_volume_pareto"
+      module: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge"
       status: "proved"
