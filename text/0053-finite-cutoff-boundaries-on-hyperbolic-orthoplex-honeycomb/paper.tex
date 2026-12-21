@@ -1,0 +1,29 @@
+% arXiv: force the PDF-producing engine (pdflatex) during AutoTeX processing.
+\ifdefined\pdfoutput\pdfoutput=1\fi
+
+\documentclass[11pt]{article}
+
+\input{text/package}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+We map the sharp boundary between verified finite-cutoff mechanisms and surviving continuum walls on the five-dimensional hyperbolic orthoplex honeycomb $\{3, 3, 3, 4, 3\}$ and its four-dimensional $D_4$ horospheres across gauge confinement, chiral boundaries, discrete gravity, quantum error correction, astrophysical dispersion, and warped unification. In pure gauge theory, native four-dimensional $D_4$ tetrahedral blocking removes hypercubic proxies yet leaves the per-volume Tomboulis spread wider and exponentially divergent, whereas coupled five-dimensional Einstein--dilaton gravity generates linear glueball Regge trajectories dynamically without external soft-wall profiles. On strictly simple $D_4$ horospheres, horizontal rigidity orders infrared holonomy near the Bethe--Peierls threshold while warped radial plaquettes remain disordered. Root-triangle-weighted dynamical $\mathrm{SU}(2)_L$ simulations keep the $\mathrm{Spin}(7)$ symmetric mass generation window bounded through $N = 32$, and massless Ginsparg--Wilson overlap operators separate exact four-dimensional anomaly cancellation from volume-growing rough-field $\mathrm{U}(1)_Y$ phase dispersion. In discrete gravity, Kuhn--Freudenthal refinement softening is identified as the conformal breathing mode, multi-vertex zero-quartic Faddeev--Popov orbits resolve unfiltered copy cascades alongside compact Neuberger cancellation, and local gauge-fixed extensions complete the discrete gravitational boundary. Direct four-dimensional $D_4$ ternary codes certify minimum distances six and eight yet expose a weight-eight $X$-check bottleneck against binary memories, while causal multi-mode merger fits leave heavy gravitational-wave binaries overdispersed beyond calibrated inspiral bounds. Finally, warped orbifold loops close unification below five-dimensional strong coupling yet trigger catastrophic flavor-mixed proton decay without baryon symmetry, and discrete-to-continuous flavor hierarchies establish an irreducible flat-modulus ultraviolet precision floor.
+\end{abstract}
+
+\input{text/01-introduction}
+\input{text/02-confinement}
+\input{text/03-chiral-boundaries}
+\input{text/04-discrete-gravity}
+\input{text/05-empirical-bounds}
+\input{text/06-unification}
+\input{text/07-open-problems}
+
+\needspace{5\baselineskip}
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{abbrv}
+\bibliography{text/references}
+
+\end{document}
