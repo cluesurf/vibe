@@ -1,0 +1,268 @@
+\section{Lifted Codes}
+\label{sec:qldpc}
+
+Direct four-dimensional $D_4$ $16$-cell ternary codes ($[[288, 6, 6]]_3$ on $V = 9$) achieve fast single-shot logical clocking, yet hit a severe hardware bottleneck under realistic qutrit penalties because their edge-based $X$-checks carry weight $w_X = 8$ alongside girth-$2$ metachecks $M_X$~\cite{pollard2026boundaries}. Meanwhile, the leading neutral-atom binary memory benchmark, IBM's Abelian bivariate-bicycle code $[[144, 12, 12]]_2$ (BB12)~\cite{bravyi2024}, achieves uniform weight $w_X = w_Z = 6$ but obeys an algebraic Tanner girth cap of $g = 6$ forced by Abelian commutativity. Replacing Abelian shifts with the non-Abelian Hurwitz unit group $2T = \mathrm{SL}(2, 3)$ of $D_4$ breaks that girth-six ceiling to strict girth eight below $1{,}000$ total physical atoms, while an index-$2$ $(2 D_2 \oplus 2 D_2)$-twisted cubical sublattice of $2 D_4$ restores uniform weight-$6$ symmetry for four-dimensional single-shot memory.
+
+\subsection{Non-Abelian Girth}
+\label{subsec:nonabelian-girth}
+
+In any two-block group-algebra (2BGA) Calderbank--Shor--Steane (CSS) code~\cite{panteleev2021,panteleev2022,lin2024} over a finite group $G$ and commutative ring $R$, two group-algebra elements $a, b : G \to R$ define left and right regular matrices $L(a)_{x,y} = a(x y^{-1})$ and $R(b)_{x,y} = b(y^{-1} x)$ and parity-check matrices
+\begin{equation}
+\label{eq:2bga-hx-hz}
+H_X \;=\; \bigl[\,L(a) \;\big|\; R(b)\,\bigr],
+\qquad
+H_Z \;=\; \bigl[\,R(b)^T \;\big|\; -L(a)^T\,\bigr].
+\end{equation}
+When $G$ is Abelian (such as $\mathbb{Z}_{12} \times \mathbb{Z}_6$ in IBM BB12) and $|\supp(a)| = 3$, commutativity forces every three-term polynomial $a = a_1 + a_2 + a_3$ to admit a closed non-backtracking Tanner $6$-cycle,
+\begin{equation}
+\label{eq:abelian-6cycle}
+\bigl(a_3 a_2^{-1}\bigr)\bigl(a_1 a_3^{-1}\bigr)\bigl(a_2 a_1^{-1}\bigr) \;=\; 1,
+\end{equation}
+capping the Tanner girth of every Abelian weight-$6$ bivariate-bicycle code at $g \le 6$. Replacing $G$ with the non-Abelian product $G = 2T \times \mathbb{Z}_m$ ($|G| = 24 m$, $n = 48 m$ data qudits) preserves exact CSS orthogonality $H_X H_Z^T = 0$ purely by group associativity while breaking~\eqref{eq:abelian-6cycle} whenever the non-Abelian obstruction
+\begin{equation}
+\label{eq:nonabelian-6cycle-obstruction}
+a_3 a_2^{-1} a_1 a_3^{-1} a_2 a_1^{-1} \;\neq\; 1
+\end{equation}
+holds, reaching strict Tanner girth $g_H = (8, 8)$ over both $\mathbb{F}_2$ and $\mathbb{F}_3$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Non-Abelian Group-Algebra Orthogonality]
+\label{thm:dlqb-2bga-ortho}
+In the two-block group-algebra CSS construction~\eqref{eq:2bga-hx-hz}~\cite{panteleev2021,lin2024} over any finite group $G$ (possibly non-Abelian) and commutative ring $R$ (instantiated explicitly for $R = \mathbb{F}_2$ and $R = \mathbb{F}_3$):
+\begin{enumerate}
+\item Left and right regular matrices commute identically, $L(a) R(b) = R(b) L(a)$, so $H_X H_Z^T = 0$.
+\item Whenever $|\supp(a)| = |\supp(b)| = 3$, every row of $H_X$ and $H_Z$ has uniform check weight $w_X = w_Z = 6$.
+\item Distinctness of intra-block ratios $a_i a_j^{-1}$ ($i \neq j$) and $b_i^{-1} b_j$ ($i \neq j$) together with disjointness of the cross-block conjugacy classes excludes all Tanner $4$-cycles symmetrically on both $H_X$ and $H_Z$ (forcing girth $g_H \ge 6$). Within $2T = \mathrm{SL}(2, 3)$, explicit generators $i, j, t$ satisfy $\det = 1$, $i^2 = j^2 = -I$, $t^3 = I \neq t$, $i j \neq j i$, and $t i \neq i t$, directly witnessing~\eqref{eq:nonabelian-6cycle-obstruction} via $t j^{-1} i t^{-1} j i^{-1} \neq I$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In the $(x, z)$ entry of $L(a) R(b)$, the map $w = x y^{-1} z$ is a bijection on $G$ with explicit inverse $y = z w^{-1} x$ satisfying
+\[
+w^{-1} x \;=\; z^{-1} y,
+\qquad
+w z^{-1} \;=\; x y^{-1}.
+\]
+Reindexing the finite group sum by $w$ gives $L(a) R(b) = R(b) L(a)$ by group associativity and ring commutativity alone, hence $H_X H_Z^T = L(a) R(b) - R(b) L(a) = 0$. Row sums over left and right translates preserve support cardinality, fixing $w_X = w_Z = 6$. Two rows of $H_X$ share two distinct columns if and only if either two intra-block ratios coincide or a left shift $x' x^{-1}$ is conjugate to a right shift, establishing symmetric $4$-cycle exclusion on $H_X$ and $H_Z$. In $\mathrm{SL}(2, 3)$, $t j^{-1} i t^{-1} j i^{-1} = I$ would force $t (j i) t^{-1} = -(j i)$, contradicting $t^3 = I$ since $t^3 (j i) t^{-3} = -(j i) \neq j i$. All three statements over $\mathbb{F}_2$ and $\mathbb{F}_3$ together with the $\mathrm{SL}(2, 3)$ generator witnesses are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+In parallel, replacing the asymmetric direct $D_4$ $16$-cell simplicial complex ($w_X = 8, w_Z = 4, g(M_X) = 2$) with the four-dimensional $(2 D_2 \oplus 2 D_2)$-twisted cubical toric quotient $T^4 / \Lambda$ defined by the block lattice matrix
+\begin{equation}
+\label{eq:4d-twisted-sublattice}
+M_{\mathrm{twist}} \;=\;
+\begin{pmatrix}
+2 & 2 & 0 & 0 \\
+2 & -2 & 0 & 0 \\
+0 & 0 & 2 & 2 \\
+0 & 0 & 2 & -2
+\end{pmatrix}
+\end{equation}
+(an index-$2$ reducible sublattice of $2 D_4$ with $V = 64$ vertices and $f$-vector $(64, 256, 384, 256, 64)$, Euler characteristic $0$) restores exact sector symmetry ($w_X = w_Z = 6$, Tanner girth $g_H = 6$, linear-weight $w_M = 8$ metachecks of girth $g_M = 4$, $k = 6$, $R = 1$ single-shot~\cite{bombin2015,campbell2019}) below $1{,}000$ dedicated atoms ($896$ dedicated, $640$ shared).
+
+\needspace{4\baselineskip}
+\begin{theorem}[Sub-Thousand-Atom Ceilings and Branch-and-Bound]
+\label{thm:dlqb-code-params}
+For CSS codes over $\mathbb{F}_q$ ($q \in \{2, 3\}$) with parity-check ranks $r_X, r_Z$:
+\begin{enumerate}
+\item Arithmetic CSS logical dimension obeys $k + r_X + r_Z = n$ ($k = n - r_X - r_Z$), while dedicated-atom budgets strictly below $1{,}000$ fix exact lift ceilings
+\begin{equation}
+\label{eq:sub-1000-ceilings}
+4 \cdot 24 m < 1{,}000 \;\Longleftrightarrow\; m \le 10,
+\qquad
+14 V < 1{,}000 \;\Longleftrightarrow\; V \le 71,
+\end{equation}
+and ternary logical qubit equivalence obeys the strict bracket $3/2 < \log_2 3 < 8/5$.
+\item Every nontrivial logical codeword $c$ has nonempty support intersection with at least one reduced dual-logical basis vector $\ell_i$. Moreover, if $U$ is any set of $u = |U|$ unsatisfied checks and every active variable in a candidate cover $A$ has column degree at most $c_{\max} > 0$, then $|A| \ge \lceil u / c_{\max} \rceil$, proving admissibility of minimum-remaining-values (MRV) branch-and-bound alongside Bravyi--Terhal~\cite{bravyi2009} translate packing over $\mathbb{F}_2$ and $\mathbb{F}_3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Rank-nullity gives $k = \dim\ker(H_X) - r_Z = n - r_X - r_Z$. Each $2T \times \mathbb{Z}_m$ code uses $48 m$ data and $48 m$ dedicated ancilla atoms ($96 m$), and each twisted four-dimensional cubical toric code uses $6 V$ data plus $8 V$ dedicated ancilla atoms ($14 V$), giving~\eqref{eq:sub-1000-ceilings}. Since $2^3 = 8 < 9 = 3^2$ and $3^5 = 243 < 256 = 2^8$, $3/2 < \log_2 3 < 8/5$. If $c \notin \operatorname{im}(H_Z^T)$ obeys $H_X c = 0$, then $L_X c \neq 0$, forcing $\supp(c) \cap \supp(\ell_i) \neq \emptyset$ for some row $\ell_i$ of $L_X$. Double-counting incidences between $A$ and $U$ yields
+\[
+u \;\le\; \sum_{j \in A} \deg(j) \;\le\; |A|\,c_{\max},
+\]
+so $|A| \ge \lceil u / c_{\max} \rceil$. All statements are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:qldpc-algebra} lists all eight benchmarked codes with algorithmic distance certification obtained by pairing dual codeword finders (permuted information-set decoding and BP-OSD-2) against parallelized dual-logical-constrained MRV branch-and-bound, independently verified in Rust and TypeScript ($24$ independent 2BGA algebraic checks). Indexing the $24$ Hurwitz units by $0\text{--}23$, the four winning $2T \times \mathbb{Z}_m$ generator polynomials are:
+\begin{itemize}\small
+\item $2T \times \mathbb{Z}_3$ $\mathbb{F}_2$ ($[[144, 8, 10]]_2$): $A = [(0,0,1),(2,1,1),(10,2,1)]$, $B = [(0,0,1),(17,0,1),(19,0,1)]$.
+\item $2T \times \mathbb{Z}_3$ $\mathbb{F}_3$ ($[[144, 8, 12]]_3$): $A = [(0,0,1),(1,2,1),(7,0,2)]$, $B = [(0,0,1),(9,0,1),(17,2,2)]$.
+\item $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ ($d \in [13, 16]$, $365.5\,\mathrm{M}$ nodes): $A = [(0,0,1),(8,3,1),(10,3,1)]$, $B = [(0,0,1),(19,4,1),(23,6,1)]$.
+\item $2T \times \mathbb{Z}_8$ $\mathbb{F}_3$ ($d \in [12, 22]$, $3.73\,\mathrm{B}$ nodes): $A = [(0,0,1),(2,4,1),(10,3,1)]$, $B = [(0,0,1),(9,4,1),(10,4,2)]$.
+\end{itemize}
+On direct $D_4$ $V = 9$, explicit placement of the $12 V$ edge $X$-ancillas alongside data triangles and tetrahedral $Z$-ancillas yields $\mathrm{RMS}_X = 51.13\,\mu\mathrm{m}$ versus $\mathrm{RMS}_Z = 37.62\,\mu\mathrm{m}$ ($+35.9\%$ longer $X$-sector shuttles), modeled directly in the per-sector shuttle optimizer.
+
+\begin{table}[tb]
+\centering
+\caption{Exact algebraic parameters, Tanner and metacheck girths, branch-and-bound distance brackets, and two-dimensional RMS shuttle distances for all eight sub-thousand-atom qLDPC codes~\cite{pollard2026repo}.}
+\label{tab:qldpc-algebra}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+Code family & Field & $n_{\mathrm{data}}$ & $k$ ($k_{\mathrm{eq}}$) & Ded. (Sh.) & $w_X/w_Z$ & $g_H$ & $g_M$ & $d_X$ $[\mathrm{LB}, \mathrm{UB}]$ & $d_Z$ $[\mathrm{LB}, \mathrm{UB}]$ & Exact & $\mathrm{RMS}_{X/Z}$ ($\mu\mathrm{m}$) \\
+\midrule
+IBM BB12 ($R = 12$) & $\mathbb{F}_2$ & $144$ & $12$ ($12.00$) & $288$ ($216$) & $6/6$ & $6/6$ & n/a & $[12, 12]$ & $[12, 12]$ & Yes & $26.38 / 26.38$ \\
+Direct $D_4$ $V = 9$ ($R = 1$) & $\mathbb{F}_3$ & $288$ & $6$ ($9.51$) & $612$ ($504$) & $8/4$ & $6/8$ & $2/3$ & $[13, 18]$ & $[6, 6]$ & Yes & $51.13 / 37.62$ \\
+\midrule
+$2T \times \mathbb{Z}_3$ ($288$-atom) & $\mathbb{F}_2$ & $144$ & $8$ ($8.00$) & $288$ ($216$) & $6/6$ & $6/6$ & n/a & $[10, 10]$ & $[10, 10]$ & Yes & $25.25 / 25.25$ \\
+$2T \times \mathbb{Z}_3$ ($288$-atom) & $\mathbb{F}_3$ & $144$ & $8$ ($12.68$) & $288$ ($216$) & $6/6$ & $6/6$ & n/a & $[12, 12]$ & $[12, 12]$ & Yes & $24.59 / 24.59$ \\
+$2T \times \mathbb{Z}_8$ (girth $8$) & $\mathbb{F}_2$ & $384$ & $8$ ($8.00$) & $768$ ($576$) & $6/6$ & $8/8$ & n/a & $[13, 16]$ & $[13, 16]$ & $\ge 13$ & $30.61 / 30.61$ \\
+$2T \times \mathbb{Z}_8$ (girth $8$) & $\mathbb{F}_3$ & $384$ & $8$ ($12.68$) & $768$ ($576$) & $6/6$ & $8/8$ & n/a & $[12, 30]$ & $[12, 22]$ & $\ge 12$ & $30.61 / 30.61$ \\
+\midrule
+$4\mathrm{D}$ Twisted $V = 64$ ($R = 1$) & $\mathbb{F}_2$ & $384$ & $6$ ($6.00$) & $896$ ($640$) & $6/6$ & $6/6$ & $4/4$ & $[8, 8]$ & $[8, 8]$ & Yes & $38.60 / 39.01$ \\
+$4\mathrm{D}$ Twisted $V = 64$ ($R = 1$) & $\mathbb{F}_3$ & $384$ & $6$ ($9.51$) & $896$ ($640$) & $6/6$ & $6/6$ & $4/4$ & $[8, 8]$ & $[8, 8]$ & Yes & $38.60 / 39.01$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Tweezer Shootout}
+\label{subsec:tweezer-shootout}
+
+All eight codes are evaluated head-to-head at $2{,}000$ deterministic shots per code and noise point under the physical $^{87}\mathrm{Rb}$ optical-tweezer model summarized in Table~\ref{tab:rb87-hardware} ($13$ continuous and $8$ discrete operating parameters, cross-checked between Rust and TypeScript to relative physics error $1.20 \times 10^{-14}$ and statistical error $7.48 \times 10^{-16}$). Both $\mathbb{F}_2$ and $\mathbb{F}_3$ decoders run matched damped Sum-Product BP ($\text{damping} = 0.65$, identical flooding schedule and iteration budgets $\{16, 20, 24\}$, finite LLR clamping $[-30, +30]$) followed by reliability-ordered OSD-2~\cite{roffe2020} simultaneously on $H_X$ and $H_Z$ ($W = 6$, commit $3$ for $R = 12$ 2BGA codes, and $T = 4$ sustained cycles for $R = 1$ single-shot codes).
+
+\begin{table}[tb]
+\centering
+\caption{Physical $^{87}\mathrm{Rb}$ optical-tweezer hardware parameters and operating regimes used in the two-sector BP-OSD-2 shootout~\cite{bluvstein2024,pollard2026repo}.}
+\label{tab:rb87-hardware}
+\footnotesize
+\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Parameter group & Specification \\
+\midrule
+Trap and coherence & $^{87}\mathrm{Rb}$ mass $86.909181\,\mathrm{u}$, pitch $4.0\,\mu\mathrm{m}$, depth $1.0\,\mathrm{mK}$, radial frequency $50\,\mathrm{kHz}$, hyperfine $T_2 = 1.5\,\mathrm{s}$ \\
+\addlinespace[2.0pt]
+Timing and heating & Rydberg gate $0.5\,\mu\mathrm{s}$, fluorescence readout $500\,\mu\mathrm{s}$, reload $150\,\mu\mathrm{s}$, initial phonons $0.15$, recoil $2.5 \times 10^{-4}/\text{phonon}$ \\
+\addlinespace[2.0pt]
+Regime~1 (Ideal) & Equal-error baseline: $p_{2\mathrm{q}} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$, $1.0\times$ qutrit, $p_{\mathrm{leak}} = p_{\mathrm{loss}} = 0$ \\
+\addlinespace[2.0pt]
+Regime~2 (Nominal) & Realistic hardware: $p_{2\mathrm{q}} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$, $1.5\times$ qutrit gate/readout penalty + $p_{\mathrm{leak}} = 7.5 \times 10^{-4}$ \\
+\addlinespace[2.0pt]
+Regime~3 (Near-threshold) & Stress + atom loss: $p_{2\mathrm{q}} = 4.0 \times 10^{-3}$, $p_{\mathrm{meas}} = 8.0 \times 10^{-3}$, $p_{\mathrm{loss}} = 1.0 \times 10^{-3}$, $1.5\times$ qutrit + $p_{\mathrm{leak}} = 2.0 \times 10^{-3}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Neutral-Atom Metric Dominance Thresholds]
+\label{thm:dlqb-metric-tradeoff}
+For a fault-tolerant memory with strictly positive parameters $k_{\mathrm{eq}}, N_{\mathrm{atom}}, p_1, R, t_{\mathrm{round}} > 0$ (qubit-equivalent dimension, dedicated atom count, logical error rate per cycle, rounds per cycle, and physical round time), define logical clock rate, cycles per atom, and passive memory lifetime per atom by
+\begin{equation}
+\label{eq:tau-atom-identity}
+f \;=\; \frac{1}{R\,t_{\mathrm{round}}},
+\qquad
+C_{\mathrm{atom}} \;=\; \frac{k_{\mathrm{eq}}}{N_{\mathrm{atom}}\,p_1},
+\qquad
+\tau_{\mathrm{atom}} \;=\; \frac{k_{\mathrm{eq}}\,R\,t_{\mathrm{round}}}{N_{\mathrm{atom}}\,p_1} \;=\; \frac{C_{\mathrm{atom}}}{f}.
+\end{equation}
+Comparing architecture $A$ against baseline $B$ yields exact necessary and sufficient dominance thresholds:
+\begin{align}
+\label{eq:dominance-thresholds}
+f_A > f_B &\;\Longleftrightarrow\; R_A t_A < R_B t_B, \nonumber \\
+C_{\mathrm{atom}, A} > C_{\mathrm{atom}, B} &\;\Longleftrightarrow\; \frac{p_A}{p_B} < \frac{k_A / N_A}{k_B / N_B}, \\
+\tau_{\mathrm{atom}, A} > \tau_{\mathrm{atom}, B} &\;\Longleftrightarrow\; \frac{p_A}{p_B} < \frac{(k_A R_A t_A) / N_A}{(k_B R_B t_B) / N_B}. \nonumber
+\end{align}
+At matched $t_A = t_B$, single-shot ($R_A = 1$) extraction clocks $12\times$ faster than $R_B = 12$ repeated rounds, yet requires $12\,(p_A N_A k_B) < p_B N_B k_A$ to beat $R_B = 12$ on passive memory lifetime per atom.
+\end{theorem}
+
+\begin{proof}
+Direct algebraic clearing of positive denominators establishes~\eqref{eq:tau-atom-identity}, all three equivalences in~\eqref{eq:dominance-thresholds}, the $R_A = 1$ versus $R_B = 12$ specialization, and the transport-error envelope
+\[
+\max(p_{\mathrm{heat}}, p_{\mathrm{idle}}) \;\le\; p_{\mathrm{heat}} + p_{\mathrm{idle}} - p_{\mathrm{heat}} p_{\mathrm{idle}} \;\le\; p_{\mathrm{heat}} + p_{\mathrm{idle}}
+\]
+for $p_{\mathrm{heat}}, p_{\mathrm{idle}} \in [0, 1]$. All relations are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+One physical hardware caveat must be stated before reading the clock rates in Table~\ref{tab:qldpc-shootout}. Every logical clock frequency reported for the $2T \times \mathbb{Z}_m$ and four-dimensional twisted codes is an idealized-parallel-routing upper bound computed from each code's exact two-opt two-dimensional RMS shuttle distance across $w_X + w_Z$ sequential controlled-$Z$ layers. In physical crossed-acousto-optic-deflector (crossed-AOD) tweezer arrays~\cite{bluvstein2024}, Abelian BB12 executes rigid collision-free parallel two-dimensional translations, whereas non-Abelian $2T \times \mathbb{Z}_m$ two-opt layouts introduce crossing conflicts that require additional scheduling steps unless compiled onto multi-AOD or reconfigurable optical-switch routing.
+
+\begin{table}[tb]
+\centering
+\caption{Two-sector circuit-level BP-OSD-2 physical $^{87}\mathrm{Rb}$ shootout ($2{,}000$ shots per point) in Regime~2 (Nominal) and Regime~3 (Near-threshold) from Table~\ref{tab:rb87-hardware}~\cite{pollard2026repo}.}
+\label{tab:qldpc-shootout}
+\scriptsize
+\renewcommand{\arraystretch}{1.07}
+\setlength{\tabcolsep}{2.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+Reg. & Code family & $R$ & Ded. & Clk (Hz) & $H_X / N$ & $H_Z / N$ & Joint $/ N$ & $p_1/\text{cyc}$ (Wilson 95\% CI) & Cyc/at & $\tau$/at (s) \\
+\midrule
+R2 & IBM BB12 ($\mathbb{F}_2$) & $12$ & $288$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.25\!\times\!10^{-4}\;[0, 1.60\!\times\!10^{-4}]$ & $>334$ & $>19.3$ \\
+R2 & Direct $D_4$ $V = 9$ ($\mathbb{F}_3$) & $1$ & $612$ & $172.5$ & $198/2000$ & $0/2000$ & $198/2000$ & $2.74\!\times\!10^{-3}\;[2.4\!\times\!10^{-3}, 3.1\!\times\!10^{-3}]$ & $5.68$ & $0.0329$ \\
+R2 & $2T \times \mathbb{Z}_8$ ($\mathbb{F}_2$, $g = 8$) & $12$ & $768$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.87\!\times\!10^{-4}\;[0, 2.40\!\times\!10^{-4}]$ & $>55.6$ & $>3.22$ \\
+R2 & $2T \times \mathbb{Z}_8$ ($\mathbb{F}_3$, $g = 8$) & $12$ & $768$ & $15.7$ & $0/2000$ & $1/2000$ & $1/2000$ & $3.94\!\times\!10^{-5}\;[7.0\!\times\!10^{-6}, 2.2\!\times\!10^{-4}]$ & $419$ & $26.7$ \\
+R2 & $4\mathrm{D}$ Twisted ($\mathbb{F}_2$) & $1$ & $896$ & $230.2$ & $0/2000$ & $3/2000$ & $3/2000$ & $6.25\!\times\!10^{-5}\;[2.1\!\times\!10^{-5}, 1.8\!\times\!10^{-4}]$ & $107$ & $0.465$ \\
+R2 & $4\mathrm{D}$ Twisted ($\mathbb{F}_3$) & $1$ & $896$ & $206.4$ & $2/2000$ & $3/2000$ & $5/2000$ & $6.58\!\times\!10^{-5}\;[2.8\!\times\!10^{-5}, 1.5\!\times\!10^{-4}]$ & $161$ & $0.781$ \\
+\midrule
+R3 & IBM BB12 ($\mathbb{F}_2$) & $12$ & $288$ & $16.8$ & $38/2000$ & $45/2000$ & $79/2000$ & $3.35\!\times\!10^{-3}\;[2.7\!\times\!10^{-3}, 4.2\!\times\!10^{-3}]$ & $12.4$ & $0.740$ \\
+R3 & Direct $D_4$ $V = 9$ ($\mathbb{F}_3$) & $1$ & $612$ & $168.2$ & $1709/2000$ & $214/2000$ & $1730/2000$ & $5.13\!\times\!10^{-2}\;[4.9\!\times\!10^{-2}, 5.4\!\times\!10^{-2}]$ & $0.303$ & $0.00180$ \\
+R3 & $2T \times \mathbb{Z}_3$ ($\mathbb{F}_2$, $288$ at) & $12$ & $288$ & $16.8$ & $33/2000$ & $29/2000$ & $61/2000$ & $3.86\!\times\!10^{-3}\;[3.0\!\times\!10^{-3}, 5.0\!\times\!10^{-3}]$ & $7.19$ & $0.428$ \\
+R3 & $2T \times \mathbb{Z}_3$ ($\mathbb{F}_3$, $288$ at) & $12$ & $288$ & $15.3$ & $120/2000$ & $131/2000$ & $231/2000$ & $9.63\!\times\!10^{-3}\;[8.5\!\times\!10^{-3}, 1.1\!\times\!10^{-2}]$ & $4.57$ & $0.299$ \\
+R3 & $2T \times \mathbb{Z}_8$ ($\mathbb{F}_2$, $g = 8$) & $12$ & $768$ & $16.8$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.87\!\times\!10^{-4}\;[0, 2.40\!\times\!10^{-4}]$ & $>55.6$ & $>3.32$ \\
+R3 & $2T \times \mathbb{Z}_8$ ($\mathbb{F}_3$, $g = 8$) & $12$ & $768$ & $15.2$ & $17/2000$ & $13/2000$ & $29/2000$ & $1.15\!\times\!10^{-3}\;[8.0\!\times\!10^{-4}, 1.7\!\times\!10^{-3}]$ & $14.3$ & $0.941$ \\
+R3 & $4\mathrm{D}$ Twisted ($\mathbb{F}_2$) & $1$ & $896$ & $222.5$ & $64/2000$ & $75/2000$ & $135/2000$ & $2.91\!\times\!10^{-3}\;[2.5\!\times\!10^{-3}, 3.4\!\times\!10^{-3}]$ & $2.30$ & $0.0103$ \\
+R3 & $4\mathrm{D}$ Twisted ($\mathbb{F}_3$) & $1$ & $896$ & $200.2$ & $374/2000$ & $402/2000$ & $689/2000$ & $1.10\!\times\!10^{-2}\;[1.0\!\times\!10^{-2}, 1.2\!\times\!10^{-2}]$ & $0.961$ & $0.00480$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Regime~1 (Ideal equal-error baseline: $p_{2\mathrm{q}} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$, $1.0\times$ qutrit, zero leakage and atom loss, $2{,}000$ shots per point) across all eight sub-thousand-atom qLDPC codes~\cite{pollard2026repo}.}
+\label{tab:qldpc-regime1}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Code family & $R$ & Ded. & Clk (Hz) & $H_X / N$ & $H_Z / N$ & Joint $/ N$ & $p_1/\text{cyc}$ (Wilson 95\% CI) & Cyc/at & $\tau$/at (s) \\
+\midrule
+IBM BB12 ($\mathbb{F}_2$) & $12$ & $288$ & $17.3$ & $1/2000$ & $1/2000$ & $2/2000$ & $8.34\!\times\!10^{-5}\;[2.3\!\times\!10^{-5}, 3.0\!\times\!10^{-4}]$ & $500$ & $28.8$ \\
+Direct $D_4$ $V = 9$ ($\mathbb{F}_3$) & $1$ & $612$ & $188.8$ & $45/2000$ & $0/2000$ & $45/2000$ & $5.98\!\times\!10^{-4}\;[4.5\!\times\!10^{-4}, 8.0\!\times\!10^{-4}]$ & $26.0$ & $0.138$ \\
+$2T \times \mathbb{Z}_3$ ($\mathbb{F}_2$, $288$ at) & $12$ & $288$ & $17.3$ & $1/2000$ & $2/2000$ & $3/2000$ & $1.88\!\times\!10^{-4}\;[6.4\!\times\!10^{-5}, 5.5\!\times\!10^{-4}]$ & $148$ & $8.54$ \\
+$2T \times \mathbb{Z}_3$ ($\mathbb{F}_3$, $288$ at) & $12$ & $288$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.18\!\times\!10^{-4}\;[0, 1.51\!\times\!10^{-4}]$ & $>373$ & $>21.5$ \\
+$2T \times \mathbb{Z}_8$ ($\mathbb{F}_2$, $g = 8$) & $12$ & $768$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.87\!\times\!10^{-4}\;[0, 2.40\!\times\!10^{-4}]$ & $>55.6$ & $>3.22$ \\
+$2T \times \mathbb{Z}_8$ ($\mathbb{F}_3$, $g = 8$) & $12$ & $768$ & $17.3$ & $0/2000$ & $0/2000$ & $0/2000$ & $<1.18\!\times\!10^{-4}\;[0, 1.51\!\times\!10^{-4}]$ & $>140$ & $>8.08$ \\
+$4\mathrm{D}$ Twisted ($\mathbb{F}_2$) & $1$ & $896$ & $230.2$ & $1/2000$ & $0/2000$ & $1/2000$ & $2.08\!\times\!10^{-5}\;[3.7\!\times\!10^{-6}, 1.2\!\times\!10^{-4}]$ & $321$ & $1.40$ \\
+$4\mathrm{D}$ Twisted ($\mathbb{F}_3$) & $1$ & $896$ & $230.2$ & $0/2000$ & $0/2000$ & $0/2000$ & $<3.94\!\times\!10^{-5}\;[0, 5.04\!\times\!10^{-5}]$ & $>270$ & $>1.17$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:qldpc-regime1}, Table~\ref{tab:qldpc-shootout}, and Figure~\ref{fig:lifted-qldpc-shootout} resolve the head-to-head shootout cleanly with symmetric $H_X$ versus $H_Z$ error counts across every symmetric code. In Ideal Regime~1, where qutrits pay no hardware penalty, all non-Abelian qutrit lifts and the four-dimensional twisted $\mathbb{F}_3$ code record zero failures at $2{,}000$ shots, while direct $D_4$ $V = 9$ already suffers $45/2{,}000$ weight-$8$ $H_X$ failures. In Nominal Regime~2, the redesigned four-dimensional $(2 D_2 \oplus 2 D_2)$-twisted single-shot $\mathbb{F}_2$ code cuts failures $66.0\times$ relative to direct $D_4$ $V = 9$ ($3/2{,}000$ versus $198/2{,}000$) at an idealized $230.2\,\mathrm{Hz}$ ($13.3\times$ faster than IBM BB12), while the $\mathbb{F}_3$ variant cuts failures $39.6\times$ ($5/2{,}000$). Because IBM BB12, $2T \times \mathbb{Z}_3$, and $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ all hit $0/2{,}000$ failures in Regime~2, Nominal Regime~2 does not separate the zero-failure $R = 12$ codes, and $R = 1$ single-shot memory still trails $R = 12$ BB12 on passive lifetime by $> 41.4\times$ precisely as Theorem~\ref{thm:dlqb-metric-tradeoff} predicts.
+
+Near-threshold Regime~3 resolves all point estimates with non-overlapping Wilson 95\% confidence intervals. Against $288$-atom IBM BB12 ($79/2{,}000$), the $768$-atom non-Abelian girth-$8$ $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ code records $0/2{,}000$ joint failures, yielding a 95\% confidence upper bound of $> 17.9\times$ lower $p_1$ (Rule-of-Three, or $> 11.2\times$ comparing Wilson CI endpoints) and $> 4.48\times$ longer passive lifetime per atom at matched $16.8\,\mathrm{Hz}$ idealized clock. Carrying the full $1.5\times$ qutrit penalty plus leakage, $768$-atom $2T \times \mathbb{Z}_8$ $\mathbb{F}_3$ ($29/2{,}000$) still lowers $p_1$ by $2.91\times$ and raises passive lifetime $1.27\times$ while trailing BB12 on idealized clock ($15.2$ versus $16.8\,\mathrm{Hz}$). Three qualifications keep this comparison fair. First, moving from $288$-atom BB12 to $768$-atom $2T \times \mathbb{Z}_8$ simultaneously increases block length $n$, certified distance $d$, and Tanner girth $g$, so the gain reflects all three factors together rather than girth alone. Second, larger sub-thousand-atom Abelian bivariate-bicycle codes in~\cite{bravyi2024} ($[[288, 12, 18]]_2$ at $576$ dedicated atoms and $[[360, 12, \le 24]]_2$ at $720$ dedicated atoms) were not benchmarked here. Third, realized crossed-AOD clock speeds will sit below the idealized RMS upper bounds.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figure/fig3-lifted-qldpc-shootout.pdf}
+\caption{Panel~A: Near-threshold Regime~3 ($2{,}000$-shot) two-sector BP-OSD-2 per-logical cycle error rates $p_1$ with Wilson 95\% confidence intervals (vertical dashed line marks IBM BB12, leftward arrow marks the $0/2{,}000$ upper bound on girth-$8$ $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$). Panel~B: idealized parallel logical clock rate versus passive lifetime per dedicated atom in Regime~3, separating the $13.2\times$ single-shot clock frontier from the $R = 12$ passive memory frontier~\cite{pollard2026repo}.}
+\label{fig:lifted-qldpc-shootout}
+\end{figure}
+
+Equal-atom ($288$-atom) comparisons in Regime~3 reinforce this picture candidly. Both $2T \times \mathbb{Z}_3$ $\mathbb{F}_2$ ($[[144, 8, 10]]_2$, $61/2{,}000$) and $2T \times \mathbb{Z}_3$ $\mathbb{F}_3$ ($[[144, 8, 12]]_3$, matched exact $d = 12$, $231/2{,}000$) trail $288$-atom qubit IBM BB12 on per-logical $p_1$ and passive lifetime, exposing the $1.5\times$ qutrit hardware and leakage penalty cleanly and identifying native-qubit ($\mathbb{F}_2$) girth-$8$ $2T \times \mathbb{Z}_8$ as the strongest memory candidate among the eight benchmarked codes. Four paired negative controls run on $1{,}000$ identical deterministic noise streams (Table~\ref{tab:qldpc-controls}) confirm non-circularity across OSD-2 post-processing, check weight and girth, and physical shuttle heating.
+
+\begin{table}[tb]
+\centering
+\caption{Paired circuit-level negative controls ($1{,}000$ identical deterministic noise shots) testing OSD-2 ablation, check-weight and girth degradation at matched layout RMS, and rushed shuttle heating~\cite{pollard2026repo}.}
+\label{tab:qldpc-controls}
+\scriptsize
+\renewcommand{\arraystretch}{1.07}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\textwidth}{@{}lcc>{\raggedright\arraybackslash}X@{}}
+\toprule
+Paired control & Baseline fail & Mutant fail & Diagnostic effect \\
+\midrule
+OSD-2 ablation ($2T \times \mathbb{Z}_8$ $\mathbb{F}_2$, R3) & $1/1{,}000$ & $34/1{,}000$ & $34.0\times$ logical degradation without OSD-2 \\
+OSD-2 ablation (IBM BB12, R3) & $43/1{,}000$ & $101/1{,}000$ & $2.35\times$ logical degradation without OSD-2 \\
+Weight-$8$ / girth-$4$ mutant ($u = -1$, R3) & $1/1{,}000$ & $976/1{,}000$ & $976\times$ collapse at matched $31.02\,\mu\mathrm{m}$ RMS ($k = 12, d = 6$) \\
+Rushed $0.4\times T_s^*$ hot shuttling (R2) & $0/1{,}000$ & $1{,}000/1{,}000$ & Complete saturation ($1.62 \times 10^3\times$ phonon heating) \\
+\bottomrule
+\end{tabularx}
+\end{table}

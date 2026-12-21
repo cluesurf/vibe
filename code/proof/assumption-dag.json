@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 424,
-  "leanModuleCount": 338,
-  "theoremCount": 2235,
+  "moduleCount": 428,
+  "leanModuleCount": 342,
+  "theoremCount": 2247,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 255,
+    "frontier_boundary": 259,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1179,
+    "frontier_boundary": 1191,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -168,10 +168,13 @@
     "Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps",
     "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion",
     "Vibe.D4HawkingPagePLRigidityAndModularScaling",
+    "Vibe.D4HighOrderLoopBootstrapSDP",
     "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
     "Vibe.D4HypercubePurityAndQutritGapBootstrap",
     "Vibe.D4KoteckyPreissAndTransferMatrixPurity",
+    "Vibe.D4LargeScaleGaugeAndChiralOverlap",
     "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
+    "Vibe.D4LiftedQLDPCBB12Shootout",
     "Vibe.D4LoopBootstrapSDP",
     "Vibe.D4MassGap",
     "Vibe.D4MassGapExt",
@@ -283,6 +286,7 @@
     "Vibe.IsometricBranchingGaugeAndThermodynamicD4SMG",
     "Vibe.IsotropicRollbackWaveEngine",
     "Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush",
+    "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary",
     "Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi",
     "Vibe.LatticePi4WittenAnd4DChiralSMG",
     "Vibe.LatticeQuantizationAndHyperbolicCrypto",
@@ -3801,6 +3805,28 @@
       ]
     },
     {
+      "module": "Vibe.D4HighOrderLoopBootstrapSDP",
+      "file": "Vibe/D4HighOrderLoopBootstrapSDP.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.D4LoopBootstrapSDP"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.D4LoopBootstrapSDP"
+      ]
+    },
+    {
       "module": "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
       "file": "Vibe/D4HurwitzInclinedO4AndCurvedWaveStability.lean",
       "isLeanModule": true,
@@ -3853,6 +3879,22 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.D4LargeScaleGaugeAndChiralOverlap",
+      "file": "Vibe/D4LargeScaleGaugeAndChiralOverlap.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
       "file": "Vibe/D4LatticeQuantizationAndHyperbolicRouting.lean",
       "isLeanModule": true,
@@ -3876,6 +3918,22 @@
         "Vibe.CuspGrowth",
         "Vibe.Geometry"
       ]
+    },
+    {
+      "module": "Vibe.D4LiftedQLDPCBB12Shootout",
+      "file": "Vibe/D4LiftedQLDPCBB12Shootout.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.D4LoopBootstrapSDP",
@@ -6872,6 +6930,22 @@
       "transitiveVibeImports": [
         "Vibe.Base.D4Roots"
       ]
+    },
+    {
+      "module": "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary",
+      "file": "Vibe/L42UnifiedCausalDynamicsAndLorentzBoundary.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi",

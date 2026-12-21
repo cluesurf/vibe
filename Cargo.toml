@@ -252,6 +252,9 @@ members = [
   "code/compute/physics/e8-triality-albert-three-generations-rust",
   "code/compute/physics/reversible-nonamenable-quantum-necessity-rust",
   "code/compute/physics/discrete-entanglement-gravity-spin10-rust",
+  "code/compute/physics/d4-high-order-loop-bootstrap-rust",
+  "code/compute/physics/d4-lifted-qldpc-bb12-rust",
+  "code/compute/physics/d4-large-scale-gauge-chiral-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [

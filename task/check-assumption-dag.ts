@@ -534,6 +534,10 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov',
   'Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion',
   'Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge',
+  'Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary',
+  'Vibe.D4HighOrderLoopBootstrapSDP',
+  'Vibe.D4LiftedQLDPCBB12Shootout',
+  'Vibe.D4LargeScaleGaugeAndChiralOverlap',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

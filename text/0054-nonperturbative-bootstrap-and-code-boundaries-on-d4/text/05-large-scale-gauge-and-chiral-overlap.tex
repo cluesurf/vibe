@@ -1,0 +1,303 @@
+\section{Gauge Chirality}
+\label{sec:chiral}
+
+Nonperturbative four-dimensional chiral gauge theory on a $D_4$ horosphere rests on three finite-volume tests: resolving horosphere gauge ordering without period-$2$ edge artifacts~\cite{binder1981}, verifying that an $O(1)$ paramagnetic $\mathrm{Spin}(7)$ symmetric mass generation (SMG) mirror window~\cite{eichten1986,kaplan1992,wang2020} survives dynamical $\mathrm{SU}(2)_L$ gauge fluctuations on unit-multiplicity simple lattices, and testing native four-dimensional $D_4$ massless Ginsparg--Wilson Neuberger overlap fermions~\cite{ginsparg1982,neuberger1998,luscher1999} head-to-head against matched-volume hypercubic $\mathbb{Z}^4$. Compiled multithreaded simulations in safe Rust paired with independent TypeScript dual-method parity checks and three Lean~4 theorems evaluate all three sectors directly, establishing two confirmations alongside a candid negative refutation on rough-field $\mathrm{U}(1)_Y$ chiral phases.
+
+\subsection{Simple Crossings}
+\label{subsec:simple-crossings}
+
+A periodic quotient of $D_4$ is strictly simple (zero self-loops, zero parallel $2$-cycles, $24$ distinct nearest neighbors, and $32 N$ distinct equilateral triangles) once every orthogonal torus period satisfies $L_\mu \ge 4$ or on the isotropic quotient $D_4 / (4 D_4)$. To eliminate period-$2$ mixing, we simulate three strictly simple four-dimensional $D_4$ horosphere strip complexes ($L_5 = 6$, $\beta_{\mathrm{UV}} = 8.88$, golden warp $w = \varphi^{-2} = 0.381966$): orthogonal $[4, 4, 4, 4]$ ($N = 128$, $4{,}096$ triangles), isotropic $D_4 / (4 D_4)$ ($N = 256$, $8{,}192$ triangles), and orthogonal $[6, 6, 6, 6]$ ($N = 648$, $20{,}736$ triangles), each paired against a strictly simple triangle-free $z_h = 24$ random-regular bipartite control of identical size. On a strip complex with radial $\mathrm{SU}(2)$ links $U_r$ connecting lateral holonomy pairs $V_a, V_b$, the warped gauge action and infrared holonomy Binder cumulant~\cite{binder1981} are
+\begin{align}
+\label{eq:strip-action-binder}
+S_{\mathrm{strip}} &\;=\; -\beta_{\mathrm{UV}}\,\frac{1}{2}\Tr(V_0) - 2\sum_{e \in \mathrm{rad}} \beta_e\,u_{\mathrm{rad}}(e) - 2\beta_{\mathrm{horiz}}\sum_{e \in \mathrm{horiz}} u_{\mathrm{horiz}}(e), \\
+m &\;=\; \frac{1}{N}\sum_{x=1}^{N} \frac{1}{2}\Tr(V_{\mathrm{IR}, x}),
+\qquad
+U_4(N) \;=\; 1 - \frac{\langle m^4 \rangle}{3\langle m^2 \rangle^2}, \nonumber
+\end{align}
+where radial couplings contract geometrically as $\beta_{\mathrm{UV}} w^{d}$ along depth $d = 0, \dots, L_5 - 1$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Simple Quotient Girth]
+\label{thm:dlgc-simple-girth}
+On four-dimensional $D_4$ periodic quotients:
+\begin{enumerate}
+\item Every orthogonal torus $D_4 / \bigl((\prod_\mu L_\mu \mathbb{Z}) \cap D_4\bigr)$ with $L_\mu \ge 4$ for all $\mu$, as well as the isotropic quotient $D_4 / (4 D_4)$, maps all $24$ minimal $D_4$ roots to pairwise distinct sites ($0$ parallel $2$-cycles) and maps every equilateral root triangle to three pairwise distinct vertices.
+\item Every site touches $192 = 6 \times 32$ ordered equilateral root triangles, giving exact simple-triangle censuses $32 \cdot 128 = 4{,}096$, $32 \cdot 256 = 8{,}192$, and $32 \cdot 648 = 20{,}736$, whereas $L_0 = 2$ admits an explicit parallel $2$-cycle collision.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Every root difference $r_i - r_j$ ($i \neq j$) has integer coordinates in $\{-2, -1, 0, 1, 2\}$ and cannot have all coordinates divisible by $4$ with even quarter-sum, so all $24$ shifts are pairwise distinct on both quotient families. Explicit enumeration at the origin counts $192$ ordered root triangles ($32$ unordered per site), while $(1, 1, 0, 0) - (-1, 1, 0, 0) = (2, 0, 0, 0)$ witnesses a period-$2$ collision at $L_0 = 2$. Both parts are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+All six complexes verify local $\mathrm{SU}(2)$ gauge invariance ($\le 4.17 \times 10^{-15}$), microcanonical overrelaxation conservation ($3.36 \times 10^{-15}$), free-leaf Bessel disorder at $\beta_{\mathrm{horiz}} = 0$ ($1 - u_{\mathrm{rad}}(5) = 0.981954$ within $0.00216$), and near-critical hot-versus-cold agreement ($\le 0.0194$, using Kennedy--Pendleton heat-bath, overrelaxation, and embedded-Ising $\mathbb{Z}_2$ Wolff clusters~\cite{wolff1989}). Every volume pair exhibits a single monotonic Binder crossing ($\mathrm{flips} = 1$) inside $[0.83, 0.895]$ (Table~\ref{tab:binder-crossings} and Figure~\ref{fig:d4-gauge-chiral-overlap}A).
+
+\begin{table}[tb]
+\centering
+\caption{Strictly simple $2$-cycle-free four-dimensional $D_4$ horosphere Binder crossings ($N = 128, 256, 648$) versus matched triangle-free simple $z_h = 24$ bipartite controls ($\beta_{\mathrm{BP}} = 0.859335$, $\mathrm{flips} = 1$ on all pairs)~\cite{pollard2026repo}.}
+\label{tab:binder-crossings}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Complex family & Volume pair & Same torus shape & Crossing $\beta_c \pm \mathrm{SE}$ & $\Delta\beta_c$ vs $\beta_{\mathrm{BP}}$ & $\gamma/(d\nu) \pm \mathrm{SE}$ & $D_4 - \mathrm{Rnd}$ shift ($z$) \\
+\midrule
+Simple $4\mathrm{D}$ $D_4$ & $128$ vs $256$ & No (ortho vs iso) & $0.87281 \pm 0.00333$ & $+0.01348$ & $0.569 \pm 0.077$ & $+0.00999 \pm 0.00617$ ($+1.62\sigma$) \\
+Simple $4\mathrm{D}$ $D_4$ & $256$ vs $648$ & No (iso vs ortho) & $0.87128 \pm 0.00484$ & $+0.01195$ & $0.589 \pm 0.172$ & $+0.00661 \pm 0.00536$ ($+1.23\sigma$) \\
+Simple $4\mathrm{D}$ $D_4$ & $128$ vs $648$ & Yes ($[4^4]$ vs $[6^4]$) & $0.87201 \pm 0.00218$ & $+0.01267$ & $0.587 \pm 0.062$ & $+0.00775 \pm 0.00285$ ($+2.72\sigma$) \\
+\midrule
+Bipartite $z_h = 24$ & $128$ vs $256$ & Bipartite control & $0.86283 \pm 0.00519$ & $+0.00349$ & $0.508 \pm 0.077$ & baseline \\
+Bipartite $z_h = 24$ & $256$ vs $648$ & Bipartite control & $0.86468 \pm 0.00231$ & $+0.00534$ & $0.697 \pm 0.077$ & baseline \\
+Bipartite $z_h = 24$ & $128$ vs $648$ & Bipartite control & $0.86426 \pm 0.00183$ & $+0.00492$ & $0.617 \pm 0.047$ & baseline \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Critical-window horosphere scan on strictly simple four-dimensional $D_4$ ($N = 128, 256, 648$, $w = \varphi^{-2}$, $L_5 = 6$) reporting horizontal plaquette $u_h$, Binder cumulants $U_4 \pm \mathrm{SE}$, scaled susceptibility $N m^2$, and warped radial disorder $(1 - u_5)_{D_4}$~\cite{pollard2026repo}.}
+\label{tab:binder-scan}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$\beta_{\mathrm{horiz}}$ & $u_h(648)$ & $U_4(128) \pm \mathrm{SE}$ & $U_4(256) \pm \mathrm{SE}$ & $U_4(648) \pm \mathrm{SE}$ & $N m^2$ ($128 / 256 / 648$) & $(1 - u_5)_{D_4}(648)$ \\
+\midrule
+$0.830000$ & $0.2035$ & $0.157 \pm 0.011$ & $0.111 \pm 0.014$ & $0.089 \pm 0.037$ & $2.74 / 3.05 / 3.31$ & $0.98248 \pm 0.00038$ \\
+$0.850000$ & $0.2091$ & $0.273 \pm 0.007$ & $0.198 \pm 0.011$ & $0.133 \pm 0.036$ & $4.02 / 4.83 / 6.25$ & $0.98169 \pm 0.00022$ \\
+$0.859335$ & $0.2120$ & $0.292 \pm 0.011$ & $0.274 \pm 0.014$ & $0.225 \pm 0.030$ & $4.89 / 6.41 / 8.83$ & $0.98202 \pm 0.00035$ \\
+$0.868000$ & $0.2152$ & $0.353 \pm 0.012$ & $0.333 \pm 0.018$ & $0.318 \pm 0.029$ & $6.21 / 8.57 / 13.04$ & $0.98195 \pm 0.00030$ \\
+$0.876000$ & $0.2197$ & $0.408 \pm 0.012$ & $0.421 \pm 0.012$ & $0.442 \pm 0.016$ & $7.62 / 11.72 / 22.80$ & $0.98189 \pm 0.00012$ \\
+$0.884000$ & $0.2251$ & $0.447 \pm 0.012$ & $0.480 \pm 0.011$ & $0.548 \pm 0.010$ & $9.08 / 15.52 / 36.35$ & $0.98226 \pm 0.00036$ \\
+$0.895000$ & $0.2337$ & $0.506 \pm 0.006$ & $0.556 \pm 0.006$ & $0.617 \pm 0.006$ & $12.03 / 22.46 / 58.34$ & $0.98210 \pm 0.00032$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Because universal Binder amplitudes $U_4^*$ depend mildly on torus aspect geometry, the strictly same-shape orthogonal pair $[4^4]$ versus $[6^4]$ ($128$ versus $648$, full scan in Table~\ref{tab:binder-scan}) provides the cleanest comparison, resolving a suggestive upward local-clustering / $3$-cycle shift of $+0.00775 \pm 0.00285$ ($+2.72\sigma$, below $3\sigma$) above the matched simple bipartite control and $+0.01267$ ($+5.8\sigma$) above the infinite-tree Bethe--Peierls threshold $\beta_{\mathrm{BP}} = 0.859335$. Both mixed-shape pairs involving isotropic $D_4 / (4 D_4)$ match in crossing position and sign but remain individually below $2\sigma$ ($+1.62\sigma$ and $+1.23\sigma$). Meanwhile, warped radial plaquettes remain disordered at $\beta_{\mathrm{horiz}} = 2.50$ ($1 - u_{\mathrm{rad}}(5) = 0.98445 \pm 0.00145$ at $N = 648$ versus $0.15838 \pm 0.00350$ on the unwarped $N = 128$ control).
+
+\subsection{Gauged Mirrors}
+\label{subsec:gauged-mirrors}
+
+Removing collapsed-edge and collapsed-triangle multiplicity reweighting, we simulate dynamical $\mathrm{SU}(2)_L$-gauged $\mathrm{Spin}(7)$ symmetric mass generation~\cite{wang2020} ($y_{\mathrm{Yuk}} = 1.0$, $\beta_T = 2.0$, $t_{\mathrm{hop}} = 1.0$, $N_q = 16$ Gauss--Legendre $S^3$ quadrature, exact $\mathbb{Z}_2$ Polyakov-loop cuts along all four axes) directly on unit-multiplicity simple $D_4$ lattices at $N = 128$ ($[4^4]$) and $N = 256$ ($D_4 / (4 D_4)$, spanning $2^{1/4} \approx 19\%$ linear size across two torus shapes). With unit quaternion rotors $\phi_x \in S^3$, $\mathrm{SU}(2)_L$ links $U_{xy}$, and two-site cluster log-weight $\ell_T(o_{xy})$ evaluated at gauge-covariant edge overlap $o_{xy} = \phi_x \cdot (U_{xy} \phi_y)$, the action and observables are
+\begin{align}
+\label{eq:smg-action-obs}
+S_{\mathrm{SMG}} &\;=\; -\beta_{\mathrm{gauge}}\sum_{t} \frac{1}{2}\RePart\Tr(U_t) - \sum_{\langle xy \rangle} \left(\frac{\beta_{\mathrm{rotor}}}{4}\,o_{xy} + \frac{1}{24}\,\ell_T(o_{xy})\right), \\
+L_H &\;=\; \langle o_{xy} \rangle,
+\qquad
+\chi_{\mathrm{Landau}} \;=\; \frac{1}{N}\left\langle \Bigl\|\sum_x \phi_x^{\mathrm{L}}\Bigr\|^2 \right\rangle,
+\qquad
+\chi_{\mathrm{gauge}} \;=\; \frac{1}{N^2}\sum_{x_0} \left\langle \Bigl\|\sum_{y} U_{\gamma(x_0, y)} \phi_y\Bigr\|^2 \right\rangle, \nonumber
+\end{align}
+where $\gamma(x_0, y)$ denotes the breadth-first spanning-tree path from root $x_0$ (so $\chi_{\mathrm{gauge}}$ reduces identically to $\chi_{\mathrm{Landau}}$ at $U = I$), with analogous staggered projections $\chi_{\mathrm{stag}, L}$ and $\chi_{\mathrm{stag}, g}$ averaged over all six $D_4$ staggered modes $q^* = (\pi, \pi, 0, 0)$ (comparing against the standard Smit--Swift Yukawa point $(0, 0)$~\cite{swift1984,smit1986}). Local $\mathrm{SU}(2)_L$ gauge invariance holds to $\le 2.22 \times 10^{-16}$, exact $\beta_{\mathrm{gauge}} = 0$ single-link integrals match Monte Carlo within $0.00167$ ($\max Z = 2.08$), Landau gauge fixing converges below $\max|\partial_\mu A_\mu| \le 4.000 \times 10^{-8}$, SMG hot-versus-cold blocks agree within $\max \Delta L_H = 0.0028$, and all $6$ five-copy Gribov audits across $\beta_{\mathrm{gauge}} \in \{1, 2, 4\}$ stay within $\le 5.35 \times 10^{-7}$.
+
+\begin{table}[tb]
+\centering
+\caption{Unit-multiplicity simple $D_4$ ($N = 128 \to 256$) dynamical $\mathrm{SU}(2)_L$-gauged $\mathrm{Spin}(7)$ SMG scaling across $\beta_{\mathrm{gauge}} \in \{0, 1, 2, 4, \infty\}$ alongside Higgs FM, Smit--Swift~\cite{swift1984,smit1986}, and AF-seeded N\'eel controls~\cite{pollard2026repo}.}
+\label{tab:simple-smg-fss}
+\footnotesize
+\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccccc@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{Panel A: Ordered Higgs FM, Smit--Swift crossover, and AF-seeded N\'eel controls}} \\
+\midrule
+Regime $(\beta_r, g_{4f})$ & $\beta_g$ & $P_{\mathrm{tri}}$ & $L_H$ & $\chi_{\mathrm{gauge}}$ & $\chi_{\mathrm{stag}, g}$ & $\chi_{\mathrm{Landau}}$ & $\alpha_L$ / $\alpha_{sL}$ \\
+ & & $(256)$ & $(256)$ & $(128 \to 256)$ & $(128 \to 256)$ & $(128 \to 256)$ & \\
+\midrule
+Higgs $(+0.8, 0)$ & $0$ & $0.000$ & $+0.069$ & $1.17 \to 1.19$ & $0.96 \to 0.95$ & $1.95 \to 2.34 \pm 0.13$ & $+0.27$ / $+0.03$ \\
+Higgs $(+0.8, 0)$ & $2$ & $0.720$ & $+0.297$ & $17.74 \to 32.49$ & $0.67 \to 0.73$ & $36.92 \to 75.58 \pm 3.17$ & $+1.03$ / $-0.07$ \\
+Higgs $(+0.8, 0)$ & $4$ & $0.866$ & $+0.371$ & $34.97 \to 55.93$ & $0.53 \to 0.63$ & $50.63 \to 92.77 \pm 7.39$ & $+0.87$ / $-0.12$ \\
+Higgs $(+0.8, 0)$ & $\infty$ & $1.000$ & $+0.488$ & $59.38 \to 117.68$ & $0.38 \to 0.40$ & $59.19 \to 118.16 \pm 0.73$ & $+1.00$ / $+0.05$ \\
+Smit--Swift $(0, 0)$ & $4$ & $0.866$ & $+0.022$ & $1.41 \to 1.31$ & $0.93 \to 0.94$ & $1.55 \to 1.56 \pm 0.06$ & $+0.01$ / $-0.08$ \\
+\addlinespace[2.0pt]
+AF N\'eel $(-4, 2)$ & $2$ & $0.717$ & $-0.166$ & $0.43 \to 0.48$ & $5.18 \to 10.71$ & $0.15 \to 0.15 \pm 0.01$ & $+0.01$ / $+1.15$ \\
+AF N\'eel $(-4, 2)$ & $4$ & $0.866$ & $-0.170$ & $0.31 \to 0.40$ & $9.60 \to 18.08$ & $0.14 \to 0.14 \pm 0.01$ & $-0.00$ / $+0.99$ \\
+AF N\'eel $(-4, 2)$ & $\infty$ & $1.000$ & $-0.197$ & $0.13 \to 0.11$ & $21.65 \to 41.46$ & $0.12 \to 0.12 \pm 0.00$ & $-0.02$ / $+0.94$ \\
+\bottomrule
+\end{tabular*}
+\vspace{4pt}
+
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+\toprule
+\multicolumn{6}{@{}l}{\textbf{Panel B: Paramagnetic SMG window ($15/15$ rows across $\beta_g \in \{0, 1, 2, 4, \infty\}$, $P_{\mathrm{tri}} \in [0, 1]$)}} \\
+\midrule
+SMG $(\beta_r, g_{4f})$ & $L_H (256)$ & $\chi_{\mathrm{gauge}}$ $(128 \to 256)$ & $\chi_{\mathrm{stag}, g}$ $(128 \to 256)$ & $\chi_{\mathrm{Landau}}$ $(128 \to 256)$ & $\alpha_L$ / $\alpha_{sL}$ \\
+\midrule
+Unfrust. $(0, 1)$ & $[0.001, 0.003]$ & \shortstack{$0.99\text{--}1.03$ \\ $\to 0.97\text{--}1.13$} & \shortstack{$0.92\text{--}1.01$ \\ $\to 0.98\text{--}1.01$} & \shortstack{$1.00\text{--}1.06$ \\ $\to 0.98\text{--}1.11$} & \shortstack{$-0.12\text{--}0.14$ \\ / $-0.02\text{--}0.13$} \\
+\addlinespace[3.0pt]
+Strong $(0, 2)$ & $[-0.001, 0.001]$ & \shortstack{$0.99\text{--}1.07$ \\ $\to 0.99\text{--}1.05$} & \shortstack{$0.97\text{--}1.07$ \\ $\to 0.96\text{--}1.01$} & \shortstack{$0.94\text{--}1.03$ \\ $\to 0.96\text{--}1.07$} & \shortstack{$-0.04\text{--}0.10$ \\ / $0.01\text{--}0.09$} \\
+\addlinespace[3.0pt]
+Frust. $(-0.5, 1)$ & $[-0.031, -0.025]$ & \shortstack{$0.62\text{--}0.93$ \\ $\to 0.56\text{--}0.93$} & \shortstack{$1.01\text{--}1.43$ \\ $\to 1.02\text{--}1.31$} & \shortstack{$0.56\text{--}0.76$ \\ $\to 0.56\text{--}0.75$} & \shortstack{$-0.05\text{--}0.02$ \\ / $-0.12\text{--}0.10$} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:simple-smg-fss} confirms clean separation on $2$-cycle-free four-dimensional $D_4$: all $15/15$ SMG rows stay strictly $O(1)$ paramagnetic bounded ($|\alpha_L| \le 0.14$, $|\alpha_{sL}| \le 0.13$, $\chi_{\mathrm{stag}, g}(256) \le 1.31$), whereas ordered Higgs FM ($\alpha_L \in [0.87, 1.03]$) and AF-seeded N\'eel ($\alpha_{sL} \in [0.94, 1.15]$, $\chi_{\mathrm{stag}, g}$ doubling from $5.18 \to 10.71$ up to $21.65 \to 41.46$) scale as $O(N)$ at $\beta_{\mathrm{gauge}} = 2, 4, \infty$. The two-site $\mathrm{Spin}(7)$ cluster weight remains a finite-cluster effective proxy rather than an unquenched lattice-wide four-fermion determinant at $N = 256$.
+
+\subsection{Native Overlap}
+\label{subsec:native-overlap}
+
+Defining native four-dimensional $D_4$ fermions directly over the $12$ positive roots $r \in \Phi_+$ yields the $24$-root Wilson--Dirac operator
+\begin{align}
+\label{eq:native-d4-wilson-dirac}
+\bigl[D_W^{(D_4)}(U)\psi\bigr](x) &\;=\; (2 r_W - m_0)\psi(x) \nonumber \\
+&\quad + \frac{1}{12}\sum_{r \in \Phi_+} \Bigl[(-r_W I + \gamma \cdot r) U_{x, r}\psi(x + r) + (-r_W I - \gamma \cdot r) U_{x - r, r}^\dagger \psi(x - r)\Bigr].
+\end{align}
+In momentum space ($c_\mu = \cos p_\mu$, $s_\mu = \sin p_\mu$), its kinetic vector and Wilson mass term are
+\begin{equation}
+\label{eq:native-d4-dispersion}
+K_{D_4, \mu}(p) \;=\; \frac{1}{3} s_\mu \sum_{\nu \neq \mu} c_\nu,
+\qquad
+W_{D_4}(p) \;=\; 2 r_W - \frac{r_W}{3} \sum_{\mu < \nu} c_\mu c_\nu,
+\end{equation}
+matching $i\gamma \cdot p + (r_W / 2) p^2$ with isotropic $O(p^3)$ and $O(p^4)$ corrections while compressing the Brillouin-zone Wilson spectrum threefold relative to $\mathbb{Z}^4$. Setting $H_W = \gamma_5 D_W^{(D_4)}$, $S = \sgn(H_W)$, $D_{\mathrm{ov}} = I + \gamma_5 S$, $\hat{\gamma}_5 = -S$, and projectors $P_R = (I + \gamma_5)/2$ and $\hat{P}_L = (I - \hat{\gamma}_5)/2$ yields exact lattice chirality~\cite{ginsparg1982,neuberger1998,luscher1999}.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Native Overlap Compression]
+\label{thm:dlgc-native-overlap}
+For the native $24$-root four-dimensional $D_4$ Wilson--Dirac operator~\eqref{eq:native-d4-wilson-dirac} at $r_W = 1$:
+\begin{enumerate}
+\item Across the entire Brillouin zone ($c_\mu \in [-1, 1]$), $0 \le W_{D_4}(c) \le 8/3$ (a $3.00\times$ bandwidth compression relative to $\mathbb{Z}^4$'s $[0, 8]$), with $W_{D_4}(c) = 0$ if and only if $c_\mu = 1$ for all $\mu$ or $c_\mu = -1$ for all $\mu$ (the unique physical zero modulo the $D_4^*$ reciprocal vector $(\pi, \pi, \pi, \pi)$).
+\item Every non-physical zero of $K_{D_4}(p) = 0$ satisfies $2 \le W_{D_4}(c) \le 8/3$, isolating the exact single-species overlap window $m_0 \in (0, 2)$ with symmetric midpoint $m_0 = 1$ (doubler condition ratio $1.667$ versus $7.000$ on $\mathbb{Z}^4$).
+\item For any finite-dimensional complex matrices satisfying $\gamma_5^2 = I$ and $S^2 = I$, the overlap operator $D_{\mathrm{ov}} = I + \gamma_5 S$ and modified chirality $\hat{\gamma}_5 = -S$ obey
+\begin{equation}
+\label{eq:gw-identities}
+D_{\mathrm{ov}}\gamma_5 + \gamma_5 D_{\mathrm{ov}} \;=\; D_{\mathrm{ov}}\gamma_5 D_{\mathrm{ov}},
+\qquad
+\hat{\gamma}_5^2 \;=\; I,
+\qquad
+D_{\mathrm{ov}}\hat{P}_L \;=\; P_R D_{\mathrm{ov}}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $c_\mu \in [-1, 1]$, the symmetric pair sum satisfies
+\[
+\sum_{\mu < \nu} c_\mu c_\nu \;=\; \frac{1}{2}\!\left(\sum_\mu c_\mu\right)^{\!2} - \frac{1}{2}\sum_\mu c_\mu^2 \;\in\; [-2, 6],
+\]
+giving $0 \le W_{D_4}(c) \le 8/3$ with equality at $0$ strictly when all $c_\mu$ share sign $\pm 1$. Whenever $K_{D_4}(p) = 0$ away from those two points, every coordinate satisfies either $s_\mu = 0$ ($c_\mu = \pm 1$) or $\sum_{\nu \neq \mu} c_\nu = 0$, and exhaustive case analysis forces $\sum_{\mu < \nu} c_\mu c_\nu \le 0$, hence $W_{D_4}(c) \ge 2$. Direct matrix expansion using $\gamma_5^2 = S^2 = I$ verifies~\eqref{eq:gw-identities}. All three statements are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Finite-Size Crossing and Doubling]
+\label{thm:dlgc-binder-fss}
+For finite-size scaling of Binder cumulants and gauge-covariant susceptibilities:
+\begin{enumerate}
+\item Under the finite-size Binder scaling ansatz ($a_1, \nu, \omega > 0$)
+\[
+U_4(\beta, L) \;=\; U^* + a_1 (\beta - \beta_c) L^{1/\nu} + c L^{-\omega},
+\]
+any two linear sizes $0 < L_1 < L_2$ intersect at a unique crossing
+\begin{equation}
+\label{eq:binder-fss-crossing}
+\beta_\times(L_1, L_2) \;=\; \beta_c + \frac{c}{a_1}\,\frac{L_1^{-\omega} - L_2^{-\omega}}{L_2^{1/\nu} - L_1^{1/\nu}},
+\end{equation}
+whose sign matches $\sgn(c)$ and whose shift $|\beta_\times - \beta_c|$ contracts under rescaling $L \mapsto r L$ ($r > 1$) by the exact geometric factor $r^{-(\omega + 1/\nu)} < 1$.
+\item For power-law susceptibilities $\chi(N) = A N^\alpha$ ($A > 0$), doubling volume $N = 128 \to 256$ obeys $\chi(256)/\chi(128) = 2^\alpha$, cleanly separating $O(1)$ paramagnetic SMG ($\alpha = 0$, ratio $1$) from ordered growth ($\alpha \ge 1/2$, ratio $\ge \sqrt{2}$), while finite-volume audits ($N \le 648$, $N \le 256$, $N \le 32$) leave infinite-volume and continuum chiral limits open.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Equating $U_4(\beta, L_1) = U_4(\beta, L_2)$ solves uniquely for~\eqref{eq:binder-fss-crossing}, and substituting $(r L_1, r L_2)$ factors
+\[
+\frac{r^{-\omega}}{r^{1/\nu}} \;=\; r^{-(\omega + 1/\nu)} \;<\; 1.
+\]
+Substituting $256 = 2 \cdot 128$ yields $\chi(256)/\chi(128) = 2^\alpha$, which equals $1$ at $\alpha = 0$ and is at least $\sqrt{2}$ for $\alpha \ge 1/2$. Both parts and the scope boundary are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Dense complex Hermitian eigendecomposition ($O(N^3)$) restricts exact overlap audits to volumes $N \in \{8, 16, 32\}$ ($32 \times 32$ to $128 \times 128$ matrices). Because $2$-cycle-free $D_4$ quotients require $L_\mu \ge 4$ ($N \ge 128$), Table~\ref{tab:overlap-topology} discloses the exact torus topology of every overlap lattice: all three native $D_4$ overlap tori are strictly self-loop-free while retaining period-$2$ parallel $2$-cycles, whereas $\mathbb{Z}^4 [2, 2, 2, 1]$ ($N = 8$) carries $8$ self-loops along its $L_3 = 1$ axis ($N = 16$ and $N = 32$ are strictly self-loop-free on both lattices).
+
+\begin{table}[tb]
+\centering
+\caption{Exact torus topology census for native four-dimensional $D_4$ and matched-volume hypercubic $\mathbb{Z}^4$ Neuberger overlap audits, distinguishing self-loop-free tori from $2$-cycle-free quotients~\cite{pollard2026repo}.}
+\label{tab:overlap-topology}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Overlap torus & Family & $N$ & Directed hops/site & Distinct nbrs & Parallel $2$-cycles & Self-loops & Topology status \\
+\midrule
+Native $4\mathrm{D}$ $[2, 2, 2, 2]$ & $D_4$ & $8$ & $12$ & $6$ & $144$ & $0$ & Self-loop-free, period-$2$ \\
+Native $4\mathrm{D}$ $D_4 / (2 D_4)$ & $D_4$ & $16$ & $12$ & $12$ & $96$ & $0$ & Self-loop-free, period-$2$ \\
+Native $4\mathrm{D}$ $[4, 4, 2, 2]$ & $D_4$ & $32$ & $12$ & $13$ & $224$ & $0$ & Self-loop-free ($L_2 = L_3 = 2$) \\
+\midrule
+Hypercubic $\mathbb{Z}^4 [2, 2, 2, 1]$ & $\mathbb{Z}^4$ & $8$ & $4$ & $3$ & $12$ & $8$ & $L_3 = 1$ self-loop axis \\
+Hypercubic $\mathbb{Z}^4 [2, 2, 2, 2]$ & $\mathbb{Z}^4$ & $16$ & $4$ & $4$ & $32$ & $0$ & Self-loop-free, period-$2$ \\
+Hypercubic $\mathbb{Z}^4 [4, 2, 2, 2]$ & $\mathbb{Z}^4$ & $32$ & $4$ & $5$ & $48$ & $0$ & Self-loop-free ($L_1 = L_2 = L_3 = 2$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Exact machine-precision overlap identities on isotropic $D_4 / (2 D_4)$ ($N = 16$) and small-amplitude ($|\theta| \le g_1$, $g_1 = 0.03 \to 0.08$) anomaly scaling on self-loop-free $D_4 [4, 4, 2, 2]$ ($N = 32$) are summarized in Table~\ref{tab:overlap-identities}. Here the chiral phase $\theta = \arg\det$ is evaluated in the polar-projection basis relative to the trivial background $U = I$ without inserting L\"uscher's local measure current $\mathfrak{L}_\eta$~\cite{luscher1999}. On smooth small-amplitude fields, anomaly-free Standard Model $\mathbf{16}_L$ scales cleanly as $g_1^{5.03}$ ($5.01$ under curved gauge variation) against $g_1^{3.02}$ ($2.95\text{--}2.96$) for cubic and linear-plus-cubic anomalous controls, while vector-like pairs stay real to machine precision.
+
+\begin{table}[tb]
+\centering
+\caption{Native four-dimensional $D_4$ massless overlap algebraic residuals ($N = 16$ isotropic $D_4 / (2 D_4)$, $N = 8$ TS parity) and small-amplitude ($g_1 = 0.03 \to 0.08$) anomaly scaling ($N = 32$ $[4, 4, 2, 2]$)~\cite{pollard2026repo}.}
+\label{tab:overlap-identities}
+\footnotesize
+\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Audit & Verified residual or scaling exponent ($m_0 = 1.0, r_W = 1.0$) \\
+\midrule
+$D_4 / (2 D_4)$ ($N = 16$) identities & GW $4.55 \times 10^{-14}$, $\hat{\gamma}_5^2 - I$ $4.45 \times 10^{-14}$, $D_{\mathrm{ov}} \hat{P}_L - P_R D_{\mathrm{ov}}$ $2.25 \times 10^{-14}$, polar ortho $2.72 \times 10^{-14}$ \\
+\addlinespace[1.8pt]
+Determinant, Kramers, cocycle & Dual LU vs QR $\le 2.06 \times 10^{-13}$, CC oddness $1.78 \times 10^{-15}$, $4/4$ $Y = 0$ Kramers $5.11 \times 10^{-15}$, L\"uscher cocycle $\le 2.13 \times 10^{-14}$ \\
+\addlinespace[1.8pt]
+$N = 8$ pure-TS parity & Free $\min|\lambda(H_W)|$ diff $1.11 \times 10^{-15}$, GW $4.82 \times 10^{-14}$, $\ln|\det|$ diff $7.28 \times 10^{-14}$, phase diff $1.51 \times 10^{-14}$ \\
+\addlinespace[1.8pt]
+$N = 32$ anomaly slopes & GW free $4.14 \times 10^{-14}$, interacting $4.72 \times 10^{-14}$, vector-like $6.88 \times 10^{-15}$, $\mathbf{16}_L$ $g_1^{5.03}$ (curved $s^{5.01}$) vs Cubic $g_1^{3.02}$ ($s^{2.96}$) and Lin+Cub $g_1^{3.02}$ ($s^{2.95}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Head-to-head rough-Haar $\mathrm{U}(1)_Y$ chiral phase dispersion on native four-dimensional $D_4$ versus matched-volume $\mathbb{Z}^4$ at $m_0 = 1.0$, $r_W = 1.0$ (polar basis without L\"uscher measure current $\mathfrak{L}_\eta$, jackknife SEs)~\cite{pollard2026repo}.}
+\label{tab:rough-haar-d4-z4}
+\scriptsize
+\renewcommand{\arraystretch}{1.07}
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cc@{\quad}ccc@{\quad}ccc@{\quad}c@{}}
+\toprule
+& & \multicolumn{3}{c}{Native $4\mathrm{D}$ $D_4$} & \multicolumn{3}{c}{Matched-volume $\mathbb{Z}^4$} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+$N$ (Dim) & Mode & $\min|\lambda(H_W)|$ & $\langle\cos\theta\rangle$ & $\mathbf{16}_L$ RMS $\pm \mathrm{SE}$ & $\min|\lambda(H_W)|$ & $\langle\cos\theta\rangle$ & $\mathbf{16}_L$ RMS $\pm \mathrm{SE}$ & $D_4/\mathbb{Z}^4 \pm \mathrm{SE}$ \\
+\midrule
+$8$ ($32$) & Indep. links & $0.2827$ & $0.9988$ & $0.0496 \pm 0.0090$ & $0.3856$ & $0.9998$ & $0.0219 \pm 0.0035$ & $2.26 \pm 0.54$ \\
+$16$ ($64$) & Indep. links & $0.2778$ & $0.9987$ & $0.0510 \pm 0.0072$ & $0.2699$ & $0.9999$ & $0.0138 \pm 0.0033$ & $3.69 \pm 1.02$ \\
+$32$ ($128$) & Indep. links & $0.3189$ & $0.9934$ & $0.1151 \pm 0.0389$ & $0.5616$ & $0.9994$ & $0.0335 \pm 0.0052$ & $3.44 \pm 1.28$ \\
+\midrule
+$8$ ($32$) & Matched $4V$ & $0.2605$ & $0.9988$ & $0.0494 \pm 0.0116$ & $0.1587$ & $0.9998$ & $0.0201 \pm 0.0031$ & $2.46 \pm 0.69$ \\
+$16$ ($64$) & Matched $4V$ & $0.3199$ & $0.9985$ & $0.0547 \pm 0.0066$ & $0.5542$ & $1.0000$ & $0.0090 \pm 0.0015$ & $6.05 \pm 1.23$ \\
+$32$ ($128$) & Matched $4V$ & $0.3115$ & $0.9879$ & $0.1560 \pm 0.0316$ & $0.5422$ & $0.9997$ & $0.0250 \pm 0.0062$ & $6.24 \pm 2.00$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figure/fig4-d4-gauge-chiral-overlap.pdf}
+\caption{Panel~A: simple $2$-cycle-free four-dimensional $D_4$ horosphere Binder cumulants ($N = 128, 256, 648$, jackknife SEs), resolving the same-shape $128$ versus $648$ crossing at $0.8720 \pm 0.0022$ ($+2.72\sigma$ above the simple bipartite control at $0.8643$ and $+5.8\sigma$ above $\beta_{\mathrm{BP}} = 0.8593$). Panel~B: head-to-head rough-Haar $\mathrm{U}(1)_Y$ $\mathbf{16}_L$ chiral phase RMS showing $2.26\times$--$6.24\times$ larger dispersion on native $D_4$ than on matched-volume $\mathbb{Z}^4$~\cite{pollard2026repo}.}
+\label{fig:d4-gauge-chiral-overlap}
+\end{figure}
+
+Testing rough Haar $\mathrm{U}(1)_Y$ gauge fields in $[-\pi, \pi)$ (which violate L\"uscher's plaquette admissibility bound~\cite{luscher1999}) head-to-head against matched-volume $\mathbb{Z}^4$ under both independent-link ($12 N$ versus $4 N$ links) and matched-degree-of-freedom forward-projected $4 V$ site fields,
+\begin{equation}
+\label{eq:matched-4v-field}
+\theta_{x, r} \;=\; \sum_{\mu=0}^{3} r_\mu A_\mu(x),
+\qquad
+A_\mu(x) \in [-\pi, \pi),
+\end{equation}
+yields a decisive negative result (Table~\ref{tab:rough-haar-d4-z4} and Figure~\ref{fig:d4-gauge-chiral-overlap}B). While vector-like pairs stay real ($\le 5.8 \times 10^{-15}$), chiral $\mathbf{16}_L$ phase RMS is $2.26\times$ to $6.24\times$ larger on native $D_4$ than on $\mathbb{Z}^4$ across all six rows (including the strictly self-loop-free $N = 16$ and $N = 32$ comparisons), growing with volume on both lattices. Extreme single-sample $\min|\lambda(H_W)|$ values overlap across the two lattices ($0.26\text{--}0.32$ on $D_4$ versus $0.16\text{--}0.56$ on $\mathbb{Z}^4$). The mechanism is bulk on-site diagonal dominance of $H_W$: compressing the Wilson bandwidth threefold from $[0, 8]$ to $[0, 8/3]$ lowers the on-site diagonal shift in~\eqref{eq:native-d4-wilson-dirac} threefold at $m_0 = 1.0$ ($2 r_W - m_0 = 1.0$ on $D_4$ versus $4 r_W - m_0 = 3.0$ on $\mathbb{Z}^4$). Under random $O(\pi)$ phase cancellation of off-diagonal hops, $\mathbb{Z}^4$'s bulk spectrum stays three times more diagonally dominant ($\sgn(H_W) \approx \gamma_5$), whereas $D_4$'s bulk spectrum sits closer to zero (compounded by $12 N$ versus $4 N$ links), amplifying nonperturbative $\sgn(H_W)$ phase sensitivity on rough fields while leaving small-amplitude anomaly cancellation exact at $O(g_1^5)$.

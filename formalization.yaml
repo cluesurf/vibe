@@ -22,7 +22,7 @@ sources:
     authors:
       - "Lance Pollard"
     type: "repository"
-    location: "note/master-closure-ledger.md, text/0018..0053 (35 audited preprints excl. monograph 0043)"
+    location: "note/master-closure-ledger.md, text/0018..0054 (36 audited preprints excl. monograph 0043)"
     relationship: "formalizes"
 
 classification:
@@ -39,8 +39,8 @@ classification:
 
 status:
   scope: >-
-    424 active Lean 4.35.0 DAG modules (338 Lean module-system files, 2,235 audited headline
-    theorems across 395 manifest lists, 18,225 hashed definitions), 0 sorry, 0 custom axioms,
+    428 active Lean 4.35.0 DAG modules (342 Lean module-system files, 2,247 audited headline
+    theorems across 399 manifest lists, 18,398 hashed definitions), 0 sorry, 0 custom axioms,
     0 native_decide, transitive kernel AST freeze in code/proof/comparator.json, and acyclic
     epistemic layer DAG in code/proof/assumption-dag.json.
   sorry_count: 0
@@ -634,6 +634,10 @@ alignment:
     - "Vibe.GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov"
     - "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion"
     - "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge"
+    - "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary"
+    - "Vibe.D4HighOrderLoopBootstrapSDP"
+    - "Vibe.D4LiftedQLDPCBB12Shootout"
+    - "Vibe.D4LargeScaleGaugeAndChiralOverlap"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -1214,4 +1218,52 @@ alignment:
     - source: "Discrete Bulk-Flux Lattice Refinement Inclusion, Look-Elsewhere Inflation, and Rigid-Texture BIC Floor"
       lean: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_discrete_flavor_refinement_and_search_volume_pareto"
       module: "Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge"
+      status: "proved"
+    - source: "Unified D_{3,1} Spinor-Link Gauss Law, Non-Static 2T Quantum Link, and Single-Spinor 2pi Monodromy"
+      lean: "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary.thm_l42_unified_spinor_link_gauss_and_monodromy"
+      module: "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary"
+      status: "proved"
+    - source: "Universal Finite-Degree D_{3,1} Lorentz Tensor Floor vs SO^+(3,1; Z) Boost Collapse"
+      lean: "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary.thm_l42_universal_finite_degree_lorentz_tensor_floor"
+      module: "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary"
+      status: "proved"
+    - source: "Warped 5D {3,3,3,4,3} Horosphere IR-RG Lorentz Suppression vs UV-Localization Exposure Dichotomy"
+      lean: "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary.thm_l42_warped_ir_lorentz_suppression_dichotomy"
+      module: "Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary"
+      status: "proved"
+    - source: "W(F_4) L<=8 Non-Backtracking Loop Orbit Compression, H_{23} Diagonal RP, and SU(3) Cayley-Hamilton"
+      lean: "Vibe.D4HighOrderLoopBootstrapSDP.thm_dhbs_wf4_loop_orbit_compression_and_su3_cayley_hamilton"
+      module: "Vibe.D4HighOrderLoopBootstrapSDP"
+      status: "proved"
+    - source: "High-Order D_4 SU(2) and SU(3) Constructive Feasibility and Exact Rational LDL^T Crossover Certificates"
+      lean: "Vibe.D4HighOrderLoopBootstrapSDP.thm_dhbs_high_order_rational_ldlt_crossover_certificates"
+      module: "Vibe.D4HighOrderLoopBootstrapSDP"
+      status: "proved"
+    - source: "Creutz Ratio Two-Sided Monotonicity and Finite-Loop Continuum Mass-Gap Scope Boundary"
+      lean: "Vibe.D4HighOrderLoopBootstrapSDP.thm_dhbs_creutz_ratio_monotonicity_and_continuum_scope_boundary"
+      module: "Vibe.D4HighOrderLoopBootstrapSDP"
+      status: "proved"
+    - source: "Non-Abelian 2T x Z_m Two-Block Group-Algebra CSS Orthogonality, Weight-6 Uniformity, and 4-Cycle Exclusion"
+      lean: "Vibe.D4LiftedQLDPCBB12Shootout.thm_dlqb_2t_group_algebra_css_orthogonality_and_weight6"
+      module: "Vibe.D4LiftedQLDPCBB12Shootout"
+      status: "proved"
+    - source: "Sub-1000-Atom CSS Dimension Conservation, Qutrit Gain Bounds, and Algorithmic Distance-Bracket Soundness"
+      lean: "Vibe.D4LiftedQLDPCBB12Shootout.thm_dlqb_exact_distance_and_code_parameters"
+      module: "Vibe.D4LiftedQLDPCBB12Shootout"
+      status: "proved"
+    - source: "Neutral-Atom Rb-87 Tweezer Metric Dominance Thresholds and R = 1 vs R = 12 Memory-Clock Trade-Off"
+      lean: "Vibe.D4LiftedQLDPCBB12Shootout.thm_dlqb_tweezer_metric_dominance_and_tradeoff_bound"
+      module: "Vibe.D4LiftedQLDPCBB12Shootout"
+      status: "proved"
+    - source: "Strictly Simple 2-Cycle-Free 4D D_4 Quotient Geometry and 192 Ordered Root Triangles Per Vertex"
+      lean: "Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_simple_d4_quotient_girth3_and_zero_2cycles"
+      module: "Vibe.D4LargeScaleGaugeAndChiralOverlap"
+      status: "proved"
+    - source: "Native 4D D_4 3x Wilson Doubler Compression, Doubler Floor W >= 2, and Ginsparg-Wilson Intertwining Algebra"
+      lean: "Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_native_d4_wilson_doubler_compression_and_gw_algebra"
+      module: "Vibe.D4LargeScaleGaugeAndChiralOverlap"
+      status: "proved"
+    - source: "Binder Cumulant Finite-Size Crossing Contraction Law, Susceptibility Separation, and Chiral Scope Boundary"
+      lean: "Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_binder_crossing_fss_and_chiral_scope_boundary"
+      module: "Vibe.D4LargeScaleGaugeAndChiralOverlap"
       status: "proved"

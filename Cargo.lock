@@ -1064,6 +1064,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "d4-high-order-loop-bootstrap-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "d4-hurwitz-o4-wave-lorentz-rust"
 version = "0.1.0"
 dependencies = [
@@ -1076,6 +1093,30 @@ dependencies = [
  "rand_chacha",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "d4-large-scale-gauge-chiral-rust"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "faer",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "d4-lifted-qldpc-bb12-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

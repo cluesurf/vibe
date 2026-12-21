@@ -262,6 +262,9 @@ DEFAULT_RUST_CRATES=(
   "networks-of-mind-capability-dynamics-rust"
   "experiential-coding-wisdom-tree-rust"
   "veil-and-tree-dynamics-rust"
+  "d4-high-order-loop-bootstrap-rust"
+  "d4-lifted-qldpc-bb12-rust"
+  "d4-large-scale-gauge-chiral-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

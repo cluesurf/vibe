@@ -1,0 +1,66 @@
+\section{Introduction}
+\label{sec:intro}
+
+High-symmetry discrete lattices often eliminate leading kinematic artifacts while exposing sharper nonperturbative obstructions once gauge interactions, Lorentz boosts, quantum error-correcting circuits, and chiral fermion determinants are tested simultaneously. On the four-dimensional checkerboard lattice $D_4$ (the flat cusp horosphere of the paracompact five-dimensional hyperbolic orthoplex honeycomb $\{3, 3, 3, 4, 3\}$) and its Lorentzian signature counterpart $D_{3,1} \subset L_{4,2}$, earlier geometric and finite-cutoff studies established exact isotropy and algebraic invariants alongside four structural boundaries~\cite{pollard2026geom,pollard2026dyn,pollard2026closure,pollard2026boundaries}. Those boundaries span Lorentzian spinor-link dynamics versus radiative Lorentz violation, crossover-regime Yang--Mills plaquette bounds, weight-eight check bottlenecks in direct $D_4$ quantum low-density parity-check (qLDPC) codes, and finite-volume topology artifacts in horosphere gauge crossings, symmetric mass generation (SMG), and chiral overlap fermions.
+
+Each arena tests whether the exceptional symmetry of $D_4$ and its Hurwitz unit group $2T = \mathrm{SL}(2, 3)$ yields concrete quantitative leverage beyond hypercubic $\mathbb{Z}^4$ baselines, or whether an independent algebraic or hardware obstruction intervenes. In Lorentzian dynamics, non-static $2T$ quantum links~\cite{kogut1975,chandrasekharan1997} restore local non-Abelian gauge covariance and single-spinor $2\pi$ rotational double-cover monodromy on a fixed clock, yet every finite-degree lattice stencil fails closure under integer Lorentz boosts and permits a unique traceless octahedral speed-splitting tensor~\cite{collins2004,maccione2007,bombelli1987,johnston2009}. In Euclidean pure gauge theory~\cite{wilson1974}, the order-$1{,}152$ Weyl group $W(F_4)$ strongly mitigates the coordination-$24$ growth of non-backtracking Wilson loops through perimeter eight, and unconditional diagonal link-hyperplane reflection positivity tightens semidefinite Makeenko--Migdal crossover brackets strictly on both sides~\cite{celmaster1982,makeenko1979,osterwalder1978,kazakov2022}. In neutral-atom quantum memory, replacing Abelian bivariate-bicycle shifts with non-Abelian $2T \times \mathbb{Z}_m$ group-algebra products breaks the universal Abelian Tanner girth-six ceiling to girth eight under matched belief-propagation ordered-statistics decoding (BP-OSD)~\cite{bravyi2024,panteleev2021,lin2024,bluvstein2024}. In large-volume gauge and chiral simulations, eliminating period-two parallel edges resolves a suggestive upward horosphere crossing~\cite{binder1981} and preserves a paramagnetic $\mathrm{Spin}(7)$ mirror window~\cite{eichten1986,wang2020}, whereas native $D_4$ overlap fermions compress Wilson doublers threefold yet amplify rough-field $\mathrm{U}(1)_Y$ chiral phase dispersion because bulk on-site diagonal dominance weakens by the same factor~\cite{kaplan1992,ginsparg1982,neuberger1998,luscher1999}.
+
+\subsection{Lattice Geometry}
+\label{subsec:lattice-geometry}
+
+The four-dimensional checkerboard lattice $D_4 \subset \mathbb{Z}^4$ consists of all integer four-vectors whose coordinates sum to an even integer~\cite{conway1999}. Its $24$ minimal nonzero vectors have squared Euclidean norm $2$ and take the permutation-sign form $(\pm 1, \pm 1, 0, 0)$. Because those $24$ roots form a spherical $5$-design stabilized by the order-$1{,}152$ Weyl group $W(F_4)$, all quartic directional harmonics vanish identically on Euclidean slices, pushing rotational symmetry breaking from $O(a^2)$ on $\mathbb{Z}^4$ to $O(a^4)$~\cite{celmaster1982,pollard2026geom}. Every site connects to $24$ minimal neighbors ($12$ undirected links per site), every link borders $8$ equilateral root triangles, and every site averages $32$ distinct minimal equilateral triangles.
+
+Embedding $D_4$ into five-dimensional hyperbolic space $\{3, 3, 3, 4, 3\}$ as an ideal cusp horosphere introduces an algebraically fixed golden-ratio cell warp factor per radial step~\cite{coxeter1956,pollard2026geom},
+\begin{equation}
+\label{eq:intro-warp-lambda}
+\lambda \;=\; \varphi^2 \;=\; \frac{3 + \sqrt{5}}{2} \;\approx\; 2.618034,
+\quad
+\lambda^2 - 3\lambda + 1 \;=\; 0,
+\quad
+w \;=\; \lambda^{-1} \;=\; \frac{3 - \sqrt{5}}{2} \;\approx\; 0.381966.
+\end{equation}
+Endowing the same even-parity integer coordinates with the Minkowski quadratic form
+\begin{equation}
+\label{eq:intro-minkowski-quad}
+\eta(v) \;=\; -v_0^2 + v_1^2 + v_2^2 + v_3^2
+\end{equation}
+produces the Lorentzian lattice $D_{3,1}$, sitting naturally inside the signature-$(4, 2)$ parent lattice $L_{4,2} = D_{3,1} \oplus U$. Under~\eqref{eq:intro-minkowski-quad}, the $24$ minimal Euclidean shell vectors split cleanly into $6$ future null rays ($\Delta t = +1$, $\eta = 0$), $12$ spacelike $D_3$ links ($\Delta t = 0$, $\eta = +2$), and $6$ past null rays ($\Delta t = -1$, $\eta = 0$). Identifying the $24$ minimal roots with the unit Hurwitz quaternions furnishes the non-Abelian binary tetrahedral group $2T = \mathrm{SL}(2, 3) \subset \mathrm{SU}(2)$ of order $24$, whose adjoint quotient $2T / \{\pm I_2\} \cong A_4 \subset \mathrm{SO}(3)$ governs both single-spinor $2\pi$ monodromy in Section~\ref{sec:causal} and non-Abelian lifted quantum codes in Section~\ref{sec:qldpc}.
+
+\subsection{Verification Scope}
+\label{subsec:verification-scope}
+
+Every claim across Sections~\ref{sec:causal}--\ref{sec:open} maintains a strict separation between machine-checked algebraic theorems, deterministic dual-method numerical computations, and open continuum or hardware physics. Theorems~\ref{thm:l42-spinor-links}--\ref{thm:dlgc-binder-fss} correspond one-to-one with twelve custom-axiom-free Lean~4 formalizations relying solely on standard propositional extensionality, choice, and quotient soundness, with zero unproved placeholders or external evaluation~\cite{pollard2026repo}. Together they certify $D_{3,1}$ incidence and quantum-link Gauss laws, octahedral versus Lorentz-boosted rank-$2$ tensor rigidity, warped infrared suppression and ultraviolet overlap floors, $W(F_4)$ loop witnesses and diagonal hyperplane self-reflection, constructive non-vacuity and exact rational $LDL^T$ semidefinite dual certificates, Creutz monotonicity and finite-loop countermodels, non-Abelian two-block group-algebra CSS orthogonality and neutral-atom tradeoff thresholds, simple $D_4$ quotient girth, native $D_4$ Wilson doubler compression and Ginsparg--Wilson algebra, and finite-size Binder crossing contraction.
+
+\begin{table}[tb]
+\centering
+\caption{Principal mathematical structures, diagnostics, and verified boundaries audited across Sections~\ref{sec:causal}--\ref{sec:open}.}
+\label{tab:scope-overview}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol & Definition and role \\
+\midrule
+$D_{3,1} \subset L_{4,2}$, $U_{\mathrm{step}}$, $U_{\mathrm{dyn}}$ & Lorentzian even-parity sublattice, covariant spinor transport, and non-static $2T$ quantum link \\
+\addlinespace[2.4pt]
+$\Lambda_{xy}$, $M_{\mathrm{LV}}$, $K_R(C)$ & Integer boost ($\gamma = 3$), unique $O_h$-invariant traceless tensor, and causal-matrix resolvent \\
+\addlinespace[2.4pt]
+$\lambda = \varphi^2$, $\gamma_{\mathrm{LV}}$, $F_{\mathrm{UV}}(c)$ & Golden-ratio cell warp factor, Lorentz-breaking anomalous dimension, and bulk UV overlap \\
+\addlinespace[2.4pt]
+$W(F_4)$, $H_{23} = \{x_2 = x_3\}$ & Order-$1{,}152$ $D_4$ Weyl symmetry group and unconditional diagonal link-reflection hyperplane \\
+\addlinespace[2.4pt]
+$u_P$, $\chi_{\mathrm{rhomb}}(2, 2)$, $LDL^T$ & Triangular plaquette expectation, planar rhombus Creutz ratio, and rational dual witness \\
+\addlinespace[2.4pt]
+$2T \times \mathbb{Z}_m$, $H_X = [L(a) \mid R(b)]$ & Non-Abelian Hurwitz lifted-product two-block group-algebra CSS code family ($g_H = 8$) \\
+\addlinespace[2.4pt]
+$p_1$, $\tau/\mathrm{atom}$, $\mathrm{Clk}$ & Per-logical cycle error, passive lifetime per dedicated atom, and idealized parallel clock rate \\
+\addlinespace[2.4pt]
+$U_4(N)$, $\beta_{\mathrm{BP}}$, $\alpha_L, \alpha_{sL}$ & Simple-quotient horosphere Binder cumulant, Bethe--Peierls threshold, and SMG scaling exponents \\
+\addlinespace[2.4pt]
+$W_{D_4}(p)$, $D_{\mathrm{ov}}$, $\mathrm{RMS}(\arg\det)$ & Native $24$-root $D_4$ Wilson mass term, Neuberger overlap operator, and chiral phase dispersion \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All numerical engines execute deterministically with zero unseeded randomness, bit-identical repeated outputs, explicit parameter disclosures, dual-method numerical cross-checks (analytic derivatives against finite differences, Rust arbitrary-precision rationals against independent TypeScript arbitrary-precision integer arithmetic, heat-bath Monte Carlo against exact single-link integrals, and partial-pivoted LU against Householder QR determinants), and paired negative controls that fail closed whenever symmetry or physical assumptions are perturbed. Table~\ref{tab:scope-overview} collects the main symbols appearing across the technical sections.
