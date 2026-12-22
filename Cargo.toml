@@ -267,6 +267,7 @@ members = [
   "code/compute/physics/massive-causal-propagator-higher-spin-2t-rust",
   "code/compute/physics/custodial-so5-rs1-neutral-lzp-rust",
   "code/compute/physics/twoslice-d4-transfer-positivity-rust",
+  "code/compute/physics/yang-mills-3d-crossover-mass-gap-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [

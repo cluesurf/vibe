@@ -1,0 +1,228 @@
+\section{Hyperbolic Variables}
+\label{sec:hyperbolic-variables}
+
+The paramagnetic weak-coupling wall of Section~\ref{sec:quotient-curvature} stems directly from the positive sectional curvature and compactness of the link manifold $S^3 \cong \mathrm{SU}(2)$, where Wilson cosine potentials turn concave at large field amplitudes and non-Abelian commutators produce negative horizontal Hessian directions. In $2+1$ dimensions, the Karabali--Nair gauge-invariant matrix parametrization avoids compact-group concavity by mapping spatial gauge fields onto the negatively curved symmetric space $\mathbb{H}^3 = \mathrm{SL}(2, \mathbb{C}) / \mathrm{SU}(2)$ carrying the Wess--Zumino--Witten (WZW) volume measure~\cite{karabali1996,karabali1998,karabali2009}. Here we formalize the exact single-endpoint global geodesic convexity contrast on $\mathbb{H}^3$ versus compact $S^3$, audit the coupled $3 \times 3$ lattice Dirichlet proxy numerically (omitting the Wess--Zumino 3-form and magnetic potential), and pair it with residual-checked finite-volume $2+1\text{D}$ Kogut--Susskind spin-network diagonalization across the strong-to-weak crossover~\cite{kogut1975,teper1998}.
+
+\subsection{Hyperbolic Geodesic Convexity}
+\label{subsec:h3-convexity}
+
+Represent the unit hyperboloid $\mathbb{H}^3 \subset \mathbb{R}^{1,3}$ as the future sheet
+\begin{equation}
+\label{eq:ym-h3-def}
+\mathbb{H}^3 \;=\; \bigl\{u \in \mathbb{R}^{1,3} : \langle u, u \rangle_M = 1,\; u_0 > 0\bigr\},
+\qquad
+\langle u, v \rangle_M \;=\; u_0 v_0 - u_1 v_1 - u_2 v_2 - u_3 v_3.
+\end{equation}
+Every unit-speed geodesic through $u \in \mathbb{H}^3$ with tangent $w$ ($\langle u, w \rangle_M = 0$, $\langle w, w \rangle_M = -1$) takes the closed form $\gamma(t) = \cosh(t)\, u + \sinh(t)\, w$. For any second point $y \in \mathbb{H}^3$, the hyperbolic distance potential $f(t) = \cosh d_{\mathbb{H}^3}(\gamma(t), y) = \langle \gamma(t), y \rangle_M$ obeys the exact differential identity $f''(t) = f(t) \ge 1 > 0$ globally for all $t \in \mathbb{R}$. By contrast, the compact $S^3$ principal-chiral cosine potential $g(\theta) = 1 - \cos\theta$ has $g'(\pi) = 0$ and $g''(\pi) = -1 < 0$.
+
+\needspace{5\baselineskip}
+\begin{theorem}[Hyperbolic Geodesic Convexity and Bare Kinetic Scale]
+\label{thm:ym-karabali-nair}
+Let $\mathbb{H}^3$ be defined by Eq.~\eqref{eq:ym-h3-def}.
+\begin{enumerate}
+  \item For every fixed second point $y \in \mathbb{H}^3$, every $u \in \mathbb{H}^3$, every unit tangent $w$ at $u$, and every $t \in \mathbb{R}$, the geodesic $\gamma(t) = \cosh(t)\, u + \sinh(t)\, w$ remains on $\mathbb{H}^3$ and satisfies single-endpoint strict convexity
+  \begin{equation}
+  \label{eq:ym-h3-convex}
+  \frac{d^2}{dt^2}\langle \gamma(t), y \rangle_M \;=\; \langle \gamma(t), y \rangle_M \;\ge\; 1 \;>\; 0.
+  \end{equation}
+  \item On compact $S^3$, the cosine potential $g(\theta) = 1 - \cos\theta$ satisfies $g'(\pi) = 0$ and $g''(\pi) = -1 < 0$.
+  \item Evaluating the defined Karabali--Nair bare kinetic scale $m_0 = g^2 C_A / (2\pi)$ gives $m_0 = g^2 / \pi > 0$ for $\mathrm{SU}(2)$ ($C_A = 2$, $g^2 > 0$) and $m_0 = 0$ for Abelian $\mathrm{U}(1)$ ($C_A = 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Writing $\langle \gamma(t), y \rangle_M = \cosh(t)\langle u, y \rangle_M + \sinh(t)\langle w, y \rangle_M$, two differentiations reproduce the same expression identically. Because $\langle \gamma(t), \gamma(t) \rangle_M = \cosh^2 t - \sinh^2 t = 1$ and $|\sinh(t) w_0| < \cosh(t) u_0$ (via Cauchy--Schwarz on spatial components), $\gamma(t) \in \mathbb{H}^3$, and the reverse Cauchy--Schwarz inequality on the future sheet yields $\langle \gamma(t), y \rangle_M \ge 1$. Parts~(2) and~(3) follow by direct differentiation and evaluation. All three parts are formally proved in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+To quantify this contrast on a coupled two-dimensional spatial lattice, we evaluate the $24 \times 24$ Riemannian Hessian (by $h = 10^{-4}$ geodesic central differences) of the nearest-neighbor lattice Dirichlet proxy on a $3 \times 3$ periodic grid (with one site pinned to remove global translations) for both $\mathbb{H}^3$ ($\sum_{\langle i,j \rangle}(\cosh d_{\mathbb{H}^3}(H_i, H_j) - 1)$) and compact $S^3$ ($\sum_{\langle i,j \rangle}(1 - q_0(U_i^\dagger U_j))$) across matched random-tangent field amplitudes $A \in \{0.0, 0.5, 1.5, 3.0\}$. This lattice Dirichlet test isolates the negatively curved kinetic geometry without modeling the Wess--Zumino 3-form or the magnetic potential $V$. Table~\ref{tab:h3-s3} and Figure~\ref{fig:karabali-nair}(a) show that both models agree at $A = 0$ (matching the exact grounded Laplacian eigenvalue $(5 - \sqrt{17})/2 = 0.43845$), after which the $\mathbb{H}^3$ Hessian minimum stiffens strictly with roughness ($+0.4384 \to +0.8917 \to +4.1160 \to +54.3832$), whereas the matched compact $S^3$ control turns strictly concave immediately at $A = 0.5$ ($-0.5023$) and deepens to $-3.8253$ at $A = 1.5$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=ax1,
+    width=0.44\textwidth,
+    height=3.95cm,
+    xlabel={Field roughness amplitude $A$},
+    ylabel={Min.\ Hessian $\lambda_{\min}$},
+    title={(a) $3 \times 3$ Dirichlet $\mathbb{H}^3$ vs.\ $S^3$},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=-0.15, xmax=3.15,
+    ymin=-6.0, ymax=60.0,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-34pt, legend columns=1, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt},
+]
+\addplot[twZinc, dotted, thick, forget plot, domain=-0.15:3.15] {0.0};
+\addplot[twEmerald, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0.0,  0.43845)
+    (0.5,  0.89169)
+    (1.5,  4.11598)
+    (3.0, 54.38316)
+};
+\addlegendentry{$\mathbb{H}^3 = \mathrm{SL}(2,\mathbb{C})/\mathrm{SU}(2)$}
+\addplot[twPink, thick, mark=*, mark size=1.5pt] coordinates {
+    (0.0,  0.43845)
+    (0.5, -0.50232)
+    (1.5, -3.82534)
+    (3.0, -1.13334)
+};
+\addlegendentry{Compact $S^3 \cong \mathrm{SU}(2)$}
+\end{axis}
+
+\begin{axis}[
+    at={(ax1.east)},
+    anchor=west,
+    xshift=1.75cm,
+    width=0.44\textwidth,
+    height=3.95cm,
+    xmode=log,
+    ymode=log,
+    xlabel={Coupling $\beta = 4/g^2$ (log scale)},
+    ylabel={Spectral gap (log)},
+    title={(b) $2+1\text{D}$ spin-network spectrum},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.21, xmax=14.0,
+    ymin=0.08, ymax=34.0,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-34pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twViolet, thick, mark=square*, mark size=1.4pt] coordinates {
+    (0.25, 24.00073)
+    (0.50, 12.00580)
+    (1.00,  6.04633)
+    (2.00,  3.35458)
+    (3.00,  2.96940)
+    (4.00,  3.06201)
+    (6.00,  3.22473)
+    (8.00,  3.29367)
+    (12.00, 3.35527)
+};
+\addlegendentry{2-plaq.\ $\Delta_1$ ($j_{\max}=5$)}
+\addplot[twBlue, dashed, thick, mark=triangle*, mark size=1.4pt] coordinates {
+    (0.25, 24.00091)
+    (0.50, 12.00729)
+    (1.00,  6.05799)
+    (2.00,  3.42735)
+    (3.00,  3.11510)
+    (4.00,  3.27292)
+    (6.00,  3.53066)
+    (8.00,  3.65031)
+    (12.00, 3.76317)
+};
+\addlegendentry{2-plaq.\ $\Delta_2$ ($j_{\max}=5$)}
+\addplot[twZinc, dotted, thick] coordinates {
+    (0.25, 24.00091)
+    (0.50, 12.00729)
+    (1.00,  6.05797)
+    (2.00,  3.42629)
+    (3.00,  3.11030)
+    (4.00,  3.26910)
+    (6.00,  3.53745)
+    (8.00,  3.66355)
+    (12.00, 3.78170)
+};
+\addlegendentry{1-plaq.\ $\Delta_1$}
+\addplot[twEmerald, dashdotted, thick] coordinates {
+    (0.25, 5.09296)
+    (0.50, 2.54648)
+    (1.00, 1.27324)
+    (2.00, 0.63662)
+    (3.00, 0.42441)
+    (4.00, 0.31831)
+    (6.00, 0.21221)
+    (8.00, 0.15915)
+    (12.00, 0.10610)
+};
+\addlegendentry{Bare KN $m_0 = g^2/\pi$}
+\end{axis}
+\end{tikzpicture}
+\caption{Hyperbolic lattice Dirichlet convexity and exact $2+1\text{D}$ Hamiltonian crossover spectra. (a) On a pinned $3 \times 3$ lattice ($24$ degrees of freedom), the $\mathbb{H}^3$ Dirichlet Hessian stiffens strictly with amplitude while the compact $S^3$ control turns concave immediately. (b) Residual-checked $j_{\max} = 5$ ($\dim = 381$, Ritz residual $\le 2.87 \times 10^{-12}$) gauge-invariant two-plaquette $\mathrm{SU}(2)$ Kogut--Susskind gaps remain smooth and strictly positive across the strong-to-weak crossover~\cite{pollard2026repo}.}
+\label{fig:karabali-nair}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Geodesic central-difference ($h = 10^{-4}$) $24 \times 24$ lattice Dirichlet Hessian spectra on a pinned $3 \times 3$ lattice comparing hyperbolic $\mathbb{H}^3 = \mathrm{SL}(2,\mathbb{C})/\mathrm{SU}(2)$ against compact $S^3 \cong \mathrm{SU}(2)$ across matched tangent amplitudes~\cite{pollard2026repo}.}
+\label{tab:h3-s3}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Amplitude $A$ & $E_{\mathbb{H}^3}$ & $\lambda_{\min}(\Hess_{\mathbb{H}^3})$ & $\lambda_{\max}(\Hess_{\mathbb{H}^3})$ & $E_{S^3}$ & $\lambda_{\min}(\Hess_{S^3})$ & $\lambda_{\max}(\Hess_{S^3})$ \\
+\midrule
+$0.0$ & $0.000$ & $+0.4384$ & $+6.000$ & $0.000$ & $+0.4384$ & $+6.000$ \\
+$0.5$ & $4.944$ & $+0.8917$ & $+8.758$ & $4.138$ & $-0.5023$ & $+5.326$ \\
+$1.5$ & $67.714$ & $+4.1160$ & $+54.352$ & $18.008$ & $-3.8253$ & $+2.696$ \\
+$3.0$ & $1196.276$ & $+54.3832$ & $+888.037$ & $10.098$ & $-1.1333$ & $+5.370$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Spin-Network Crossover Spectrum}
+\label{subsec:spin-network}
+
+To benchmark exact interacting $2+1\text{D}$ non-Abelian Hamiltonian dynamics across the crossover without Monte Carlo noise, we diagonalize the gauge-invariant two-plaquette $\mathrm{SU}(2)$ Kogut--Susskind Hamiltonian~\cite{kogut1975} on two adjacent squares sharing one interior link in dimensionless lattice units ($a = 1$, $g^2 = a g_{\mathrm{phys}}^2$, $\beta = 4 / g^2$). Physical Gauss-invariant states are labeled uniquely by spin triples $|j_1, j_2, j_3\rangle$ satisfying $|j_1 - j_2| \le j_3 \le j_1 + j_2$ and $j_1 + j_2 + j_3 \in \mathbb{Z}$, where $j_1$ and $j_2$ run along the three outer edges of the left and right plaquettes and $j_3$ runs along the shared edge. Writing the unnormalized fundamental plaquette trace operators as $P_L = \Tr U_L = 2 q_0(U_L)$ and $P_R = \Tr U_R = 2 q_0(U_R)$, the exact Hamiltonian reads
+\begin{equation}
+\label{eq:ym-ks-ham}
+H_{\mathrm{KS}} \;=\; \frac{g^2}{2}\Bigl(3 C_2(j_1) + 3 C_2(j_2) + C_2(j_3)\Bigr) - \frac{2}{g^2}\bigl(P_L + P_R\bigr),
+\end{equation}
+where $C_2(j) = j(j + 1)$ and $P_L, P_R$ act in the spin-network basis via Wigner-$6j$ recoupling:
+\begin{equation}
+\label{eq:ym-wigner6j}
+\langle j_1', j_2, j_3' \mid P_L \mid j_1, j_2, j_3 \rangle \;=\; \sqrt{(2j_1 + 1)(2j_1' + 1)(2j_3 + 1)(2j_3' + 1)}\,
+\begin{Bmatrix} j_1' & j_3' & j_2 \\ j_3 & j_1 & 1/2 \end{Bmatrix}^2
+\end{equation}
+for $|j_1 - j_1'| = |j_3 - j_3'| = 1/2$, with $P_R$ obtained by exchanging $j_1 \leftrightarrow j_2$. Truncating at $j_{\max} \in \{3, 4, 5\}$ yields physical Hilbert dimensions $106$, $215$, and $381$. Across every interior basis state away from the truncation ceiling, the magnetic plaquette operators commute to machine precision ($\|[P_L, P_R]\|_{\max} \le 1.10 \times 10^{-14}$). Lowest eigenvalues are extracted by doubly reorthogonalized $200$-step Lanczos with explicit Ritz residual certification ($\|H v_i - \lambda_i v_i\|_2 / (1 + |\lambda_i|) \le 2.87 \times 10^{-12}$) and verified for strict Rayleigh--Ritz variational monotonicity $E_k(j_{\max} = 5) \le E_k(j_{\max} = 4)$ for $k \in \{0, 1, 2\}$.
+
+Table~\ref{tab:ks-spectrum} and Figure~\ref{fig:karabali-nair}(b) display the converged $j_{\max} = 5$ spectrum alongside the exact single-plaquette gap ($j_{\max} = 8$) and the Karabali--Nair bare kinetic scale $m_0 = g^2/\pi = 4/(\pi\beta)$, while Table~\ref{tab:ks-convergence} documents spin-cutoff convergence across $j_{\max} \in \{3, 4, 5\}$. At strong coupling ($\beta = 0.25$), the converged doublet matches the bare four-link electric excitation $(3/2) g^2 = 24$ and the exact single-plaquette gap. Across the crossover, the magnetic term smoothly lowers the lattice gap to a non-closing minimum $\Delta_1^{(2p)} = 2.9694$ at $\beta = 3.0$ before rising gently to $3.3553$ at $\beta = 12.0$ as finite-box magnetic harmonic-oscillator confinement sets in (approaching $2\sqrt{3} \approx 3.4641$ as $\beta \to \infty$). Raising the cutoff from $j_{\max} = 4$ to $5$ produces a relative shift in $\Delta_1^{(2p)}$ of $3.41 \times 10^{-4}$ (at most $3.42 \times 10^{-4}$) even at $\beta = 12.0$, confirming that the plateau is a property of the untruncated two-plaquette Hamiltonian. In contrast to $m_0 = 4/(\pi\beta) \to 0$, the finite-box gap remains $O(1)$ at large $\beta$ due to finite spatial volume, illustrating explicitly why a two-plaquette system provides a precision crossover benchmark rather than an infinite-volume mass-gap proof.
+
+\begin{table}[htb]
+\centering
+\caption{Converged $j_{\max} = 5$ ($\dim = 381$, Ritz residual $\le 2.87 \times 10^{-12}$) gauge-invariant two-plaquette $2+1\text{D}$ $\mathrm{SU}(2)$ Kogut--Susskind spectrum across strong, crossover, and weak coupling, paired with the exact single-plaquette gap and bare Karabali--Nair kinetic scale $m_0 = g^2/\pi$~\cite{pollard2026repo}.}
+\label{tab:ks-spectrum}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$\beta$ & $g^2 = 4/\beta$ & $E_0^{(2p)}$ & $\Delta_1^{(2p)}$ & $\Delta_2^{(2p)}$ & $\Delta_1^{(1p)}$ & $m_0 = g^2/\pi$ & $\Delta_1^{(2p)} / m_0$ \\
+\midrule
+$0.25$ & $16.000$ & $-0.0013$ & $24.0007$ & $24.0009$ & $24.0009$ & $5.0930$ & $4.713$ \\
+$0.50$ & $8.000$ & $-0.0104$ & $12.0058$ & $12.0073$ & $12.0073$ & $2.5465$ & $4.715$ \\
+$1.00$ & $4.000$ & $-0.0830$ & $6.0463$ & $6.0580$ & $6.0580$ & $1.2732$ & $4.749$ \\
+$2.00$ & $2.000$ & $-0.6278$ & $3.3546$ & $3.4273$ & $3.4263$ & $0.6366$ & $5.269$ \\
+$3.00$ & $1.333$ & $-1.7935$ & $2.9694$ & $3.1151$ & $3.1103$ & $0.4244$ & $6.996$ \\
+$4.00$ & $1.000$ & $-3.3480$ & $3.0620$ & $3.2729$ & $3.2691$ & $0.3183$ & $9.620$ \\
+$6.00$ & $0.667$ & $-6.9079$ & $3.2247$ & $3.5307$ & $3.5374$ & $0.2122$ & $15.196$ \\
+$8.00$ & $0.500$ & $-10.6906$ & $3.2937$ & $3.6503$ & $3.6636$ & $0.1592$ & $20.695$ \\
+$12.00$ & $0.333$ & $-18.4747$ & $3.3553$ & $3.7632$ & $3.7817$ & $0.1061$ & $31.623$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htb]
+\centering
+\caption{Spin-cutoff convergence of the gauge-invariant two-plaquette $2+1\text{D}$ $\mathrm{SU}(2)$ Kogut--Susskind first gap $\Delta_1^{(2p)}$ across $j_{\max} \in \{3, 4, 5\}$ ($\dim = 106, 215, 381$, interior magnetic commutator norms $\le 1.10 \times 10^{-14}$)~\cite{pollard2026repo}.}
+\label{tab:ks-convergence}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$\beta$ & $\Delta_1^{(2p)}(j_{\max} = 3)$ & $\Delta_1^{(2p)}(j_{\max} = 4)$ & $\Delta_1^{(2p)}(j_{\max} = 5)$ & Relative shift ($4 \to 5$) \\
+\midrule
+$4.00$ & $3.06203073$ & $3.06201329$ & $3.06201328$ & $1.72 \times 10^{-9}$ \\
+$8.00$ & $3.29852326$ & $3.29385744$ & $3.29366509$ & $5.84 \times 10^{-5}$ \\
+$12.00$ & $3.39332620$ & $3.35641503$ & $3.35527079$ & $3.41 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,283` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,287` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3943,7 +3943,15 @@ private def manifest_TwoSliceD4TransferPositivityAndRefutoFlagships : List Unit 
   checkHeadline (@Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_finite_slice_and_continuum_scope_boundary)
 ]
 
-/-- Complete `2,283`-theorem manifest aggregator summing ALL `411` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.YangMills3DCrossoverMassGap` (4 headline theorems). -/
+private def manifest_YangMills3DCrossoverMassGap : List Unit := [
+  checkHeadline (@Vibe.YangMills3DCrossoverMassGap.thm_ym3d_sharp_single_slab_contraction),
+  checkHeadline (@Vibe.YangMills3DCrossoverMassGap.thm_ym3d_lott_oneill_quotient_curvature_and_paramagnetic_obstruction),
+  checkHeadline (@Vibe.YangMills3DCrossoverMassGap.thm_ym3d_karabali_nair_h3_geodesic_convexity_and_bare_gap),
+  checkHeadline (@Vibe.YangMills3DCrossoverMassGap.thm_ym3d_honest_crossover_scope_boundary)
+]
+
+/-- Complete `2,287`-theorem manifest aggregator summing ALL `412` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4355,4 +4363,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_DynamicalExcisionAndBackreactingRingdown.length +
   manifest_MassiveCausalPropagatorAndHigherSpin2TLinks.length +
   manifest_CustodialSO5RS1AndNeutralLZPCompletion.length +
-  manifest_TwoSliceD4TransferPositivityAndRefutoFlagships.length
+  manifest_TwoSliceD4TransferPositivityAndRefutoFlagships.length +
+  manifest_YangMills3DCrossoverMassGap.length

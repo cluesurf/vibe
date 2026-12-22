@@ -419,6 +419,7 @@ import Vibe.DynamicalExcisionAndBackreactingRingdown
 import Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks
 import Vibe.CustodialSO5RS1AndNeutralLZPCompletion
 import Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships
+import Vibe.YangMills3DCrossoverMassGap
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -801,6 +802,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks`: Exact orthogonal-conjugation invariance of the massive Johnston resolvent `(1 + c K_0) K_m = K_0` and real Pauli-Jordan `Delta_m = K_m - K_m^T`, BPHZ subtraction and algebraic optical theorem / S-matrix unitarity, faithful `30`-dim `j <= 3/2` `SU(2)` Peter-Weyl link truncation with `det = 1` and full `2T = Q_8 ⋊ Z_3` cyclic conjugation, exact sum-rule restoration to `2` at `j = 1` and ceiling `3/4` at `j = 3/2`, strong-coupling ladder ratios (`8/3`, `5`, `28/4 < 30/4` at `R = 2`, `37/4 < 39/4` gluon screening at `R = 3`, `j = 1` glue-lump `6 g_E^2`), and finite-causal-set / truncated-spin scope boundaries
 - `Vibe.CustodialSO5RS1AndNeutralLZPCompletion`: Custodial `SO(5) x U(1)_X` `T_tree = 0` and `P_{LR}` `delta g_{b_L} = 0` protection paired with positive 1-loop top-partner `Delta T_top` ellipse lowering, exact `Z_3^B` Dirac rigidity (`2 * 8 = 7 != 0 mod 9`) forbidding Majorana splitting of `5bar_d` alongside leading-log `SU(5)` hyperplane invariance (`w_d - w_L = 0`), and conservative 5D gravity EFT cutoff `N_KK^{M_5}` (`2.657 / 3.14 < 1` at `L_5 = 34`) and flavor-alignment scope boundaries
 - `Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships`: Unconditional even-lag two-slice `T_2 = T^dag T >= 0` Hankel positivity (`H_even^(0) >= 0` and shifted `H_even^(1) >= 0`) with monotone two-step effective mass and certified decoupled 4-block `SU(2)` rational `LDL^T` dual bounds across `beta in {1/2, 1, 2}`, exact `8 x 8` integer `K_4`/`Q_3` `D_4` `Z_2` slab single-step indefiniteness witness (`K(3,4) = 21,774,177 > K(3,3) = 19,700,577`, `v^T K v = -4,147,200 < 0`) with Sylvester congruence bridge `w^T (D K D) w = -4,147,200 < 0` for all positive diagonal weights `D`, and finite-slice vs continuum mass-gap scope boundaries
+- `Vibe.YangMills3DCrossoverMassGap`: Sharp 1D transfer-matrix purity squaring `p(2L) <= psiSharp(p(L))` (`p < log 2`) and exact 3D (`C_3(n_0) <= 1/18`, `227x` larger than `2^{-12}`) and 4D (`C_4(n_0) <= 1/60`, `68x` larger than `2^{-12}`) single-slab super-exponential contraction, exact Lott-O'Neill quotient Bakry-Emery fiber-volume cancellation (`Ric_B + Hess(-k log f) = Ric_P + k (f'/f)^2 >= Ric_P`) and 4-link commutator paramagnetic instability (`f''(0) = -4 sin(theta) < 0`) killing pointwise weak-coupling convexity, Karabali-Nair `H^3 = SL(2,C)/SU(2)` global strict geodesic convexity (`f''(t) = f(t) >= 1`) vs compact `S^3` concavity and bare kinetic gap `m_0 = g^2 C_A / (2 pi)`, and explicit non-vacuous scope-boundary witnesses
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/
