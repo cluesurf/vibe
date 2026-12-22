@@ -47,7 +47,7 @@ Running `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --self-test`
 
 ## Live Audit Results
 
-Audited live with `leanprover/lean4:v4.35.0` (`--max-mutants-per-module=3`, default four baseline modules via `--self-test` plus the four new modules via `--modules=...`):
+Audited live with `leanprover/lean4:v4.35.0` (`--max-mutants-per-module=3`, covering the default four baseline modules via `--self-test`, four recent Preprint `0056` modules via `--recent`, and four new Preprint `0057` modules via `--modules=...`):
 
 | Module | Headlines | Perturbed Definitions | Killed | Survived | Malformed | Static Errors | Advisories |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -65,15 +65,15 @@ Audited live with `leanprover/lean4:v4.35.0` (`--max-mutants-per-module=3`, defa
 | `Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships` | 3 | `singleStepCorr`, `evenLagCorr`, `twoStepEffMass` | 3 / 3 | 0 | 0 | 0 | 0 |
 | **Total (12 recent & new modules)** | **36** | **35 live kernel probes** | **35 / 35** | **0** | **0** | **0** | **1** |
 
-In addition, `task/check-lean-refuto.ts --flagships` audits `7` core Tier-A flagship modules (`Uniqueness4D`, `Geometry`, `CuspGrowth`, `D4HypercubePurityAndQutritGapBootstrap`, `D4ChiralSU5PfaffianAndGrassmannBlocking`, `D4HurwitzInclinedO4AndCurvedWaveStability`, `D4HawkingPagePLRigidityAndModularScaling`, `59` public headlines total), achieving a `100%` live mutation kill rate (`21/21` killed, `0` survived, `0` malformed) while candidly surfacing `7` legacy static errors (`missing-scope-header` / `missing-does-not-prove-header` on older `core_substrate` files `Uniqueness4D`, `Geometry`, `CuspGrowth`, and `trivial-constant-def` on `weylConformallyFlat4D := fun _ => 0` in `D4HawkingPagePLRigidityAndModularScaling`) and `13` static advisories (`11` `abstract-only-headline-theorem` in `Uniqueness4D`, `1` in `CuspGrowth`, and `1` `unused-hypothesis-binder` in `D4HypercubePurityAndQutritGapBootstrap`).
+In addition, `task/check-lean-refuto.ts --flagships` audits `7` core foundational flagship modules (`Uniqueness4D`, `Geometry`, `CuspGrowth`, `D4HypercubePurityAndQutritGapBootstrap`, `D4ChiralSU5PfaffianAndGrassmannBlocking`, `D4HurwitzInclinedO4AndCurvedWaveStability`, `D4HawkingPagePLRigidityAndModularScaling`, `59` public `thm_*` headlines total), achieving a `100%` live mutation kill rate (`21/21` killed, `0` survived, `0` malformed) while surfacing `7` legacy static errors (`missing-scope-header` / `missing-does-not-prove-header` on older `core_substrate` files `Uniqueness4D`, `Geometry`, `CuspGrowth`, and `trivial-constant-def` on `weylConformallyFlat4D := fun _ => 0` in `D4HawkingPagePLRigidityAndModularScaling`) and `13` static advisories (`11` `abstract-only-headline-theorem` in `Uniqueness4D`, `1` in `CuspGrowth`, and `1` `unused-hypothesis-binder` in `D4HypercubePurityAndQutritGapBootstrap`).
 
 Note that `Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap` defines a single local `: Prop` predicate (`IsZeroMomHankelFeasible`), yielding `2/2` (`True` and `False`) probes under `--max-mutants-per-module=3`.
 
-### Candid Advisory Finding
+### Advisory Finding
 
 On `Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering`, the static pre-scanner surfaced one genuine Refuto-style advisory:
 
-- **`symmetric-only-predicate` on `isFutureTimelike` (line 551):** in `thm_mpqcs_causal_set_boost_invariance_and_optical_unitarity`, `isFutureTimelike` appears only symmetrically on both sides of `↔` (`isFutureTimelike (boostX53.mulVec v) ↔ isFutureTimelike v` and `isFutureTimelike (boost111Gam2.mulVec v) ↔ isFutureTimelike v`). Although collapsing `isFutureTimelike` breaks the proof of `boosts_preserve_minkowski_causal_cone`, the biconditional conjunct itself would remain true under `isFutureTimelike v := True` or `isFutureTimelike v := False`. In the new module `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks`, framing boost invariance via exact Minkowski interval invariance paired with explicit timelike and spacelike separation witnesses (`s(2, 0, 0, 0) = 4 > 0 > -1 = s(0, 1, 0, 0)`) resolved this pattern cleanly (`0` advisories across all four new modules).
+- **`symmetric-only-predicate` on `isFutureTimelike` (line 551):** in `thm_mpqcs_causal_set_boost_invariance_and_optical_unitarity`, `isFutureTimelike` appears only symmetrically on both sides of `↔` (`isFutureTimelike (boostX53.mulVec v) ↔ isFutureTimelike v` and `isFutureTimelike (boost111Gam2.mulVec v) ↔ isFutureTimelike v`). Although collapsing `isFutureTimelike` breaks the proof of `boosts_preserve_minkowski_causal_cone`, the biconditional conjunct itself would remain true under `isFutureTimelike v := True` or `isFutureTimelike v := False`. In `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks` and the subsequent Preprint `0057` modules, framing boost invariance via exact Minkowski interval invariance paired with explicit timelike and spacelike separation witnesses (`s(2, 0, 0, 0) = 4 > 0 > -1 = s(0, 1, 0, 0)`) resolved this pattern cleanly (`0` advisories across all eight Preprint `0056` and `0057` modules).
 
 ## Verification Entry Points
 

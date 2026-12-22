@@ -23,20 +23,20 @@ G_F &\;=\; K_m + i W_m \;=\; K_{\mathrm{sym}} + i A_1,
 where $W_m$ is the positive-frequency SJ Wightman matrix constructed from the positive eigenspace of $i\Delta_m$ (triangular solve residual $\le 2.02 \times 10^{-18}$, Pauli--Jordan residual $\le 1.59 \times 10^{-13}$, minimum bare spectral eigenvalue $\ge -1.47 \times 10^{-16}$). From the discrete bubble $B(s)$ at $-P^2 = s$, the BPHZ momentum-subtracted bubble and unitarized elastic Lippmann--Schwinger amplitudes with two-body phase space $\rho_{\mathrm{ph}}$ are
 \begin{equation}
 \label{eq:cs-bphz-amp}
-B_{\mathrm{ren}}(s) \;=\; B(s) - B(s_0),
-\quad
-T_{\mathrm{ren}}(s) \;=\; \frac{g_R}{1 - g_R\bigl(\RePart B_{\mathrm{ren}}(s) + i \rho_{\mathrm{ph}}\bigr)},
-\quad
-S_{\mathrm{ren}}(s) \;=\; 1 + 2i \rho_{\mathrm{ph}}\, T_{\mathrm{ren}}(s).
+B_{\mathrm{ren}}(s) = B(s) - B(s_0),
+\;\;
+T_{\mathrm{ren}}(s) = \frac{g_R}{1 - g_R(\RePart B_{\mathrm{ren}} + i \rho_{\mathrm{ph}})},
+\;\;
+S_{\mathrm{ren}}(s) = 1 + 2i \rho_{\mathrm{ph}} T_{\mathrm{ren}}(s).
 \end{equation}
 Side-by-side, we evaluate the exact continuum four-dimensional massive Feynman kernel with smeared lightcone regulator $\varepsilon = c_\varepsilon \rho_{\mathrm{sp}}^{-1/4}$,
 \begin{equation}
 \label{eq:cs-cont-kernel}
-D_F(\sigma) \;=\; \frac{m}{4\pi^2 \sqrt{\sigma + i\varepsilon^2}}\, K_1\!\left(m\sqrt{\sigma + i\varepsilon^2}\right),
-\qquad
-K_1(ix) \;=\; -\frac{\pi}{2}\bigl(J_1(x) - i Y_1(x)\bigr) \;=\; -\frac{\pi}{2} H_1^{(2)}(x),
+D_F(\sigma) = \frac{m}{4\pi^2 \sqrt{\sigma + i\varepsilon^2}}\, K_1\!\left(m\sqrt{\sigma + i\varepsilon^2}\right),
+\quad
+K_1(ix) = -\frac{\pi}{2}\bigl(J_1(x) - i Y_1(x)\bigr),
 \end{equation}
-cross-checked against a $4{,}096$-point composite midpoint integral across $|z| \in [0.25, 12.0]$ (maximum error $6.58 \times 10^{-14}$ in Rust and $8.01 \times 10^{-16}$ in TypeScript, timelike continuation error $8.88 \times 10^{-16}$).
+cross-checked against a $4{,}096$-point composite midpoint integral across $|z| \in [0.25, 12.0]$ (matching the Hankel continuation $-\frac{\pi}{2} H_1^{(2)}(x)$, maximum error $6.58 \times 10^{-14}$ in Rust and $8.01 \times 10^{-16}$ in TypeScript, timelike continuation error $8.88 \times 10^{-16}$).
 
 Lorentz invariance is tested at $N = 256$ under four exact rational and integer $\mathrm{SO}^+(3,1)$ boosts preserving $\eta = \diag(-1, 1, 1, 1)$ to $4.44 \times 10^{-16}$:
 \begin{align}
@@ -58,7 +58,7 @@ All four boosts leave the causal matrix $C$, link matrix $L$, $K_m$, $G_F$, and 
 \label{tab:cs-density}
 \scriptsize
 \renewcommand{\arraystretch}{1.08}
-\setlength{\tabcolsep}{1.5pt}
+\setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{@{}rcccccc@{}}
 \toprule
 $N$ & $K_m$ $B_{\mathrm{ren}}$ (SD / SEM) & $K_0$ $B_{\mathrm{ren}}$ & 2-sided collar (SEM) & 1-sided chop & Opt.\ res. & Bad-sign \\
@@ -68,7 +68,7 @@ $256$ & $-0.00022$ ($18.7\%$/$0.00001$) & $-0.00020$ & $+0.00014$ ($0.00033$) & 
 $512$ & $-0.00036$ ($13.8\%$/$0.00002$) & $-0.00033$ & $-0.00067$ ($0.00037$) & $+0.02277$ & $3.55 \times 10^{-15}$ & $20.84$ \\
 $1024$ & $-0.00061$ ($6.9\%$/$0.00002$) & $-0.00056$ & $+0.00011$ ($0.00032$) & $+0.03251$ & $1.78 \times 10^{-15}$ & $28.28$ \\
 \midrule
-Trend & $+563.6\%$ ($N^{+0.890}$) & $+578.4\%$ ($N^{+0.902}$) & $< 0.7\,\sigma$ ($0.0033\times$) & $+197.9\%$ ($N^{+0.518}$) & $\le 3.56 \times 10^{-15}$ & $\ge 7.93$ \\
+Trend & $+563.6\%$ ($N^{+0.89}$) & $+578.4\%$ ($N^{+0.90}$) & $< 0.7\,\sigma$ ($0.0033\times$) & $+197.9\%$ ($N^{+0.52}$) & $\le 3.56 \times 10^{-15}$ & $\ge 7.93$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -162,13 +162,13 @@ Let $C_2(j) = j(j+1)$ denote the $\mathrm{SU}(2)$ quadratic Casimir and $D^{(3/2
   \begin{equation}
   \label{eq:cs-cas-ratios}
   \frac{C_2(1)}{C_2(1/2)} = \frac{8}{3},
-  \qquad
+  \quad
   \frac{C_2(3/2)}{C_2(1/2)} = 5,
-  \qquad
+  \quad
   \Delta r_{1\to 2}^{(3/2)} = \frac{13}{3},
-  \qquad
+  \quad
   \Delta r_{2\to 3}^{(3/2)} = 3,
-  \qquad
+  \quad
   3 C_2(1) = 8 C_2(1/2).
   \end{equation}
   \item Every $D^{(3/2)}$ generator is unitary with $\det = 1$ and satisfies the full $2T$ presentation
@@ -199,7 +199,7 @@ Rational arithmetic establishes~\eqref{eq:cs-cas-ratios} and the link dimensions
 To test whether effective spin-channel chains capture full fermionic string breaking faithfully, we perform direct unprojected Gauss-invariant exact diagonalization of a $3$-link, $4$-site staggered Kogut--Susskind chain at half-filling ($N_F = 4$) using full $14$-dimensional $j \le 1$ links:
 \begin{equation}
 \label{eq:cs-ks-ham}
-H_{\mathrm{KS}} \;=\; g_E^2 \sum_{e=0}^{2} C_2(j_e) + M_q \sum_{x=0}^{3} (-1)^x \sum_{\alpha=0}^{1} \psi_{x,\alpha}^\dagger \psi_{x,\alpha} - g_h \sum_{x=0}^{2} \sum_{\alpha,\beta=0}^{1} \bigl(\psi_{x,\alpha}^\dagger W_x^{\alpha\beta} \psi_{x+1,\beta} + \mathrm{h.c.}\bigr),
+H_{\mathrm{KS}} \;=\; g_E^2 \sum_{e=0}^{2} C_2(j_e) + M_q \sum_{x=0}^{3} (-1)^x \sum_{\alpha=0}^{1} \psi_{x,\alpha}^\dagger \psi_{x,\alpha} - g_h \sum_{x=0}^{2} \sum_{\alpha,\beta=0}^{1} \bigl(\psi_{x,\alpha}^\dagger (W_x^{\alpha\beta})^\dagger \psi_{x+1,\beta} + \mathrm{h.c.}\bigr),
 \end{equation}
 with $M_q = 1.4$, $g_E^2 = 2.0$, and $g_h = 0.30$ (vacuum dimension $20$, exact all-basis $2T$ Gauss residual $\le 5.40 \times 10^{-16}$ across every sector), compared side-by-side against the reduced spin-channel chain (Table~\ref{tab:cs-ed}). Because staggered fermion sites alternate in parity $(-1)^x$, placing static fundamental charges at even separation $R = 2$ ($x = 0$ and $x = 2$, both even) forbids screening by a single quark--antiquark pair of energy $2 M_q$, requiring a $4 M_q$ excitation instead. Consequently, the unprojected staggered Fock space remains confining at $R = 2$ ($V = 2.9658$, flux $0.7375$, $\langle N_q \rangle = 0.135$), whereas the reduced chain breaks prematurely ($\langle N_q \rangle = 1.874$). At odd separation $R = 3$ ($x = 0$ even, $x = 3$ odd), a single dynamical pair screens both static charges cleanly ($V = 2.8412$, flux $0.0073$, $\langle N_q \rangle = 2.038$).
 

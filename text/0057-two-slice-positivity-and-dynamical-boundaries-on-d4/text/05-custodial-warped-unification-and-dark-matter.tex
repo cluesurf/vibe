@@ -4,11 +4,11 @@
 Extending the four-dimensional $D_4$ Coxeter reflection group into five-dimensional hyperbolic space produces the regular hyperbolic orthoplex honeycomb~\cite{coxeter1956,pollard2026geom}, whose discrete layer-to-layer redshift factor $q = \phi^2$ ($\phi = (1+\sqrt{5})/2$) fixes the warped Randall--Sundrum ($\mathrm{RS1}$) geometry~\cite{randall1999,gherghetta2000} over $L_5$ hyperbolic layers:
 \begin{equation}
 \label{eq:cu-warp-def}
-\ell_w \;=\; k\pi R \;=\; L_5 \arcosh(3/2) \;=\; 2 L_5 \ln\phi,
-\qquad
-\epsilon_{\mathrm{warp}} \;=\; e^{-\ell_w} \;=\; \phi^{-2 L_5},
-\qquad
-M_{\mathrm{KK}} \;=\; k\,\epsilon_{\mathrm{warp}},
+\ell_w = k\pi R = L_5 \arcosh(3/2) = 2 L_5 \ln\phi,
+\quad
+\epsilon_{\mathrm{warp}} = e^{-\ell_w} = \phi^{-2 L_5},
+\quad
+M_{\mathrm{KK}} = k\,\epsilon_{\mathrm{warp}},
 \end{equation}
 where $k$ is the $\mathrm{AdS}_5$ curvature scale, $M_{\mathrm{KK}}$ sets the infrared Kaluza--Klein mass scale, and the first $(+,+)$ gauge Kaluza--Klein resonance (such as the KK gluon $g^{(1)}$) sits at $m_{g^{(1)}} \approx 2.454\,M_{\mathrm{KK}}$ (so LHC Run-3 KK-gluon bounds $m_{g^{(1)}} \ge 4.0\,\mathrm{TeV}$ and $5.5\,\mathrm{TeV}$ correspond to $M_{\mathrm{KK}} \ge 1.63\,\mathrm{TeV}$ and $2.24\,\mathrm{TeV}$). Bulk fermion localizations take quantized coordinates $c_i \in \mathbb{Z}/24$ inherited from the $24$-root $D_4$ shell, and discrete baryon parity $\mathbb{Z}_3^B$ ($3B \bmod 9$) protects against dimension-$6$ proton decay~\cite{agashe2005}.
 
@@ -95,7 +95,7 @@ Tree-level cancellations and bare sign controls follow algebraically from the Gr
 Tree-level KK-gluon exchange generates the left--right $\Delta S = 2$ kaon-mixing operator $Q_4^K$ with Wilson coefficient
 \begin{equation}
 \label{eq:cu-kaon-c4k}
-\bigl|\ImPart C_4^K(M_{\mathrm{KK}})\bigr| \;=\; \frac{2\pi \alpha_s(M_{\mathrm{KK}})}{3 M_{\mathrm{KK}}^2}\,\frac{m_d m_s}{Y_*^2 v^2}\,\ell_w R_4\,\phi_{\mathrm{CP}}\,\epsilon_{\mathrm{align}},
+\bigl|\ImPart C_4^K(M_{\mathrm{KK}})\bigr| \;=\; \frac{8\pi \alpha_s(M_{\mathrm{KK}})}{M_{\mathrm{KK}}^2}\,\frac{m_d m_s}{Y_*^2 v^2}\,\ell_w R_4\,\phi_{\mathrm{CP}}\,\epsilon_{\mathrm{align}},
 \end{equation}
 where $R_4$ is the leading two-dimensional nested bulk-profile overlap integral (verified via GL16/GL32 to $2.06 \times 10^{-15}$, omitting subleading $O(1/\ell_w)$ propagator terms), $\phi_{\mathrm{CP}} = 0.5$ is the anarchic CP phase, and $\epsilon_{\mathrm{align}} \in (0, 1]$ parameterizes down-sector bulk flavor alignment (such as $\mathrm{U}(2)$, $\mathrm{U}(3)$, or $A_4$ symmetries~\cite{csaki2008}). At $L_5 = 34$, naive dimensional analysis (NDA) caps the five-dimensional Yukawa at $Y_*^{\mathrm{NDA}} = 3.591$ ($N_{\mathrm{KK}}^{\mathrm{NDA}} = 4.081$). Holding QCD running inputs fixed at $3.5\,\mathrm{TeV}$ ($\alpha_s = 0.0802$, $m_d = 2.2\,\mathrm{MeV}$, $m_s = 45\,\mathrm{MeV}$, UTfit bound $|\ImPart C_4^K| \le 3.90625 \times 10^{-11}\,\mathrm{TeV}^{-2}$~\cite{bona2008}), Table~\ref{tab:cu-flavor} shows that anarchic flavor ($\epsilon_{\mathrm{align}} = 1$) fails at $3.46\,\mathrm{TeV}$ across all perturbative $Y_* \in \{1.5, 2.0, 3.0\}$ ($4.51\times$ to $18.06\times$ above UTfit, forcing $M_{\mathrm{KK}}^{\min} = 7.27$ to $14.38\,\mathrm{TeV}$), whereas moderate alignment $\epsilon_{\mathrm{align}} = 0.05$--$0.20$ lowers the kaon bound to $2.48$--$3.29\,\mathrm{TeV}$ cleanly inside the custodial electroweak window.
 
@@ -136,7 +136,7 @@ Replacing $\bar{5}_d$ with an SM-singlet custodial $\mathrm{SU}(2)_R$-charged Di
 &
 \frac{1}{\cos\theta_R} &\;=\; \frac{c_W}{\sqrt{\cos 2\theta_W}},
 \\
-O_{L,R}(c) &\;=\; \int \frac{dz}{(k z)^4}\bigl[f_{L,R}^{(1)}(z; c)\bigr]^2 f_{Z_R}^{(1)}(z),
+O_{L,R}(c) &\;=\; \int \frac{dz}{(k z)^4}\bigl[f_{L,R}^{(1)}(z; c)\bigr]^2 \frac{f_{Z_R}^{(1)}(z)}{f_{Z_R}^{(1)}(z_{\mathrm{IR}})},
 &
 O_V(c) &\;=\; \frac{O_L(c) + O_R(c)}{2},
 \notag
@@ -152,7 +152,7 @@ together with non-double-counted infrared channel weights ($W_H = 0.1222$, $W_{q
 \setlength{\tabcolsep}{1.8pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-Scenario & $M_{\mathrm{KK}}$ & $c_{\mathrm{LZP}}$ ($O_V$) & $m_{\mathrm{LZP}}$ & $2m/m_{g1}$ & $\Omega h^2$ & $\sigma_{\mathrm{SI}}/\text{LZ}$ & Verdict \\
+Scenario & $M_{\mathrm{KK}}$ & $c_{\mathrm{LZP}}$ ($O_V$) & $m_{\mathrm{LZP}}$ & $2m/m_{\mathrm{grav}}^{(1)}$ & $\Omega h^2$ & $\sigma_{\mathrm{SI}}/\text{LZ}$ & Verdict \\
 \midrule
 Baseline $10_u$ ($c = 5/24$) & $3.46$ & $0.208$ (--) & $6.70$ (col.) & $1.011$ & -- & -- & EXCL.\ CHAMP \\
 $\bar{5}_d$ $\nu_L'$ ($c_d = c_L = 3/24$) & $3.46$ & $0.125$ (--) & $6.21$ & $0.937$ & $3.63$ & $9.55 \times 10^5\times$ & EXCL.\ (LZ) \\
