@@ -121,10 +121,10 @@ Two fundamental physics open frontiers tracked in [physics-problems.json](data/p
 All numerical and formal gates follow [verification-discipline.md](verification-discipline.md).
 
 ```sh
-# Full strict standalone verification suite (348/348 registered strict suites, 412 total in test/verify/, + in-memory mutants)
+# Full strict standalone verification suite (352/352 registered strict suites, 416 total in test/verify/, 0 tsconfig.check.json errors + in-memory mutants)
 pnpm check:verify
 
-# Full Lean 4.35.0 kernel and comparator audit (436 active modules, 350 module-system files, 2,271 headlines across 407 active manifest lists)
+# Full Lean 4.35.0 kernel and comparator audit (440 active modules, 354 module-system files, 2,283 headlines across 411 active manifest lists)
 pnpm check:lean
 
 # Definition-perturbation and vacuity auditor (6/6 live self-test controls + per-module perturbation sweeps)

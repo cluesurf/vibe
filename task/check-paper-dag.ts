@@ -226,6 +226,11 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     dir: 'text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4',
     mainTex: 'paper.tex',
   },
+  {
+    id: '0057',
+    dir: 'text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4',
+    mainTex: 'paper.tex',
+  },
 ]
 
 type LabelKind =

@@ -9,6 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
+from matplotlib.ticker import NullLocator, ScalarFormatter
 
 # Strict Tailwind palette (zinc, violet, blue, emerald, pink)
 ZINC_INK = "#27272A"
@@ -65,7 +66,8 @@ def style_axis(ax):
 def make_fig1():
     """Fig 1: Two-slice D4 transfer spectrum (K4 T_shift negative vs T_2 PSD) & paired even-lag SDP vs live MC."""
     d = load_json("code/compute/physics/twoslice-d4-transfer-positivity-rust/results-full.json")
-    k4_rows = d["part_1_transfer_spectral_audit"]["k4_periodic_z2"]["rows"]
+    k4_block = d["part_1_transfer_spectral_audit"]["k4_periodic_z2"]
+    k4_rows = k4_block["rows"]
     pyr_rows = d["part_1_transfer_spectral_audit"]["embedded_pyramid_z2"]["rows"]
     sdp_rows = d["part_2_paired_even_lag_sdp_and_mc"]["rows"]
 
@@ -87,11 +89,21 @@ def make_fig1():
     ax1.semilogy(betas, k4_k0, marker="^", ms=4.8, lw=1.5, ls=":", color=EMERALD,
                  label=r"$\lambda_{\min}(T_{\mathrm{shift}}|_{k=0})$ on $K_4/Q_3$ (pos.)")
 
+    # Dynamically extract exact witness at beta = atanh(1/2) = 0.549306
+    wit = k4_block["exact_witness_pos_t"]
+    beta_wit = wit["beta_approx"]
+    # Log-linear interpolation along K4 negative branch at beta_wit between 0.5 and 1.0
+    b0, b1 = betas[1], betas[2]
+    y0, y1 = math.log10(k4_neg[1]), math.log10(k4_neg[2])
+    y_wit = 10.0 ** (y0 + (y1 - y0) * (beta_wit - b0) / (b1 - b0))
+    # Scaled quadratic form for v = e_3 - e_4 equals (rayleigh_num / 16) = -4,147,200
+    vkv_int = wit["rayleigh_num"] // 16
+    ax1.scatter([beta_wit], [y_wit], marker="D", s=34, color=PINK, edgecolor="white", lw=0.6, zorder=6)
     ax1.annotate(
-        r"Exact $t=\frac{1}{2}$: $v^T K v = -4.15 \times 10^6 < 0$",
-        xy=(0.5, k4_neg[1]),
-        xytext=(1.12, 3.0e-4),
-        fontsize=7.2,
+        rf"Exact $t=\frac{{1}}{{2}}$ ($\beta\approx {beta_wit:.2f}$): $v^T K v = {vkv_int/1e6:.2f}\times 10^6 < 0$",
+        xy=(beta_wit, y_wit),
+        xytext=(1.08, 3.0e-4),
+        fontsize=6.9,
         color=PINK,
         arrowprops=dict(arrowstyle="->", color=PINK, lw=0.9, shrinkA=2, shrinkB=4),
     )
@@ -168,16 +180,23 @@ def make_fig2():
     p512 = [n512["price_tail_local_p_unshifted_tau6"], n512["price_tail_local_p_unshifted_tau10"],
             n512["price_tail_local_p_unshifted_tau14"], n512["price_tail_local_p_unshifted_late"]]
 
+    p512_unsh = n512["price_tail_local_p_unshifted_late"]
+    p512_sh = n512["price_tail_local_p_shifted_late"]
+    tau_end_m = int(round(n512["tau_end"] / n512["m_ah_final"]))
+    tau_late_m = int(round(17.5 / n512["m_ah_final"]))
+
     ax1.axhline(2.0, color=EMERALD, lw=1.3, ls="--", label=r"Asymptotic $\mathcal{I}^+$ Price law $p = 2$")
     ax1.plot(taus, p128, marker="s", ms=4.8, lw=1.4, ls=":", color=ZINC_MID, label=r"$N = 128$ (unshifted $p_{\mathrm{loc}}$)")
     ax1.plot(taus, p256, marker="^", ms=4.8, lw=1.5, ls="--", color=BLUE, label=r"$N = 256$ (unshifted $p_{\mathrm{loc}}$)")
     ax1.plot(taus, p512, marker="o", ms=5.2, lw=1.8, color=VIOLET, label=r"$N = 512$ (unshifted $p_{\mathrm{loc}}$)")
-    ax1.scatter([17.5], [n512["price_tail_local_p_shifted_late"]], marker="*", s=85, zorder=6,
-                color=PINK, label=r"$N = 512$ shifted $(\tau - \tau_{\mathrm{AH}})$: $2.154$")
+    ax1.scatter([17.5], [p512_sh], marker="*", s=85, zorder=6,
+                color=PINK, label=rf"$N = 512$ shifted $(\tau - \tau_{{\mathrm{{AH}}}})$: ${p512_sh:.3f}$")
 
     ax1.annotate(
-        r"QNM $\to$ tail transition" "\n" r"$p_{\mathrm{loc}}(17.5) = 2.356$" "\n" r"shifted $= 2.154$ ($\sim 200\,M_{\mathrm{AH}}$)",
-        xy=(17.5, n512["price_tail_local_p_unshifted_late"]),
+        rf"QNM $\to$ tail transition" "\n"
+        rf"$p_{{\mathrm{{loc}}}}(17.5) = {p512_unsh:.3f}$" "\n"
+        rf"shifted $= {p512_sh:.3f}$ ($\sim {tau_late_m}\,M_{{\mathrm{{AH}}}}$)",
+        xy=(17.5, p512_unsh),
         xytext=(10.2, 5.1),
         fontsize=7.1,
         color=ZINC_INK,
@@ -185,7 +204,7 @@ def make_fig2():
         arrowprops=dict(arrowstyle="->", color=VIOLET, lw=0.9, shrinkA=2, shrinkB=5),
     )
 
-    ax1.set_xlabel(r"Hyperboloidal time $\tau$ (code units, $\tau_{\mathrm{end}} \approx 206\,M_{\mathrm{AH}}$)")
+    ax1.set_xlabel(rf"Hyperboloidal time $\tau$ (code units, $\tau_{{\mathrm{{end}}}} \approx {tau_end_m}\,M_{{\mathrm{{AH}}}}$)")
     ax1.set_ylabel(r"Local tail index $p_{\mathrm{loc}}(\tau)$")
     ax1.set_title(r"(a) Three-resolution $\mathcal{I}^+$ Price-tail convergence")
     ax1.set_xlim(5.3, 18.4)
@@ -193,10 +212,11 @@ def make_fig2():
     style_axis(ax1)
     ax1.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=ZINC_RULE, framealpha=0.96)
 
-    # Panel B
+    # Panel B: narrower bars with explicit inter-bar gap & outward label offsets to eliminate any collision
     labels = ["Excised\n$N=128$", "Excised\n$N=256$", "Excised\n$N=512$", "Unexcised\nCtrl B ($256$)"]
     x = np.arange(len(labels))
-    w = 0.34
+    w = 0.28
+    sep = 0.175
     bondi_errs = [
         n128["bondi_balance_rel_err"],
         n256["bondi_balance_rel_err"],
@@ -210,29 +230,47 @@ def make_fig2():
         unexc["min_lapse_post_excision"],
     ]
 
-    b1 = ax2.bar(x - w/2, bondi_errs, width=w, color=[BLUE, BLUE, BLUE, PINK],
+    b1 = ax2.bar(x - sep, bondi_errs, width=w, color=[BLUE, BLUE, BLUE, PINK],
                  edgecolor=ZINC_INK, lw=0.6, label="Bondi balance rel. error")
-    b2 = ax2.bar(x + w/2, min_lapses, width=w, color=[EMERALD, EMERALD, EMERALD, VIOLET],
+    b2 = ax2.bar(x + sep, min_lapses, width=w, color=[EMERALD, EMERALD, EMERALD, VIOLET],
                  edgecolor=ZINC_INK, lw=0.6, hatch="///", alpha=0.85, label=r"Minimum lapse $\min(\tilde{\alpha})$")
     ax2.set_yscale("log")
-    ax2.set_ylim(1e-5, 18.0)
+    ax2.set_xlim(-0.56, 3.60)
+    ax2.set_ylim(1e-5, 22.0)
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels)
     ax2.set_ylabel("Dimensionless magnitude (log scale)")
     ax2.set_title("(b) Excised convergence vs. unexcised collapse")
     style_axis(ax2)
 
-    for rect, val in zip(b1, bondi_errs):
-        lbl = f"{val:.1e}" if val < 1e-2 else f"{val*100:.1f}%"
-        ax2.text(rect.get_x() + rect.get_width()/2, val * 1.28, lbl,
-                 ha="center", va="bottom", fontsize=6.7, color=ZINC_INK)
-    for rect, val in zip(b2, min_lapses):
-        lbl = f"{val:.3f}" if val > 1e-2 else f"{val:.1e}"
-        ax2.text(rect.get_x() + rect.get_width()/2, val * 1.28, lbl,
-                 ha="center", va="bottom", fontsize=6.7, color=ZINC_INK)
+    for idx, (rect, val) in enumerate(zip(b1, bondi_errs)):
+        if val < 1e-2:
+            exp = int(math.floor(math.log10(val)))
+            mant = val / (10.0 ** exp)
+            lbl = rf"${mant:.1f}\!\times\!10^{{{exp}}}$"
+            dx = -0.05  # shift slightly left away from tall right neighbor
+        else:
+            lbl = f"{val*100:.1f}%"
+            dx = 0.0
+        ax2.text(rect.get_x() + rect.get_width()/2 + dx, val * 1.32, lbl,
+                 ha="center", va="bottom", fontsize=6.4, color=ZINC_INK,
+                 bbox=dict(boxstyle="square,pad=0.05", facecolor="white", edgecolor="none", alpha=0.82))
+
+    for idx, (rect, val) in enumerate(zip(b2, min_lapses)):
+        if val > 1e-2:
+            lbl = f"{val:.3f}"
+            dx = 0.0
+        else:
+            exp = int(math.floor(math.log10(val)))
+            mant = val / (10.0 ** exp)
+            lbl = rf"${mant:.1f}\!\times\!10^{{{exp}}}$"
+            dx = 0.06  # shift slightly right away from tall pink neighbor
+        ax2.text(rect.get_x() + rect.get_width()/2 + dx, val * 1.32, lbl,
+                 ha="center", va="bottom", fontsize=6.4, color=ZINC_INK,
+                 bbox=dict(boxstyle="square,pad=0.05", facecolor="white", edgecolor="none", alpha=0.82))
 
     ax2.legend(loc="upper center", ncol=2, frameon=True, facecolor="white",
-               edgecolor=ZINC_RULE, framealpha=0.96, fontsize=7.0)
+               edgecolor=ZINC_RULE, framealpha=0.96, fontsize=6.9)
 
     out_path = os.path.join(SCRIPT_DIR, "fig2.pdf")
     fig.savefig(out_path, bbox_inches="tight", pad_inches=0.06)
@@ -243,7 +281,8 @@ def make_fig2():
 def make_fig3():
     """Fig 3: Massive causal-set K_m vs K_0 vs 1-/2-sided collar ablation & j<=3/2 N-ality screening."""
     d = load_json("code/compute/physics/massive-causal-propagator-higher-spin-2t-rust/results-full.json")
-    dens = d["part1_massive_causal_propagator"]["density_comparison"]
+    p1 = d["part1_massive_causal_propagator"]
+    dens = p1["density_comparison"]
     cas = d["part2_higher_spin_2t_links"]["casimir_scaling_rows"]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.35))
@@ -257,25 +296,60 @@ def make_fig3():
     c2_abs = [abs(r["cont_full_mean_b_ren_re"]) for r in dens]
     c2_sem = [r["cont_full_sem_b_ren_re"] for r in dens]
 
+    km_pct = p1["km_b_ren_drift_fraction"] * 100.0
+    km_slp = p1["km_b_ren_power_slope"]
+    k0_pct = p1["k0_b_ren_drift_fraction"] * 100.0
+    k0_slp = p1["k0_b_ren_power_slope"]
+    c1_pct = p1["cont_tl_b_ren_drift_fraction"] * 100.0
+    c1_slp = p1["cont_tl_b_ren_power_slope"]
+    supp = p1["cont_full_vs_tl_nmax_suppression_ratio"]
+
     ax1.loglog(ns, c1_abs, marker="s", ms=5.0, lw=1.6, color=PINK,
-               label=r"One-sided $\sigma<0$ chop ($+198\%$, $N^{0.52}$)")
+               label=rf"One-sided $\sigma<0$ chop ($+{c1_pct:.0f}\%$, $N^{{{c1_slp:.2f}}}$)")
     ax1.loglog(ns, km_abs, marker="o", ms=5.0, lw=1.7, color=VIOLET,
-               label=r"Massive Johnston $K_m$ ($+564\%$, $N^{0.89}$)")
+               label=rf"Massive Johnston $K_m$ ($+{km_pct:.0f}\%$, $N^{{{km_slp:.2f}}}$)")
     ax1.loglog(ns, k0_abs, marker="^", ms=4.5, lw=1.3, ls="--", color=BLUE,
-               label=r"Massless Hasse $K_0$ ($+578\%$, $N^{0.90}$)")
-    ax1.errorbar(ns, c2_abs, yerr=np.minimum(c2_sem, [0.80*v for v in c2_abs]),
-                 fmt="D", ms=4.8, lw=1.3, capsize=3, color=EMERALD,
-                 label=r"Two-sided $+i\varepsilon^2$ collar ($|2\mathrm{s}|/|1\mathrm{s}|=0.0033$)")
+               label=rf"Massless Hasse $K_0$ ($+{k0_pct:.0f}\%$, $N^{{{k0_slp:.2f}}}$)")
+
+    # Asymmetric exact upper SEM; for zero-crossing lower bars (mean < SEM), render explicit downward arrow above floor
+    y_min_plot = 2.0e-5
+    y_arrow_floor = 3.6e-5
+    upper_errs = list(c2_sem)
+    lower_errs = []
+    zero_cross_pts = []
+    for x_val, y_val, sem_val in zip(ns, c2_abs, c2_sem):
+        if y_val - sem_val <= y_arrow_floor:
+            lower_errs.append(0.0)
+            zero_cross_pts.append((x_val, y_val))
+        else:
+            lower_errs.append(sem_val)
+
+    # Plot points + exact upper error bars (and exact lower bars where positive)
+    ax1.errorbar(ns, c2_abs, yerr=[lower_errs, upper_errs],
+                 fmt="D", ms=4.8, lw=1.3, capsize=3, color=EMERALD, zorder=5,
+                 label=rf"Two-sided $+i\varepsilon^2$ collar ($|2\mathrm{{s}}|/|1\mathrm{{s}}|={supp:.4f}$)")
+
+    # Draw explicit downward zero-crossing arrows cleanly above the bottom spine
+    for x_val, y_val in zero_cross_pts:
+        y_tip = max(y_arrow_floor, y_val * 0.36)
+        ax1.annotate(
+            "",
+            xy=(x_val, y_tip),
+            xytext=(x_val, y_val),
+            arrowprops=dict(arrowstyle="-|>", color=EMERALD, lw=1.2, mutation_scale=8),
+            zorder=4,
+        )
 
     ax1.set_xticks(ns)
-    ax1.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    ax1.xaxis.set_major_formatter(ScalarFormatter())
+    ax1.xaxis.set_minor_locator(NullLocator())
     ax1.set_xlabel(r"Causal-diamond cardinality $N$")
     ax1.set_ylabel(r"$|\Re B_{\mathrm{ren}}(N)|$")
     ax1.set_title(r"(a) Massive $K_m$ scaling and lightcone-collar ablation")
-    ax1.set_xlim(110, 1220)
-    ax1.set_ylim(2.2e-5, 0.42)
+    ax1.set_xlim(108, 1240)
+    ax1.set_ylim(y_min_plot, 0.45)
     style_axis(ax1)
-    ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=ZINC_RULE, framealpha=0.96, fontsize=6.7)
+    ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=ZINC_RULE, framealpha=0.96, fontsize=6.6)
 
     # Panel B
     ge2 = [r["g_e_sq"] for r in cas]
@@ -322,6 +396,7 @@ def make_fig4():
     d = load_json("code/compute/physics/custodial-so5-rs1-neutral-lzp-rust/results-full.json")
     p1 = d["part1_custodial_so5_ewpt_1loop_top"]
     lzp = d["part2_flavor_alignment_and_neutral_lzp"]["neutral_lzp_scenarios"]
+    ctrls = d["part3_5d_gravity_cutoff_and_controls"]["negative_controls"]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.35))
     fig.subplots_adjust(left=0.075, right=0.985, top=0.88, bottom=0.17, wspace=0.30)
@@ -343,16 +418,21 @@ def make_fig4():
     kx1_rows = [r for r in p1["kappa_x_sensitivity_scan"] if abs(r["kappa_x"] - 1.0) < 1e-6]
     xs = [r["s_total_1loop"] for r in kx1_rows]
     ys = [r["delta_t_top_1loop"] for r in kx1_rows]
+    chi2_mx105 = kx1_rows[0]["delta_chi2_custodial_1loop"]
+    chi2_t0 = ctrls["ctrl2_zero_loop_t0_delta_chi2_at_3p46_tev"]
+    chi2_y3 = p1["anchor_3p46_delta_chi2_1loop_y3"]
+    m_kk_34 = p1["baseline_m_kk_34_tev"]
+
     ax1.plot(xs, ys, lw=1.5, color=VIOLET, zorder=4, label=r"$\kappa_X=1,\,Y_*=2$ sweep ($M_X/M_{\mathrm{KK}}$)")
     ax1.scatter(xs, ys, s=36, color=VIOLET, zorder=5)
 
     ax1.scatter([p1["anchor_3p46_s_tree"]], [0.0], marker="x", s=55, lw=1.8, color=ZINC_INK, zorder=6,
-                label=r"Custodial $T=0$ ($\Delta\chi^2=9.77$)")
+                label=rf"Custodial $T=0$ ($\Delta\chi^2={chi2_t0:.2f}$)")
     ax1.scatter([p1["anchor_3p46_s_total_y3"]], [p1["anchor_3p46_delta_t_1loop_y3"]],
                 marker="*", s=95, color=EMERALD, zorder=6,
-                label=r"$\kappa_X=1,\,M_X=2M_{\mathrm{KK}},\,Y_*=3$ ($\Delta\chi^2=0.98$)")
+                label=rf"$\kappa_X=1,\,M_X=2M_{{\mathrm{{KK}}}},\,Y_*=3$ ($\Delta\chi^2={chi2_y3:.2f}$)")
 
-    ax1.annotate(r"$M_X=1.05M_{\mathrm{KK}}$" "\n" r"(FAIL, $\Delta\chi^2=29.7$)",
+    ax1.annotate(rf"$M_X=1.05M_{{\mathrm{{KK}}}}$" "\n" rf"(FAIL, $\Delta\chi^2={chi2_mx105:.1f}$)",
                  xy=(xs[0], ys[0]), xytext=(0.058, -0.090),
                  fontsize=6.9, color=PINK,
                  arrowprops=dict(arrowstyle="->", color=PINK, lw=0.85, shrinkB=4))
@@ -367,21 +447,26 @@ def make_fig4():
 
     ax1.set_xlabel(r"$S_{\mathrm{total}} = S_{\mathrm{tree}} + \Delta S_{\mathrm{top}}$")
     ax1.set_ylabel(r"$T_{\mathrm{total}} = \Delta T_{\mathrm{top}}$")
-    ax1.set_title(r"(a) Custodial $(S,T)$ ellipse at $M_{\mathrm{KK}}=3.46\,\mathrm{TeV}$")
+    ax1.set_title(rf"(a) Custodial $(S,T)$ ellipse at $M_{{\mathrm{{KK}}}}={m_kk_34:.2f}\,\mathrm{{TeV}}$")
     ax1.set_xlim(-0.18, 0.168)
     ax1.set_ylim(-0.12, 0.215)
     style_axis(ax1)
     ax1.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=ZINC_RULE, framealpha=0.95, fontsize=6.5)
 
-    # Panel B
-    keep = [
-        ("reordered_5bar_d_c0_nu_Lprime", r"$\bar{5}_d\;\nu_L'$" "\n" r"$3.46$ TeV"),
-        ("sterile_1N_su2R_zprime_funnel_at_3p46_tev", r"$1_N$ funnel" "\n" r"$3.46$ TeV"),
-        ("sterile_1N_su2R_zprime_funnel_at_l32_nkk3_3p55_tev", r"$1_N$ ($N_{\mathrm{KK}}=3$)" "\n" r"$3.55$ TeV"),
-        ("sterile_1N_su2R_zprime_funnel_at_l32_nkk2_6p52_tev", r"$1_N$ ($N_{\mathrm{KK}}=2$)" "\n" r"$6.52$ TeV"),
-        ("sterile_1N_su2R_zprime_funnel_at_l32_nkk1_18p43_tev", r"$1_N$ ($N_{\mathrm{KK}}=1$)" "\n" r"$18.43$ TeV"),
-    ]
+    # Panel B: standardize all 5 bar labels to \times
     by_id = {r["scenario_id"]: r for r in lzp}
+    keep = [
+        ("reordered_5bar_d_c0_nu_Lprime",
+         rf"$\bar{{5}}_d\;\nu_L'$" "\n" rf"${by_id['reordered_5bar_d_c0_nu_Lprime']['m_kk_scenario_tev']:.2f}$ TeV"),
+        ("sterile_1N_su2R_zprime_funnel_at_3p46_tev",
+         rf"$1_N$ funnel" "\n" rf"${by_id['sterile_1N_su2R_zprime_funnel_at_3p46_tev']['m_kk_scenario_tev']:.2f}$ TeV"),
+        ("sterile_1N_su2R_zprime_funnel_at_l32_nkk3_3p55_tev",
+         rf"$1_N$ ($N_{{\mathrm{{KK}}}}=3$)" "\n" rf"${by_id['sterile_1N_su2R_zprime_funnel_at_l32_nkk3_3p55_tev']['m_kk_scenario_tev']:.2f}$ TeV"),
+        ("sterile_1N_su2R_zprime_funnel_at_l32_nkk2_6p52_tev",
+         rf"$1_N$ ($N_{{\mathrm{{KK}}}}=2$)" "\n" rf"${by_id['sterile_1N_su2R_zprime_funnel_at_l32_nkk2_6p52_tev']['m_kk_scenario_tev']:.2f}$ TeV"),
+        ("sterile_1N_su2R_zprime_funnel_at_l32_nkk1_18p43_tev",
+         rf"$1_N$ ($N_{{\mathrm{{KK}}}}=1$)" "\n" rf"${by_id['sterile_1N_su2R_zprime_funnel_at_l32_nkk1_18p43_tev']['m_kk_scenario_tev']:.2f}$ TeV"),
+    ]
     ratios = [by_id[k]["sigma_si_over_lz_2024"] for k, _ in keep]
     lbls = [l for _, l in keep]
     cols = [PINK if not by_id[k]["passes_lz_2024"] else EMERALD for k, _ in keep]
@@ -399,29 +484,29 @@ def make_fig4():
 
     for idx, (rect, val) in enumerate(zip(bars, ratios)):
         if val > 100:
-            txt = r"$1.09\times 10^6\times$"
+            exp = int(math.floor(math.log10(val)))
+            mant = val / (10.0 ** exp)
+            txt = rf"${mant:.2f}\times 10^{{{exp}}}\times$"
             y_pos = val * 1.45
             va = "bottom"
             col = ZINC_INK
         elif val >= 1:
-            txt = f"{val:.1f}x"
+            txt = rf"${val:.1f}\times$"
             y_pos = val * 1.45
             va = "bottom"
             col = ZINC_INK
         elif idx == 3:
-            # Place cleanly inside top of green bar so it does not cross the dashed 1.0 line
-            txt = f"{val:.3f}x"
+            txt = rf"$\mathbf{{{val:.3f}\times}}$"
             y_pos = val * 0.42
             va = "top"
             col = "white"
         else:
-            txt = f"{val:.3f}x"
+            txt = rf"${val:.3f}\times$"
             y_pos = val * 1.55
             va = "bottom"
             col = ZINC_INK
         ax2.text(rect.get_x() + rect.get_width()/2, y_pos, txt,
-                 ha="center", va=va, fontsize=6.8, color=col,
-                 fontweight=("bold" if col == "white" else "normal"))
+                 ha="center", va=va, fontsize=6.8, color=col)
 
     ax2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=ZINC_RULE, framealpha=0.96)
 

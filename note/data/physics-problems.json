@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-22",
   "purpose": "Exhaustive machine-readable registry of all audited topics in Vibe Theory and every open frontier problem across fundamental physics, discrete-QCA bare-rule unification, and macroscopic emergent physics, audited against mainstream external literature so no gap is omitted or buried in footnotes.",
   "summary": {
     "audited_ledger_total": 41,
@@ -24,9 +24,9 @@
       "compatible": 62,
       "unresolved": 34,
       "incompatible": 10,
-      "active_lean_modules": 436,
-      "audited_headline_theorems": 2271,
-      "comparator_sha256": "c6fc484432fc45b6b65cc2d89720a10a41fc4a5a2584b04ac0c39a1411cdd4b7"
+      "active_lean_modules": 440,
+      "audited_headline_theorems": 2283,
+      "comparator_sha256": "151955d9e3cd8be27328f1a9c4d82100a34eca85e2798624d127e3fa97215165"
     },
     "gaps_surfaced_beyond_original_10": [
       "dark-matter-identity (omitted from the 41-row ledger despite LZ 2024 3.85x spin-dependent constraint in test/verify/inflation-dm-cosmo.ts)",

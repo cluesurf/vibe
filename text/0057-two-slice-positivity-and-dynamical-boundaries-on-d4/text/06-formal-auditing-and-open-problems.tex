@@ -1,35 +1,35 @@
 \section{Formal Auditing}
 \label{sec:formal-auditing}
 
-A Lean~4 module can compile cleanly with zero custom axioms while still concealing an unconstrained definition that collapses to zero, an unused hypothesis binder, or an implicit tautology. Expanding the automated definition-perturbation auditor~\cite{he2026refuto,pollard2026zero} across legacy foundational modules, recent dynamical modules, and all four formalizations supporting Theorems~\ref{thm:tdtp-even-lag}--\ref{thm:csrn-scope} tests non-vacuity live against the pinned Lean~4 kernel while reporting every static finding candidly without muting or weakening any rule.
+A Lean~4 module can compile cleanly with zero custom axioms while still concealing an unconstrained definition that collapses to zero, an unused hypothesis binder, or an implicit tautology. Benchmarking an automated definition-perturbation auditor~\cite{he2026refuto,pollard2026zero} across fifteen formal modules spanning earlier baseline geometric and gauge results, recent dynamical studies, and all four formalizations supporting Theorems~\ref{thm:tdtp-even-lag}--\ref{thm:csrn-scope} tests non-vacuity live against the pinned Lean~4 kernel while reporting every static finding candidly without muting or weakening any rule.
 
-\subsection{Flagship Audits}
-\label{subsec:flagship-audits}
+\subsection{Perturbation Benchmark}
+\label{subsec:perturbation-benchmark}
 
 Every audited module passes through two deterministic layers: a static vacuity pre-scanner (checking explicit scope-boundary headers, trivial-constant headline definitions, tautological conclusions, unused named binders, and witness-free abstract theorems) and a live Lean~4 kernel perturbation engine that collapses headline-referenced local definitions (to $0$ for scalars, matrices, and functions, and to both $\mathsf{True}$ and $\mathsf{False}$ for predicates) with strict span-checked well-typedness and triviality guards.
 
-Table~\ref{tab:fa-refuto} summarizes the live audit across three target groups: seven core foundational flagship modules ($59$ public headlines), four prior dynamical modules~\cite{pollard2026zero} ($12$ headlines), and the four new modules supporting Sections~\ref{sec:two-slice}--\ref{sec:custodial-unification} ($12$ headlines). Across all fifteen audited modules, every single live definition-perturbation probe is killed by the Lean~4 kernel ($21/21$ flagship, $11/11$ prior dynamical, and $12/12$ new probes under the standard $M_{\max} = 3$ cap, with $10/10$ additional expanded probes killed on the Section~\ref{sec:two-slice} module, $0$ surviving mutants, and $0$ malformed probes). All four prior dynamical modules and all four new modules achieve zero static errors and zero advisories.
+Table~\ref{tab:fa-refuto} summarizes the live benchmark across three groups: seven baseline geometric and gauge modules ($59$ public headlines), four recent dynamical modules~\cite{pollard2026zero} ($12$ headlines), and the four new modules supporting Sections~\ref{sec:two-slice}--\ref{sec:custodial-unification} ($12$ headlines). Across all fifteen audited modules, every single live definition-perturbation probe is killed by the Lean~4 kernel ($21/21$ baseline, $11/11$ recent, and $12/12$ new probes under the standard $M_{\max} = 3$ cap, with $10/10$ additional expanded probes killed on the Section~\ref{sec:two-slice} module, $0$ surviving mutants, and $0$ malformed probes). All four recent modules and all four new modules achieve zero static errors and zero advisories.
 
 \begin{table}[tb]
 \centering
-\caption{Candid live Lean~4 definition-perturbation and static vacuity audit across seven foundational flagship modules, four prior dynamical modules, and the four new modules supporting Sections~\ref{sec:two-slice}--\ref{sec:custodial-unification} ($0$ surviving mutants and $0$ malformed probes across all $15$ modules)~\cite{pollard2026repo}.}
+\caption{Candid live Lean~4 definition-perturbation and static vacuity benchmark across seven baseline modules, four recent dynamical modules, and the four new modules supporting Sections~\ref{sec:two-slice}--\ref{sec:custodial-unification} ($0$ surviving mutants and $0$ malformed probes across all $15$ modules)~\cite{pollard2026repo}.}
 \label{tab:fa-refuto}
 \scriptsize
 \renewcommand{\arraystretch}{1.08}
 \setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-Audit Group / Formalization Sector & Headlines & Killed & Survived & Malformed & Static Err. & Advisories \\
+Formalization Sector & Headlines & Killed & Survived & Malformed & Static Err. & Advisories \\
 \midrule
-Flagship: 4D Uniqueness Classification (legacy) & $16$ & $3/3$ & $0$ & $0$ & $2$ & $11$ \\
-Flagship: Honeycomb Geometry (legacy) & $6$ & $3/3$ & $0$ & $0$ & $2$ & $0$ \\
-Flagship: Cusp Growth Bounds (legacy) & $17$ & $3/3$ & $0$ & $0$ & $2$ & $1$ \\
-Flagship: Hypercube Purity and Qutrit Gap & $5$ & $3/3$ & $0$ & $0$ & $0$ & $1$ \\
-Flagship: Chiral $\mathrm{SU}(5)$ Pfaffian Blocking & $5$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
-Flagship: Hurwitz Inclined $\mathrm{O}(4)$ Stability & $5$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
-Flagship: Hawking--Page Modular Scaling & $5$ & $3/3$ & $0$ & $0$ & $1$ & $0$ \\
+4D Uniqueness Classification (baseline) & $16$ & $3/3$ & $0$ & $0$ & $2$ & $11$ \\
+Honeycomb Geometry (baseline) & $6$ & $3/3$ & $0$ & $0$ & $2$ & $0$ \\
+Cusp Growth Bounds (baseline) & $17$ & $3/3$ & $0$ & $0$ & $2$ & $1$ \\
+Hypercube Purity and Qutrit Gap (baseline) & $5$ & $3/3$ & $0$ & $0$ & $0$ & $1$ \\
+Chiral $\mathrm{SU}(5)$ Pfaffian Blocking (baseline) & $5$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+Hurwitz Inclined $\mathrm{O}(4)$ Stability (baseline) & $5$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+Hawking--Page Modular Scaling (baseline) & $5$ & $3/3$ & $0$ & $0$ & $1$ & $0$ \\
 \midrule
-Prior Dynamical Suite (4 modules~\cite{pollard2026zero}) & $12$ & $11/11$ & $0$ & $0$ & $0$ & $0$ \\
+Recent Dynamical Suite (4 modules~\cite{pollard2026zero}) & $12$ & $11/11$ & $0$ & $0$ & $0$ & $0$ \\
 \midrule
 Section~\ref{sec:two-slice} Two-Slice Positivity & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
 Section~\ref{sec:dynamical-excision} Dynamical Excision & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
@@ -41,7 +41,7 @@ Section~\ref{sec:custodial-unification} Custodial Unification and $1_N$ DM & $3$
 \end{tabular}
 \end{table}
 
-On the seven legacy flagship modules, the static scanner surfaces $7$ static errors and $13$ advisories, reported candidly without suppressing the checker: six static errors reflect three early geometric modules that predate the mandatory scope-boundary header convention, one static error flags an intentional conformally flat zero-Weyl reference control ($C = 0$) as a trivial-constant definition, twelve advisories note abstract classification theorems without separate concrete separation witnesses, and one advisory flags an unused named hypothesis binder. Preserving these candid diagnostics demonstrates that the auditor catches real syntactic hygiene gaps while confirming $44/44$ live non-vacuity kills across every audited theorem group.
+On the seven baseline modules, the static scanner surfaces $7$ static errors and $13$ advisories, reported candidly without suppressing the checker: six static errors identify three early geometric modules that omit explicit scope-boundary comment blocks, one static error flags an intentional conformally flat zero-Weyl reference control ($C = 0$) as a trivial-constant definition, twelve advisories note abstract classification theorems without separate concrete separation witnesses, and one advisory flags an unused named hypothesis binder. Preserving these candid diagnostics demonstrates that the auditor catches genuine syntactic hygiene gaps while confirming $44/44$ live non-vacuity kills across every audited theorem group.
 
 \subsection{Synthesis Ledger}
 \label{subsec:synthesis-ledger}
@@ -53,15 +53,15 @@ Table~\ref{tab:fa-synthesis} binds every finite-cutoff advance established in Se
 \caption{Consolidated theorem-to-evidence ledger separating closed finite-cutoff results from open continuum and phenomenological problems.}
 \label{tab:fa-synthesis}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{5.45cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 Sector & Closed at Finite Cutoff & Remaining Open Problems \\
 \midrule
-Two-Slice Positivity (Theorems~\ref{thm:tdtp-even-lag}--\ref{thm:tdtp-scope-boundary}) & Exact $K_4 / Q_3$ single-step indefiniteness ($v^T K v = -4{,}147{,}200$) with Sylvester $V^{1/2}$ bridge, $5$-site pyramid $T_{\mathrm{inv}}$ vs.\ $T_{R_1}$, unconditional $T_2 = T^\dagger T \succeq 0$ certifying $H_{\mathrm{even}}^{(0)}, H_{\mathrm{even}}^{(1)}$ bounds and live MC containment & Infinite-volume $N_{\mathrm{sp}} \to \infty$ and continuum $a \to 0$ Yang--Mills mass gap, arbitrary-$L_s$ $T_{\mathrm{shift}}|_{k=0}$ positivity on $D_4$, internal Lean enumeration of $4{,}096$-term $\mathbb{Z}_2$ sum \\
-Dynamical Excision (Theorems~\ref{thm:debr-outflow}--\ref{thm:debr-scope}) & Nonlinear $1+1\text{D}$ spherical EKG collapse on $\mathscr{I}^+$ CMC slices ($N \le 512$, $\sim 206\,M_{\mathrm{AH}}$), outflow excision, $6.51 \times 10^{-16}$ exterior split, $p_{\mathrm{loc}} \to 2.15$, $769.8\times$ linear-to-nonlinear bridge, $3/3$ negative controls & Full $3+1\text{D}$ non-spherical metric backreaction, $\ell \ge 2$ Weyl radiation and Kerr spin-down, continuum $h \to 0$ PDE regularity, Choptuik scaling, microscopic Hawking evaporation \\
-Causal Scattering (Theorems~\ref{thm:mcph-johnston}--\ref{thm:mcph-scope}) & Exact massive Johnston $K_m$ + SJ $G_F$ with four-boost $\mathrm{SO}^+(3,1)$ invariance, $99.67\%$ two-sided $+i\varepsilon^2$ collar cancellation, $30$-dim $j \le 3/2$ $2T$ links restoring $j = 1$ sum rule to $2$, $5 \to 13/3 \to 3 \to 1$ screening, staggered $R = 2$ ED rule & Elimination of timelike Hasse-link $N$-growth ($+563.6\%$), infinite-volume causal-set convergence, $j \to \infty$ continuum limit beyond $3/4$ ceiling, $2T$ vs.\ $\mathrm{SU}(2)$ irreducibility, Type~$\mathrm{III}_1$ local algebras \\
-Custodial Unification (Theorems~\ref{thm:csrn-ewpt}--\ref{thm:csrn-scope}) & Canonical $\kappa_X = 1$ heavy-$M_X = 2 M_{\mathrm{KK}}$ custodial $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ clearing PDG~2024, minimal down-sector alignment, $\mathbb{Z}_3^B$ Dirac rigidity, sterile $1_N$ clearing LZ~2024 ($0.452\times$) inside $L_5 = 32, N_{\mathrm{KK}} = 2$ corridor & UV completion of 5D quantum gravity above $M_5$, full relativistic Gondolo--Gelmini Boltzmann integration with KK-graviton $s$-channel pole, $O(1/L)$ kaon propagator terms, origin of flavor alignment \\
-Formal Auditing & Live Lean~4 definition-perturbation auditing killing $44/44$ probes across $15$ modules ($21/21$ flagship, $11/11$ prior, $12/12$ new) with candid legacy static diagnostics & Backfilling scope headers and concrete separation witnesses on legacy flagship modules, unbounded theorem-proving search over semantic correspondence \\
+Two-Slice Positivity (Thms.~\ref{thm:tdtp-even-lag}--\ref{thm:tdtp-scope-boundary}) & Exact $K_4 / Q_3$ single-step indefiniteness ($v^T K v = -4{,}147{,}200$) with Sylvester $V^{1/2}$ bridge, $5$-site pyramid $T_{\mathrm{inv}}$ vs.\ $T_{R_1}$, unconditional $T_2 = T^\dagger T \succeq 0$ certifying $H_{\mathrm{even}}^{(0)}, H_{\mathrm{even}}^{(1)}$ bounds and live MC containment & Infinite-volume $N_{\mathrm{sp}} \to \infty$ and continuum $a \to 0$ Yang--Mills mass gap, arbitrary-$L_s$ $T_{\mathrm{shift}}|_{k=0}$ positivity on $D_4$, internal Lean enumeration of $4{,}096$-term $\mathbb{Z}_2$ sum \\
+Dynamical Excision (Thms.~\ref{thm:debr-outflow}--\ref{thm:debr-scope}) & Nonlinear $1+1\text{D}$ spherical EKG collapse on $\mathscr{I}^+$ CMC slices ($N \le 512$, $\sim 206\,M_{\mathrm{AH}}$), outflow excision, $6.51 \times 10^{-16}$ exterior split, $p_{\mathrm{loc}}(17.5) = 2.36 / 2.15$ approaching $p = 2$, $769.8\times$ linear-to-nonlinear bridge, $3/3$ negative controls & Full $3+1\text{D}$ non-spherical metric backreaction, $\ell \ge 2$ Weyl radiation and Kerr spin-down, continuum $h \to 0$ PDE regularity, Choptuik scaling, microscopic Hawking evaporation \\
+Causal Scattering (Thms.~\ref{thm:mcph-johnston}--\ref{thm:mcph-scope}) & Exact massive Johnston $K_m$ + SJ $G_F$ with four-boost $\mathrm{SO}^+(3,1)$ invariance, $99.67\%$ two-sided $+i\varepsilon^2$ collar cancellation, $30$-dim $j \le 3/2$ $2T$ links restoring $j = 1$ sum rule to $2$, $5 \to 13/3 \to 3 \to 1$ screening, staggered $R = 2$ ED rule & Elimination of timelike Hasse-link $N$-growth ($+563.6\%$), infinite-volume causal-set convergence, $j \to \infty$ continuum limit beyond $3/4$ ceiling, $2T$ vs.\ $\mathrm{SU}(2)$ irreducibility, Type~$\mathrm{III}_1$ local algebras \\
+Custodial Unification (Thms.~\ref{thm:csrn-ewpt}--\ref{thm:csrn-scope}) & Canonical $\kappa_X = 1$ heavy-$M_X = 2 M_{\mathrm{KK}}$ custodial $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ clearing PDG~2024, minimal down-sector alignment, $\mathbb{Z}_3^B$ Dirac rigidity, sterile $1_N$ clearing LZ~2024 ($0.452\times$) inside $L_5 = 32, N_{\mathrm{KK}} = 2$ corridor & UV completion of 5D quantum gravity above $M_5$, full relativistic Gondolo--Gelmini Boltzmann integration with KK-graviton $s$-channel pole, $O(1/\ell_w)$ kaon propagator terms, origin of flavor alignment \\
+Formal Auditing & Live Lean~4 definition-perturbation auditing killing $44/44$ probes across $15$ modules ($21/21$ baseline, $11/11$ recent, $12/12$ new) with candid static diagnostics & Backfilling scope headers and concrete separation witnesses on baseline modules, unbounded theorem-proving search over semantic correspondence \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -81,7 +81,7 @@ Hyperboloidal trapped-interior excision stabilizes nonlinear spherical collapse 
 Because exact massive Johnston resolvents leave the $N^{+0.89}$ timelike Hasse-link bubble growth intact while two-sided $+i\varepsilon^2$ lightcone collars remain dominated by finite-diamond sampling variance, a continuum-convergent causal-set loop measure remains open. Likewise, pushing $2T$ quantum links past $j \le 3/2$ confronts both the $3/4 < 2$ truncation ceiling and the reducibility of $D^{(3/2)}|_{2T} \cong 2' \oplus 2''$ at four-valent vertices.
 
 \paragraph{Ultraviolet completion of warped flavor and dark matter.}
-While the $L_5 = 32, N_{\mathrm{KK}} \in \{1, 2\}$ corridor jointly satisfies five-dimensional gravity EFT perturbativity, canonical $\kappa_X = 1$ custodial electroweak precision, two-loop $\mathrm{SU}(5)$ unification, and thermal $1_N$ dark matter below LZ~2024, explaining the origin of down-sector alignment $\epsilon_{\mathrm{align}} \lesssim 0.1$--$0.2$, incorporating full relativistic thermal averaging near the first KK-graviton pole, and UV-completing five-dimensional gravity above $M_5$ remain open phenomenological problems.
+While the $L_5 = 32, N_{\mathrm{KK}} \in \{1, 2\}$ corridor jointly satisfies five-dimensional gravity EFT perturbativity, canonical $\kappa_X = 1$ custodial electroweak precision, two-loop $\mathrm{SU}(5)$ unification, and thermal $1_N$ dark matter below LZ~2024, explaining the origin of down-sector alignment $\epsilon_{\mathrm{align}} \lesssim 0.1$--$0.2$, incorporating full relativistic Gondolo--Gelmini thermal averaging~\cite{gondolo1991} across the first KK-graviton pole, and UV-completing five-dimensional gravity above $M_5$ remain open phenomenological problems.
 
 \needspace{7\baselineskip}
 \section*{Acknowledgments}

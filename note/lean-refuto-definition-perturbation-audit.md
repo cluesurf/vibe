@@ -59,7 +59,13 @@ Audited live with `leanprover/lean4:v4.35.0` (`--max-mutants-per-module=3`, defa
 | `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks` | 3 | `bareBubble4D`, `bphzSubtract`, `lsDenom` | 3 / 3 | 0 | 0 | 0 | 0 |
 | `Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift` | 3 | `strandD10`, `strandInner10`, `hyperboloidalLambdaIn` | 3 / 3 | 0 | 0 | 0 | 0 |
 | `Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology` | 3 | `bb288Conv`, `groupLeftMat`, `groupRightMat` | 3 / 3 | 0 | 0 | 0 | 0 |
-| **Total (8 modules)** | **24** | **23 live kernel probes** | **23 / 23** | **0** | **0** | **0** | **1** |
+| `Vibe.DynamicalExcisionAndBackreactingRingdown` | 3 | `dynamicalInvTildeASq`, `dynamicalBoost`, `dynamicalLambdaOut` | 3 / 3 | 0 | 0 | 0 | 0 |
+| `Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks` | 3 | `bareBubble4D`, `bphzSubtract`, `lsDenom` | 3 / 3 | 0 | 0 | 0 | 0 |
+| `Vibe.CustodialSO5RS1AndNeutralLZPCompletion` | 3 | `rs1STree`, `neumannIRGF`, `custodialTFromGF` | 3 / 3 | 0 | 0 | 0 | 0 |
+| `Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships` | 3 | `singleStepCorr`, `evenLagCorr`, `twoStepEffMass` | 3 / 3 | 0 | 0 | 0 | 0 |
+| **Total (12 recent & new modules)** | **36** | **35 live kernel probes** | **35 / 35** | **0** | **0** | **0** | **1** |
+
+In addition, `task/check-lean-refuto.ts --flagships` audits `7` core Tier-A flagship modules (`Uniqueness4D`, `Geometry`, `CuspGrowth`, `D4HypercubePurityAndQutritGapBootstrap`, `D4ChiralSU5PfaffianAndGrassmannBlocking`, `D4HurwitzInclinedO4AndCurvedWaveStability`, `D4HawkingPagePLRigidityAndModularScaling`, `59` public headlines total), achieving a `100%` live mutation kill rate (`21/21` killed, `0` survived, `0` malformed) while candidly surfacing `7` legacy static errors (`missing-scope-header` / `missing-does-not-prove-header` on older `core_substrate` files `Uniqueness4D`, `Geometry`, `CuspGrowth`, and `trivial-constant-def` on `weylConformallyFlat4D := fun _ => 0` in `D4HawkingPagePLRigidityAndModularScaling`) and `13` static advisories (`11` `abstract-only-headline-theorem` in `Uniqueness4D`, `1` in `CuspGrowth`, and `1` `unused-hypothesis-binder` in `D4HypercubePurityAndQutritGapBootstrap`).
 
 Note that `Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap` defines a single local `: Prop` predicate (`IsZeroMomHankelFeasible`), yielding `2/2` (`True` and `False`) probes under `--max-mutants-per-module=3`.
 
@@ -73,12 +79,15 @@ On `Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering`, the static pre-sca
 
 - Direct Refuto CLI (default four baseline modules + built-in self-test):
   `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --self-test`
-- Direct Refuto CLI on the four new modules:
-  `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --modules=ZeroMomentumGlueballSDPAndLargeVolumeOverlap,Renormalized4DCausalScatteringAndUnitary2TLinks,HyperboloidalExcisionRingdownAndCasimirDeSitterUplift,DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology`
+- Direct Refuto CLI on the four newest modules:
+  `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --modules=DynamicalExcisionAndBackreactingRingdown,MassiveCausalPropagatorAndHigherSpin2TLinks,CustodialSO5RS1AndNeutralLZPCompletion,TwoSliceD4TransferPositivityAndRefutoFlagships`
+- Direct Refuto CLI on the seven Tier-A flagship modules and four prior recent modules:
+  `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --flagships`
+  `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --recent`
 - Standalone deterministic verifier lab (wired into `task/check-verify.ts`):
   `npx tsx --tsconfig tsconfig.json test/verify/lean-refuto-auditor-lab.ts`
 
 ## Scope Boundaries
 
-- **What this proves:** For every tested definition across all eight audited modules (`23/23` live kernel probes, `0` surviving, `0` malformed), collapsing that definition to its degenerate constant or truth value breaks Lean `4.35.0` kernel verification of the downstream module, and the auditor catches tautological reflexivity, unused hypotheses, and vacuously false hypotheses on all `6/6` paired synthetic controls.
+- **What this proves:** For every tested definition across all twelve audited recent and new modules (`35/35` live kernel probes, `0` surviving, `0` malformed) and all seven Tier-A flagship modules (`21/21` live kernel probes, `0` surviving, `0` malformed; `56/56` total live probes killed), collapsing that definition to its degenerate constant or truth value breaks Lean `4.35.0` kernel verification of the downstream module, and the auditor catches tautological reflexivity, unused hypotheses, and vacuously false hypotheses on all `6/6` paired synthetic controls.
 - **What this does not prove:** Automated perturbation of a bounded subset of local definitions (`--max-mutants-per-module=3`) is a strong necessary falsification test, not a complete semantic equivalence proof between informal physics prose and formal Lean statements. Statement-level triviality probing tests `: Prop` collapses under a bounded tactic basis (non-`Prop` definitions test proof-level breakage only) and does not perform unbounded ATP search for alternative proofs of mutated statements.

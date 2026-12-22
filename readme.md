@@ -860,8 +860,46 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
-- _Zero-Momentum Correlators and Finite-Cutoff Boundaries on the
-  Four-Dimensional `D₄` Lattice_
+- _Two-Slice Positivity and Dynamical Boundaries on the Four-Dimensional
+  `D₄` Lattice_
+  ([source](text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4/),
+  [PDF](text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4/paper.pdf)).
+  Decisive resolution of single-step vs paired two-slice reflection
+  positivity on the 4D triangular `D₄` lattice (proving exact `β > 0`
+  single-step `T_shift` indefiniteness on the minimal `L_s = 2`
+  `K₄`/`Q₃` `ℤ₂` slab with `vᵀ K v = −4,147,200 < 0` and Sylvester
+  congruence bridge in Lean `4.35.0`, contrasting `T_inv` vs PSD
+  `T_{R₁}` on the strictly simple 5-site pyramid, and certifying
+  unconditional even-lag `T₂ = T† T ≥ 0` `3 × 3 H_even^(0)` and
+  `2 × 2 H_even^(1)` primal-enforced `BigInt` `LDLᵀ` bounds across
+  `SU(2)` and `SU(3)` with `100%` `[8, 4, 4, 4]` MC containment),
+  dynamical metric-backreacting `1+1D` spherical Einstein-Klein-Gordon
+  hyperboloidal `scri⁺` collapse with trapped-interior outflow-only
+  excision out to `τ_end = 18.0 ≈ 206 M_AH` (running local tail index
+  `p_loc(17.5) = 2.356` unshifted / `2.154` shifted approaching `p = 2`,
+  non-tautological radial exterior energy agreement `6.51 × 10⁻¹⁶`,
+  `6th`-order `KO6` SBP dissipation, finite-`R₀` CMC throat regularity,
+  `769.8×` nonlinear vs fixed-Schwarzschild amplification, and paired
+  super-horizon/unexcised/subcritical controls), exact massive 4D
+  Johnston `K_m` causal-set scattering (`+563.6%` `N`-growth persisting
+  alongside one-sided vs two-sided `+i ε²` lightcone-collar ablation
+  showing real spacelike `K₁` contributes `0.0` bit-for-bit) paired with
+  `30`-dim `j ≤ 3/2` `SU(2)` Peter-Weyl link truncations carrying
+  faithful `2T = Q₈ ⋊ ℤ₃` (`det = 1`, `j = 1` sum rule restored to `2`,
+  `j = 3/2` ceiling `3/4`, step-by-step `5 → 13/3 → 3 → 1` gluon
+  screening, and unprojected staggered ED revealing the `R = 2`
+  baryon-number selection rule), canonical `κ_X = 1.0` custodial
+  `SO(5) × U(1)_X` + `P_{LR}` + exact 1-loop Lavoura-Silva `ΔT_top` and
+  `ΔS_top` EWPT (candid `M_X = 1.05 M_KK` failure vs `M_X / M_KK = 1.485`
+  crossover and `M_X = 2.0 M_KK` closure `M_KK^min = 2.38 / 1.98 TeV`),
+  minimal flavor alignment, exact `ℤ₃^B` Dirac rigidity forbidding
+  `5̄_d` Majorana splitting (`~10⁶×` LZ 2024 exclusion), and exact 5D
+  Bessel-overlap `1_N` `s`-wave freeze-out clearing LZ 2024 (`0.452×` at
+  `L₅ = 32, N_KK = 2`, `6.52 TeV` and `0.002×` at `N_KK = 1`, `18.43
+  TeV`), plus Refuto definition-perturbation auditing across `15`
+  modules (`44/44` live probes killed, `0` survived, `0` malformed).
+- [_Zero-Momentum Correlators and Finite-Cutoff Boundaries on the
+  Four-Dimensional `D₄` Lattice_](https://zenodo.org/records/25518259)
   ([source](text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4/),
   [PDF](text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4/paper.pdf)).
   Zero-momentum `0++` time-slice `3 × 3` `H^(0)` site-hyperplane (`H₀`)

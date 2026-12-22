@@ -22,7 +22,7 @@ sources:
     authors:
       - "Lance Pollard"
     type: "repository"
-    location: "note/master-closure-ledger.md, text/0018..0056 (38 audited preprints excl. monograph 0043)"
+    location: "note/master-closure-ledger.md, text/0018..0057 (39 audited preprints excl. monograph 0043)"
     relationship: "formalizes"
 
 classification:
@@ -39,8 +39,8 @@ classification:
 
 status:
   scope: >-
-    436 active Lean 4.35.0 DAG modules (350 Lean module-system files, 2,271 audited headline
-    theorems across 407 manifest lists, 18,587 hashed definitions), 0 sorry, 0 custom axioms,
+    440 active Lean 4.35.0 DAG modules (354 Lean module-system files, 2,283 audited headline
+    theorems across 411 manifest lists, 18,674 hashed definitions), 0 sorry, 0 custom axioms,
     0 native_decide, transitive kernel AST freeze in code/proof/comparator.json, acyclic
     epistemic layer DAG in code/proof/assumption-dag.json, and definition-perturbation
     auditing in task/check-lean-refuto.ts.
@@ -647,6 +647,10 @@ alignment:
     - "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift"
     - "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks"
     - "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology"
+    - "Vibe.DynamicalExcisionAndBackreactingRingdown"
+    - "Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks"
+    - "Vibe.CustodialSO5RS1AndNeutralLZPCompletion"
+    - "Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -1371,4 +1375,52 @@ alignment:
     - source: "Finite-Size Dual-AOD Hardware Transport and Effective RS1 Z_3^B SU(5) Scope Boundary"
       lean: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_hardware_and_rs1_phenomenology_scope_boundary"
       module: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology"
+      status: "proved"
+    - source: "Trapped-Interior Outflow Causality, Unrestricted Super-Horizon Negative Control, and Strand 4-2 SBP Energy Monotonicity"
+      lean: "Vibe.DynamicalExcisionAndBackreactingRingdown.thm_debr_trapped_interior_outflow_and_sbp_energy_monotonicity"
+      module: "Vibe.DynamicalExcisionAndBackreactingRingdown"
+      status: "proved"
+    - source: "Misner-Sharp Horizon Area Monotonicity and Finite-Interval Bondi Mass-Loss Balance"
+      lean: "Vibe.DynamicalExcisionAndBackreactingRingdown.thm_debr_misner_sharp_horizon_monotonicity_and_bondi_balance"
+      module: "Vibe.DynamicalExcisionAndBackreactingRingdown"
+      status: "proved"
+    - source: "Vacuum Zero-News Converse, Finite-R0 CMC Throat Regularity, and Spherical-vs-3+1D Quantum Scope Boundary"
+      lean: "Vibe.DynamicalExcisionAndBackreactingRingdown.thm_debr_spherical_birkhoff_and_3p1d_quantum_scope_boundary"
+      module: "Vibe.DynamicalExcisionAndBackreactingRingdown"
+      status: "proved"
+    - source: "Massive Johnston Resolvent Orthogonal-Conjugation Invariance, BPHZ Cancellation, and Optical Unitarity"
+      lean: "Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks.thm_mcph_massive_johnston_order_invariance_bphz_and_optical_unitarity"
+      module: "Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks"
+      status: "proved"
+    - source: "30-Dim j <= 3/2 SU(2) Peter-Weyl Sum Rule, det=1 2T = Q_8 x| Z_3 Conjugation, and Strong-Coupling Casimir Screening Ratios"
+      lean: "Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks.thm_mcph_thirty_dim_j_le_3_2_peter_weyl_sum_rule_and_casimir_ratios"
+      module: "Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks"
+      status: "proved"
+    - source: "Finite Causal-Set Scattering, Broken-CG Unitarity Obstruction, and Truncated-Spin Tracial Scope Boundary"
+      lean: "Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks.thm_mcph_finite_causal_set_and_truncated_j_scope_boundary"
+      module: "Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks"
+      status: "proved"
+    - source: "Custodial SO(5) x U(1)_X P_LR Protection and 1-Loop Positive Delta T_top PDG Ellipse Lowering"
+      lean: "Vibe.CustodialSO5RS1AndNeutralLZPCompletion.thm_csrn_custodial_plr_and_positive_1loop_delta_t_ellipse_lowering"
+      module: "Vibe.CustodialSO5RS1AndNeutralLZPCompletion"
+      status: "proved"
+    - source: "Neutral LZP Ordering, Z_3^B Dirac Rigidity Forbidding Majorana Splitting, and Leading-Log SU(5) Unification Hyperplane"
+      lean: "Vibe.CustodialSO5RS1AndNeutralLZPCompletion.thm_csrn_neutral_lzp_ordering_z3b_dirac_rigidity_and_su5_hyperplane"
+      module: "Vibe.CustodialSO5RS1AndNeutralLZPCompletion"
+      status: "proved"
+    - source: "5D Gravity EFT Cutoff N_KK^{M_5} Conservative Bound and Minimal Flavor-Alignment Scope Boundary"
+      lean: "Vibe.CustodialSO5RS1AndNeutralLZPCompletion.thm_csrn_5d_eft_cutoff_and_flavor_alignment_scope_boundary"
+      module: "Vibe.CustodialSO5RS1AndNeutralLZPCompletion"
+      status: "proved"
+    - source: "Unconditional Even-Lag Two-Slice T_2 = T^dag T >= 0 Hankel Positivity, Monotone Two-Step Mass, and Decoupled 4-Block Rational Duals"
+      lean: "Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_even_lag_transfer_positivity_and_monotone_two_step_mass"
+      module: "Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships"
+      status: "proved"
+    - source: "Exact K_4/Q_3 D_4 Z_2 Slab Single-Step Indefiniteness Witness (v^T K v = -4,147,200) and Sylvester Congruence Bridge"
+      lean: "Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_d4_k4_slab_single_step_indefiniteness_witness"
+      module: "Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships"
+      status: "proved"
+    - source: "Finite-Slice Even-Lag Dilution, Gapless Power-Law Reflection Positivity, and Continuum Mass-Gap Scope Boundary"
+      lean: "Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_finite_slice_and_continuum_scope_boundary"
+      module: "Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships"
       status: "proved"
