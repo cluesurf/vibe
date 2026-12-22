@@ -119,8 +119,8 @@ def make_fig1(data):
                label=r"Reference slope $M_1^{-2}$")
 
     for idx, (m1_val, rd) in enumerate(zip(m1s, re_diff)):
-        dx = 6 if idx == 0 else (-16 if idx == len(m1s) - 1 else 0)
-        dy = -16 if idx == 0 else (-14 if idx < len(m1s) - 1 else 11)
+        dx = 6 if idx == 0 else (-20 if idx == len(m1s) - 1 else 0)
+        dy = -16 if idx == 0 else (-14 if idx < len(m1s) - 1 else 13)
         ax2.annotate(
             f"{rd:.2e}",
             xy=(m1_val, rd),
@@ -257,8 +257,11 @@ def make_fig3(data):
     ax1.semilogy(etas, cov_err, marker="o", ms=5.5, lw=1.8, color=EMERALD,
                  label=r"Active $SO^+(3,1)$ rebuild (exact $0$ edge/count diff)")
 
+    sep_ratio = float(np.max(clk_err) / np.max(cov_err))
+    sep_exp = int(math.floor(math.log10(sep_ratio)))
+    sep_mant = sep_ratio / (10.0 ** sep_exp)
     ax1.annotate(
-        r"$2.5 \times 10^{11}\times$ separation",
+        rf"${sep_mant:.1f} \times 10^{{{sep_exp}}}\times$ separation",
         xy=(1.5, cov_err[-1]),
         xytext=(0.76, 1.5e-12),
         fontsize=7.4,

@@ -4,18 +4,16 @@
 //
 // Strictly deterministic (zero Math.random(), zero wall-clock timestamps, zero cwd dependence,
 // bit-identical stdout across repeated runs), fail-closed assertions across smoke + full JSON
-// artifacts, independent dual-method TypeScript numerical & algebraic cross-checks, Lean 4.35.0
-// static hygiene verification, and 12/12 live perturbed-computation mutants killed.
+// artifacts, genuinely independent TypeScript numerical cross-checks (DLMF 10.9.2/10.9.4 integral
+// Bessel quadrature, direct Feynman-parameter Gauss-Legendre bubble quadrature, textbook equal-mass
+// Peskin-Schroeder closed form, and raw-array recomputation of every derived JSON statistic),
+// Lean 4.35.0 static hygiene verification, and 12/12 live payload/oracle mutants exercising
+// `verifyPayload` directly.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  type MutantCase,
-  assertMutantRejected,
-  assertNumericMutantRejected,
-  runMutantSuite,
-} from '../../code/verify/mutant'
+import { type MutantCase, assertMutantRejected, runMutantSuite } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -33,7 +31,6 @@ const LEAN_MODULE_PATH = resolve(
 const NOTE_PATH = resolve(REPO_ROOT, 'note/causal-set-covariant-1loop-renormalization.md')
 
 const PI = Math.PI
-const EULER_GAMMA = 0.577_215_664_901_532_9
 
 let ASSERTION_COUNT = 0
 
@@ -53,12 +50,14 @@ function assertClose(actual: number, expected: number, tol: number, label: strin
 }
 
 function must<T>(value: T | undefined, label: string): T {
-  assert(value !== undefined, `missing required element: ${label}`)
+  if (value === undefined) {
+    throw new Error(`FAIL-CLOSED MISSING ELEMENT: ${label}`)
+  }
   return value
 }
 
 // =================================================================================================
-// JSON SCHEMA TYPES
+// JSON PAYLOAD TYPES
 // =================================================================================================
 
 interface BesselCheckRow {
@@ -249,8 +248,14 @@ interface Payload {
 }
 
 // =================================================================================================
-// INDEPENDENT TYPESCRIPT MATHEMATICAL CROSS-CHECKS
+// GENUINELY INDEPENDENT TYPESCRIPT MATHEMATICAL ORACLES
 // =================================================================================================
+// Unlike Rust's primary power-series/Hankel Bessel and analytic antiderivative bubble routines,
+// these oracles compute:
+//   (1) Bessel (J_1, Y_1) directly from the DLMF 10.9.2 / 10.9.4 integral representations via GL
+//   (2) General (m_1, m_2) 1-loop bubbles directly from Feynman-parameter Gauss-Legendre quadrature
+//   (3) Equal-mass Peskin-Schroeder bubbles directly from the textbook closed form
+//       (2 - beta ln((1 + beta)/(1 - beta)) + i pi beta) / (16 pi^2)
 
 interface Cpx {
   readonly re: number
@@ -277,45 +282,73 @@ function cInv(a: Cpx): Cpx {
   return { re: a.re / d, im: -a.im / d }
 }
 
-function tsBesselJ1Y1(x: number): { j1: number; y1: number } {
-  if (x <= 14.5) {
-    const halfX = 0.5 * x
-    const x24 = halfX * halfX
-    let term = halfX
-    let j1 = term
-    let hk = 0.0
-    let hkp1 = 1.0
-    let ySum = term * (hk + hkp1)
-    for (let k = 1; k <= 56; k += 1) {
-      term *= -x24 / (k * (k + 1))
-      j1 += term
-      hk = hkp1
-      hkp1 += 1.0 / (k + 1)
-      ySum += term * (hk + hkp1)
-      if (Math.abs(term) * (hk + hkp1) < 1e-16 * (Math.abs(j1) + 1.0)) break
+interface GlRule {
+  readonly x: readonly number[]
+  readonly w: readonly number[]
+}
+
+function buildGaussLegendre(n: number): GlRule {
+  const xs = new Array<number>(n).fill(0)
+  const ws = new Array<number>(n).fill(0)
+  const m = Math.floor((n + 1) / 2)
+  for (let i = 0; i < m; i += 1) {
+    let z = Math.cos((PI * (i + 0.75)) / (n + 0.5))
+    let dp = 0.0
+    for (let it = 0; it < 40; it += 1) {
+      let p0 = 1.0
+      let p1 = z
+      for (let k = 2; k <= n; k += 1) {
+        const p2 = ((2 * k - 1) * z * p1 - (k - 1) * p0) / k
+        p0 = p1
+        p1 = p2
+      }
+      dp = (n * (z * p1 - p0)) / (z * z - 1.0)
+      const step = p1 / dp
+      z -= step
+      if (Math.abs(step) < 1e-15) break
     }
-    const y1 =
-      (2.0 / PI) * (Math.log(halfX) + EULER_GAMMA) * j1 - 2.0 / (PI * x) - (1.0 / PI) * ySum
-    return { j1, y1 }
+    const w = 2.0 / ((1.0 - z * z) * dp * dp)
+    xs[i] = -z
+    xs[n - 1 - i] = z
+    ws[i] = w
+    ws[n - 1 - i] = w
   }
-  const mu = 4.0
-  let ak = 1.0
-  let p = 1.0
-  let q = 0.0
-  for (let k = 1; k < 16; k += 1) {
-    const odd = 2 * k - 1
-    ak = (ak * (mu - odd * odd)) / (k * 8.0 * x)
-    if (k % 2 === 0) {
-      p += (k % 4 === 0 ? 1.0 : -1.0) * ak
-    } else {
-      q += (k % 4 === 1 ? 1.0 : -1.0) * ak
-    }
+  return { x: xs, w: ws }
+}
+
+const GL96 = buildGaussLegendre(96)
+const GL64 = buildGaussLegendre(64)
+
+/** Independent Bessel (J_1, Y_1) oracle via DLMF 10.9.2 & 10.9.4 integral quadrature. */
+function tsBesselJ1Y1Integral(x: number): { j1: number; y1: number } {
+  // J_1(x) = (1/pi) \int_0^pi cos(theta - x sin(theta)) dtheta
+  // Y_1(x) = (1/pi) \int_0^pi sin(x sin(theta) - theta) dtheta
+  //          - (2/pi) \int_0^\infty sinh(t) exp(-x sinh(t)) dt
+  let j1Acc = 0.0
+  let y1Osc = 0.0
+  const halfPi = 0.5 * PI
+  for (let i = 0; i < GL96.x.length; i += 1) {
+    const xi = must(GL96.x[i], `GL96.x[${i}]`)
+    const wi = must(GL96.w[i], `GL96.w[${i}]`)
+    const theta = halfPi * (xi + 1.0)
+    const arg = x * Math.sin(theta) - theta
+    j1Acc += wi * Math.cos(arg)
+    y1Osc += wi * Math.sin(arg)
   }
-  const chi = x - 0.75 * PI
-  const pref = Math.sqrt(2.0 / (PI * x))
-  const s = Math.sin(chi)
-  const c = Math.cos(chi)
-  return { j1: pref * (p * c - q * s), y1: pref * (p * s + q * c) }
+  const j1 = (halfPi / PI) * j1Acc
+  const tMax = Math.asinh(42.0 / Math.max(x, 1e-6))
+  const halfT = 0.5 * tMax
+  let y1Exp = 0.0
+  for (let i = 0; i < GL96.x.length; i += 1) {
+    const xi = must(GL96.x[i], `GL96.x[${i}]`)
+    const wi = must(GL96.w[i], `GL96.w[${i}]`)
+    const t = halfT * (xi + 1.0)
+    const sh = Math.sinh(t)
+    const ex = Math.exp(-x * sh)
+    y1Exp += wi * 2.0 * sh * ex
+  }
+  const y1 = (halfPi / PI) * y1Osc - (halfT / PI) * y1Exp
+  return { j1, y1 }
 }
 
 function tsPv2Terms(m: number, m1: number, m2: number): readonly { c: number; m: number }[] {
@@ -328,48 +361,90 @@ function tsPv2Terms(m: number, m1: number, m2: number): readonly { c: number; m:
   ]
 }
 
-function tsBubbleM1M2(s: number, m1: number, m2: number): Cpx {
+/** Integrate \int_a^b ln|D(x)| dx on a sub-interval with optional singular endpoint at a or b
+ *  via quadratic endpoint clustering u^2 (eliminating integrable log singularities to ~1e-13). */
+function integrateLogAbsSub(
+  a: number,
+  b: number,
+  evalD: (x: number) => number,
+  singAt: 'none' | 'left' | 'right' | 'both',
+): number {
+  if (b <= a) return 0.0
+  if (singAt === 'both') {
+    const mid = 0.5 * (a + b)
+    return (
+      integrateLogAbsSub(a, mid, evalD, 'left') + integrateLogAbsSub(mid, b, evalD, 'right')
+    )
+  }
+  const len = b - a
+  let acc = 0.0
+  for (let i = 0; i < GL64.x.length; i += 1) {
+    const xi = must(GL64.x[i], `GL64.x[${i}]`)
+    const wi = must(GL64.w[i], `GL64.w[${i}]`)
+    const u = 0.5 * (xi + 1.0)
+    const du = 0.5 * wi
+    let x: number
+    let dx: number
+    if (singAt === 'left') {
+      x = a + len * u * u * u
+      dx = len * 3.0 * u * u * du
+    } else if (singAt === 'right') {
+      x = b - len * u * u * u
+      dx = len * 3.0 * u * u * du
+    } else {
+      x = a + len * u
+      dx = len * du
+    }
+    const val = Math.abs(evalD(x))
+    if (val > 0.0) {
+      acc += dx * Math.log(val)
+    }
+  }
+  return acc
+}
+
+/** Independent Feynman-parameter Gauss-Legendre quadrature for the 1-loop (m_1, m_2) bubble:
+ *  B(s; m_1, m_2) = -(1 / (16 pi^2)) \int_0^1 dx ln(x m_1^2 + (1-x) m_2^2 - x(1-x) s - i 0). */
+function tsBubbleFeynmanQuad(s: number, m1: number, m2: number): Cpx {
   const m12 = m1 * m1
   const m22 = m2 * m2
   const inv16pi2 = 1.0 / (16.0 * PI * PI)
-  if (Math.abs(s) < 1e-13) {
-    const val =
-      Math.abs(m12 - m22) < 1e-12
-        ? Math.log(m12)
-        : (m12 * Math.log(m12) - m22 * Math.log(m22)) / (m12 - m22) - 1.0
-    return { re: -inv16pi2 * val, im: 0.0 }
-  }
-  const b = m12 - m22 - s
-  const disc = b * b - 4.0 * s * m22
-  if (disc >= 0.0) {
+  const evalD = (x: number): number => x * m12 + (1.0 - x) * m22 - x * (1.0 - x) * s
+
+  if (s > (m1 + m2) * (m1 + m2)) {
+    const b = m12 - m22 - s
+    const disc = Math.max(0.0, b * b - 4.0 * s * m22)
     const sq = Math.sqrt(disc)
     const x1 = (-b - sq) / (2.0 * s)
     const x2 = (-b + sq) / (2.0 * s)
-    const intLogLin = (r: number): number => {
-      const t1 = Math.abs(1.0 - r) < 1e-15 ? 0.0 : (1.0 - r) * Math.log(Math.abs(1.0 - r))
-      const t0 = Math.abs(r) < 1e-15 ? 0.0 : -r * Math.log(Math.abs(r))
-      return t1 - t0 - 1.0
-    }
-    const reInt = Math.log(Math.abs(s)) + intLogLin(x1) + intLogLin(x2)
-    const imInt =
-      s > (m1 + m2) * (m1 + m2) ? -PI * Math.max(0.0, Math.min(1.0, x2) - Math.max(0.0, x1)) : 0.0
+    const r1 = Math.max(0.0, Math.min(1.0, x1))
+    const r2 = Math.max(0.0, Math.min(1.0, x2))
+    const reInt =
+      integrateLogAbsSub(0.0, r1, evalD, 'right') +
+      integrateLogAbsSub(r1, r2, evalD, 'both') +
+      integrateLogAbsSub(r2, 1.0, evalD, 'left')
+    const imInt = -PI * Math.max(0.0, r2 - r1)
     return { re: -inv16pi2 * reInt, im: -inv16pi2 * imInt }
   }
-  const u = -b / (2.0 * s)
-  const v = Math.sqrt(-disc) / (2.0 * Math.abs(s))
-  const antideriv = (x: number): number => {
-    const d = x - u
-    return d * Math.log(d * d + v * v) - 2.0 * d + 2.0 * v * Math.atan(d / v)
-  }
-  const reInt = Math.log(Math.abs(s)) + antideriv(1.0) - antideriv(0.0)
+  const reInt = integrateLogAbsSub(0.0, 1.0, evalD, 'none')
   return { re: -inv16pi2 * reInt, im: 0.0 }
+}
+
+/** Textbook equal-mass Peskin-Schroeder subtracted 1-loop scalar bubble B_F(s) - B_F(0)
+ *  above the 2-particle threshold s > 4 m^2:
+ *    Re = (2 - beta ln((1 + beta) / (1 - beta))) / (16 pi^2),  Im = +beta / (16 pi). */
+function tsEqualMassPeskinSchroederAboveCut(s: number, m: number): Cpx {
+  const beta = Math.sqrt(1.0 - (4.0 * m * m) / s)
+  const re = (2.0 - beta * Math.log((1.0 + beta) / (1.0 - beta))) / (16.0 * PI * PI)
+  const im = beta / (16.0 * PI)
+  return { re, im }
 }
 
 function tsPvBubbleInfinite(s: number, terms: readonly { c: number; m: number }[]): Cpx {
   let sum: Cpx = { re: 0.0, im: 0.0 }
   for (const a of terms) {
     for (const b of terms) {
-      sum = cAdd(sum, cScale(tsBubbleM1M2(s, a.m, b.m), a.c * b.c))
+      sum = cAdd(sum, cScale(tsBubbleFeynmanQuad(s, a.m, b.m), a.c * b.c))
     }
   }
   return sum
@@ -389,16 +464,31 @@ function tsResummedOpticalAndS(gR: number, b: Cpx, rhoPs: number): {
   return { t, sMat, optErr, unitErr }
 }
 
-function tsLorentzBoost4(c: number, s: number, v: readonly [number, number, number, number]): [number, number, number, number] {
-  return [c * v[0] + s * v[1], s * v[0] + c * v[1], v[2], v[3]]
-}
-
-function tsMinkDot(p: readonly [number, number, number, number], v: readonly [number, number, number, number]): number {
-  return -(p[0] * v[0]) + p[1] * v[1] + p[2] * v[2] + p[3] * v[3]
+function tsOlsSlope(xs: readonly number[], ys: readonly number[]): number {
+  assert(xs.length === ys.length && xs.length >= 2, 'OLS requires >= 2 paired points')
+  const n = xs.length
+  let mx = 0.0
+  let my = 0.0
+  for (let i = 0; i < n; i += 1) {
+    mx += must(xs[i], `ols.x[${i}]`)
+    my += must(ys[i], `ols.y[${i}]`)
+  }
+  mx /= n
+  my /= n
+  let num = 0.0
+  let den = 0.0
+  for (let i = 0; i < n; i += 1) {
+    const dx = must(xs[i], `ols.x[${i}]`) - mx
+    const dy = must(ys[i], `ols.y[${i}]`) - my
+    num += dx * dy
+    den += dx * dx
+  }
+  assert(den > 0.0, 'OLS zero variance in x')
+  return num / den
 }
 
 // =================================================================================================
-// PAYLOAD VERIFICATION
+// PAYLOAD VERIFICATION (EXERCISED DIRECTLY BY LIVE MUTANTS)
 // =================================================================================================
 
 function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
@@ -409,7 +499,7 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
   )
   assert(payload.mode === expectedMode, `${tag} mode mismatch: ${payload.mode}`)
 
-  // Pillar 1: Continuum oracle, Bessel dual-method, 4D diamond overlap, IR convergence, decoupling
+  // Pillar 1: Continuum oracle, independent DLMF integral Bessel, diamond overlap, IR, decoupling
   assert(
     payload.continuum_audit.max_bessel_dual_method_err < 1e-11,
     `${tag} Bessel dual-method err too large`,
@@ -419,33 +509,52 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
     `${tag} 4D diamond overlap rel err too large`,
   )
   assert(payload.continuum_audit.bessel_checks.length === 6, `${tag} expected 6 Bessel checks`)
+  let recomputedMaxBessel = 0.0
   for (const row of payload.continuum_audit.bessel_checks) {
-    const tsVal = tsBesselJ1Y1(row.x)
-    assertClose(row.j1_series, tsVal.j1, 1e-12, `${tag} TS-vs-Rust J1(${row.x})`)
-    assertClose(row.y1_series, tsVal.y1, 1e-12, `${tag} TS-vs-Rust Y1(${row.x})`)
+    const tsVal = tsBesselJ1Y1Integral(row.x)
+    assertClose(row.j1_series, tsVal.j1, 1e-11, `${tag} independent DLMF-integral J1(${row.x})`)
+    assertClose(row.y1_series, tsVal.y1, 1e-11, `${tag} independent DLMF-integral Y1(${row.x})`)
+    assertClose(row.j1_err, Math.abs(row.j1_series - row.j1_integral), 1e-15, `${tag} j1_err parity`)
+    assertClose(row.y1_err, Math.abs(row.y1_series - row.y1_integral), 1e-15, `${tag} y1_err parity`)
     assert(row.j1_err < 1e-11 && row.y1_err < 1e-11, `${tag} Bessel integral residual`)
+    recomputedMaxBessel = Math.max(recomputedMaxBessel, row.j1_err, row.y1_err)
   }
+  assertClose(
+    payload.continuum_audit.max_bessel_dual_method_err,
+    recomputedMaxBessel,
+    1e-15,
+    `${tag} max_bessel_dual_method_err recomputation`,
+  )
 
   const ir = payload.continuum_audit.ir_convergence
   const irTerms = tsPv2Terms(ir.mass, ir.pv_m1, ir.pv_m2)
   const tsInf0 = tsPvBubbleInfinite(0.0, irTerms)
   const tsInfSub = cSub(tsPvBubbleInfinite(ir.s_sub, irTerms), tsInf0)
   const tsInfCut = cSub(tsPvBubbleInfinite(ir.s_cut, irTerms), tsInf0)
-  assertClose(ir.infinite_sub_re, tsInfSub.re, 1e-12, `${tag} IR inf sub Re`)
+  assertClose(ir.infinite_sub_re, tsInfSub.re, 1e-11, `${tag} Feynman-quad IR inf sub Re`)
   assertClose(ir.infinite_sub_im, 0.0, 1e-14, `${tag} IR inf sub Im = 0`)
-  assertClose(ir.infinite_cut_re, tsInfCut.re, 1e-12, `${tag} IR inf cut Re`)
-  assertClose(ir.infinite_cut_im, tsInfCut.im, 1e-12, `${tag} IR inf cut Im`)
-  for (let i = 1; i < ir.rows.length; i += 1) {
+  assertClose(ir.infinite_cut_re, tsInfCut.re, 1e-11, `${tag} Feynman-quad IR inf cut Re`)
+  assertClose(ir.infinite_cut_im, tsInfCut.im, 1e-12, `${tag} Feynman-quad IR inf cut Im`)
+  for (let i = 0; i < ir.rows.length; i += 1) {
     const cur = must(ir.rows[i], `${tag} ir.rows[${i}]`)
-    const prev = must(ir.rows[i - 1], `${tag} ir.rows[${i - 1}]`)
-    assert(
-      cur.cut_err_to_infinite < prev.cut_err_to_infinite,
-      `${tag} IR cut err not decreasing at T=${cur.diamond_height}`,
+    const restErr = Math.hypot(cur.cut_re - ir.infinite_cut_re, cur.cut_im - ir.infinite_cut_im)
+    const boostErr = Math.hypot(
+      cur.cut_boosted_eta05_re - ir.infinite_cut_re,
+      cur.cut_boosted_eta05_im - ir.infinite_cut_im,
     )
-    assert(
-      cur.boosted_err_to_infinite < prev.boosted_err_to_infinite,
-      `${tag} IR boosted err not decreasing at T=${cur.diamond_height}`,
-    )
+    assertClose(cur.cut_err_to_infinite, restErr, 1e-14, `${tag} IR cut_err recomputation`)
+    assertClose(cur.boosted_err_to_infinite, boostErr, 1e-14, `${tag} IR boost_err recomputation`)
+    if (i > 0) {
+      const prev = must(ir.rows[i - 1], `${tag} ir.rows[${i - 1}]`)
+      assert(
+        cur.cut_err_to_infinite < prev.cut_err_to_infinite,
+        `${tag} IR cut err not decreasing at T=${cur.diamond_height}`,
+      )
+      assert(
+        cur.boosted_err_to_infinite < prev.boosted_err_to_infinite,
+        `${tag} IR boosted err not decreasing at T=${cur.diamond_height}`,
+      )
+    }
   }
   if (expectedMode === 'full') {
     const lastIr = must(ir.rows[ir.rows.length - 1], `${tag} last IR row`)
@@ -455,12 +564,31 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
     assert(Math.abs(lastIr.sub_im) < 1e-4, `${tag} T=96 sub-threshold Im < 1e-4`)
   }
 
+  // Textbook equal-mass Peskin-Schroeder closed form vs Feynman-parameter quadrature vs Rust
   const dec = payload.continuum_audit.regulator_decoupling
-  const tsPs = cSub(tsBubbleM1M2(ir.s_cut, ir.mass, ir.mass), tsBubbleM1M2(0.0, ir.mass, ir.mass))
-  assertClose(dec.peskin_schroeder_re, tsPs.re, 1e-12, `${tag} PS Re`)
-  assertClose(dec.peskin_schroeder_im, tsPs.im, 1e-12, `${tag} PS Im`)
+  const tsPsClosed = tsEqualMassPeskinSchroederAboveCut(ir.s_cut, ir.mass)
+  const tsPsQuad = cSub(
+    tsBubbleFeynmanQuad(ir.s_cut, ir.mass, ir.mass),
+    tsBubbleFeynmanQuad(0.0, ir.mass, ir.mass),
+  )
+  assertClose(tsPsClosed.re, tsPsQuad.re, 1e-11, `${tag} TS closed-form vs Feynman-quad PS Re`)
+  assertClose(tsPsClosed.im, tsPsQuad.im, 1e-14, `${tag} TS closed-form vs Feynman-quad PS Im`)
+  assertClose(dec.peskin_schroeder_re, tsPsClosed.re, 1e-12, `${tag} PS closed-form Re`)
+  assertClose(dec.peskin_schroeder_im, tsPsClosed.im, 1e-12, `${tag} PS closed-form Im`)
   for (let i = 0; i < dec.rows.length; i += 1) {
     const row = must(dec.rows[i], `${tag} dec.rows[${i}]`)
+    assertClose(
+      row.re_diff_to_ps,
+      Math.abs(row.re_ren - dec.peskin_schroeder_re),
+      1e-14,
+      `${tag} re_diff_to_ps recomputation`,
+    )
+    assertClose(
+      row.im_diff_to_ps,
+      Math.abs(row.im - dec.peskin_schroeder_im),
+      1e-14,
+      `${tag} im_diff_to_ps recomputation`,
+    )
     assertClose(row.im_diff_to_ps, 0.0, 1e-14, `${tag} regulator-independent Im at M1=${row.pv_m1}`)
     if (i > 0) {
       const prevDec = must(dec.rows[i - 1], `${tag} dec.rows[${i - 1}]`)
@@ -471,9 +599,43 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
     }
   }
 
-  // Pillar 2 & 3: Regime 1 UV-safe scaling & Unregulated negative control
+  // Pillar 2 & 3: Regime 1 UV-safe scaling, raw-array OLS recomputation & unregulated control
   const r1 = payload.regime1_scaling
   assert(r1.rows.length >= (expectedMode === 'full' ? 6 : 4), `${tag} Regime 1 row count`)
+  for (const row of r1.rows) {
+    let maxErr = 0.0
+    for (let k = 0; k < r1.momenta_s.length; k += 1) {
+      const dr =
+        must(row.fact_pv2_re_ren[k], `r1.re[${k}]`) -
+        must(r1.exact_diamond_pv2_re_ren[k], `r1.ex_re[${k}]`)
+      const di =
+        must(row.fact_pv2_im[k], `r1.im[${k}]`) - must(r1.exact_diamond_pv2_im[k], `r1.ex_im[${k}]`)
+      maxErr = Math.max(maxErr, Math.hypot(dr, di))
+    }
+    assertClose(row.fact_pv2_max_err, maxErr, 1e-14, `${tag} r1 fact_pv2_max_err N=${row.n_events}`)
+  }
+  const r1LnN = r1.rows.map((r) => Math.log(r.n_events))
+  const r1AlphaRecomp = -tsOlsSlope(
+    r1LnN,
+    r1.rows.map((r) => Math.log(Math.max(r.fact_pv2_max_err, 1e-12))),
+  )
+  const r1UvRecomp = tsOlsSlope(
+    r1LnN,
+    r1.rows.map((r) => must(r.fact_pv2_re_ren[2], 'r1 s=3.2 re')),
+  )
+  const r1UnregRecomp = tsOlsSlope(
+    r1LnN,
+    r1.rows.map((r) => Math.log(Math.max(Math.abs(r.unreg_s32_re_ren_mean), 1e-12))),
+  )
+  assertClose(r1.convergence_exponent_alpha, r1AlphaRecomp, 1e-12, `${tag} r1 alpha OLS parity`)
+  assertClose(r1.uv_slope_s32_d_re_d_ln_n, r1UvRecomp, 1e-12, `${tag} r1 UV slope OLS parity`)
+  assertClose(
+    r1.unregulated_divergence_exponent,
+    r1UnregRecomp,
+    1e-12,
+    `${tag} r1 unreg div exp OLS parity`,
+  )
+
   const r1First = must(r1.rows[0], `${tag} r1First`)
   const r1Last = must(r1.rows[r1.rows.length - 1], `${tag} r1Last`)
   assert(r1Last.fact_pv2_max_err < r1First.fact_pv2_max_err, `${tag} Regime 1 error must shrink`)
@@ -521,8 +683,26 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
     )
   }
 
-  // Pillar 2B: Regime 2 high-mT threshold-cusp scaling
+  // Pillar 2B: Regime 2 high-mT threshold-cusp scaling + raw-array OLS recomputation
   const r2 = payload.regime2_scaling
+  for (const row of r2.rows) {
+    let maxErr = 0.0
+    for (let k = 0; k < r2.momenta_s.length; k += 1) {
+      const dr =
+        must(row.fact_pv2_re_ren[k], `r2.re[${k}]`) -
+        must(r2.exact_diamond_pv2_re_ren[k], `r2.ex_re[${k}]`)
+      const di =
+        must(row.fact_pv2_im[k], `r2.im[${k}]`) - must(r2.exact_diamond_pv2_im[k], `r2.ex_im[${k}]`)
+      maxErr = Math.max(maxErr, Math.hypot(dr, di))
+    }
+    assertClose(row.fact_pv2_max_err, maxErr, 1e-14, `${tag} r2 fact_pv2_max_err N=${row.n_events}`)
+  }
+  const r2AlphaRecomp = -tsOlsSlope(
+    r2.rows.map((r) => Math.log(r.n_events)),
+    r2.rows.map((r) => Math.log(Math.max(r.fact_pv2_max_err, 1e-12))),
+  )
+  assertClose(r2.convergence_exponent_alpha, r2AlphaRecomp, 1e-12, `${tag} r2 alpha OLS parity`)
+
   const r2First = must(r2.rows[0], `${tag} r2First`)
   const r2Last = must(r2.rows[r2.rows.length - 1], `${tag} r2Last`)
   assert(r2Last.fact_pv2_max_err < r2First.fact_pv2_max_err, `${tag} Regime 2 error must shrink`)
@@ -530,7 +710,6 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
     assert(r2Last.n_events === 32768, `${tag} Regime 2 full max N = 32768`)
     assert(r2Last.fact_pv2_max_err < 1.2e-4, `${tag} Regime 2 N=32768 max|err| < 1.2e-4`)
     assert(r2.convergence_exponent_alpha > 0.75, `${tag} Regime 2 convergence exponent > 0.75`)
-    // Monotonic drop across N = 4096 -> 8192 -> 16384 -> 32768
     for (let i = 1; i < r2.rows.length; i += 1) {
       const cur = must(r2.rows[i], `${tag} r2.rows[${i}]`)
       const prev = must(r2.rows[i - 1], `${tag} r2.rows[${i - 1}]`)
@@ -561,24 +740,67 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
     `${tag} expected 4 fixed-diamond boosted rapidities`,
   )
   for (const row of ba.fixed_diamond_boosted_momentum) {
+    const absErr = Math.hypot(
+      row.causal_set_re - row.continuum_re,
+      row.causal_set_im - row.continuum_im,
+    )
+    assertClose(row.abs_err, absErr, 1e-14, `${tag} fixed-diamond abs_err recomputation`)
     const tol = expectedMode === 'full' ? 4e-5 : 1e-4
     assert(row.abs_err < tol, `${tag} fixed-diamond p(eta=${row.rapidity}) err ${row.abs_err}`)
   }
 
-  // Pillar 5: Sub-threshold elastic unitarity, optical theorem, free & wrong-sign negative controls
+  // Pillar 5: Elastic-window unitarity, optical theorem, free & wrong-sign negative controls
   const ua = payload.unitarity_audit
   assert(ua.rows.length === 4, `${tag} expected 4 unitarity momenta`)
   const r1Terms = tsPv2Terms(r1.mass, r1.pv_m1, r1.pv_m2)
   const r1Inf0 = tsPvBubbleInfinite(0.0, r1Terms)
-  for (const row of ua.rows) {
+  for (let idx = 0; idx < ua.rows.length; idx += 1) {
+    const row = must(ua.rows[idx], `${tag} ua.rows[${idx}]`)
+    const expectedRho =
+      row.s > 4.0 * r1.mass * r1.mass
+        ? Math.sqrt(1.0 - (4.0 * r1.mass * r1.mass) / row.s) / (16.0 * Math.PI)
+        : 0.0
+    assertClose(row.rho_ps, expectedRho, 1e-14, `${tag} independent rho_ps at s=${row.s}`)
     const tsB = cSub(tsPvBubbleInfinite(row.s, r1Terms), r1Inf0)
-    const tsRes = tsResummedOpticalAndS(ua.coupling_g_r, tsB, row.rho_ps)
-    assertClose(row.t_inf_re, tsRes.t.re, 1e-12, `${tag} TS-vs-Rust T_inf Re at s=${row.s}`)
-    assertClose(row.t_inf_im, tsRes.t.im, 1e-12, `${tag} TS-vs-Rust T_inf Im at s=${row.s}`)
+    const tsRes = tsResummedOpticalAndS(ua.coupling_g_r, tsB, expectedRho)
+    assertClose(row.t_inf_re, tsRes.t.re, 1e-10, `${tag} Feynman-quad T_inf Re at s=${row.s}`)
+    assertClose(row.t_inf_im, tsRes.t.im, 1e-10, `${tag} Feynman-quad T_inf Im at s=${row.s}`)
+    assert(tsRes.optErr < 1e-14, `${tag} independent TS optical theorem at s=${row.s}`)
+    assert(tsRes.unitErr < 1e-14, `${tag} independent TS |S|^2 - 1 at s=${row.s}`)
     assert(row.optical_err_inf < 1e-14, `${tag} optical theorem residual at s=${row.s}`)
     assert(row.unitarity_err_inf < 1e-14, `${tag} unitarity |S|^2 - 1 residual at s=${row.s}`)
     assert(row.free_ctrl_t_abs === 0 && row.free_ctrl_unitarity_err === 0, `${tag} free control`)
-    if (row.rho_ps > 0.0) {
+    const diaRes = tsResummedOpticalAndS(
+      ua.coupling_g_r,
+      {
+        re: must(r1.exact_diamond_pv2_re_ren[idx], `${tag} r1.ex_re[${idx}]`),
+        im: must(r1.exact_diamond_pv2_im[idx], `${tag} r1.ex_im[${idx}]`),
+      },
+      expectedRho,
+    )
+    const csRes = tsResummedOpticalAndS(
+      ua.coupling_g_r,
+      {
+        re: must(r1Last.fact_pv2_re_ren[idx], `${tag} r1Last.re[${idx}]`),
+        im: must(r1Last.fact_pv2_im[idx], `${tag} r1Last.im[${idx}]`),
+      },
+      expectedRho,
+    )
+    assertClose(row.t_diamond_re, diaRes.t.re, 1e-12, `${tag} T_dia Re parity at s=${row.s}`)
+    assertClose(row.t_diamond_im, diaRes.t.im, 1e-12, `${tag} T_dia Im parity at s=${row.s}`)
+    assertClose(row.t_causal_set_re, csRes.t.re, 1e-12, `${tag} T_cs Re parity at s=${row.s}`)
+    assertClose(row.t_causal_set_im, csRes.t.im, 1e-12, `${tag} T_cs Im parity at s=${row.s}`)
+    const tDiff = Math.hypot(
+      row.t_causal_set_re - row.t_diamond_re,
+      row.t_causal_set_im - row.t_diamond_im,
+    )
+    assertClose(
+      row.t_causal_set_vs_diamond_err,
+      tDiff,
+      1e-14,
+      `${tag} t_causal_set_vs_diamond_err recomputation`,
+    )
+    if (expectedRho > 0.0) {
       assert(row.wrong_sign_optical_err > 0.5, `${tag} wrong-sign optical violation`)
       assert(row.wrong_sign_unitarity_err > 0.02, `${tag} wrong-sign unitarity violation`)
     }
@@ -594,7 +816,7 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
   assert(sj.max_johnston_pv1_link_abs === 0.0, `${tag} Johnston PV1 link annihilation must be 0`)
   assert(sj.max_johnston_pv2_link_abs < 1e-14, `${tag} Johnston PV2 link annihilation`)
   assert(sj.max_johnston_pv2_two_chain_abs < 1e-14, `${tag} Johnston PV2 2-chain annihilation`)
-  assert(sj.sj_im_w_max_err < 1e-11, `${tag} SJ 2*Im(W) - Delta residual`)
+  assert(sj.sj_im_w_max_err < 1e-11, `${tag} SJ 2*Im(W) + Delta residual`)
   assert(
     sj.ks_mv_pv1_rms < 0.02 * sj.ks_johnston_pv1_rms,
     `${tag} Ks_MV must beat Johnston Ks_J RMS by > 50x`,
@@ -636,139 +858,278 @@ function verifyLeanStaticHygiene(): void {
 }
 
 // =================================================================================================
-// 12 LIVE PERTURBED-COMPUTATION MUTANTS
+// 12 LIVE PERTURBED-PAYLOAD MUTANTS EXERCISING `verifyPayload` DIRECTLY
 // =================================================================================================
 
+function clonePayload(p: Payload): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(p)) as Record<string, unknown>
+}
+
+function runPayloadMutant(
+  full: Payload,
+  mutate: (draft: Payload) => void,
+  id: string,
+  expectedMsgFragment?: string,
+): void {
+  const draft = clonePayload(full) as unknown as Payload
+  mutate(draft)
+  const savedCount = ASSERTION_COUNT
+  let wrongGateMsg: string | null = null
+  try {
+    assertMutantRejected(() => {
+      try {
+        verifyPayload(draft, 'full')
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        if (expectedMsgFragment && !msg.includes(expectedMsgFragment)) {
+          wrongGateMsg = `MUTANT ${id} HIT WRONG GATE (expected "${expectedMsgFragment}"): ${msg}`
+        }
+        throw err
+      }
+      return true
+    }, id)
+  } finally {
+    ASSERTION_COUNT = savedCount
+  }
+  if (wrongGateMsg !== null) {
+    throw new Error(wrongGateMsg)
+  }
+}
+
 function buildMutants(full: Payload): readonly MutantCase[] {
-  const pv2 = tsPv2Terms(0.7, 1.4, 2.0)
-  const pv2Term1 = must(pv2[1], 'pv2[1]')
-  const pv2Term2 = must(pv2[2], 'pv2[2]')
-  const r1LastFull = must(
-    full.regime1_scaling.rows[full.regime1_scaling.rows.length - 1],
-    'full regime1 last row',
-  )
   return [
     {
       id: 'M01',
-      name: 'pv2_sum_c_broken',
-      description: 'Perturbing PV2 c_1 breaks 1 + c_1 + c_2 = 0 lightcone pole cancellation',
+      name: 'bessel_integral_oracle_mismatch',
+      description: 'Corrupting Bessel J_1 series output is caught by independent DLMF integral oracle',
       run: () =>
-        assertNumericMutantRejected(1.0 + (pv2Term1.c + 1e-3) + pv2Term2.c, 0.0, 1e-12, 'M01'),
+        runPayloadMutant(
+          full,
+          (d) => {
+            ;(d.continuum_audit.bessel_checks[2] as { j1_series: number }).j1_series += 1e-6
+          },
+          'M01',
+        ),
     },
     {
       id: 'M02',
-      name: 'pv2_sum_cm2_broken',
-      description: 'Perturbing PV2 c_2 breaks m^2 + c_1 M_1^2 + c_2 M_2^2 = 0 log cancellation',
+      name: 'ir_convergence_non_monotone',
+      description: 'Stalling T=96 continuum IR error is caught by verifyPayload IR monotonicity gate',
       run: () =>
-        assertNumericMutantRejected(
-          0.7 * 0.7 + pv2Term1.c * 1.4 * 1.4 + (pv2Term2.c + 1e-3) * 2.0 * 2.0,
-          0.0,
-          1e-12,
+        runPayloadMutant(
+          full,
+          (d) => {
+            const last = d.continuum_audit.ir_convergence.rows[
+              d.continuum_audit.ir_convergence.rows.length - 1
+            ] as { cut_im: number; cut_err_to_infinite: number }
+            last.cut_im = 0.0
+            last.cut_err_to_infinite = Math.hypot(
+              d.continuum_audit.ir_convergence.rows[
+                d.continuum_audit.ir_convergence.rows.length - 1
+              ]!.cut_re - d.continuum_audit.ir_convergence.infinite_cut_re,
+              0.0 - d.continuum_audit.ir_convergence.infinite_cut_im,
+            )
+          },
           'M02',
         ),
     },
     {
       id: 'M03',
-      name: 'diamond_overlap_null_factorization_broken',
-      description: 'Wrong exponent (T-u)^3(T-w) violates 4D timelike Alexandrov overlap identity',
-      run: () => {
-        const T = 6.0
-        const t = 2.1
-        const r = 0.8
-        const lhs = ((T - t) ** 2 - r * r) ** 2
-        const mutatedRhs = (T - (t + r)) ** 3 * (T - (t - r))
-        assertNumericMutantRejected(mutatedRhs, lhs, 1e-12, 'M03')
-      },
+      name: 'regulator_im_cut_contamination',
+      description: 'Shifting Im B at M_1=4 violates exact regulator-independence of physical cut',
+      run: () =>
+        runPayloadMutant(
+          full,
+          (d) => {
+            const row = d.continuum_audit.regulator_decoupling.rows[1] as {
+              im: number
+              im_diff_to_ps: number
+            }
+            row.im += 1e-5
+            row.im_diff_to_ps = Math.abs(
+              row.im - d.continuum_audit.regulator_decoupling.peskin_schroeder_im,
+            )
+          },
+          'M03',
+        ),
     },
     {
       id: 'M04',
-      name: 'lorentz_boost_non_hyperbolic_breaks_minkDot',
-      description: 'Perturbing cosh(eta) away from c^2 - s^2 = 1 violates Minkowski inner product',
-      run: () => {
-        const p: [number, number, number, number] = [2.0, 0.3, -0.4, 0.5]
-        const v: [number, number, number, number] = [1.8, -0.6, 0.2, 0.1]
-        const c = Math.cosh(0.9) + 0.01
-        const s = Math.sinh(0.9)
-        assertNumericMutantRejected(
-          tsMinkDot(tsLorentzBoost4(c, s, p), tsLorentzBoost4(c, s, v)),
-          tsMinkDot(p, v),
-          1e-12,
+      name: 'ps_closed_form_oracle_mismatch',
+      description: 'Corrupting Peskin-Schroeder Re is caught by independent textbook + Feynman-quad oracle',
+      run: () =>
+        runPayloadMutant(
+          full,
+          (d) => {
+            ;(d.continuum_audit.regulator_decoupling as { peskin_schroeder_re: number }).peskin_schroeder_re +=
+              1e-5
+          },
           'M04',
-        )
-      },
+        ),
     },
     {
       id: 'M05',
-      name: 'epstein_glaser_wrong_sign_retains_spacelike',
-      description: 'Adding instead of subtracting W(x)^2 and W(-x)^2 leaves nonzero spacelike pairs',
-      run: () => {
-        const a1 = 0.42
-        const delta = 0.0
-        const wPlus: Cpx = { re: a1, im: delta / 2 }
-        const wMinus: Cpx = { re: a1, im: -delta / 2 }
-        const bad = cAdd(cMul(wPlus, wPlus), cMul(wMinus, wMinus))
-        assertNumericMutantRejected(bad.re, 0.0, 1e-12, 'M05')
-      },
+      name: 'volume_prior_replaces_lightcone_alpha_half',
+      description: 'Degrading Fact-PV2 raw amplitude to volume-prior level hits verifyPayload lightcone gate',
+      run: () =>
+        runPayloadMutant(
+          full,
+          (d) => {
+            const last = must(
+              d.regime1_scaling.rows[d.regime1_scaling.rows.length - 1],
+              'M05 last row',
+            ) as unknown as {
+              fact_pv2_re_ren: number[]
+              fact_pv2_im: number[]
+              fact_pv2_max_err: number
+              bayes1_pv2_max_err: number
+            }
+            const exRe0 = must(d.regime1_scaling.exact_diamond_pv2_re_ren[0], 'M05 ex0')
+            const exIm0 = must(d.regime1_scaling.exact_diamond_pv2_im[0], 'M05 exIm0')
+            const degraded = 0.5 * last.bayes1_pv2_max_err
+            last.fact_pv2_re_ren[0] = exRe0 + degraded
+            last.fact_pv2_im[0] = exIm0
+            last.fact_pv2_max_err = degraded
+            const lnN = d.regime1_scaling.rows.map((r) => Math.log(r.n_events))
+            ;(d.regime1_scaling as { convergence_exponent_alpha: number }).convergence_exponent_alpha =
+              -tsOlsSlope(
+                lnN,
+                d.regime1_scaling.rows.map((r) => Math.log(Math.max(r.fact_pv2_max_err, 1e-12))),
+              )
+          },
+          'M05',
+          'beat volume alpha=1',
+        ),
     },
     {
       id: 'M06',
-      name: 'volume_prior_alpha1_fails_lightcone_precision_gate',
-      description: 'Using volume prior Gamma(n+1) instead of 4D lightcone Gamma(n+1/2) fails precision gate',
-      run: () => assertMutantRejected(() => r1LastFull.bayes1_pv2_max_err < 2e-5, 'M06'),
+      name: 'forged_ols_convergence_exponent',
+      description: 'Inflating convergence_exponent_alpha without changing rows is caught by OLS recomputation',
+      run: () =>
+        runPayloadMutant(
+          full,
+          (d) => {
+            ;(d.regime1_scaling as { convergence_exponent_alpha: number }).convergence_exponent_alpha =
+              0.999
+          },
+          'M06',
+          'alpha OLS parity',
+        ),
     },
     {
       id: 'M07',
-      name: 'wrong_sign_ieps_violates_elastic_unitarity',
-      description: 'Conjugating B -> B* (wrong -i*eps sign) violates |S|^2 = 1 elastic unitarity',
-      run: () => {
-        const terms = tsPv2Terms(0.7, 1.4, 2.0)
-        const b = cSub(tsPvBubbleInfinite(3.2, terms), tsPvBubbleInfinite(0.0, terms))
-        const bBad: Cpx = { re: b.re, im: -b.im }
-        const beta = Math.sqrt(1.0 - (4.0 * 0.49) / 3.2)
-        const res = tsResummedOpticalAndS(8.0, bBad, beta / (16.0 * PI))
-        assertNumericMutantRejected(cNormSq(res.sMat), 1.0, 1e-12, 'M07')
-      },
+      name: 'unregulated_control_masked_flat',
+      description: 'Suppressing unregulated divergence across raw + OLS fields hits negative-control gate',
+      run: () =>
+        runPayloadMutant(
+          full,
+          (d) => {
+            const last = must(
+              d.regime1_scaling.rows[d.regime1_scaling.rows.length - 1],
+              'M07 last row',
+            ) as unknown as {
+              unreg_s32_re_ren_mean: number
+            }
+            last.unreg_s32_re_ren_mean = 0.01
+            const lnN = d.regime1_scaling.rows.map((r) => Math.log(r.n_events))
+            ;(
+              d.regime1_scaling as { unregulated_divergence_exponent: number }
+            ).unregulated_divergence_exponent = tsOlsSlope(
+              lnN,
+              d.regime1_scaling.rows.map((r) =>
+                Math.log(Math.max(Math.abs(r.unreg_s32_re_ren_mean), 1e-12)),
+              ),
+            )
+          },
+          'M07',
+          'unregulated negative control',
+        ),
     },
     {
       id: 'M08',
-      name: 'unregulated_single_mass_fails_uv_finiteness',
-      description: 'Removing Pauli-Villars leaves unregulated lightcone UV divergence with N',
+      name: 'regime2_non_monotone_threshold_scaling',
+      description: 'Breaking Regime 2 monotone error drop across raw + OLS fields hits monotonicity gate',
       run: () =>
-        assertMutantRejected(() => Math.abs(r1LastFull.unreg_s32_re_ren_mean) < 0.05, 'M08'),
+        runPayloadMutant(
+          full,
+          (d) => {
+            const last = must(
+              d.regime2_scaling.rows[d.regime2_scaling.rows.length - 1],
+              'M08 last row',
+            ) as unknown as {
+              fact_pv2_re_ren: number[]
+              fact_pv2_im: number[]
+              fact_pv2_max_err: number
+            }
+            const exRe0 = must(d.regime2_scaling.exact_diamond_pv2_re_ren[0], 'M08 ex0')
+            const exIm0 = must(d.regime2_scaling.exact_diamond_pv2_im[0], 'M08 exIm0')
+            last.fact_pv2_re_ren[0] = exRe0 + 3.0e-4
+            last.fact_pv2_im[0] = exIm0
+            last.fact_pv2_max_err = 3.0e-4
+            ;(
+              d.regime2_scaling as { convergence_exponent_alpha: number }
+            ).convergence_exponent_alpha = -tsOlsSlope(
+              d.regime2_scaling.rows.map((r) => Math.log(r.n_events)),
+              d.regime2_scaling.rows.map((r) => Math.log(Math.max(r.fact_pv2_max_err, 1e-12))),
+            )
+          },
+          'M08',
+          'Regime 2',
+        ),
     },
     {
       id: 'M09',
-      name: 'fixed_clock_cutoff_fails_lorentz_invariance',
-      description: 'Coordinate dt cutoff breaks active SO^+(3,1) boost invariance',
+      name: 'active_boost_covariance_broken',
+      description: 'Injecting 1e-8 boost discrepancy at eta=1.5 fails verifyPayload covariance gate',
       run: () =>
-        assertMutantRejected(() => {
-          const maxClk = Math.max(
-            ...full.boost_audit.active_boosts.map((r) => r.fixed_clock_neg_ctrl_err),
-          )
-          return maxClk < 1e-12
-        }, 'M09'),
+        runPayloadMutant(
+          full,
+          (d) => {
+            ;(d.boost_audit.active_boosts[3] as { covariant_err: number }).covariant_err = 1e-8
+          },
+          'M09',
+        ),
     },
     {
       id: 'M10',
-      name: 'johnston_k_pv1_link_hole_fails_mv_rms_gate',
-      description: 'Johnston K_PV1 misses near-lightcone n=0 links and fails 1e-2 bulk RMS gate',
+      name: 'wrong_sign_ieps_flipped_into_t_inf',
+      description: 'Conjugating Im(T_inf) (wrong -i*eps sign) is caught by independent Feynman-quad unitarity oracle',
       run: () =>
-        assertMutantRejected(() => full.sj_diagnostic.ks_johnston_pv1_rms < 0.01, 'M10'),
+        runPayloadMutant(
+          full,
+          (d) => {
+            const row = d.unitarity_audit.rows[2] as { t_inf_im: number }
+            row.t_inf_im = -row.t_inf_im
+          },
+          'M10',
+        ),
     },
     {
       id: 'M11',
-      name: 'subthreshold_cut_shifted_below_4m2_breaks_im_zero',
-      description: 'Above-threshold s = 4.5 > 4 m^2 has strictly nonzero phase-space imaginary part',
-      run: () => {
-        const terms = tsPv2Terms(1.0, 2.5, 4.0)
-        assertNumericMutantRejected(tsPvBubbleInfinite(4.5, terms).im, 0.0, 1e-12, 'M11')
-      },
+      name: 'free_theory_control_nonzero',
+      description: 'Corrupting g_R=0 free control fails verifyPayload free-theory boundary gate',
+      run: () =>
+        runPayloadMutant(
+          full,
+          (d) => {
+            ;(d.unitarity_audit.rows[1] as { free_ctrl_t_abs: number }).free_ctrl_t_abs = 1e-9
+          },
+          'M11',
+        ),
     },
     {
       id: 'M12',
-      name: 'lightcone_phase_obstruction_nonzero_at_pi',
-      description: 'Lightcone subtraction factor cos(pi) - 1 = -2 fails to vanish along tau = 0',
-      run: () => assertNumericMutantRejected(Math.cos(PI) - 1.0, 0.0, 1e-12, 'M12'),
+      name: 'johnston_link_annihilation_or_sj_cavity_broken',
+      description: 'Nonzero Johnston PV1 link residue fails verifyPayload Johnston/SJ diagnostic gate',
+      run: () =>
+        runPayloadMutant(
+          full,
+          (d) => {
+            ;(d.sj_diagnostic as { max_johnston_pv1_link_abs: number }).max_johnston_pv1_link_abs =
+              1e-6
+          },
+          'M12',
+        ),
     },
   ]
 }

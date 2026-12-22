@@ -6,21 +6,21 @@ Any discrete approximation to a Lorentzian loop integral must first decide how t
 \subsection{Timelike Master Identity}
 \label{subsec:timelike-master}
 
-Work in four-dimensional Minkowski space $\mathbb{R}^{1,3}$ with metric signature $(-,+,+,+)$, squared interval $\sigma(x) = -t^2 + r^2$, and proper time $\tau = \sqrt{t^2 - r^2}$ on the future timelike cone $V_+ = \{x : t > 0,\, r < t\}$. Decompose the massive scalar Wightman two-point function into its real Hadamard part $A_1$ and its odd Pauli--Jordan commutator $\Delta$,
+Work in four-dimensional Minkowski space $\mathbb{R}^{1,3}$ with metric signature $(-,+,+,+)$, Fourier convention $e^{-i p \cdot x} = e^{+i p^0 t - i \mathbf{p}\cdot\mathbf{x}}$, squared interval $\sigma(x) = -t^2 + r^2$, and proper time $\tau = \sqrt{t^2 - r^2}$ on the future timelike cone $V_+ = \{x : t > 0,\, r < t\}$. With Johnston's retarded Green's function $K_{R,m}$ solving $(\partial_t^2 - \nabla^2 + m^2) K_{R,m} = +\delta^{(4)}$ and $\Delta_m(x) = K_{R,m}(x) - K_{R,m}(-x)$, the positive-frequency Wightman two-point function decomposes into its real Hadamard part $A_1$ and its odd commutator $\Delta$ as
 \begin{equation}
-  W_m(x) = A_{1,m}(x) + \frac{i}{2}\Delta_m(x),
+  W_m(x) = A_{1,m}(x) - \frac{i}{2}\Delta_m(x),
   \qquad
-  W_m(-x) = A_{1,m}(x) - \frac{i}{2}\Delta_m(x).
+  W_m(-x) = A_{1,m}(x) + \frac{i}{2}\Delta_m(x).
   \label{eq:wightman-split}
 \end{equation}
-On the strict interior of $V_+$, the four-dimensional massive kernels take the exact Bessel forms~\cite{johnston2010,dlmf2026}
+On the closed future lightcone $\overline{V}_+ = \{x : t \ge r \ge 0\}$, the four-dimensional massive retarded propagator takes the distributional form~\cite{johnston2010,dlmf2026}
 \begin{equation}
-  K_{R,m}(\tau) = \theta(t)\Delta_m(\tau) = \frac{\delta(\sigma)}{2\pi} - \frac{m}{4\pi \tau}\, J_1(m\tau)\,\theta(\tau^2),
+  K_{R,m}(x) = \theta(t)\Delta_m(x) = \theta(t)\left[\frac{\delta(\sigma)}{2\pi} - \frac{m}{4\pi \tau}\, J_1(m\tau)\,\theta(\tau^2)\right],
   \label{eq:kr-exact}
 \end{equation}
-and
+while on the strict timelike interior $V_+$ ($\tau > 0$) the symmetric Hadamard kernel is
 \begin{equation}
-  A_{1,m}(\tau) = -\frac{1}{4\pi^2 \tau^2} + \frac{m}{8\pi \tau}\, Y_1(m\tau) \qquad (\tau > 0).
+  A_{1,m}(\tau) = \frac{m}{8\pi \tau}\, Y_1(m\tau) = -\frac{1}{4\pi^2 \tau^2} + O(m^2 \ln\tau) \qquad (\tau > 0).
   \label{eq:a1-exact}
 \end{equation}
 Outside the lightcone ($\sigma > 0$), microcausality forces $\Delta_m(x) = 0$ identically, whereas $A_{1,m}(x)$ remains nonzero. Taking the difference of the squared Wightman distributions cancels $A_{1,m}(x)^2$ and $-\frac{1}{4}\Delta_m(x)^2$ identically, isolating a cross term supported strictly on the closed lightcone.
@@ -29,10 +29,12 @@ Outside the lightcone ($\sigma > 0$), microcausality forces $\Delta_m(x) = 0$ id
 \label{thm:causal-splitting}
 For all real $a_1, \delta \in \mathbb{R}$,
 \begin{equation}
-  \left(a_1 + \frac{i}{2}\delta\right)^2 - \left(a_1 - \frac{i}{2}\delta\right)^2 = 2 i\, a_1\, \delta,
+  \left(a_1 - \frac{i}{2}\delta\right)^2 - \left(a_1 + \frac{i}{2}\delta\right)^2 = -2 i\, a_1\, \delta,
+  \qquad
+  i\left(-2 i\, a_1\, \delta\right) = 2\, a_1\, \delta,
   \label{eq:eg-algebraic}
 \end{equation}
-which vanishes identically whenever $\delta = 0$. Moreover, every active $\mathrm{SO}^+(3,1)$ Lorentz boost $\Lambda(\eta)$ with $\cosh^2\eta - \sinh^2\eta = 1$ and $\cosh\eta > 0$ preserves the Minkowski inner product $p \cdot v$ and maps $V_+$ into $V_+$. For any finite causal set $(C, \prec)$ of size $N$, any order isomorphism $e : (C, \prec) \xrightarrow{\sim} (C', \prec')$, and any pair of embeddings $(x, p)$ and $(x', p')$ satisfying $p' \cdot (x'_{e(i)} - x'_{e(j)}) = p \cdot (x_i - x_j)$ for all $i, j$, the order-interval cardinalities $|I'(e(j), e(i))| = |I(j, i)|$ and every intrinsic causal bubble sum
+which vanishes identically whenever $\delta = 0$. Moreover, every active $x^1$-axis $\mathrm{SO}^+(3,1)$ Lorentz boost $\Lambda(\eta)$ with $\cosh^2\eta - \sinh^2\eta = 1$ and $\cosh\eta > 0$ preserves the Minkowski inner product $p \cdot v$ and maps $V_+$ into $V_+$. For any finite causal set $(C, \prec)$ of size $N$, any order isomorphism $e : (C, \prec) \xrightarrow{\sim} (C', \prec')$, and any pair of embeddings $(x, p)$ and $(x', p')$ satisfying $p' \cdot (x'_{e(i)} - x'_{e(j)}) = p \cdot (x_i - x_j)$ for all $i, j$, the order-interval cardinalities $|I'(e(j), e(i))| = |I(j, i)|$ and every causal bubble sum
 \begin{equation}
   \mathcal{B}(C, x, p; K) = \sum_{j \prec i} K\bigl(|I(j, i)|\bigr)\,\Phi\bigl(p \cdot (x_i - x_j)\bigr)
   \label{eq:causal-bubble-equiv}
@@ -40,7 +42,7 @@ which vanishes identically whenever $\delta = 0$. Moreover, every active $\mathr
 are strictly invariant for arbitrary interval kernel $K : \mathbb{N} \to \mathbb{R}$ and phase function $\Phi : \mathbb{R} \to \mathbb{C}$.
 \end{theorem}
 
-Theorem~\ref{thm:causal-splitting} is formalized directly in Lean~4 without custom axioms~\cite{pollard2026repo}. Its physical implication is immediate: splitting the causal distribution $D(x) = W(x)^2 - W(-x)^2 = 2 i A_1(x)\Delta(x)$ onto the future cone $V_+$ yields the retarded one-loop bubble
+Theorem~\ref{thm:causal-splitting} is formalized directly in Lean~4 without custom axioms~\cite{pollard2026repo}. Its physical implication is immediate: for future-timelike $p$ ($p^0 > 0$, and by the mass gap $m > 0$ for all $p^0 > -2m$, covering $p = 0$ in~\eqref{eq:ps-limit}), $\int d^4x\, e^{-i p\cdot x} W(-x)^2 = 0$, so splitting $D_F(x)^2 = W(-x)^2 + \theta(t)(W(x)^2 - W(-x)^2)$ gives $B_F(p) = +i \int d^4x\, e^{-i p\cdot x} D_F(x)^2 = +i \int_{t>0} d^4x\, e^{-i p\cdot x}(-2i A_1(x)\Delta(x))$, yielding the strictly timelike master integral
 \begin{equation}
   B_{\mathrm{causal}}(p) = 2 \int_{t > 0,\, r < t} d^4x\, e^{-i p \cdot x}\, A_1^{\mathrm{PV}}(\tau)\, K_R^{\mathrm{PV}}(\tau).
   \label{eq:bcausal-def}
@@ -71,7 +73,7 @@ A single Pauli--Villars regulator ($\mathrm{PV1}$, replacing $G_m$ by $G_m - G_{
 \end{equation}
 forming the regulated single-particle propagators $A_1^{\mathrm{PV2}} = \sum_{a=0}^2 c_a A_{1, m_a}$ and $K_R^{\mathrm{PV2}} = \sum_{a=0}^2 c_a K_{R, m_a}$ with $(m_0, m_1, m_2) = (m, M_1, M_2)$.
 
-\begin{theorem}[Pauli--Villars Lightcone Cancellation and Resolvent Annihilation]
+\begin{theorem}[Pauli--Villars Sum Rules and Resolvent Annihilation]
 \label{thm:pv2-cancellation}
 Let $0 \le m < M_1 < M_2$ with weights $c_1, c_2$ given by~\eqref{eq:pv2-weights}. Then
 \begin{equation}
@@ -80,17 +82,17 @@ Let $0 \le m < M_1 < M_2$ with weights $c_1, c_2$ given by~\eqref{eq:pv2-weights
   m^4 + c_1 M_1^4 + c_2 M_2^4 = (M_1^2 - m^2)(M_2^2 - m^2) > 0.
   \label{eq:pv2-sum-rules}
 \end{equation}
-Consequently, $K_R^{\mathrm{PV2}}(\tau) = O(\tau^2)$ and $A_1^{\mathrm{PV2}}(\tau)$ has a finite constant limit as $\tau \to 0^+$, making the product $A_1^{\mathrm{PV2}}(\tau) K_R^{\mathrm{PV2}}(\tau) = O(\tau^2)$ strictly smooth and vanishing on the entire lightcone. Over any commutative ring $R$ and any $n \times n$ causal resolvent matrices satisfying $K_a + b_a K_0 K_a = K_0$ and $K_a + b_a K_a K_0 = K_0$ with $1 + c_1 + c_2 = 0$ and $b_0 + c_1 b_1 + c_2 b_2 = 0$, the exact algebraic identities
+Over any commutative ring $R$ and any $n \times n$ causal resolvent matrices satisfying $K_a + b_a K_0 K_a = K_0$ and $K_a + b_a K_a K_0 = K_0$ with $1 + c_1 + c_2 = 0$ and $b_0 + c_1 b_1 + c_2 b_2 = 0$, the exact algebraic identities
 \begin{align}
-  K_0^{\mathrm{PV1}} &\equiv K_m - K_{M_1} = (b_1 - b_0)\, K_{M_1} K_m,
+  K^{\mathrm{PV1}} &\equiv K_m - K_{M_1} = (b_1 - b_0)\, K_{M_1} K_m,
   \label{eq:res-pv1} \\
-  K_0^{\mathrm{PV2}} &\equiv K_m + c_1 K_{M_1} + c_2 K_{M_2} = (b_1 - b_0)(b_2 - b_0)\, K_{M_2} K_{M_1} K_m
+  K^{\mathrm{PV2}} &\equiv K_m + c_1 K_{M_1} + c_2 K_{M_2} = (b_1 - b_0)(b_2 - b_0)\, K_{M_2} K_{M_1} K_m
   \label{eq:res-pv2}
 \end{align}
-hold identically, annihilating all Hasse links ($n = 0$) in $\mathrm{PV1}$ and all links and two-chains in $\mathrm{PV2}$.
+hold identically. Consequently, on any finite strict partial order $(C, \prec)$, every strictly causal matrix product annihilates all Hasse links ($|I(j, i)| = 0$) in $K^{\mathrm{PV1}}$ and every pair with $|I(j, i)| \le 1$ in $K^{\mathrm{PV2}}$.
 \end{theorem}
 
-Theorem~\ref{thm:pv2-cancellation} is also proved in Lean~4 over arbitrary commutative rings and matrix dimensions~\cite{pollard2026repo}. Notice the double role it plays: on the continuum side,~\eqref{eq:pv2-sum-rules} makes the causal integrand $A_1^{\mathrm{PV2}}(\tau) K_R^{\mathrm{PV2}}(\tau)$ vanish quadratically at the null cone, removing every ultraviolet singularity without losing the exact physical cut $\beta(s)/(16\pi)$ for $s < (m + M_1)^2$. On the discrete matrix-resolvent side,~\eqref{eq:res-pv1}--\eqref{eq:res-pv2} explain precisely why Johnston's resolvent difference creates a near-lightcone hole: every pair separated by fewer than two intermediate events vanishes identically in $K_m + c_1 K_{M_1} + c_2 K_{M_2}$.
+Theorem~\ref{thm:pv2-cancellation} is formalized in Lean~4 over arbitrary commutative rings and matrix dimensions~\cite{pollard2026repo}. Notice the double physical role it plays. On the continuum side, combining~\eqref{eq:pv2-sum-rules} with the Bessel expansions~\eqref{eq:kr-small}--\eqref{eq:a1-small} yields $K_R^{\mathrm{PV2}}(\tau) = O(\tau^2)$ and a finite constant limit for $A_1^{\mathrm{PV2}}(\tau)$ as $\tau \to 0^+$, making the causal integrand $A_1^{\mathrm{PV2}}(\tau) K_R^{\mathrm{PV2}}(\tau) = O(\tau^2)$ continuous and vanishing across the entire lightcone $\sigma = 0$ (with leading $\tau^4 \ln\tau$ non-analyticity from $\sum c_a m_a^4 > 0$) without shifting the exact physical cut $\beta(s)/(16\pi)$ for $s < (m + M_1)^2$. On the discrete matrix-resolvent side,~\eqref{eq:res-pv1}--\eqref{eq:res-pv2} explain precisely why Johnston's resolvent difference creates a near-lightcone hole: $K^{\mathrm{PV1}}$ vanishes on every Hasse link ($n = 0$), and the triple product $K_{M_2} K_{M_1} K_m$ vanishes on every pair whose longest connecting chain has length at most two (including all $|I(j, i)| \le 1$ pairs proved in Lean~4 and all general height-$2$ pairs verified numerically in Section~\ref{sec:vacuum-diagnostics}).
 
 \subsection{Continuum Diamond Overlap and Infrared Limit}
 \label{subsec:diamond-ir}
@@ -110,7 +112,7 @@ where $\frac{\sin(|\mathbf{p}| r)}{|\mathbf{p}| r}$ equals $1$ in the rest frame
 \begin{figure}[tb]
 \centering
 \includegraphics[width=\textwidth]{figures/fig1.pdf}
-\caption{Continuum verification of the causal-splitting bubble integral~\eqref{eq:bdia-exact} at $m = 1.0$. (a)~As the four-dimensional Alexandrov diamond height $T$ doubles from $3$ to $96$ ($M_1 = 2.0, M_2 = 2.8, s = 6.5$), both rest-frame ($\eta = 0$) and boosted ($\eta = 0.5$) diamond integrals converge monotonically at $O(1/T)$ toward the exact infinite-volume Peskin--Schroeder value, while the sub-threshold imaginary part at $s = 2.0$ decays to zero. (b)~Doubling the Pauli--Villars masses $(M_1, M_2)$ from $(2.0, 2.8)$ to $(16.0, 22.4)$ drives the real-part residual monotonically down at $O(1/M_1^2)$ while leaving the imaginary discontinuity identically exact.}
+\caption{Continuum verification of the causal-splitting bubble integral~\eqref{eq:bdia-exact} at $m = 1.0$. (a)~As the four-dimensional Alexandrov diamond height $T$ doubles from $3$ to $96$ ($M_1 = 2.0, M_2 = 2.8, s = 6.5$), both rest-frame ($\eta = 0$) and boosted ($\eta = 0.5$) diamond integrals converge monotonically at $O(1/T)$ toward the exact infinite-volume $\mathrm{PV2}$ bubble value $(-2.3055 \times 10^{-3}, +1.2338 \times 10^{-2})$, while the sub-threshold imaginary part at $s = 2.0$ decays to zero. (b)~Doubling the Pauli--Villars masses $(M_1, M_2)$ from $(2.0, 2.8)$ to $(16.0, 22.4)$ drives the real-part residual monotonically down at $O(1/M_1^2)$ toward exact Peskin--Schroeder while leaving the imaginary discontinuity identically exact.}
 \label{fig:continuum-ir-decoupling}
 \end{figure}
 
@@ -118,7 +120,7 @@ Before evaluating any discrete causal set, we cross-check all continuum special 
 
 \begin{table}[tb]
 \centering
-\caption{Continuum infrared convergence ($T \to \infty$ at $m = 1.0, M_1 = 2.0, M_2 = 2.8, s = 6.5$) and Pauli--Villars regulator decoupling ($M_2 = 1.4 M_1$) toward exact Peskin--Schroeder $(+6.9683 \times 10^{-3}, +1.2338 \times 10^{-2})$.}
+\caption{Continuum infrared convergence ($T \to \infty$ at $m = 1.0, M_1 = 2.0, M_2 = 2.8, s = 6.5$ toward infinite-volume $\mathrm{PV2}$ $(-2.3055 \times 10^{-3}, +1.2338 \times 10^{-2})$) and Pauli--Villars regulator decoupling ($M_2 = 1.4 M_1$) toward exact Peskin--Schroeder $(+6.9683 \times 10^{-3}, +1.2338 \times 10^{-2})$.}
 \label{tab:continuum-ir}
 \footnotesize
 \begin{tabular}{@{}rrrr@{\hspace{1.8em}}rrrr@{}}
@@ -132,9 +134,9 @@ $6$  & $1.063 \times 10^{-2}$ & $1.119 \times 10^{-2}$ & $8.75 \times 10^{-4}$ &
 $12$ & $6.979 \times 10^{-3}$ & $7.824 \times 10^{-3}$ & $6.69 \times 10^{-4}$ & $8.0$  & $11.2$ & $7.092 \times 10^{-4}$ & $0$ \\
 $24$ & $3.809 \times 10^{-3}$ & $4.272 \times 10^{-3}$ & $3.59 \times 10^{-4}$ & $16.0$ & $22.4$ & $1.880 \times 10^{-4}$ & $0$ \\
 $48$ & $1.974 \times 10^{-3}$ & $2.222 \times 10^{-3}$ & $1.83 \times 10^{-4}$ & \multicolumn{4}{l}{Observed decay ratio: $3.67\times$, $3.56\times$, $3.77\times$ ($O(M_1^{-2})$)} \\
-$96$ & $1.003 \times 10^{-3}$ & $1.131 \times 10^{-3}$ & $9.18 \times 10^{-5}$ & \multicolumn{4}{l}{Threshold: $(m + M_1)^2 \ge 9.0 > 6.5$ throughout} \\
+$96$ & $1.003 \times 10^{-3}$ & $1.130 \times 10^{-3}$ & $9.18 \times 10^{-5}$ & \multicolumn{4}{l}{Threshold: $(m + M_1)^2 \ge 9.0 > 6.5$ throughout} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-With the continuum timelike causal bubble verified to machine precision, the remaining challenge is strictly discrete: how should a causal set estimate $A_1^{\mathrm{PV2}}(\tau)$ and $K_R^{\mathrm{PV2}}(\tau)$ for a causal pair $j \prec i$ using nothing beyond the intrinsic order-interval cardinality $n = |I(j, i)|$ and sprinkling density $\rho$?
+With the continuum special functions, overlap weights, and quadratures verified to $10^{-12}\text{--}10^{-16}$ precision and finite-diamond convergence established up to $T = 96$, the remaining challenge is strictly discrete: how should a causal set estimate $A_1^{\mathrm{PV2}}(\tau)$ and $K_R^{\mathrm{PV2}}(\tau)$ for a causal pair $j \prec i$ using nothing beyond the intrinsic order-interval cardinality $n = |I(j, i)|$ and sprinkling density $\rho$?

@@ -5,10 +5,12 @@
 // Constructs a strictly SO^+(3,1)-covariant, coordinate-free-propagator 4D causal-set 1-loop
 // scalar phi^4 scattering amplitude via:
 //   (1) Exact Epstein-Glaser causal splitting in 4D Minkowski signature (-, +, +, +):
-//         W(x) = A_1(x) + (i/2) Delta(x),   K_R(x) = theta(t) Delta(x),
-//         W(x)^2 - W(-x)^2 = 2 i A_1(x) Delta(x)   (strictly supported inside the lightcone!)
+//         Delta(x) = K_R(x) - K_A(x),  K_R(x) = theta(t) Delta(x),
+//         W(x) = A_1(x) - (i/2) Delta(x),
+//         W(x)^2 - W(-x)^2 = -2 i A_1(x) Delta(x)   (strictly supported inside the lightcone!)
 //       yielding the timelike-only master identity for future-timelike p (p^0 > 0, p^2 = -s < 0):
-//         B_causal(p) = 2 \int_{t > 0, r < t} d^4 x e^{-i p . x} A_1^PV(tau) K_R^PV(tau)
+//         B_causal(p) = +i \int_{t > 0} d^4 x e^{-i p . x} (W(x)^2 - W(-x)^2)
+//                     = +2 \int_{t > 0, r < t} d^4 x e^{-i p . x} A_1^PV(tau) K_R^PV(tau)
 //       which converges as T -> infinity to exact Peskin-Schroeder Re B_F(s) + i Im B_F(s)
 //       with Im B_F(s) = +(beta(s) / (16 pi)) theta(s - 4 m^2) for all s < (m + M_1)^2,
 //       with ZERO spacelike pairs and ZERO i*epsilon prescription.
@@ -551,13 +553,13 @@ fn diamond_overlap_4d_quadrature(t: f64, r: f64, big_t: f64) -> f64 {
 
 /// Exact continuum timelike-only causal bubble on finite diamond D_T for general boosted 4-momentum
 /// p = (sqrt(s) cosh(eta), sqrt(s) sinh(eta), 0, 0) via exact angular averaging sinc(|p| r) = sin(|p|r)/(|p|r)!
-fn continuum_causal_bubble_diamond_boosted(
+fn continuum_causal_bubble_diamond_boosted_order(
     s: f64,
     eta: f64,
     big_t: f64,
     terms: &[(f64, f64)],
+    n_pts: usize,
 ) -> C64 {
-    let n_pts = if big_t >= 32.0 { 160 } else if big_t >= 12.0 { 128 } else { 96 };
     let (gl_u_x, gl_u_w) = gauss_legendre_nodes(n_pts);
     let (gl_v_x, gl_v_w) = gauss_legendre_nodes(n_pts);
     let p0 = s.sqrt() * eta.cosh();
@@ -595,6 +597,24 @@ fn continuum_causal_bubble_diamond_boosted(
         }
     }
     c64(re_sum, im_sum)
+}
+
+fn continuum_causal_bubble_diamond_boosted(
+    s: f64,
+    eta: f64,
+    big_t: f64,
+    terms: &[(f64, f64)],
+) -> C64 {
+    let n_pts = if big_t >= 64.0 {
+        384
+    } else if big_t >= 32.0 {
+        224
+    } else if big_t >= 12.0 {
+        144
+    } else {
+        96
+    };
+    continuum_causal_bubble_diamond_boosted_order(s, eta, big_t, terms, n_pts)
 }
 
 fn continuum_causal_bubble_diamond(s: f64, big_t: f64, terms: &[(f64, f64)]) -> C64 {
@@ -837,11 +857,7 @@ fn eval_causal_multi_p(
     let scale = 2.0 / ((cs.n as f64) * cs.rho);
     let m_p = p_list.len();
     let n_edges = cs.edges.len();
-    let n_chunks = thread::available_parallelism()
-        .map(|v| v.get())
-        .unwrap_or(1)
-        .min(12)
-        .max(1);
+    let n_chunks: usize = 16;
     let chunk_sz = (n_edges + n_chunks - 1) / n_chunks;
     let ranges: Vec<(usize, usize)> = (0..n_chunks)
         .filter_map(|c| {
@@ -1163,17 +1179,18 @@ fn sj_a1_from_kr(n: usize, kr: &[f64]) -> (Vec<f64>, f64) {
             let mut im_ij = 0.0_f64;
             for c in 0..m_pos {
                 re_ij += xi[c] * xj[c] + yi[c] * yj[c];
-                im_ij += yi[c] * xj[c] - xi[c] * yj[c];
+                // W_SJ = (-i Delta)_+ = (1/2)|i Delta| - (i/2) Delta => 2 Im(W_SJ) + Delta = 0
+                im_ij += xi[c] * yj[c] - yi[c] * xj[c];
             }
             a1[i * n + j] = re_ij;
             a1[j * n + i] = re_ij;
-            let err = (2.0 * im_ij - delta_orig[i * n + j]).abs();
+            let err = (2.0 * im_ij + delta_orig[i * n + j]).abs();
             if err > max_err {
                 max_err = err;
             }
         }
     }
-    assert!(max_err <= 1e-10, "FAIL-CLOSED: SJ 2*Im(W) - Delta residual {:.3e}", max_err);
+    assert!(max_err <= 1e-10, "FAIL-CLOSED: SJ 2*Im(W) + Delta residual {:.3e}", max_err);
     (a1, max_err)
 }
 
@@ -1788,8 +1805,13 @@ fn run_pipeline(mode: &str, out_path: &PathBuf) {
     }
 
     // =========================================================================
-    // PILLAR 5: SUB-THRESHOLD ELASTIC UNITARITY, OPTICAL THEOREM & NEGATIVE CONTROLS
+    // PILLAR 5: ELASTIC-WINDOW UNITARITY, OPTICAL THEOREM & NEGATIVE CONTROLS
     // =========================================================================
+    let resummed_t_and_s = |coupling: f64, bubble: C64, rho_ps: f64| -> (C64, C64) {
+        let t_amp = c64(-coupling, 0.0) * (c64(1.0, 0.0) + bubble * coupling).inv();
+        let s_mat = c64(1.0, 0.0) + c64(0.0, 2.0 * rho_ps) * t_amp;
+        (t_amp, s_mat)
+    };
     let g_r = 8.0_f64;
     let last_r1 = r1_rows.last().expect("non-empty regime1");
     let mut unitarity_rows = Vec::new();
@@ -1806,24 +1828,21 @@ fn run_pipeline(mode: &str, out_path: &PathBuf) {
         let b_cs = c64(last_r1.fact_pv2_re[k], last_r1.fact_pv2_im[k]);
 
         // Infinite-volume physical resummed amplitude T = -g_R / (1 + g_R B_ren)
-        let t_inf = c64(-g_r, 0.0) * (c64(1.0, 0.0) + b_inf * g_r).inv();
-        let s_inf = c64(1.0, 0.0) + c64(0.0, 2.0 * rho_ps) * t_inf;
+        let (t_inf, s_inf) = resummed_t_and_s(g_r, b_inf, rho_ps);
         let opt_err_inf = (t_inf.im - rho_ps * t_inf.norm_sq()).abs();
         let unit_err_inf = (s_inf.norm_sq() - 1.0).abs();
 
-        // Free control g_R = 0
-        let t_free = c64(0.0, 0.0);
-        let s_free = c64(1.0, 0.0);
+        // Free control g_R = 0 evaluated through the exact same resummed_t_and_s path
+        let (t_free, s_free) = resummed_t_and_s(0.0, b_cs, rho_ps);
 
         // Wrong-sign -i*eps negative control (B^* instead of B)
-        let t_wrong = c64(-g_r, 0.0) * (c64(1.0, 0.0) + b_inf.conj() * g_r).inv();
-        let s_wrong = c64(1.0, 0.0) + c64(0.0, 2.0 * rho_ps) * t_wrong;
+        let (t_wrong, s_wrong) = resummed_t_and_s(g_r, b_inf.conj(), rho_ps);
         let opt_err_wrong = (t_wrong.im - rho_ps * t_wrong.norm_sq()).abs();
         let unit_err_wrong = (s_wrong.norm_sq() - 1.0).abs();
 
         // Finite-diamond causal-set vs exact continuum diamond resummed amplitude
-        let t_dia = c64(-g_r, 0.0) * (c64(1.0, 0.0) + b_dia * g_r).inv();
-        let t_cs = c64(-g_r, 0.0) * (c64(1.0, 0.0) + b_cs * g_r).inv();
+        let (t_dia, _) = resummed_t_and_s(g_r, b_dia, rho_ps);
+        let (t_cs, _) = resummed_t_and_s(g_r, b_cs, rho_ps);
         let t_cs_vs_dia_err = (t_cs - t_dia).abs();
 
         unitarity_rows.push((
@@ -2078,7 +2097,7 @@ fn main() {
 }
 
 // =================================================================================================
-// SECTION 5. PURE-RUST UNIT TESTS (12 TESTS COVERING EVERY INVARIANT & NEGATIVE CONTROL)
+// SECTION 5. PURE-RUST UNIT TESTS (13 TESTS COVERING EVERY INVARIANT & NEGATIVE CONTROL)
 // =================================================================================================
 
 #[cfg(test)]
@@ -2235,5 +2254,19 @@ mod tests {
         assert_eq!(b1.to_bits(), b2.to_bits());
         assert_eq!(v1[0].1.re.to_bits(), v2[0].1.re.to_bits());
         assert_eq!(v1[0].0.im.to_bits(), v2[0].0.im.to_bits());
+    }
+
+    #[test]
+    fn test_13_diamond_quadrature_dual_order_convergence() {
+        let terms = pv2_terms_for(1.0, 2.0, 2.8);
+        let b384 = continuum_causal_bubble_diamond_boosted_order(6.5, 0.5, 96.0, &terms, 384)
+            - continuum_causal_bubble_diamond_boosted_order(0.0, 0.0, 96.0, &terms, 384);
+        let b512 = continuum_causal_bubble_diamond_boosted_order(6.5, 0.5, 96.0, &terms, 512)
+            - continuum_causal_bubble_diamond_boosted_order(0.0, 0.0, 96.0, &terms, 512);
+        assert!(
+            (b384 - b512).abs() < 1e-12,
+            "T=96 boosted dual-order quadrature residual too large: {:.3e}",
+            (b384 - b512).abs()
+        );
     }
 }

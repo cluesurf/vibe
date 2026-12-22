@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Finset.Card
@@ -20,35 +21,33 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Lorentz-Invariant 4D Causal-Set 1-Loop UV Renormalization
 
 Scope: Four custom-axiom-free Lean 4.35.0 public headline theorems pairing with
-`code/compute/physics/causal-set-covariant-1loop-renormalization-rust/`,
-`test/verify/causal-set-covariant-1loop-renormalization-lab.ts`, and
-`note/causal-set-covariant-1loop-renormalization.md`:
-(1) Exact Epstein-Glaser causal commutator splitting `(A_1 + i Delta/2)^2 - (A_1 - i Delta/2)^2 =
-    2 i A_1 Delta` (eliminating all spacelike pairs where `Delta = 0`), exact invariance of
-    order-interval counts `|I(j, i)|` and causal 1-loop bubble sums under arbitrary causal-order
-    isomorphisms and Minkowski isometries, and explicit 4D active `SO^+(3,1)` boost preservation
-    of the Minkowski inner product and future timelike cone;
-(2) Exact Johnston resolvent Hasse-link annihilation `K_m - K_M = ((M^2 - m^2)/rho) K_m K_M`,
-    double-Pauli-Villars 2-chain annihilation
-    `K_m + c_1 K_{M_1} + c_2 K_{M_2} = ((M_1^2 - m^2)(M_2^2 - m^2)/rho^2) K_m K_{M_1} K_{M_2}`
-    for arbitrary `n x n` resolvent matrices over any commutative ring, and exact 4D `PV2` UV-pole
-    & logarithmic-tail cancellation `1 + c_1 + c_2 = 0`, `m^2 + c_1 M_1^2 + c_2 M_2^2 = 0` with
-    strictly positive quartic remainder `(M_1^2 - m^2)(M_2^2 - m^2) > 0`;
-(3) Exact closed-form 4D Alexandrov diamond overlap ratio `(1 - u/T)^2 (1 - w/T)^2 in [0, 1]` in
-    null coordinates `u = t + r, w = t - r`, exact Gamma lightcone-posterior relative variance
-    concentration `1 / (n + 1/2)`, exact resummed `s`-channel elastic unitarity `|S|^2 = 1` and
-    optical theorem `Im T = rho_PS |T|^2` over `C` (plus free-theory `g_R = 0` boundary), and an
-    exact wrong-sign `-i*eps` (`B*`) negative control proving `|S_bad|^2 = 1 + 8 rho_PS^2 |T_bad|^2 > 1`;
-(4) Explicit unregulated lightcone phase obstruction (`cos(omega t) - 1 = -2 sin^2(omega t / 2) < 0`
-    at `tau = 0, t > 0`), 4D `N^(1/4)` linear scale-separation identity `(T / l_0)^4 = 24 N / pi`,
-    and explicit scope boundaries against higher-loop BPHZ, non-perturbative interacting 4D AQFT,
-    and dynamical causal-set quantum gravity.
+`causal-set-covariant-1loop-renormalization-rust`, its TS verifier, and research note:
+(1) Epstein-Glaser causal splitting `(A_1 - i Delta/2)^2 - (A_1 + i Delta/2)^2 = -2 i A_1 Delta`
+    and `i * (-2 i A_1 Delta) = +2 A_1 Delta` (`Delta = K_R - K_A`), `x^1`-axis `SO^+(3,1)` boost
+    preservation, and order-isomorphism + inner-product invariance of `causalBubbleSum`;
+(2) Johnston resolvent factorizations `K_m - K_M = (b_M - b_m) K_M K_m` (`PV1`) and `PV2`
+    `K_m + c_1 K_{M_1} + c_2 K_{M_2} = (b_1 - b_0)(b_2 - b_0) K_{M_2} K_{M_1} K_m` over any
+    `CommRing R`, bridged via `StrictlyCausal` to `orderIntervalCount` (exact Hasse-link vanishing
+    at `|I| = 0` and 2-chain vanishing at `|I| <= 1`), plus 4D `PV2` sum rules and quartic positivity;
+(3) Algebraic 4D diamond-overlap null factorization & `[0, 1]` bounds, exact `Real.Gamma` moment
+    identities (`gammaMean = gammaVariance = alpha`, relative variance `2/(2n+1)`), resummed
+    `s`-channel elastic unitarity `|S|^2 = 1` / optical theorem (`g_R = 0` free boundary), and
+    wrong-sign `-i*eps` violation `|S_bad|^2 = 1 + 8 rho_PS^2 |T_bad|^2 > 1`;
+(4) Lightcone subtraction obstruction `(cos(omega t) - 1) * w = -2 sin^2(omega t/2) * w < 0`
+    (`cos(pi) - 1 = -2`), negative-norm PV ghost sign `pv2Weight1 < 0`, and 4D linear scale
+    compression `(T / l_0)^4 = 24 N / pi`.
 
-Does not prove: All-orders `L >= 2` overlapping-divergence BPHZ renormalization on 4D causal sets,
-non-perturbative construction of an interacting 4D scalar AQFT / Type `III_1` net of local
-algebras, global Wightman positivity of intrinsic causal-set two-point functions on spacelike pairs
-without Minkowski embedding, continuum Monte Carlo convergence rates (verified numerically up to
-`N = 32,768` in Rust/TS), or dynamical causal-set quantum gravity backreaction.
+Does not prove: Coordinate-free external states at `p != 0` (`causalBubbleSum` uses flat Minkowski
+embedding coordinates `x` for `e^{-i p . (x_i - x_j)}`; only `B_0` and internal `A_1(n), K_R(n)`
+are purely order-theoretic), ordered continuum limits `N, T, M_1, M_2 -> infinity`, removal of
+negative-norm PV ghosts above `s >= (m + M_1)^2` or `O(s/M_1^2)` regulator artifacts, finite-`T`
+`S`-matrix unitarity (fixed-`D_T` `O(1/T)` boundary effects break boost invariance, smear `4 m^2`,
+and shift `|S_dia|^2`), curved-background propagator derivation (internal `A_1, K_R` presuppose
+flat 4D Minkowski Bessel kernels and `V_4(tau) = (pi/24) tau^4`), geometric 4D diamond intersection
+or Lebesgue integral derivations of Gamma moments and `Im B_F = rho_PS`, `t`- or `u`-channel
+crossing symmetry, `s >= 16 m^2` inelastic channels, all-orders `L >= 2` overlapping BPHZ,
+non-perturbative interacting 4D AQFT / Type `III_1` nets, spacelike Wightman positivity without
+Minkowski embedding, or dynamical causal-set quantum gravity backreaction.
 
 Headline theorems:
 1. `Vibe.CausalSetCovariantOneLoopRenormalization.thm_cs1l_epstein_glaser_causal_splitting_and_order_equivariance`
@@ -107,10 +106,22 @@ def causalBubbleSum {n : ℕ} (rel : Fin n → Fin n → Prop) [DecidableRel rel
     else 0
 
 private theorem epstein_glaser_commutator_identity (a1 delta : ℝ) :
-    ((a1 : ℂ) + Complex.I * ((delta : ℂ) / 2)) ^ 2 -
-      ((a1 : ℂ) - Complex.I * ((delta : ℂ) / 2)) ^ 2 =
-    2 * Complex.I * (a1 : ℂ) * (delta : ℂ) := by
-  ring
+    ((a1 : ℂ) - Complex.I * ((delta : ℂ) / 2)) ^ 2 -
+      ((a1 : ℂ) + Complex.I * ((delta : ℂ) / 2)) ^ 2 =
+    -(2 * Complex.I * (a1 : ℂ) * (delta : ℂ)) ∧
+    Complex.I * (((a1 : ℂ) - Complex.I * ((delta : ℂ) / 2)) ^ 2 -
+      ((a1 : ℂ) + Complex.I * ((delta : ℂ) / 2)) ^ 2) =
+    2 * (a1 : ℂ) * (delta : ℂ) := by
+  refine ⟨by ring, ?_⟩
+  have h1 : ((a1 : ℂ) - Complex.I * ((delta : ℂ) / 2)) ^ 2 -
+      ((a1 : ℂ) + Complex.I * ((delta : ℂ) / 2)) ^ 2 =
+      -(2 * Complex.I * (a1 : ℂ) * (delta : ℂ)) := by ring
+  rw [h1]
+  have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
+  calc Complex.I * -(2 * Complex.I * (a1 : ℂ) * (delta : ℂ))
+      = -(2 * (Complex.I * Complex.I) * (a1 : ℂ) * (delta : ℂ)) := by ring
+    _ = -(2 * (-1 : ℂ) * (a1 : ℂ) * (delta : ℂ)) := by rw [hI2]
+    _ = 2 * (a1 : ℂ) * (delta : ℂ) := by ring
 
 private theorem lorentzBoost4_preserves_minkDot {c s : ℝ} (hcs : c ^ 2 - s ^ 2 = 1)
     (p v : Fin 4 → ℝ) :
@@ -186,22 +197,48 @@ private theorem causalBubbleSum_equiv {n : ℕ}
   · have hji' : ¬ rel' (e j) (e i) := fun h => hji ((hiso j i).mp h)
     simp only [hji, hji', ↓reduceIte]
 
+private theorem lorentzBoost4_sub4 (c s : ℝ) (u v : Fin 4 → ℝ) :
+    lorentzBoost4 c s (sub4 u v) = sub4 (lorentzBoost4 c s u) (lorentzBoost4 c s v) := by
+  funext mu
+  fin_cases mu
+  · change c * (u 0 - v 0) + s * (u 1 - v 1) = (c * u 0 + s * u 1) - (c * v 0 + s * v 1)
+    ring
+  · change s * (u 0 - v 0) + c * (u 1 - v 1) = (s * u 0 + c * u 1) - (s * v 0 + c * v 1)
+    ring
+  · change u 2 - v 2 = u 2 - v 2
+    rfl
+  · change u 3 - v 3 = u 3 - v 3
+    rfl
+
+private theorem sub4_unit_timelike_norm :
+    minkNormSq (sub4 (fun mu : Fin 4 => if mu.val = 0 then (1 : ℝ) else 0) (fun _ => 0)) = -1 := by
+  unfold minkNormSq minkDot sub4
+  norm_num
+
 /-- Headline Theorem 1: Exact Epstein-Glaser causal splitting eliminates spacelike pairs
-    (`Delta = 0`), active 4D `SO^+(3,1)` boosts preserve Minkowski inner products and future
-    timelike cones, and every intrinsic order-interval causal 1-loop bubble sum is strictly
-    invariant under causal-order isomorphisms and Minkowski isometries. -/
+    (`Delta = 0`), active 4D `x^1`-axis `SO^+(3,1)` boosts preserve Minkowski inner products,
+    displacement differences (`sub4`), and future timelike cones, and every causal 1-loop bubble
+    sum with order-interval internal kernel `K(|I(j, i)|)` is strictly invariant under
+    causal-order isomorphisms paired with Minkowski inner-product preservation on external
+    plane-wave phases. -/
 theorem thm_cs1l_epstein_glaser_causal_splitting_and_order_equivariance :
     (∀ a1 delta : ℝ,
-      ((a1 : ℂ) + Complex.I * ((delta : ℂ) / 2)) ^ 2 -
-        ((a1 : ℂ) - Complex.I * ((delta : ℂ) / 2)) ^ 2 =
-      2 * Complex.I * (a1 : ℂ) * (delta : ℂ)) ∧
+      ((a1 : ℂ) - Complex.I * ((delta : ℂ) / 2)) ^ 2 -
+        ((a1 : ℂ) + Complex.I * ((delta : ℂ) / 2)) ^ 2 =
+      -(2 * Complex.I * (a1 : ℂ) * (delta : ℂ)) ∧
+      Complex.I * (((a1 : ℂ) - Complex.I * ((delta : ℂ) / 2)) ^ 2 -
+        ((a1 : ℂ) + Complex.I * ((delta : ℂ) / 2)) ^ 2) =
+      2 * (a1 : ℂ) * (delta : ℂ)) ∧
     (∀ a1 : ℝ,
-      ((a1 : ℂ) + Complex.I * ((0 : ℂ) / 2)) ^ 2 -
-        ((a1 : ℂ) - Complex.I * ((0 : ℂ) / 2)) ^ 2 = 0) ∧
+      ((a1 : ℂ) - Complex.I * ((0 : ℂ) / 2)) ^ 2 -
+        ((a1 : ℂ) + Complex.I * ((0 : ℂ) / 2)) ^ 2 = 0) ∧
     (∀ c s : ℝ, 0 < c → c ^ 2 - s ^ 2 = 1 →
       (∀ p v : Fin 4 → ℝ,
         minkDot (lorentzBoost4 c s p) (lorentzBoost4 c s v) = minkDot p v) ∧
+      (∀ u v : Fin 4 → ℝ,
+        lorentzBoost4 c s (sub4 u v) = sub4 (lorentzBoost4 c s u) (lorentzBoost4 c s v)) ∧
       (∀ v : Fin 4 → ℝ, 0 < v 0 → minkNormSq v < 0 → 0 < lorentzBoost4 c s v 0)) ∧
+    minkNormSq (sub4 (fun mu : Fin 4 => if mu.val = 0 then (1 : ℝ) else 0) (fun _ => 0)) = -1 ∧
     (∀ (n : ℕ) (rel rel' : Fin n → Fin n → Prop) [DecidableRel rel] [DecidableRel rel']
       (e : Fin n ≃ Fin n),
       (∀ a b : Fin n, rel' (e a) (e b) ↔ rel a b) →
@@ -209,11 +246,13 @@ theorem thm_cs1l_epstein_glaser_causal_splitting_and_order_equivariance :
       (∀ i j : Fin n, minkDot p' (sub4 (x' (e i)) (x' (e j))) = minkDot p (sub4 (x i) (x j))) →
       ∀ (kernel : ℕ → ℝ) (phase : ℝ → ℂ),
         causalBubbleSum rel' x' p' kernel phase = causalBubbleSum rel x p kernel phase) := by
-  refine ⟨epstein_glaser_commutator_identity, ?_, ?_, ?_⟩
+  refine ⟨epstein_glaser_commutator_identity, ?_, ?_, sub4_unit_timelike_norm, ?_⟩
   · intro a1
     ring
   · intro c s hc hcs
-    exact ⟨lorentzBoost4_preserves_minkDot hcs, lorentzBoost4_preserves_future_timelike hc hcs⟩
+    exact ⟨lorentzBoost4_preserves_minkDot hcs,
+      lorentzBoost4_sub4 c s,
+      lorentzBoost4_preserves_future_timelike hc hcs⟩
   · intro n rel rel' _ _ e hiso x x' p p' hdot kernel phase
     exact causalBubbleSum_equiv rel rel' e hiso x x' p p' hdot kernel phase
 
@@ -316,16 +355,92 @@ private theorem johnston_resolvent_pv2_annihilation
       _ = (b1 - b0) * (b2 - b0) := by rw [hc2_rel]
   rw [hprod]
 
-/-- Headline Theorem 2: Exact Johnston resolvent Hasse-link (`PV1`) and 2-chain (`PV2`) matrix
-    annihilation over any commutative ring, plus exact 4D double Pauli-Villars UV-pole (`sum c = 0`),
-    logarithmic-tail (`sum c m^2 = 0`), and strictly positive quartic non-vacuity (`sum c m^4 > 0`). -/
+/-- A matrix `X` is strictly causal with respect to `rel` if `X i j ≠ 0` implies `rel j i`. -/
+def StrictlyCausal {R : Type} [Zero R] {n : ℕ}
+    (rel : Fin n → Fin n → Prop) (X : Matrix (Fin n) (Fin n) R) : Prop :=
+  ∀ i j : Fin n, X i j ≠ 0 → rel j i
+
+private theorem strictlyCausal_mul_vanishes_on_link
+    {R : Type} [CommRing R] {n : ℕ}
+    (rel : Fin n → Fin n → Prop) [DecidableRel rel]
+    (A B : Matrix (Fin n) (Fin n) R)
+    (hA : StrictlyCausal rel A) (hB : StrictlyCausal rel B)
+    (i j : Fin n) (hlink : orderIntervalCount rel j i = 0) :
+    (A * B) i j = 0 := by
+  rw [Matrix.mul_apply]
+  apply Finset.sum_eq_zero
+  intro k _
+  by_cases hAk : A i k = 0
+  · rw [hAk, zero_mul]
+  · by_cases hBk : B k j = 0
+    · rw [hBk, mul_zero]
+    · exfalso
+      have hki : rel k i := hA i k hAk
+      have hjk : rel j k := hB k j hBk
+      have hmem : k ∈ Finset.univ.filter (fun m : Fin n => rel j m ∧ rel m i) := by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨hjk, hki⟩
+      have hpos : 0 < orderIntervalCount rel j i := Finset.card_pos.mpr ⟨k, hmem⟩
+      omega
+
+private theorem strictlyCausal_mul3_vanishes_on_two_chain
+    {R : Type} [CommRing R] {n : ℕ}
+    (rel : Fin n → Fin n → Prop) [DecidableRel rel]
+    (hirrefl : ∀ a : Fin n, ¬ rel a a)
+    (htrans : ∀ a b c : Fin n, rel a b → rel b c → rel a c)
+    (A B C : Matrix (Fin n) (Fin n) R)
+    (hA : StrictlyCausal rel A) (hB : StrictlyCausal rel B) (hC : StrictlyCausal rel C)
+    (i j : Fin n) (hcard : orderIntervalCount rel j i ≤ 1) :
+    (A * B * C) i j = 0 := by
+  rw [Matrix.mul_apply]
+  apply Finset.sum_eq_zero
+  intro k2 _
+  rw [Matrix.mul_apply, Finset.sum_mul]
+  apply Finset.sum_eq_zero
+  intro k1 _
+  by_cases hA1 : A i k1 = 0
+  · simp [hA1]
+  · by_cases hB12 : B k1 k2 = 0
+    · simp [hB12]
+    · by_cases hC2 : C k2 j = 0
+      · simp [hC2]
+      · exfalso
+        have h1i : rel k1 i := hA i k1 hA1
+        have h21 : rel k2 k1 := hB k1 k2 hB12
+        have hj2 : rel j k2 := hC k2 j hC2
+        have hj1 : rel j k1 := htrans j k2 k1 hj2 h21
+        have h2i : rel k2 i := htrans k2 k1 i h21 h1i
+        have hne : k1 ≠ k2 := fun heq => hirrefl k2 (heq ▸ h21)
+        have hS : ({k1, k2} : Finset (Fin n)) ⊆
+            Finset.univ.filter (fun m : Fin n => rel j m ∧ rel m i) := by
+          intro m hm
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          rcases hm with rfl | rfl
+          · exact ⟨hj1, h1i⟩
+          · exact ⟨hj2, h2i⟩
+        have hle : ({k1, k2} : Finset (Fin n)).card ≤ orderIntervalCount rel j i :=
+          Finset.card_le_card hS
+        rw [Finset.card_pair hne] at hle
+        omega
+
+/-- Headline Theorem 2: Exact Johnston resolvent matrix factorizations (`K_m - K_M =
+    (b_M - b_m) K_M K_m` and `K_m + c_1 K_{M_1} + c_2 K_{M_2} = (b_1 - b_0)(b_2 - b_0)
+    K_{M_2} K_{M_1} K_m`) over any commutative ring, bridged directly to `StrictlyCausal`
+    support and `orderIntervalCount` (exact Hasse-link vanishing at `|I(j, i)| = 0` for `PV1`
+    and exact link/2-chain vanishing at `|I(j, i)| <= 1` for `PV2`), plus 4D `PV2` UV-pole
+    (`sum c = 0`), log-tail (`sum c m^2 = 0`), and quartic non-vacuity (`sum c m^4 > 0`). -/
 theorem thm_cs1l_pauli_villars_uv_pole_and_link_annihilation :
     (∀ {R : Type} [CommRing R] {n : ℕ}
+      (rel : Fin n → Fin n → Prop) [DecidableRel rel]
       (K0 Km KM : Matrix (Fin n) (Fin n) R) (bm bM : R),
       Km + bm • (K0 * Km) = K0 →
       KM + bM • (KM * K0) = K0 →
-      Km - KM = (bM - bm) • (KM * Km)) ∧
+      Km - KM = (bM - bm) • (KM * Km) ∧
+      (StrictlyCausal rel KM → StrictlyCausal rel Km →
+        ∀ i j : Fin n, orderIntervalCount rel j i = 0 → (Km - KM) i j = 0)) ∧
     (∀ {R : Type} [CommRing R] {n : ℕ}
+      (rel : Fin n → Fin n → Prop) [DecidableRel rel]
       (K0 Km K1 K2 : Matrix (Fin n) (Fin n) R) (b0 b1 b2 c1 c2 : R),
       Km + b0 • (K0 * Km) = K0 →
       K1 + b1 • (K1 * K0) = K0 →
@@ -333,31 +448,44 @@ theorem thm_cs1l_pauli_villars_uv_pole_and_link_annihilation :
       K2 + b2 • (K2 * K0) = K0 →
       (1 : R) + c1 + c2 = 0 →
       b0 + c1 * b1 + c2 * b2 = 0 →
-      Km + c1 • K1 + c2 • K2 = ((b1 - b0) * (b2 - b0)) • (K2 * K1 * Km)) ∧
+      Km + c1 • K1 + c2 • K2 = ((b1 - b0) * (b2 - b0)) • (K2 * K1 * Km) ∧
+      ((∀ a : Fin n, ¬ rel a a) →
+        (∀ a b c : Fin n, rel a b → rel b c → rel a c) →
+        StrictlyCausal rel K2 → StrictlyCausal rel K1 → StrictlyCausal rel Km →
+        ∀ i j : Fin n, orderIntervalCount rel j i ≤ 1 →
+          (Km + c1 • K1 + c2 • K2) i j = 0)) ∧
     (∀ m m1 m2 : ℝ, 0 ≤ m → m < m1 → m1 < m2 →
       1 + pv2Weight1 m m1 m2 + pv2Weight2 m m1 m2 = 0 ∧
       m ^ 2 + pv2Weight1 m m1 m2 * m1 ^ 2 + pv2Weight2 m m1 m2 * m2 ^ 2 = 0 ∧
       m ^ 4 + pv2Weight1 m m1 m2 * m1 ^ 4 + pv2Weight2 m m1 m2 * m2 ^ 4 =
         (m1 ^ 2 - m ^ 2) * (m2 ^ 2 - m ^ 2) ∧
       0 < m ^ 4 + pv2Weight1 m m1 m2 * m1 ^ 4 + pv2Weight2 m m1 m2 * m2 ^ 4) := by
-  refine ⟨fun K0 Km KM bm bM hm hM =>
-      johnston_resolvent_pv1_annihilation K0 Km KM bm bM hm hM,
-    fun K0 Km K1 K2 b0 b1 b2 c1 c2 hm h1r h1l h2r hc0 hc2 =>
-      johnston_resolvent_pv2_annihilation K0 Km K1 K2 b0 b1 b2 c1 c2 hm h1r h1l h2r hc0 hc2, ?_⟩
-  intro m m1 m2 hm0 hm1 hm2
-  have h12 : m2 ^ 2 - m1 ^ 2 ≠ 0 := by nlinarith
-  have hpos1 : 0 < m1 ^ 2 - m ^ 2 := by nlinarith
-  have hpos2 : 0 < m2 ^ 2 - m ^ 2 := by nlinarith
-  unfold pv2Weight1 pv2Weight2
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · field_simp [h12]; ring
-  · field_simp [h12]; ring
-  · field_simp [h12]; ring
-  · have hq : m ^ 4 + -((m2 ^ 2 - m ^ 2) / (m2 ^ 2 - m1 ^ 2)) * m1 ^ 4 +
-        (m1 ^ 2 - m ^ 2) / (m2 ^ 2 - m1 ^ 2) * m2 ^ 4 =
-        (m1 ^ 2 - m ^ 2) * (m2 ^ 2 - m ^ 2) := by field_simp [h12]; ring
-    rw [hq]
-    exact mul_pos hpos1 hpos2
+  refine ⟨?_, ?_, ?_⟩
+  · intro R _ n rel _ K0 Km KM bm bM hm hM
+    have hfac := johnston_resolvent_pv1_annihilation K0 Km KM bm bM hm hM
+    refine ⟨hfac, fun hKM hKm i j hlink => ?_⟩
+    rw [hfac, Matrix.smul_apply, smul_eq_mul,
+      strictlyCausal_mul_vanishes_on_link rel KM Km hKM hKm i j hlink, mul_zero]
+  · intro R _ n rel _ K0 Km K1 K2 b0 b1 b2 c1 c2 hm h1r h1l h2r hc0 hc2
+    have hfac := johnston_resolvent_pv2_annihilation K0 Km K1 K2 b0 b1 b2 c1 c2 hm h1r h1l h2r hc0 hc2
+    refine ⟨hfac, fun hirrefl htrans hK2 hK1 hKm i j hcard => ?_⟩
+    rw [hfac, Matrix.smul_apply, smul_eq_mul,
+      strictlyCausal_mul3_vanishes_on_two_chain rel hirrefl htrans K2 K1 Km hK2 hK1 hKm i j hcard,
+      mul_zero]
+  · intro m m1 m2 hm0 hm1 hm2
+    have h12 : m2 ^ 2 - m1 ^ 2 ≠ 0 := by nlinarith
+    have hpos1 : 0 < m1 ^ 2 - m ^ 2 := by nlinarith
+    have hpos2 : 0 < m2 ^ 2 - m ^ 2 := by nlinarith
+    unfold pv2Weight1 pv2Weight2
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · field_simp [h12]; ring
+    · field_simp [h12]; ring
+    · field_simp [h12]; ring
+    · have hq : m ^ 4 + -((m2 ^ 2 - m ^ 2) / (m2 ^ 2 - m1 ^ 2)) * m1 ^ 4 +
+          (m1 ^ 2 - m ^ 2) / (m2 ^ 2 - m1 ^ 2) * m2 ^ 4 =
+          (m1 ^ 2 - m ^ 2) * (m2 ^ 2 - m ^ 2) := by field_simp [h12]; ring
+      rw [hq]
+      exact mul_pos hpos1 hpos2
 
 /-! ## Section 3: 4D Alexandrov Diamond Overlap, Gamma Posterior & Resummed Elastic Unitarity -/
 
@@ -453,19 +581,57 @@ private theorem wrong_sign_unitarity_violation (gR bRe rhoPs : ℝ)
     apply mul_pos (mul_pos (by norm_num) hr2) (div_pos hg2 (by linarith))
   linarith
 
-/-- Headline Theorem 3: Exact closed-form 4D Alexandrov diamond timelike overlap factorization in
-    null coordinates `u = t + r, w = t - r`, exact Gamma lightcone-posterior relative variance
-    decay `1 / (n + 1/2)`, exact resummed `s`-channel elastic unitarity `|S|^2 = 1` and optical
-    theorem `Im T = rho_PS |T|^2` (with free boundary `g_R = 0`), and exact wrong-sign `-i*eps`
-    unitarity violation `|S_bad|^2 = 1 + 8 rho_PS^2 |T_bad|^2 > 1`. -/
+/-- First moment `E[lambda] = Gamma(alpha + 1) / Gamma(alpha)` of `Gamma(alpha, 1)`. -/
+noncomputable def gammaMean (alpha : ℝ) : ℝ :=
+  Real.Gamma (alpha + 1) / Real.Gamma alpha
+
+/-- Second raw moment `E[lambda^2] = Gamma(alpha + 2) / Gamma(alpha)` of `Gamma(alpha, 1)`. -/
+noncomputable def gammaSecondMoment (alpha : ℝ) : ℝ :=
+  Real.Gamma (alpha + 2) / Real.Gamma alpha
+
+/-- Variance `Var(lambda) = E[lambda^2] - E[lambda]^2` of `Gamma(alpha, 1)`. -/
+noncomputable def gammaVariance (alpha : ℝ) : ℝ :=
+  gammaSecondMoment alpha - (gammaMean alpha) ^ 2
+
+private theorem gamma_moments_exact (alpha : ℝ) (ha : 0 < alpha) :
+    gammaMean alpha = alpha ∧
+    gammaSecondMoment alpha = alpha * (alpha + 1) ∧
+    gammaVariance alpha = alpha := by
+  have hne : alpha ≠ 0 := ne_of_gt ha
+  have ha1 : alpha + 1 ≠ 0 := by linarith
+  have hGpos : 0 < Real.Gamma alpha := Real.Gamma_pos_of_pos ha
+  have hGne : Real.Gamma alpha ≠ 0 := ne_of_gt hGpos
+  have hmean : gammaMean alpha = alpha := by
+    unfold gammaMean
+    rw [Real.Gamma_add_one hne, mul_div_cancel_right₀ _ hGne]
+  have hsec : gammaSecondMoment alpha = alpha * (alpha + 1) := by
+    unfold gammaSecondMoment
+    have h2 : alpha + 2 = (alpha + 1) + 1 := by ring
+    rw [h2, Real.Gamma_add_one ha1, Real.Gamma_add_one hne]
+    field_simp [hGne]
+  have hvar : gammaVariance alpha = alpha := by
+    unfold gammaVariance
+    rw [hsec, hmean]
+    ring
+  exact ⟨hmean, hsec, hvar⟩
+
+/-- Headline Theorem 3: Exact algebraic null-coordinate factorization and `[0, 1]` bounds of the
+    4D diamond overlap ratio, exact `Real.Gamma` moment identities (`gammaMean = alpha`,
+    `gammaSecondMoment = alpha (alpha + 1)`, `gammaVariance = alpha`, and relative variance
+    `2 / (2 n + 1)` at `alpha = n + 1/2`), exact resummed `s`-channel elastic unitarity `|S|^2 = 1`
+    and optical theorem `Im T = rho_PS |T|^2` (with free boundary `g_R = 0`), and exact wrong-sign
+    `-i*eps` unitarity violation `|S_bad|^2 = 1 + 8 rho_PS^2 |T_bad|^2 > 1`. -/
 theorem thm_cs1l_diamond_overlap_and_elastic_unitarity :
     (∀ T t r : ℝ,
       ((T - t) ^ 2 - r ^ 2) ^ 2 = (T - (t + r)) ^ 2 * (T - (t - r)) ^ 2) ∧
     (∀ T u w : ℝ, 0 < T → 0 ≤ w → w ≤ u → u ≤ T →
       0 ≤ (1 - u / T) ^ 2 * (1 - w / T) ^ 2 ∧ (1 - u / T) ^ 2 * (1 - w / T) ^ 2 ≤ 1) ∧
     (∀ n : ℕ,
-      let mu : ℝ := (n : ℝ) + (1 / 2 : ℝ)
-      0 < mu ∧ mu / mu ^ 2 = 2 / (2 * (n : ℝ) + 1)) ∧
+      let alpha : ℝ := (n : ℝ) + (1 / 2 : ℝ)
+      gammaMean alpha = alpha ∧
+      gammaSecondMoment alpha = alpha * (alpha + 1) ∧
+      gammaVariance alpha = alpha ∧
+      gammaVariance alpha / (gammaMean alpha) ^ 2 = 2 / (2 * (n : ℝ) + 1)) ∧
     (∀ gR bRe rhoPs : ℝ, 0 < (1 + gR * bRe) ^ 2 + (gR * rhoPs) ^ 2 →
       let B : ℂ := (bRe : ℂ) + Complex.I * (rhoPs : ℂ)
       (resummedT gR B).im = rhoPs * Complex.normSq (resummedT gR B) ∧
@@ -498,9 +664,11 @@ theorem thm_cs1l_diamond_overlap_and_elastic_unitarity :
     nlinarith [sq_nonneg (1 - u / T), sq_nonneg (1 - w / T)]
   · intro n
     dsimp only
-    have hpos : (0 : ℝ) < (n : ℝ) + 1 / 2 := by positivity
-    refine ⟨hpos, ?_⟩
-    have hne : (n : ℝ) + 1 / 2 ≠ 0 := ne_of_gt hpos
+    have ha : (0 : ℝ) < (n : ℝ) + 1 / 2 := by positivity
+    have ⟨hmean, hsec, hvar⟩ := gamma_moments_exact ((n : ℝ) + 1 / 2) ha
+    refine ⟨hmean, hsec, hvar, ?_⟩
+    rw [hvar, hmean]
+    have hne : (n : ℝ) + 1 / 2 ≠ 0 := ne_of_gt ha
     have hne2 : 2 * (n : ℝ) + 1 ≠ 0 := by positivity
     field_simp [hne, hne2]
   · intro gR bRe rhoPs hden
@@ -511,37 +679,59 @@ theorem thm_cs1l_diamond_overlap_and_elastic_unitarity :
   · intro gR bRe rhoPs hg hrho hden
     exact wrong_sign_unitarity_violation gR bRe rhoPs hg hrho hden
 
-/-! ## Section 4: Unregulated Lightcone Phase Obstruction & 4D `N^(1/4)` Scale-Separation Boundary -/
+/-! ## Section 4: Lightcone Phase Obstruction, PV Ghost Sign & 4D `N^(1/4)` Scale Compression -/
 
-/-- Headline Theorem 4: On the 4D Lorentzian lightcone (`tau = 0` with `t > 0`), the `p = 0`
-    subtraction factor `cos(omega t) - 1 = -2 sin^2(omega t / 2)` is strictly nonzero away from
-    `omega t in 2 pi Z` (explicit witness `cos(pi) - 1 = -2`), proving why unregulated single-mass
-    subtraction fails along the lightcone without Pauli-Villars cancellation; plus the exact 4D
-    diamond scale-separation identity `(T / l_0)^4 = 24 N / pi` quantifying finite-`N` IR/UV scale
-    compression. -/
+/-- Headline Theorem 4: Exact lightcone phase obstruction (`(cos(omega t) - 1) * w =
+    -2 sin^2(omega t / 2) * w < 0` for positive lightcone weights `w > 0` whenever
+    `sin(omega t / 2) != 0`, plus concrete witness `cos(pi) - 1 = -2`), exact Pauli-Villars
+    negative-norm ghost weight witness (`pv2Weight1 m M_1 M_2 < 0` and `0 < pv2Weight2 m M_1 M_2`
+    delineating the `s < (m + M_1)^2` elastic window), and exact 4D linear scale-compression
+    identity `(T / l_0)^4 = 24 N / pi` from `rho * l_0^4 = 1` and `rho * (pi T^4 / 24) = N`. -/
 theorem thm_cs1l_lightcone_obstruction_and_scope_boundary :
-    (∀ omega t : ℝ, Real.cos (omega * t) - 1 = -2 * (Real.sin (omega * t / 2)) ^ 2) ∧
-    (∀ omega t : ℝ, Real.sin (omega * t / 2) ≠ 0 → Real.cos (omega * t) - 1 < 0) ∧
+    (∀ omega t w : ℝ, 0 < w → Real.sin (omega * t / 2) ≠ 0 →
+      (Real.cos (omega * t) - 1) * w = -2 * (Real.sin (omega * t / 2)) ^ 2 * w ∧
+      (Real.cos (omega * t) - 1) * w < 0) ∧
     (Real.cos Real.pi - 1 = -2) ∧
-    (∀ (N : ℕ) (T rho : ℝ), 0 < T →
-      rho = (N : ℝ) / (Real.pi * T ^ 4 / 24) →
-      rho * T ^ 4 = 24 * (N : ℝ) / Real.pi) := by
+    (∀ m m1 m2 : ℝ, 0 ≤ m → m < m1 → m1 < m2 →
+      pv2Weight1 m m1 m2 < 0 ∧ 0 < pv2Weight2 m m1 m2) ∧
+    (∀ (N : ℕ) (T rho l0 : ℝ), 0 < T → 0 < l0 →
+      rho * l0 ^ 4 = 1 →
+      rho * (Real.pi * T ^ 4 / 24) = (N : ℝ) →
+      (T / l0) ^ 4 = 24 * (N : ℝ) / Real.pi) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro omega t
+  · intro omega t w hw hsin
     have h2 : omega * t = 2 * (omega * t / 2) := by ring
-    conv_lhs => rw [h2, Real.cos_two_mul', Real.cos_sq']
-    ring
-  · intro omega t hsin
-    have h2 : omega * t = 2 * (omega * t / 2) := by ring
-    conv_lhs => rw [h2, Real.cos_two_mul', Real.cos_sq']
+    have htrig : Real.cos (omega * t) - 1 = -2 * (Real.sin (omega * t / 2)) ^ 2 := by
+      conv_lhs => rw [h2, Real.cos_two_mul', Real.cos_sq']
+      ring
+    have hmul : (Real.cos (omega * t) - 1) * w = -2 * (Real.sin (omega * t / 2)) ^ 2 * w := by
+      rw [htrig]
     have hsq : 0 < Real.sin (omega * t / 2) ^ 2 := sq_pos_of_ne_zero hsin
-    linarith
+    exact ⟨hmul, by nlinarith⟩
   · rw [Real.cos_pi]; norm_num
-  · intro N T rho hT hrho
-    rw [hrho]
-    have hT4 : T ^ 4 ≠ 0 := pow_ne_zero 4 (ne_of_gt hT)
+  · intro m m1 m2 hm0 hm1 hm2
+    have hnum1 : 0 < m2 ^ 2 - m ^ 2 := by nlinarith
+    have hnum2 : 0 < m1 ^ 2 - m ^ 2 := by nlinarith
+    have hden : 0 < m2 ^ 2 - m1 ^ 2 := by nlinarith
+    unfold pv2Weight1 pv2Weight2
+    exact ⟨neg_lt_zero.mpr (div_pos hnum1 hden), div_pos hnum2 hden⟩
+  · intro N T rho l0 _ hl0 hl0_eq hN_eq
+    have hl04 : l0 ^ 4 ≠ 0 := pow_ne_zero 4 (ne_of_gt hl0)
+    have hrho : rho = 1 / l0 ^ 4 := by
+      calc rho = rho * l0 ^ 4 / l0 ^ 4 := by field_simp [hl04]
+        _ = 1 / l0 ^ 4 := by rw [hl0_eq]
     have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-    field_simp [hT4, hpi]
+    rw [hrho] at hN_eq
+    rw [div_pow]
+    have hstep : T ^ 4 / l0 ^ 4 * (Real.pi / 24) = (N : ℝ) := by
+      have hre : 1 / l0 ^ 4 * (Real.pi * T ^ 4 / 24) = T ^ 4 / l0 ^ 4 * (Real.pi / 24) := by
+        ring
+      rw [← hre]
+      exact hN_eq
+    calc T ^ 4 / l0 ^ 4 = (T ^ 4 / l0 ^ 4 * (Real.pi / 24)) * (24 / Real.pi) := by
+          field_simp [hpi]
+      _ = (N : ℝ) * (24 / Real.pi) := by rw [hstep]
+      _ = 24 * (N : ℝ) / Real.pi := by ring
 
 end CausalSetCovariantOneLoopRenormalization
 end Vibe
