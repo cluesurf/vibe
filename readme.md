@@ -860,8 +860,8 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
-- _Zero-Momentum Correlators and Finite-Cutoff Boundaries on the
-  Four-Dimensional `D₄` Lattice_
+- [_Zero-Momentum Correlators and Finite-Cutoff Boundaries on the
+  Four-Dimensional `D₄` Lattice_](https://zenodo.org/records/25518259)
   ([source](text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4/),
   [PDF](text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4/paper.pdf)).
   Zero-momentum `0++` time-slice `3 × 3` `H^(0)` site-hyperplane (`H₀`)
