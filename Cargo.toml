@@ -259,6 +259,10 @@ members = [
   "code/compute/physics/multiplaquette-2t-qlink-causal-set-rust",
   "code/compute/physics/multimodulus-regge-thimble-nonlinear-scri-rust",
   "code/compute/physics/crossed-aod-qldpc-z3b-5d-su5-rust",
+  "code/compute/physics/zero-momentum-glueball-sdp-large-vol-overlap-rust",
+  "code/compute/physics/hyperboloidal-excision-ringdown-casimir-ds-rust",
+  "code/compute/physics/renormalized-4d-causal-scattering-unitary-2t-rust",
+  "code/compute/physics/dual-aod-bb288-f3-distance-rs1-z3b-su5-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [

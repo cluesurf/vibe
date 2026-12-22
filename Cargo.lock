@@ -1388,6 +1388,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "dual-aod-bb288-f3-distance-rs1-z3b-su5-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "dyn-stack"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2277,6 +2295,24 @@ dependencies = [
  "base",
  "clap",
  "serde_json",
+]
+
+[[package]]
+name = "hyperboloidal-excision-ringdown-casimir-ds-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -3492,6 +3528,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "renormalized-4d-causal-scattering-unitary-2t-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "renormalized-u-star-ttn-rust"
 version = "0.1.0"
 dependencies = [
@@ -4326,6 +4380,24 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "zero-momentum-glueball-sdp-large-vol-overlap-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

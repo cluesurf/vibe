@@ -5155,3 +5155,116 @@ fn main() {
         println!("{json_text}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_d4_root_system_and_commutator_tiling_invariants() {
+        let geom = audit_d4_geometry();
+        assert_eq!(geom.root_count, 24);
+        assert_eq!(geom.triangles_per_link, 8);
+        assert_eq!(geom.spatial_triangles_per_site_x0, 8);
+        assert_eq!(geom.slab_triangles_per_site_x0, 24);
+        assert_eq!(geom.x0_crossing_triangles, 0);
+        assert!(geom.h23_self_reflected_exact);
+        assert_eq!(geom.commutator_zero_pairs, 48);
+        assert_eq!(geom.commutator_two_tri_pairs, 384);
+        assert_eq!(geom.commutator_four_tri_pairs, 144);
+        assert_eq!(geom.commutator_weighted_triangle_sum, 1344);
+        let expected_hjl = (28.0 / 3.0) * 2.0_f64.sqrt() + (8.0 / 3.0) * 3.0_f64.sqrt() + 4.0;
+        assert!((geom.commutator_hjl_total_norm_coeff - expected_hjl).abs() < 1e-12);
+        assert!(geom.su2_var_parallel_le_perp_verified);
+        assert!(geom.su2_var_parallel_minus_perp_max < 0.0);
+        assert!(geom.su3_max_grad_wp_sq_verified > 0.0 && geom.su3_max_grad_wp_sq_verified < 0.125);
+        assert!(geom.free_d4_hw_sq_min_grid > 0.0);
+    }
+
+    #[test]
+    fn test_d4_root_norms_and_antipodal_closure() {
+        let roots = d4_roots();
+        let pos = d4_positive_roots();
+        assert_eq!(pos.len(), 12);
+        for (idx, &r) in roots.iter().enumerate() {
+            assert_eq!(dot4(r, r), 2, "D_4 root {idx} must have squared norm 2");
+            let coord_sum: i32 = r.iter().sum();
+            assert_eq!(coord_sum.rem_euclid(2), 0, "D_4 root must have even coordinate sum");
+            let neg = [-r[0], -r[1], -r[2], -r[3]];
+            let opp_idx = find_d4_root(neg).expect("antipodal D_4 root must exist");
+            assert_ne!(opp_idx, idx);
+            for &s in roots {
+                let dp = dot4(r, s);
+                assert!((-2..=2).contains(&dp), "unexpected D_4 inner product {dp}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_exact_rational_ldlt_accepts_pd_and_rejects_indefinite() {
+        let pd = vec![
+            vec![BigRat::from_i128(4, 1), BigRat::from_i128(2, 1), BigRat::from_i128(1, 1)],
+            vec![BigRat::from_i128(2, 1), BigRat::from_i128(5, 1), BigRat::from_i128(2, 1)],
+            vec![BigRat::from_i128(1, 1), BigRat::from_i128(2, 1), BigRat::from_i128(6, 1)],
+        ];
+        let (l, d) = exact_rational_ldlt_verify(&pd).expect("PD rational matrix must verify");
+        assert_eq!(l.len(), 3);
+        assert!(d.iter().all(|p| p.is_pos()));
+
+        // Negative control: indefinite 2x2 Hankel matrix [[1, 2], [2, 1]] must fail LDL^T!
+        let indef = vec![
+            vec![BigRat::from_int(1), BigRat::from_int(2)],
+            vec![BigRat::from_int(2), BigRat::from_int(1)],
+        ];
+        assert!(
+            exact_rational_ldlt_verify(&indef).is_err(),
+            "Indefinite matrix must be rejected by exact rational LDL^T"
+        );
+    }
+
+    #[test]
+    fn test_symmat_cholesky_and_inverse_identity() {
+        let mut a = SymMat::zeros(4);
+        for i in 0..4 {
+            a.set(i, i, 4.0 + (i as f64));
+            if i + 1 < 4 {
+                a.set(i, i + 1, 0.75);
+            }
+        }
+        assert!(a.is_pd());
+        let inv = a.invert_pd().expect("SPD SymMat must invert");
+        let prod = mat_mul_raw(4, &a.a, &inv.a);
+        let mut err_sq = 0.0;
+        for i in 0..4 {
+            for j in 0..4 {
+                let target = if i == j { 1.0 } else { 0.0 };
+                let diff = prod[i * 4 + j] - target;
+                err_sq += diff * diff;
+            }
+        }
+        assert!(err_sq.sqrt() < 1e-12, "A * A^-1 deviated from I by {}", err_sq.sqrt());
+
+        let mut bad = SymMat::identity(2);
+        bad.set(0, 1, 2.0);
+        assert!(!bad.is_pd(), "Indefinite matrix must fail Cholesky");
+    }
+
+    #[test]
+    fn test_splitmix64_determinism_and_open_unit_bounds() {
+        let mut r1 = SplitMix64::new(0x1234_5678_9abc_def0);
+        let mut r2 = SplitMix64::new(0x1234_5678_9abc_def0);
+        let mut r3 = SplitMix64::new(0x1234_5678_9abc_def1);
+        let mut diff_count = 0usize;
+        for _ in 0..256 {
+            let u1 = r1.next_open_unit();
+            let u2 = r2.next_open_unit();
+            let u3 = r3.next_open_unit();
+            assert_eq!(u1.to_bits(), u2.to_bits());
+            assert!(u1 > 0.0 && u1 < 1.0);
+            if u1 != u3 {
+                diff_count += 1;
+            }
+        }
+        assert!(diff_count > 200);
+    }
+}
