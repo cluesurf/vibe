@@ -43,7 +43,7 @@ const OVERLAP_FRAME_FLOOR: f64 = 1e-8;
 #[derive(Parser, Debug)]
 #[command(name = "d4-glueball-sdp-admissible-chiral-rust")]
 struct CliArguments {
-    /// Execution mode ("full" or "smoke")
+    /// Execution mode (--mode full or --mode smoke)
     #[arg(long, default_value = "full")]
     mode: String,
     /// Optional deterministic JSON output path

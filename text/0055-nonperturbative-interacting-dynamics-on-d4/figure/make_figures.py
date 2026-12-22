@@ -10,6 +10,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 
 OUT_DIR = Path(__file__).resolve().parent
 
@@ -175,9 +176,9 @@ def make_fig4():
     """Fig 4: Physical crossed-AOD code Pareto frontier & Z_3^B split-10 flavor-unification plane."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.5, 2.75), gridspec_kw={"width_ratios": [1.02, 1.0]})
 
-    # Panel A: Physical AOD clock (Hz) vs Regime 3 logical error rate p_1
+    # Panel A: Physical AOD clock (Hz) vs high-noise stress logical error rate p_1
     codes = [
-        (5.83, 4.38e-4, r"$2T\times\mathbb{Z}_8\ \mathbb{F}_2$" + "\n(d=16, 68 b.)", TW_EMERALD, "o", (9, -2)),
+        (5.83, 4.38e-4, r"$2T\times\mathbb{Z}_8\ \mathbb{F}_2$" + "\n(d=16, 68 b.)", TW_EMERALD, "o", (9, -22)),
         (5.60, 1.79e-3, r"$2T\times\mathbb{Z}_8\ \mathbb{F}_3$" + "\n(68 b.)", TW_VIOLET, "s", (9, -6)),
         (14.52, 2.96e-3, "IBM BB12\n(d=12, 24 b.)", TW_BLUE, "^", (8, -22)),
         (47.15, 5.15e-3, "4D twisted\n(d=8, 115 b.)", TW_PINK, "D", (-54, 8)),
@@ -192,12 +193,12 @@ def make_fig4():
     ax1.set_xscale("log")
     ax1.set_yscale("log")
     ax1.set_xlim(4.0, 70.0)
-    ax1.set_ylim(2.2e-4, 1.6e-2)
+    ax1.set_ylim(1.8e-4, 1.6e-2)
     ax1.set_xticks([5, 10, 20, 50])
     ax1.xaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
     ax1.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax1.set_xlabel(r"Physical crossed-AOD clock $f_{\mathrm{phys}}$ (Hz)")
-    ax1.set_ylabel(r"Regime 3 error $p_1$ / cycle")
+    ax1.set_ylabel(r"Logical error $p_1$ / cycle")
     ax1.set_title("A. Crossed-AOD Hardware Frontier", loc="left", pad=6)
     style_ax(ax1, grid_axis="both")
 
@@ -217,7 +218,7 @@ def make_fig4():
     ax2.set_xticklabels([r"$k_d=9$" + "\n(unsplit)", r"$k_d=10$" + "\n(unif. $e$)", r"$k_d=11$" + "\n(safe)", r"$k_d=12$" + "\n(full)"])
     ax2.set_ylim(0.0, 2.65)
     ax2.set_ylabel("RMS error (dex)")
-    ax2.set_title(r"B. Bulk-Split $10$ Flavor Window", loc="left", pad=6)
+    ax2.set_title(r"B. Bulk-Split $\mathbf{10}$ Flavor Window", loc="left", pad=6)
     style_ax(ax2, grid_axis="y")
     ax2.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=TW_ZINC_RULE, framealpha=0.96)
 
@@ -260,19 +261,19 @@ def make_fig3():
 
     ax2.loglog(nr_sub, err_sub, "-o", color=TW_BLUE, linewidth=1.5, markersize=4.8, label=r"Subcritical (order $5.31$)")
     ax2.loglog(nr_sup, err_sup, "-s", color=TW_PINK, linewidth=1.5, markersize=4.8, label=r"Supercritical AH ($19.4\times$)")
-    ax2.loglog(nr_ref, ref_4, ":", color=TW_ZINC_MID, linewidth=1.1, label=r"$O(N_r^{-4})$ reference")
+    ax2.loglog(nr_ref, ref_4, ":", color=TW_ZINC, linewidth=1.1, label=r"$O(N_r^{-4})$ reference")
     ax2.annotate(r"Future AH" + "\n" + r"$r_{\mathrm{AH}}=0.157$",
-                 xy=(301.0, 2.00e-6), xytext=(220.0, 4.5e-7),
+                 xy=(301.0, 2.00e-6), xytext=(285.0, 2.6e-5),
                  arrowprops=dict(arrowstyle="->", color=TW_PINK, lw=0.9),
                  fontsize=6.4, color=TW_PINK, fontweight="bold")
     ax2.set_xticks([100, 200, 300, 400])
-    ax2.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
-    ax2.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax2.get_xaxis().set_major_formatter(mticker.ScalarFormatter())
+    ax2.xaxis.set_minor_formatter(mticker.NullFormatter())
     ax2.set_xlim(90, 440)
     ax2.set_ylim(8e-8, 5e-4)
     ax2.set_xlabel(r"Hyperboloidal grid points $N_r$")
     ax2.set_ylabel("Bondi balance relative error")
-    ax2.set_title(r"B. Hyperboloidal $\mathscr{I}^+$ Convergence", loc="left", pad=6)
+    ax2.set_title(r"B. Hyperboloidal $\mathcal{I}^+$ Convergence", loc="left", pad=6)
     style_ax(ax2, grid_axis="both")
     ax2.legend(loc="lower left", frameon=True, facecolor="white", edgecolor=TW_ZINC_RULE, framealpha=0.96, fontsize=6.4)
 

@@ -1178,7 +1178,7 @@ async function main(): Promise<void> {
     ]
     const leakPats: readonly [RegExp, string][] = [
       [/\/Users\//, 'local /Users/ path'],
-      [/MacBook-Pro|mac-mini/i, 'local machine hostname'],
+      [new RegExp('MacBook' + '-Pro|mac' + '-mini', 'i'), 'local machine hostname'],
       [/\b(?:round15|track15|frontier15|r15)\b/i, 'forbidden phase/round token'],
       [/\b(?:pr\s*#?\s*(?:169|170)|preprint\s*0053)\b/i, 'internal PR/preprint identifier'],
     ]

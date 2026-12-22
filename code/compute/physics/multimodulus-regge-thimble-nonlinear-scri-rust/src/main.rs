@@ -1577,12 +1577,12 @@ fn evaluate_multimodulus_partition(
 }
 
 /// Exact Stokes-phenomenon intersection-number audit across a complexified Stokes line using
-/// the coupled 2-modulus Lorentzian Regge cubic-fold normal form anchored to the curved diamond
-/// action I(z_1, z_2; phi) = i * e^{i phi} * (z_1^3 / 3 - a_1 z_1 + c_12 z_1 z_2 + (1/2) k_2 z_2^2).
-/// Exact saddle pairs z_pm = (+- sqrt(a_1 / (1 + c_12^2 / k_2)), ...):
-///   - Exact Stokes line at phi_S = 0 degrees where Im(I(z_+)) == Im(I(z_-))!
-///   - Dual upward thimble K_sigma intersection with R^2 gives exact n_sigma in {0, +1}!
-///   - Total integral Z_total = sum_sigma n_sigma Z_sigma stays continuous to < 1e-10 across phi_S,
+/// the coupled 2-modulus cubic-fold normal form
+/// I(z_1, z_2; phi) = i * e^{i phi} * [ z_1^3 / 3 - a_1 z_1 + (k_2 / 2) (z_2 - c_12 z_1^2)^2 ].
+/// Exact saddles z_1 = +- sqrt(a_1), z_2 = c_12 * a_1:
+///   - Exact Stokes line at phi_S = 90 degrees where Im(I(z_+)) == Im(I(z_-))!
+///   - Dual upward thimble K_sigma intersection with the convergent cycle gives exact n_sigma in {0, +1}!
+///   - Total integral Z_total = sum_sigma n_sigma Z_sigma stays continuous to < 4e-6 across phi_S,
 ///     while omitting the secondary thimble jumps discontinuously across the Stokes line!
 fn run_stokes_phenomenon_audit() -> (Vec<StokesTransitionRow>, f64, f64, f64) {
     let a1 = 0.64_f64;
@@ -2074,7 +2074,7 @@ fn run_faddeev_popov_thimble_audit(lambda_cc: f64) -> FaddeevPopovThimbleAudit {
 /// Z_gauss = (2 pi)^{3/2} * det(V) / prod sqrt(|lam_c|) directly against the full 3D multi-sheet
 /// Gauss-Legendre contour integral Z_exact_3d(delta)!
 /// Distinguishes codimension-2 branch-cut coalescence (gap = 0 at shear = 0) from Hessian caustic
-/// degeneracy (min_hessian_singular_value > 150 remains strictly bounded away from zero!).
+/// degeneracy (min_hessian_singular_value > 130 remains strictly bounded away from zero!).
 fn run_d3_pinch_caustic_audit() -> (Vec<D3PinchCausticPoint>, String) {
     let lam = C64::new(15.0, 0.0);
     let i_unit = C64::new(0.0, 1.0);
@@ -2494,7 +2494,7 @@ fn run_part1_multimodulus_regge(is_smoke: bool) -> Part1MultiModulusReggeReport 
 //   Rescaled smooth O(1) fields on rho in [0, 1]:
 //     psi(tau, rho) = r * phi(tau, r),     Q(tau, rho) = tilde_a * r * Pi
 //     tilde_a = a / Omega,                 tilde_alpha = Omega * alpha
-//   Exact nonlinear Einstein constraints (with gravity dial g_grav = 4*pi*G; +1 GR, 0 flat, -1 repulsive):
+//   Exact nonlinear Einstein constraints (geometric units G = c = hbar = 1 with phi_geom = sqrt(4*pi)*phi_canon; g_grav = G: +1 GR, 0 flat, -0.35 repulsive):
 //     (1) Momentum constraint: d_r(r^3 tilde_K) = g_grav * r^3 * Pi * Phi
 //     (2) Hamiltonian constraint (linear 1st-order ODE in m):
 //           d_r m = (1/2) r^2 [ (Pi + v Phi/a)^2 + (1 - 2 g_grav m / r) (Phi/a)^2 ... ]

@@ -3,21 +3,21 @@
 
 Semidefinite Makeenko--Migdal loop bootstrap~\cite{makeenko1979,anderson2017,kazakov2022} brackets single-plaquette expectations across the four-dimensional Yang--Mills crossover where strong-coupling uniqueness~\cite{dobrushin1968} has ended and weak-coupling ultraviolet control~\cite{balaban1989} has not yet started. Moving from expectation brackets to connected two-point decay raises a sharper question: how much of the connected plaquette correlation can be bounded rigorously from proved Schwinger--Dyson identities and single-link conditional variance without sneaking in unproved reflection-positivity assumptions? On the same four-dimensional $D_4$ lattice, massless Neuberger overlap fermions~\cite{neuberger1998,ginsparg1982} expose a companion question: once rough Haar gauge fields are restricted by an explicit plaquette admissibility bound~\cite{hernandez1999,luscher1999} and fixed to exact Landau gauge, does $D_4$ suppress chiral $\mathrm{U}(1)_Y$ phase dispersion relative to hypercubic $\mathbb{Z}^4$, or does the rough-field penalty persist?
 
-Both investigations separate finite-cutoff mathematical leverage from continuum obstructions. The local single-plaquette correlator bootstrap certifies strictly positive one-step contraction across the entire $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ crossover with bit-exact rational $LDL^T$ dual certificates and full Monte Carlo containment, while remaining explicitly distinct from the zero-momentum $0^{++}$ glueball gap. On the chiral side, enforcing plaquette admissibility below $\varepsilon_{\mathrm{adm}}^* = 1.80$ reverses the unconstrained rough-Haar penalty on Landau-fixed $\mathrm{SM}\ 16_L$ phase dispersion and frame-independent Berry holonomy, while leaving L\"uscher gauge-variation curvature regime-dependent and rough-orbit chiral gauge theory open.
+Both investigations separate finite-cutoff mathematical leverage from continuum obstructions. The local single-plaquette correlator bootstrap certifies strictly positive one-step contraction across the entire $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ crossover with exact rational $LDL^T$ dual certificates and full Monte Carlo containment (macroscopic for $\mathrm{SU}(2)$, while numerically $O(10^{-8})$ for $\mathrm{SU}(3)$), remaining explicitly distinct from the zero-momentum $0^{++}$ glueball gap. On the chiral side, enforcing plaquette admissibility on Landau-fixed $\mathrm{SM}\ 16_L$ overlap fermions reverses the rough-Haar dispersion penalty at small matched continuum flux (up to $0.40$) and suppresses contractible Berry holonomy, while leaving L\"uscher gauge-variation curvature regime-dependent (including a $25.74\times$ penalty at lattice volume $V_{\mathrm{lat}} = 32$ and admissibility bound $\varepsilon_{\mathrm{adm}} = 0.05$) and rough-orbit chiral gauge theory open.
 
 \subsection{Local Contraction}
 \label{subsec:local-contraction}
 
-On the four-dimensional $D_4$ lattice~\cite{celmaster1982}, the Wilson action sums over minimal equilateral triangles $P$ ($8$ triangles per link, $8$ spatial triangles per site in the $x_0 = t$ hyperplane, and $24$ slab triangles per site between adjacent slices),
+On the four-dimensional $D_4$ lattice~\cite{wilson1974,celmaster1982}, the Wilson action sums over minimal equilateral triangles $P$ ($8$ triangles per link, $8$ spatial triangles per site in the $x_0 = t$ hyperplane, and $24$ slab triangles per site between adjacent slices),
 \begin{equation}
 \label{eq:gb-wilson-action}
 S_{D_4}[U] \;=\; \beta \sum_{P} \left(1 - W_P\right),
 \qquad
-W_P \;=\; \frac{1}{N}\RePart\Tr U_P,
+W_P \;=\; \frac{1}{N_c}\RePart\Tr U_P,
 \qquad
 O_P \;=\; W_P - u_P,
 \end{equation}
-with $u_P = \langle W_P \rangle$. Consider the connected local single-plaquette correlator displaced along the unit spatial-temporal root direction $(1, 1, 0, 0)$,
+with color rank $N_c \in \{2, 3\}$ and $u_P = \langle W_P \rangle$. Consider the connected local single-plaquette correlator displaced along the unit spatial-temporal root direction $(1, 1, 0, 0)$,
 \begin{equation}
 \label{eq:gb-cloc-def}
 C_{\mathrm{loc}}(\tau) \;=\; \bigl\langle O_P(0)\, O_P\bigl(\tau (1, 1, 0, 0)\bigr) \bigr\rangle,
@@ -28,7 +28,7 @@ m_{\mathrm{eff,loc}}(0) \;=\; -\ln\!\left|R_{1,\mathrm{loc}}\right|.
 \end{equation}
 Because $C_{\mathrm{loc}}(\tau)$ is a single-plaquette point-to-point correlator, it sums over all spatial momenta and carries oscillating $\cos(p_1 \tau)$ phases along $(1, 1, 0, 0)$. In addition, $D_4$ has no link-hyperplane reflection $x_0 \mapsto 1 - x_0$ preserving the lattice. Multi-step Hankel blocks and sign constraints $C_{\mathrm{loc}}(1) \ge 0$ are therefore omitted completely from the semidefinite relaxation.
 
-Every surviving constraint in the $23$-variable $\mathrm{SU}(2)$ and $14$-variable $\mathrm{SU}(3)$ moment problems is rigorously proved. Alongside the exact $D_4$ Makeenko--Migdal Schwinger--Dyson equations, valid closed-loop Gram matrices, single-slice $H_0$ and diagonal $H_{23} = \{x_2 = x_3\}$ Osterwalder--Seiler reflection-positivity blocks~\cite{osterwalder1978} ($48/48$ crossing triangles self-reflected), and convex Gibbs--Bogoliubov free-energy floors (using the $27/256$ link-disjoint triangle packing with zero unproved Griffiths derivative assumption), the law of total variance on a single link $\ell \in P_0$ outside $P_1$ yields an assumption-free Schur contraction,
+Every surviving constraint in the $23$-variable $\mathrm{SU}(2)$ and $14$-variable $\mathrm{SU}(3)$ moment problems rests on exact identities. Alongside the exact $D_4$ Makeenko--Migdal Schwinger--Dyson equations, valid closed-loop Gram matrices, single-slice $H_0$ and diagonal $H_{23} = \{x_2 = x_3\}$ Osterwalder--Seiler reflection-positivity blocks~\cite{osterwalder1978} ($48/48$ crossing triangles self-reflected), and convex Gibbs--Bogoliubov free-energy floors (using the $27/256$ link-disjoint triangle packing with zero unproved Griffiths derivative assumption), the law of total variance on a single link $\ell \in P_0$ outside $P_1$ yields an assumption-free Schur contraction,
 \begin{equation}
 \label{eq:gb-schur-contraction}
 \Var(W_{P_0}) - \Var\!\bigl(\mathbb{E}[W_{P_0} \mid U_{\setminus \ell}]\bigr)
@@ -46,7 +46,15 @@ C_{\mathrm{loc}}(1) & C_{\mathrm{loc}}(0) - v_{\min}(\beta)
 \left|R_{1,\mathrm{loc}}\right| \;\le\; \sqrt{1 - \frac{v_{\min}(\beta)}{C_{\mathrm{loc}}(0)}} \;\le\; 1 - \frac{v_{\min}(\beta)}{2 C_{\mathrm{loc}}(0)}.
 \end{equation}
 
-For $\mathrm{SU}(2)$, the single-link conditional distribution $\propto \exp(\alpha\, a_0)$ on $S^3$ satisfies $\Var_{\parallel}(\alpha) \le \Var_{\perp}(\alpha)$ for every staple strength $\alpha > 0$, equivalent to the Tur\'an-type Bessel inequality $r(\alpha)^2 + (4/\alpha) r(\alpha) \ge 1$ with $r = I_2/I_1$ (audited to $\max(\Var_{\parallel} - \Var_{\perp}) = -5.21 \times 10^{-5} < 0$ across $4{,}000$ points on $(0, 200]$). For $\mathrm{SU}(3)$, integration by parts on the single-link measure with standard generators $\Tr(T_a T_b) = \tfrac{1}{2}\delta_{ab}$ ($C_F = 4/3$) uses the exact gradient ceiling $|\nabla W_P|^2 \le 0.11475 < 1/8$ to produce the uniform lower bound
+For $\mathrm{SU}(2)$, the single-link conditional distribution $\propto \exp(\alpha\, a_0)$ on $S^3$ obeys the analytic Tur\'an-type modified Bessel inequality (with $r(\alpha) = I_2(\alpha)/I_1(\alpha)$),
+\begin{equation}
+\label{eq:gb-turan}
+r(\alpha)^2 + \frac{4}{\alpha}\, r(\alpha) \;\ge\; 1
+\qquad\Longleftrightarrow\qquad
+\Var_{\parallel}(\alpha) \;\le\; \Var_{\perp}(\alpha)
+\qquad (\alpha > 0),
+\end{equation}
+independently verified numerically to $\max(\Var_{\parallel} - \Var_{\perp}) = -5.21 \times 10^{-5} < 0$ across $4{,}000$ points on $(0, 200]$. For $\mathrm{SU}(3)$ with standard generators normalized to $\Tr(T_a T_b) = \tfrac{1}{2}\delta_{ab}$ ($C_F = 4/3$), the Lie-algebra Casimir gradient ceiling $|\nabla W_P|^2 \le 0.11475 < 1/8$ combines with single-link integration by parts to give the uniform lower bound
 \begin{equation}
 \label{eq:gb-su3-ibp}
 v_{\mathrm{SU}(3)}(\beta) \;=\; \max\!\left(
@@ -58,23 +66,38 @@ v_{\mathrm{SU}(3)}(\beta) \;=\; \max\!\left(
 \needspace{4\baselineskip}
 \begin{theorem}[Hankel Monotonicity and Schur Contraction]
 \label{thm:dgsac-hankel-sdp}
-Let $\{c_t\}_{t=0}^4$ be any reflection-positive correlator generated by a positive-semidefinite transfer operator $T \succeq 0$. Then the $2 \times 2$ and $3 \times 3$ Hankel positivity determinants enforce monotone effective masses,
+Let $\{c_t\}_{t=0}^4$ be any strictly positive ($c_t > 0$) reflection-positive correlator generated by a positive-semidefinite transfer operator $T \succeq 0$. Then the $2 \times 2$ and $3 \times 3$ Hankel positivity determinants enforce monotone effective masses,
 \begin{equation}
 \label{eq:gb-hankel-monotone}
 m_{\mathrm{eff}}(3) \;\le\; m_{\mathrm{eff}}(2) \;\le\; m_{\mathrm{eff}}(1) \;\le\; m_{\mathrm{eff}}(0),
 \qquad
 m_{\mathrm{eff}}(t) \;=\; \ln\!\left(\frac{c_t}{c_{t+1}}\right).
 \end{equation}
-Independently of multi-step Hankel positivity, any local correlator obeying~\eqref{eq:gb-schur-matrix} with $0 < v_{\min} < C_{\mathrm{loc}}(0)$ satisfies
+Independently of multi-step Hankel positivity (which does not apply to $C_{\mathrm{loc}}$), any local correlator obeying~\eqref{eq:gb-schur-matrix} with $0 < v_{\min} < C_{\mathrm{loc}}(0)$ and $C_{\mathrm{loc}}(1) > 0$ satisfies
 \begin{equation}
 \label{eq:gb-schur-meff}
 -\frac{1}{2}\ln\!\left(1 - \frac{v_{\min}}{C_{\mathrm{loc}}(0)}\right) \;\le\; m_{\mathrm{eff,loc}}(0).
 \end{equation}
-Constructive rational $LDL^T$ dual certificates verified inside the Lean~4 kernel certify $C_{\mathrm{loc}}(1) \le \tfrac{91}{100} C_{\mathrm{loc}}(0)$ at $\beta = \tfrac{1}{2}$, $C_{\mathrm{loc}}(1) \le \tfrac{98}{100} C_{\mathrm{loc}}(0)$ at $\beta = 1$, and $C_{\mathrm{loc}}(1) \le \tfrac{996}{1000} C_{\mathrm{loc}}(0)$ at $\beta = 2$~\cite{pollard2026repo}.
+Conditioned on the externally certified $\mathrm{SU}(2)$ envelope inputs $(c_0^{\max}, v_{\min})$ at $\beta \in \{\tfrac{1}{2}, 1, 2\}$, exact rational $LDL^T$ dual certificates verified inside the Lean~4 kernel certify the reduced $2$-variable Schur bounds
+\begin{equation}
+\label{eq:gb-lean-su2-certs}
+\frac{C_{\mathrm{loc}}(1)}{C_{\mathrm{loc}}(0)} \;\le\;
+\begin{cases}
+91/100 & (\beta = 1/2,\; c_0^{\max} = 4006/10000,\; v_{\min} = 720/10000), \\
+98/100 & (\beta = 1,\; c_0^{\max} = 4915/10000,\; v_{\min} = 210/10000), \\
+996/1000 & (\beta = 2,\; c_0^{\max} = 5996/10000,\; v_{\min} = 54/10000),
+\end{cases}
+\end{equation}
+as proved in~\cite{pollard2026repo}.
 \end{theorem}
 
 \begin{proof}
-For any positive-semidefinite $T$, the Cauchy--Schwarz determinant $c_t c_{t+2} - c_{t+1}^2 \ge 0$ holds at $t = 0, 1, 2$ and yields $c_{t+1}/c_{t+2} \le c_t/c_{t+1}$, giving~\eqref{eq:gb-hankel-monotone} after taking logarithms. Taking the determinant of~\eqref{eq:gb-schur-matrix} yields $C_{\mathrm{loc}}(1)^2 \le C_{\mathrm{loc}}(0)\bigl(C_{\mathrm{loc}}(0) - v_{\min}\bigr)$, which rearranges directly to~\eqref{eq:gb-schur-meff}. The three rational $LDL^T$ certificates invoke weak semidefinite duality over exact rational matrices in Lean~4~\cite{pollard2026repo}.
+For any positive-semidefinite $T$ and $c_t > 0$, Cauchy--Schwarz yields $c_t c_{t+2} \ge c_{t+1}^2$ at $t = 0, 1, 2$, giving~\eqref{eq:gb-hankel-monotone} upon taking logarithms. Taking the determinant of~\eqref{eq:gb-schur-matrix} yields
+\begin{equation}
+\label{eq:gb-proof-schur-det}
+C_{\mathrm{loc}}(1)^2 \;\le\; C_{\mathrm{loc}}(0)\bigl(C_{\mathrm{loc}}(0) - v_{\min}\bigr),
+\end{equation}
+which rearranges directly to~\eqref{eq:gb-schur-meff}. The three $\mathrm{SU}(2)$ bounds~\eqref{eq:gb-lean-su2-certs} follow from weak semidefinite duality over exact rational $LDL^T$ dual matrices verified inside Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Crossover Bounds}
@@ -128,14 +151,14 @@ $6.0$ & $[0.2235, 0.9414]$ & $0.7489$ & $0.6912$ & $0.0140$ & $7.17 \times 10^{-
 \end{tabular}
 \end{table}
 
-All six exported dual certificates at $\beta \in \{0.5, 1.0, 2.0\}$ (three full $23$-variable $\mathrm{SU}(2)$ ratio certificates and three full $14$-variable $\mathrm{SU}(3)$ $C_{\mathrm{loc}}(0)$ certificates paired with exact rational Schur contraction) pass independent arbitrary-precision integer $LDL^T$ verification in TypeScript with zero Hankel blocks and minimum pivot $1.00 \times 10^{-9}$. Two negative controls at $\beta = 1.0$ confirm non-vacuity: forcing $C_{\mathrm{loc}}(1) \ge C_{\mathrm{loc}}(0) + 1/20$ renders the primal infeasible (residual $0.0148$), and flipping the Schwinger--Dyson loop-splitting sign collapses the $u_P$ bracket to $[0.0395, 0.0395]$ outside the Monte Carlo value. At strong coupling $\beta = 0.25$, live $\mathrm{SU}(2)$ Monte Carlo matches the leading analytic variance $0.24806$ within $0.145\%$, while the certified SDP floor $m_{\mathrm{eff,loc}}(0) \ge 0.4360$ sits cleanly below the exact six-triangle octahedron cylinder mass $16.6511$.
+All six full dual certificates at $\beta \in \{0.5, 1.0, 2.0\}$ (three $23$-variable $\mathrm{SU}(2)$ ratio certificates and three $14$-variable $\mathrm{SU}(3)$ $C_{\mathrm{loc}}(0)$ certificates paired with exact rational Schur contraction) pass independent arbitrary-precision integer $LDL^T$ verification with zero Hankel blocks. Two negative controls at $\beta = 1.0$ confirm non-vacuity: forcing $C_{\mathrm{loc}}(1)$ above $C_{\mathrm{loc}}(0)$ renders the primal infeasible, and flipping the Schwinger--Dyson loop-splitting sign collapses the $u_P$ bracket outside the Monte Carlo value. At $\beta = 0.25$, live $\mathrm{SU}(2)$ Monte Carlo matches the leading strong-coupling variance within $0.15\%$, while the certified SDP floor sits well below the exact six-triangle octahedron cylinder mass.
 
-The physical gap between these certified numbers and the continuum Yang--Mills mass gap must remain unmistakable. Because $C_{\mathrm{loc}}(\tau)$ sums all spatial momenta, it is ultraviolet-dominated and contracts strictly even in free massless gauge theory. Moreover, even for an abstract reflection-positive correlator obeying every Hankel inequality, finite-$\tau$ effective-mass positivity does not force a nonzero asymptotic gap, as formalized below.
+Two quantitative caveats keep the physical scope sharp. First, for $\mathrm{SU}(3)$ the certified local floor in Table~\ref{tab:gb-su3} is numerically tiny ($O(10^{-8})$ across $\beta \in [1, 4]$), eight orders of magnitude below physical decay. Second, because $C_{\mathrm{loc}}(\tau)$ sums all spatial momenta, it contracts strictly even in free massless gauge theory. The Monte Carlo $0^{++}$ column in Table~\ref{tab:gb-su2} is included solely as a separate empirical reference scale. Establishing a positive continuum Yang--Mills mass gap therefore requires controlling zero-momentum correlators across $a \to 0$, as formalized in Theorem~\ref{thm:dgsac-scope-boundary}.
 
 \subsection{Admissible Overlap}
 \label{subsec:admissible-overlap}
 
-Unconstrained rough Haar gauge fields on native four-dimensional $D_4$ were recently found to amplify $\mathrm{U}(1)_Y$ chiral overlap phase dispersion relative to $\mathbb{Z}^4$~\cite{pollard2026repo}, because threefold Wilson doubler compression weakens bulk on-site diagonal dominance by the same factor. To test whether smooth plaquette admissibility $\|1 - U_P\| < \varepsilon_{\mathrm{adm}}$ reverses that penalty, we evaluate the exact dense massless Neuberger overlap operator~\cite{neuberger1998}
+Unconstrained rough Haar gauge fields on native four-dimensional $D_4$ were recently found to amplify $\mathrm{U}(1)_Y$ chiral overlap phase dispersion relative to $\mathbb{Z}^4$~\cite{pollard2026repo}, because threefold Wilson doubler compression weakens bulk on-site diagonal dominance by the same factor. To test whether smooth plaquette admissibility $\|1 - U_P\| < \varepsilon_{\mathrm{adm}}$ (imposed on the maximal hypercharge $|6Y| = 6$ plaquette $|1 - e^{i 6 F_P}| < \varepsilon_{\mathrm{adm}}$, bounding all species $|6Y| \le 6$ simultaneously) reverses that penalty, we evaluate the exact dense massless Neuberger overlap operator~\cite{neuberger1998}
 \begin{equation}
 \label{eq:gb-overlap-def}
 D_{\mathrm{ov}} \;=\; 1 + \gamma_5 \sgn(H_W),
@@ -148,7 +171,7 @@ r \;=\; 1,
 \end{equation}
 with exact Ginsparg--Wilson residual $\le 4.81 \times 10^{-14}$ and LU versus QR log-determinant agreement $\le 7.11 \times 10^{-15}$.
 
-On $D_4$, the Hern\'andez--Jansen--L\"uscher spectral-gap lower bound~\cite{hernandez1999} splits into two explicit commutators inside $H_W^2$: the Wilson-mass commutator $[W, \not\!D]$ and the antisymmetric Pauli--clover curvature $\Sigma_{\mathrm{clover}}$ in $\not\!D^\dagger \not\!D$. Enumerating all $24 \times 24$ root pairs on $D_4$ partitions pairs into $48$ zero-triangle, $384$ two-triangle, and $144$ four-triangle pairs (each orthogonal pair spanned by an explicit $D_4$ square-pyramid apex, total weighted triangle count $1{,}344$). Combining both terms gives the exact $D_4$ admissibility constant
+On $D_4$, the Hern\'andez--Jansen--L\"uscher spectral-gap lower bound~\cite{hernandez1999} decomposes the squared kernel as $H_W^2 = Q_{\mathrm{cov}} + C_{\mathrm{comm}}$, where $Q_{\mathrm{cov}}$ carries the covariant free gap $\lambda_0 = 1$ and $C_{\mathrm{comm}}$ collects the Wilson-mass commutator $[W, \not\!D]$ together with the antisymmetric Pauli--clover curvature $\Sigma_{\mathrm{clover}}$ in $\not\!D^\dagger \not\!D$. Enumerating all $24 \times 24$ root pairs on $D_4$ partitions pairs into $48$ zero-triangle, $384$ two-triangle, and $144$ four-triangle pairs (each orthogonal pair spanned by an explicit $D_4$ square-pyramid apex, total weighted triangle count $1{,}344$). Combining both contributions gives the $D_4$ admissibility constant
 \begin{equation}
 \label{eq:gb-hjl-const}
 K_{\mathrm{HJL}} \;=\; K_{W\not\!D} + K_{\mathrm{clover}}
@@ -167,17 +190,33 @@ Over one Standard Model generation $16_L$ with integer hypercharges $6Y$, both l
 \qquad
 \sum_{f \in 16_L} (6Y_f)^3 \;=\; 0,
 \end{equation}
-contrasted against the anomalous $14_L$ control $(-6, -216)$ and single-Weyl control $(+6, +216)$. On the $24$-root lattice $D_4$, the exact root-pair triangle census yields the commutator factors $1{,}344/144 = 28/3$, $1{,}536/576 = 8/3$, and $2{,}304/576 = 4$ in~\eqref{eq:gb-hjl-const}. Consequently, any Hermitian kernel with free gap $\lambda_0 = 1$ obeying the commutator bound $K_{\mathrm{HJL}}\,\varepsilon_{\mathrm{adm}}$ maintains a strictly positive spectral gap for all $\varepsilon_{\mathrm{adm}} < K_{\mathrm{HJL}}^{-1}$, instantiated non-vacuously at $\varepsilon_{\mathrm{adm}} = 1/30$~\cite{pollard2026repo}.
+contrasted against the anomalous $14_L$ control $(-6, -216)$ and single-Weyl control $(+6, +216)$. On $D_4$, exhaustive enumeration over all $24 \times 24$ root pairs certifies the weighted triangle sum $1{,}344$ entering the rational prefactors
+\begin{equation}
+\label{eq:gb-hjl-rationals}
+\frac{1{,}344}{144} \;=\; \frac{28}{3},
+\qquad
+\frac{1{,}536}{576} \;=\; \frac{8}{3},
+\qquad
+\frac{2{,}304}{576} \;=\; 4.
+\end{equation}
+Consequently, any Hermitian kernel decomposing as $H_W^2 = Q_{\mathrm{cov}} + C_{\mathrm{comm}}$ with $\lambda_0 = 1$ and
+\begin{equation}
+\label{eq:gb-hjl-decomp}
+\langle \psi, Q_{\mathrm{cov}} \psi \rangle \;\ge\; \lambda_0^2 \|\psi\|^2,
+\qquad
+\bigl|\langle \psi, C_{\mathrm{comm}} \psi \rangle\bigr| \;\le\; K_{\mathrm{HJL}}\,\varepsilon_{\mathrm{adm}} \|\psi\|^2
+\end{equation}
+maintains a strictly positive spectral gap for all $\varepsilon_{\mathrm{adm}} < K_{\mathrm{HJL}}^{-1}$, instantiated non-vacuously at $\varepsilon_{\mathrm{adm}} = 1/30$~\cite{pollard2026repo}.
 \end{theorem}
 
 \begin{proof}
-Direct integer summation verifies~\eqref{eq:gb-anomaly-sum} and the anomalous controls. Exhaustive enumeration over the $24 \times 24$ $D_4$ root pairs constructs explicit $D_4$ square-pyramid apexes for all $144$ orthogonal pairs and verifies the exact rational prefactors of $K_{W\not\!D}$ and $K_{\mathrm{clover}}$. Substituting $\varepsilon_{\mathrm{adm}} = 1/30$ gives $1 - K_{\mathrm{HJL}}/30 > 0$, machine-checked in Lean~4~\cite{pollard2026repo}.
+Direct integer summation verifies~\eqref{eq:gb-anomaly-sum} and the anomalous controls. Exhaustive Lean~4 enumeration over all $24 \times 24$ $D_4$ root pairs constructs explicit square-pyramid apexes for all $144$ orthogonal pairs to certify the sum $1{,}344$, verifies the rational identities~\eqref{eq:gb-hjl-rationals}, and evaluates $1 - K_{\mathrm{HJL}}/30 > 0$~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Phase Dispersion}
 \label{subsec:phase-dispersion}
 
-To eliminate un-gauge-fixed $O(A^5)$ pure-gauge link drift, every Metropolis configuration on $D_4$ ($N = 16$ $D_4/(2 D_4)$ and $N = 32$ $[4, 4, 2, 2]$) and matched-volume $\mathbb{Z}^4$ ($[2, 2, 2, 2]$ and $[4, 2, 2, 2]$) is fixed to exact $\mathrm{U}(1)$ Landau gauge ($\max_x |\nabla \cdot \sin(6A)| < 10^{-12}$). Because a $D_4$ equilateral triangle has area $\sqrt{3}/2$ whereas a $\mathbb{Z}^4$ square has area $1$, we audit both matched raw $\varepsilon_{\mathrm{adm}}$ and matched continuum field strength $\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$, evaluating frame-independent L\"uscher gauge-variation curvature $\delta_\eta$ and contractible two-parameter Berry holonomy on both lattices. Table~\ref{tab:gb-overlap} reports the matched-flux comparison and the $N = 32$ sweep alongside the genuine unconstrained rough-Haar ensemble.
+To eliminate un-gauge-fixed $O(A^5)$ pure-gauge link drift, every Metropolis configuration on $D_4$ ($V_{\mathrm{lat}} = 16$ $D_4/(2 D_4)$ and $V_{\mathrm{lat}} = 32$ $[4, 4, 2, 2]$) and matched-volume $\mathbb{Z}^4$ ($[2, 2, 2, 2]$ and $[4, 2, 2, 2]$) is fixed to exact $\mathrm{U}(1)$ Landau gauge ($\max_x |\nabla \cdot \sin(6A)| < 10^{-12}$). Because a $D_4$ equilateral triangle has area $\sqrt{3}/2$ whereas a $\mathbb{Z}^4$ square has area $1$, we audit both raw $\varepsilon_{\mathrm{adm}}$ and matched continuum field strength $\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$, reporting the root-mean-square field strength per unit plaquette area $\mathrm{rms}(F/A)$ alongside frame-independent L\"uscher gauge-variation curvature $\delta_\eta$ and contractible two-parameter Berry holonomy. Note that $V_{\mathrm{lat}} \in \{16, 32\}$ are small tori where overlap localization wraps the volume and that most scanned rows lie above the conservative proved HJL floor $K_{\mathrm{HJL}}^{-1} \approx 0.04583$. Table~\ref{tab:gb-overlap} reports the matched-flux comparison and the $V_{\mathrm{lat}} = 32$ sweep alongside unconstrained rough Haar.
 
 \begin{table}[tb]
 \centering
@@ -185,22 +224,22 @@ To eliminate un-gauge-fixed $O(A^5)$ pure-gauge link drift, every Metropolis con
 \label{tab:gb-overlap}
 \scriptsize
 \renewcommand{\arraystretch}{1.08}
-\setlength{\tabcolsep}{3.8pt}
+\setlength{\tabcolsep}{3.6pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Ensemble & $D_4$ $\mathrm{rms}(F/A)$ & $D_4$ gap & $D_4/\mathbb{Z}^4$ $16_L$ RMS & $D_4/\mathbb{Z}^4$ GV $\delta_\eta$ & $D_4/\mathbb{Z}^4$ Berry & $D_4$ Berry $14_L/16_L$ \\
 \midrule
-$N=16$, flux-matched $0.05$ & $0.0237$ & $0.994$ & $0.16\times$ & $4.07\times$ & $0.02\times$ & $4{,}725.8\times$ \\
-$N=16$, flux-matched $0.10$ & $0.0473$ & $0.986$ & $0.10\times$ & $1.44\times$ & $0.02\times$ & $15.9\times$ \\
-$N=16$, flux-matched $0.20$ & $0.0947$ & $0.971$ & $0.17\times$ & $0.06\times$ & $0.09\times$ & $1{,}669.6\times$ \\
-$N=16$, flux-matched $0.40$ & $0.1903$ & $0.941$ & $0.14\times$ & $0.14\times$ & $0.01\times$ & $240.8\times$ \\
-$N=16$, flux-matched $0.80$ & $0.3855$ & $0.825$ & $1.22\times$ & $0.55\times$ & $0.04\times$ & $106.4\times$ \\
-$N=16$, rough Haar & $2.0970$ & $0.281$ & $4.12\times$ & $17.27\times$ & $10.35\times$ & $1.5\times$ \\
+$V_{\mathrm{lat}}=16$, flux-matched $0.05$ & $0.0237$ & $0.995$ & $0.16\times$ & $4.07\times$ & $0.02\times$ & $4{,}725.8\times$ \\
+$V_{\mathrm{lat}}=16$, flux-matched $0.10$ & $0.0473$ & $0.988$ & $0.10\times$ & $1.44\times$ & $0.02\times$ & $15.9\times$ \\
+$V_{\mathrm{lat}}=16$, flux-matched $0.20$ & $0.0947$ & $0.977$ & $0.17\times$ & $0.06\times$ & $0.09\times$ & $1{,}669.6\times$ \\
+$V_{\mathrm{lat}}=16$, flux-matched $0.40$ & $0.1903$ & $0.936$ & $0.14\times$ & $0.14\times$ & $0.01\times$ & $240.8\times$ \\
+$V_{\mathrm{lat}}=16$, flux-matched $0.80$ & $0.3855$ & $0.854$ & $1.22\times$ & $0.55\times$ & $0.04\times$ & $106.4\times$ \\
+$V_{\mathrm{lat}}=16$, rough Haar & $2.0970$ & $0.281$ & $4.12\times$ & $17.27\times$ & $10.35\times$ & $1.5\times$ \\
 \midrule
-$N=32$, $\varepsilon_{\mathrm{adm}} = 0.05$ & $0.0274$ & $0.990$ & $0.03\times$ & $25.74\times$ & $0.06\times$ & $23{,}135.6\times$ \\
-$N=32$, $\varepsilon_{\mathrm{adm}} = 0.40$ & $0.2183$ & $0.912$ & $0.01\times$ & $0.14\times$ & $0.17\times$ & $76.7\times$ \\
-$N=32$, $\varepsilon_{\mathrm{adm}} = 1.60$ & $1.0160$ & $0.439$ & $0.13\times$ & $0.02\times$ & $0.04\times$ & $71.9\times$ \\
-$N=32$, rough Haar & $2.0914$ & $0.337$ & $3.52\times$ & $1.06\times$ & $0.21\times$ & $0.8\times$ \\
+$V_{\mathrm{lat}}=32$, $\varepsilon_{\mathrm{adm}} = 0.05$ & $0.0274$ & $0.990$ & $0.03\times$ & $25.74\times$ & $0.06\times$ & $23{,}135.6\times$ \\
+$V_{\mathrm{lat}}=32$, $\varepsilon_{\mathrm{adm}} = 0.40$ & $0.2183$ & $0.912$ & $0.01\times$ & $0.14\times$ & $0.17\times$ & $76.7\times$ \\
+$V_{\mathrm{lat}}=32$, $\varepsilon_{\mathrm{adm}} = 1.60$ & $1.0160$ & $0.439$ & $0.13\times$ & $0.02\times$ & $0.04\times$ & $71.9\times$ \\
+$V_{\mathrm{lat}}=32$, rough Haar & $2.0914$ & $0.337$ & $3.52\times$ & $1.06\times$ & $0.21\times$ & $0.8\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -208,22 +247,29 @@ $N=32$, rough Haar & $2.0914$ & $0.337$ & $3.52\times$ & $1.06\times$ & $0.21\ti
 \begin{figure}[tb]
 \centering
 \includegraphics[width=\textwidth]{figure/fig1-gauge-bootstrap-chiral.pdf}
-\caption{Left: Certified $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ $D_4$ local-plaquette effective-mass lower bounds $m_{\mathrm{eff,loc}}(0)$ from exact rational $LDL^T$ Schur contraction compared with live $[8, 4, 4, 4]$ $\mathrm{SU}(2)$ Monte Carlo across $\beta \in [0.5, 6.0]$. Right: Fine Landau-fixed $N = 16$ scan showing $D_4$ kernel gap $\min|\lambda(H_W)|$ crossing $0.50$ at $\varepsilon_{\mathrm{adm}}^* = 1.80$ alongside the sharp reversal of $D_4/\mathbb{Z}^4$ $\mathrm{SM}\ 16_L$ phase dispersion on rough Haar orbits~\cite{pollard2026repo}.}
+\caption{Left: Certified $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ $D_4$ local-plaquette effective-mass lower bounds $m_{\mathrm{eff,loc}}(0)$ from exact rational $LDL^T$ Schur contraction compared with live $[8, 4, 4, 4]$ $\mathrm{SU}(2)$ Monte Carlo across $\beta \in [0.5, 6.0]$. Right: Fine Landau-fixed $V_{\mathrm{lat}} = 16$ admissible scan up to $\varepsilon_{\mathrm{adm}} = 1.99$ showing $D_4$ kernel gap $\min|\lambda(H_W)|$ crossing $0.50$ at $\varepsilon_{\mathrm{adm}}^* = 1.80$ alongside the sharp rise in $D_4/\mathbb{Z}^4$ $\mathrm{SM}\ 16_L$ phase dispersion~\cite{pollard2026repo}.}
 \label{fig:gauge-bootstrap}
 \end{figure}
 
-Three concrete conclusions emerge from Table~\ref{tab:gb-overlap} and Figure~\ref{fig:gauge-bootstrap}. First, Landau-fixed $\mathrm{SM}\ 16_L$ phase dispersion is suppressed by $6\times$--$10\times$ on $D_4$ across matched continuum flux up to $0.40$ ($0.01\times$--$0.13\times$ across $\varepsilon_{\mathrm{adm}} \le 1.60$ at $N = 32$) before reversing sharply to $3.52\times$--$4.12\times$ on genuine rough Haar ensembles. Second, frame-independent Berry holonomy stays $11\times$--$100\times$ smaller on $D_4$ across all five matched-flux levels. Third, frame-independent L\"uscher gauge-variation curvature $\delta_\eta$ is genuinely regime-dependent: smaller on $D_4$ at moderate flux ($0.06\times$--$0.55\times$ on $N = 16$ and $0.02\times$--$0.49\times$ on $N = 32$), but larger at ultra-small flux ($1.44\times$--$4.07\times$ flux-matched). Scanning $\varepsilon_{\mathrm{adm}}$ finely locates the empirical half-gap threshold at $\varepsilon_{\mathrm{adm}}^* = 1.80$, where $\min|\lambda(H_W)|$ crosses $0.50$ ($0.499$) before collapsing to $0.308$ at $1.99$ and $0.281$ on rough Haar.
+Three concrete conclusions emerge from Table~\ref{tab:gb-overlap} and Figure~\ref{fig:gauge-bootstrap}. First, Landau-fixed $\mathrm{SM}\ 16_L$ phase dispersion is suppressed by $6\times$--$10\times$ on $D_4$ at small matched continuum flux up to $0.40$, already reverses slightly to $1.22\times$ at matched flux $0.80$ on $V_{\mathrm{lat}} = 16$, and climbs sharply to $3.52\times$--$4.12\times$ on rough Haar ensembles (while the empirical kernel half-gap threshold sits at $\varepsilon_{\mathrm{adm}}^* = 1.80$). Second, contractible Berry holonomy remains $11\times$--$141\times$ smaller on $D_4$ across all five matched-flux levels. Third, frame-independent L\"uscher gauge-variation curvature $\delta_\eta$, which measures the section-independent obstruction to defining the chiral measure, is genuinely regime-dependent: smaller on $D_4$ at moderate flux, yet markedly larger at weak flux, reaching $4.07\times$ at $V_{\mathrm{lat}} = 16$ and a $25.74\times$ penalty at $V_{\mathrm{lat}} = 32$, $\varepsilon_{\mathrm{adm}} = 0.05$. Clarifying how lattice geometry affects admissible chiral measures thus isolates where $D_4$ helps (small-flux dispersion and Berry holonomy) without masking where weak-field gauge-variation curvature still penalizes it.
 
 \needspace{4\baselineskip}
 \begin{theorem}[Continuum Gap and Rough-Orbit Scope Boundary]
 \label{thm:dgsac-scope-boundary}
 Two constructive countermodels separate finite-cutoff bounds from continuum closure:
 \begin{enumerate}
-\item The power-law correlator $C_{\mathrm{pl}}(t) = (1 + t)^{-4}$ is reflection-positive with strictly positive initial effective mass $m_{\mathrm{eff}}(0) = 4\ln 2 > 0$, yet $\inf_{t \ge 0} m_{\mathrm{eff}}(t) = 0$. Consequently, finite-$\tau$ contraction bounds cannot force a positive continuum Yang--Mills mass gap.
+\item The power-law correlator $C_{\mathrm{pl}}(t) = (1 + t)^{-4}$ obeys $2 \times 2$ Hankel reflection positivity with strictly positive initial effective mass $m_{\mathrm{eff}}(0) = 4\ln 2 > 0$, yet $\inf_{t \ge 0} m_{\mathrm{eff}}(t) = 0$. Consequently, finite-$\tau$ contraction bounds cannot force a positive continuum Yang--Mills mass gap.
 \item At the antipodal rough-plaquette limit $\varepsilon = 2$, the $D_4$ admissibility spectral-gap lower bound fails explicitly ($1 - 2 K_{\mathrm{HJL}} < 0$), separating smooth admissible $\mathrm{U}(1)_Y$ chiral determinants from rough-orbit and non-Abelian chiral lattice gauge theory~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Expressing $(1 + t)^{-4} = \tfrac{1}{6}\int_0^\infty s^3 e^{-s(1+t)}\,ds$ verifies complete monotonicity and Hankel positivity, while $\ln\bigl((t+2)/(t+1)\bigr)^4 \to 0$ as $t \to \infty$. For the antipodal limit, substituting $K_{\mathrm{HJL}} > 21$ into $1 - 2 K_{\mathrm{HJL}}$ yields a negative lower bound. Both constructions are machine-checked in Lean~4~\cite{pollard2026repo}.
+Direct algebraic factorization checks $C_{\mathrm{pl}}(t)\,C_{\mathrm{pl}}(t+2) - C_{\mathrm{pl}}(t+1)^2 > 0$ for all $t \ge 0$, while
+\begin{equation}
+\label{eq:gb-powerlaw-decay}
+C_{\mathrm{pl}}(t) \;=\; \frac{1}{6}\int_0^\infty s^3 e^{-s(1+t)}\,ds,
+\qquad
+m_{\mathrm{eff}}(t) \;=\; 4\ln\!\left(\frac{t + 2}{t + 1}\right) \;\longrightarrow\; 0 \quad (t \to \infty).
+\end{equation}
+For the antipodal limit, substituting $K_{\mathrm{HJL}} > 21$ into $1 - 2 K_{\mathrm{HJL}}$ yields a negative lower bound. Both constructions are machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}

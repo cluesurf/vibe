@@ -1,35 +1,38 @@
 \section{Optical Codes}
 \label{sec:optical-codes}
 
-Idealized parallel-clock comparisons of non-Abelian $2T \times \mathbb{Z}_8$ lifted quantum codes against Abelian bivariate-bicycle memory~\cite{bravyi2024,lin2024,panteleev2021} left two decisive gaps: real two-dimensional crossed acousto-optic deflector (AOD) neutral-atom hardware~\cite{bluvstein2024} prohibits trap crossings and stationary bystander pickups, and the exact minimum distances of both $2T \times \mathbb{Z}_8$ and direct four-dimensional $D_4$ codes remained bracketed rather than certified. In parallel, five-dimensional warped $\mathrm{SU}(5)$ grand unification on the golden-ratio orbifold~\cite{gherghetta2000,pollard2026geom} hit a sharp proton-decay wall from TeV-scale $(-, +)$ $X, Y$ Kaluza--Klein gauge bosons whenever the unified $10$-plet sits near the infrared brane.
+Idealized parallel-clock comparisons of non-Abelian $2T \times \mathbb{Z}_8$ lifted quantum codes against Abelian bivariate-bicycle memory~\cite{bravyi2024,lin2024,panteleev2021} left two open engineering questions: real two-dimensional crossed acousto-optic deflector (AOD) neutral-atom hardware~\cite{bluvstein2024} prohibits trap crossings and stationary bystander pickups, and the exact minimum distances of $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ and direct four-dimensional $D_4$ codes remained bracketed rather than certified. In parallel, five-dimensional warped $\mathrm{SU}(5)$ grand unification on the golden-ratio orbifold~\cite{gherghetta2000,pollard2026geom} hit a sharp proton-decay wall from TeV-scale $(-, +)$ $X, Y$ Kaluza--Klein gauge bosons whenever the unified $10$-plet sits near the infrared brane.
 
-Resolving both fronts reveals exact algebraic-hardware tradeoffs. Compiling crossing-free, zero-bystander crossed-AOD schedules preserves the logical error and memory-lifetime advantage of $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ (now certified at exact distance $d = 16$) while surrendering a $2.49\times$ physical clock advantage to IBM's Abelian torus code and a $3.25\times$ clock advantage to four-dimensional twisted single-shot memory. On the warped $\mathrm{SU}(5)$ side, splitting each generation into five bulk multiplets carrying an exact $\mathbb{Z}_3^B$ baryon-number parity~\cite{agashe2005} eliminates all $\Delta B = 1, 2$ proton decay to all orders while opening an exact rational cancellation hyperplane that preserves two-loop gauge unification and cuts Georgi--Jarlskog flavor tension~\cite{georgi1979} by $2.40\times$ without out-of-sample overfitting.
+Resolving both fronts clarifies exact algebraic-hardware tradeoffs. Compiling crossing-free, zero-bystander crossed-AOD schedules preserves the per-cycle logical error advantage of $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ (now certified at exact distance $d = 16$) over IBM's smaller $[[144, 12, 12]]_2$ bivariate-bicycle code while surrendering a $2.49\times$ physical clock advantage to IBM BB12 and an $8.09\times$ clock advantage to four-dimensional twisted single-shot memory ($3.25\times$ faster than IBM BB12). On the warped $\mathrm{SU}(5)$ side, splitting each generation into five bulk multiplets carrying an exact $\mathbb{Z}_3^B$ baryon-number parity~\cite{agashe2005} eliminates all $\Delta B = 1, 2$ proton decay to all orders while opening an exact rational cancellation hyperplane that preserves leading-log gauge unification and cuts Georgi--Jarlskog flavor tension~\cite{georgi1979} by $2.40\times$ inside an $O(1)$ texture scan without out-of-sample overfitting.
 
 \subsection{Optical Routing}
 \label{subsec:optical-routing}
 
-A single two-dimensional crossed-AOD pair drives column tones $X_{\mathrm{active}}$ and row tones $Y_{\mathrm{active}}$, trapping every optical site in the Cartesian product $X_{\mathrm{active}} \times Y_{\mathrm{active}}$. Every parallel move batch $B$ must therefore satisfy two simultaneous hardware laws: strict coordinate order preservation ($x_i < x_j \Leftrightarrow x'_i < x'_j$ and $y_i < y_j \Leftrightarrow y'_i < y'_j$) and strict zero bystander pickup,
-\begin{equation}
+A single two-dimensional crossed-AOD pair drives column tones $X_{\mathrm{active}}$ and row tones $Y_{\mathrm{active}}$, trapping every optical site in the Cartesian product $X_{\mathrm{active}} \times Y_{\mathrm{active}}$. Every parallel move batch $B$ must therefore satisfy strict coordinate order preservation together with zero stationary bystander pickup,
+\begin{align}
 \label{eq:oc-zero-bystander}
-\bigl(X_{\mathrm{active}}(B) \times Y_{\mathrm{active}}(B)\bigr) \setminus \mathrm{src}(B) \;\cap\; \mathcal{O}_{\mathrm{stat}} \;=\; \emptyset,
-\end{equation}
+x_i < x_j \;\Longleftrightarrow\; x'_i < x'_j,
+\qquad
+y_i < y_j \;\Longleftrightarrow\; y'_i < y'_j, \nonumber\\
+\Bigl[\bigl(X_{\mathrm{active}}(B) \times Y_{\mathrm{active}}(B)\bigr) \setminus \mathrm{src}(B)\Bigr] \cap \mathcal{O}_{\mathrm{stat}} \;=\; \emptyset,
+\end{align}
 where $\mathcal{O}_{\mathrm{stat}}$ denotes all stationary occupied traps. By Dilworth's theorem~\cite{dilworth1950}, any strictly decreasing subsequence of length $L$ inside a one-dimensional permutation forces at least $L$ crossing-free batches.
 
 \needspace{4\baselineskip}
 \begin{theorem}[Crossed-AOD Order Preservation and Group-Shift Splitting]
 \label{thm:caod-lds-lower-bound}
-A two-dimensional optical-tweezer move batch incurs zero trap crossings and zero stationary bystander pickups if and only if its horizontal and vertical maps are strictly order-preserving, grid-coherent, and satisfy~\eqref{eq:oc-zero-bystander}. Any permutation containing a strictly decreasing subsequence of length $L$ requires at least $L$ crossing-free batches. Every Abelian cyclic shift on $\mathbb{Z}_M$ decomposes into at most $2$ crossing-free batches, whereas left multiplication by the Hurwitz unit $u_8 \in 2T = \mathrm{SL}(2, 3)$ (order $3$, cycle type $3^8$) exhibits a length-$7$ decreasing subsequence on the canonical $24$-element ordering, forcing at least $7$ crossing-free batches~\cite{pollard2026repo}.
+A two-dimensional optical-tweezer move batch incurs zero trap crossings and zero stationary bystander pickups if and only if its horizontal and vertical maps are grid-coherent and satisfy~\eqref{eq:oc-zero-bystander}. Any permutation containing a strictly decreasing subsequence of length $L$ requires at least $L$ crossing-free batches. Every Abelian cyclic shift on $\mathbb{Z}_M$ decomposes into at most $2$ crossing-free batches, whereas left multiplication by the Hurwitz unit $u_8 \in 2T = \mathrm{SL}(2, 3)$ (order $3$, cycle type $3^8$) exhibits a length-$7$ decreasing subsequence on the canonical $24$-element ordering, forcing at least $7$ crossing-free batches~\cite{pollard2026repo}.
 \end{theorem}
 
 \begin{proof}
 Pigeonhole on a decreasing chain of length $L$ forbids any two elements from sharing an order-preserving batch. An Abelian cyclic shift splits at its single wrap point into two strictly increasing segments. Direct evaluation of the $24$-element Hurwitz multiplication table verifies $u_8^3 = 1$, zero fixed points, and the explicit length-$7$ decreasing chain $(2, 3, 5, 7, 18, 20, 22)$, all machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Our deterministic compiler places atoms on a $4.0\,\mu\mathrm{m}$ SLM+AOD grid, compiles $100\%$ of all $X$ and $Z$ check layers into crossing-free, zero-bystander batches (independently verified in TypeScript across all $275$ batches and $8{,}544$ moves, $0$ crossings, $0$ bystanders), and charges full round-trip motional heating $2\bar{n}(d_b, T_{s,b})$ normalized by shuttled ancillas $m_x + m_z$ alongside idle dephasing ($T_2 = 1.5\,\mathrm{s}$). Table~\ref{tab:oc-aod} reports the compiled batch counts and $2{,}000$-shot matched damped BP-OSD-2~\cite{roffe2020} shootout under Regime~3 stress ($p_{2q} = 4 \times 10^{-3}$, $p_{\mathrm{meas}} = 8 \times 10^{-3}$, $p_{\mathrm{loss}} = 10^{-3}$).
+Our deterministic compiler places atoms on a $4.0\,\mu\mathrm{m}$ SLM+AOD grid, compiles $100\%$ of all $X$ and $Z$ check layers into crossing-free, zero-bystander batches (independently audited across all $275$ batches and $8{,}544$ moves, $0$ crossings, $0$ bystanders), and charges full round-trip motional heating $2\bar{n}(d_b, T_{s,b})$ normalized by shuttled ancillas $m_x + m_z$ alongside idle dephasing ($T_2 = 1.5\,\mathrm{s}$). Table~\ref{tab:oc-aod} reports the compiled batch counts and $2{,}000$-shot matched damped BP-OSD-2~\cite{roffe2020} shootout under high-noise stress with atom loss ($p_{2q} = 4 \times 10^{-3}$, $p_{\mathrm{meas}} = 8 \times 10^{-3}$, $p_{\mathrm{loss}} = 10^{-3}$).
 
 \begin{table}[tb]
 \centering
-\caption{Physical zero-crossing, zero-bystander crossed-AOD compilation and $2{,}000$-shot Regime~3 stress shootout with atom loss~\cite{pollard2026repo}.}
+\caption{Physical zero-crossing, zero-bystander crossed-AOD compilation and $2{,}000$-shot high-noise stress shootout with atom loss (reporting per-round transport error $p_{\mathrm{trans}}$ and logical error rate $p_1$ per cycle)~\cite{pollard2026repo}.}
 \label{tab:oc-aod}
 \scriptsize
 \renewcommand{\arraystretch}{1.08}
@@ -48,16 +51,16 @@ $2T \times \mathbb{Z}_8$ $[[384, 8, d]]_3$ & Phys.\ AOD & $68$ & $5.60$ & $1.07 
 \end{tabular}
 \end{table}
 
-Two architectural facts stand out in Table~\ref{tab:oc-aod} and Figure~\ref{fig:optical-codes}. First, under physical crossed-AOD routing, $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ keeps a decisive $6.77\times$ lower per-cycle logical error ($7/2{,}000$ versus $70/2{,}000$), $1.69\times$ more logical cycles per dedicated atom ($23.77$ versus $14.06$), and $4.21\times$ longer passive memory lifetime ($4.077$ versus $0.968\,\mathrm{s}/\mathrm{atom}$) than IBM BB12, even with $2.57\times$ higher transport noise. Second, because Abelian cyclic shifts split into $24$ batches versus $68$ for fixed-layout non-Abelian $2T$ generators, IBM BB12 runs $2.49\times$ faster physically ($14.52$ versus $5.83\,\mathrm{Hz}$), while four-dimensional twisted single-shot memory~\cite{bombin2015} runs $3.25\times$ faster still ($47.15\,\mathrm{Hz}$) by cutting rounds per cycle from $12$ to $1$ at the cost of higher Regime~3 error ($5.15 \times 10^{-3}$). Naive Euclidean $2$-opt layouts without AOD grid coherence suffer a $13.50\times$ batch blowup ($918$ versus $68$) on $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$, and rushing shuttles to $0.4\,T_s^*$ drives phonon heating up $1{,}605\times$ ($6{,}999.9$ versus $4.362$ phonons/round) and collapses $0/500$ failures to $500/500$.
+Table~\ref{tab:oc-aod} and Figure~\ref{fig:optical-codes} expose three concrete hardware tradeoffs and benchmark caveats. First, under physical crossed-AOD routing, $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ achieves $6.77\times$ lower per-cycle logical error than IBM BB12 ($7 \pm 2.6$ versus $70 \pm 8.4$ failures over $2{,}000$ shots, carrying $\sim 38\%$ Poisson uncertainty on the $7$ events) and $1.69\times$ more logical cycles per dedicated atom ($23.77$ versus $14.06$). Because passive lifetime equals cycles per atom divided by $f_{\mathrm{phys}}$, slower clock rates mechanically inflate wall-clock lifetime: the $4.21\times$ lifetime ratio reflects both the $1.69\times$ cycle gain and the $2.49\times$ slowdown (the same effect makes physical IBM BB12 appear longer-lived than ideal BB12). Second, Abelian cyclic shifts split into $24$ batches versus $68$ for fixed-layout $2T$ generators, giving IBM BB12 a $2.49\times$ clock lead and four-dimensional twisted single-shot memory~\cite{bombin2015} an $8.09\times$ lead over $2T \times \mathbb{Z}_8$ ($3.25\times$ over BB12) at higher error. Third, $[[384, 8, 16]]_2$ uses $768$ atoms versus $288$ for BB12. Bravyi et al.'s larger Abelian $[[288, 12, 18]]_2$ code~\cite{bravyi2024} ($576$ atoms, $12$ logical qubits, $d = 18$) retains the $2$-batch shift advantage and sets an essential next-stage baseline. Naive Euclidean $2$-opt layouts blow up batch count $13.50\times$ ($918$ versus $68$), and rushing shuttles to $0.4\,T_s^*$ drives heating up $1{,}605\times$ and collapses $0/500$ failures to $500/500$.
 
 \subsection{Exact Distances}
 \label{subsec:exact-distances}
 
-Pairing Stern-2 information-set upper bounds with dual-logical-constrained minimum-remaining-values branch-and-bound and disjoint-check packing closes every open minimum-distance bracket exactly ($d_{\mathrm{lb}} = d_{\mathrm{ub}}$). Independent TypeScript Gaussian elimination over $\mathbb{F}_2$ and $\mathbb{F}_3$ confirms every minimum-weight witness lies in the orthogonal dual kernel and outside the stabilizer rowspace. Table~\ref{tab:oc-distances} records the exact certifications, establishing $[[384, 8, 16]]_2$ for girth-$8$ $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ ($4$ distance units above IBM BB12) and exact $(d_X, d_Z) = (18, 6)$ for the direct four-dimensional $D_4$ $V = 9$ qutrit code.
+Pairing Stern-2 information-set upper bounds with dual-logical-constrained minimum-remaining-values branch-and-bound and disjoint-check packing certifies exact minimum distances ($d_{\mathrm{lb}} = d_{\mathrm{ub}}$) across four target codes, with independent Gaussian elimination over $\mathbb{F}_2$ and $\mathbb{F}_3$ confirming every minimum-weight witness lies in the dual kernel outside the stabilizer rowspace. Table~\ref{tab:oc-distances} records the four certified codes: IBM BB12 ($d = 12$), 4D twisted ($d = 8$), girth-$8$ $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ ($[[384, 8, 16]]_2$), and direct four-dimensional $D_4$ $V = 9$ $\mathbb{F}_3$ ($(d_X, d_Z) = (18, 6)$, not included in the AOD shootout). The distance $d$ of the qutrit $2T \times \mathbb{Z}_8$ $\mathbb{F}_3$ code in Table~\ref{tab:oc-aod} remains uncertified.
 
 \begin{table}[tb]
 \centering
-\caption{Exact exhaustive minimum-distance certification across all four benchmarked quantum LDPC codes~\cite{pollard2026repo}.}
+\caption{Exact exhaustive minimum-distance certification across four target quantum LDPC codes~\cite{pollard2026repo}.}
 \label{tab:oc-distances}
 \scriptsize
 \renewcommand{\arraystretch}{1.08}
@@ -77,7 +80,7 @@ Direct 4D $D_4$ $V=9$ ($n=288, k=6$) & $\mathbb{F}_3$ & $d_X \in [13, 18], d_Z =
 \begin{figure}[tb]
 \centering
 \includegraphics[width=\textwidth]{figure/fig4-aod-codes-and-su5.pdf}
-\caption{Left: Physical crossed-AOD clock rate versus Regime~3 logical error rate per cycle across the four neutral-atom codes, showing the exact Pareto frontier between $2T \times \mathbb{Z}_8$ $[[384, 8, 16]]_2$, IBM BB12, and four-dimensional twisted single-shot memory. Right: Held-out $\mathrm{CV}_{P9}$ flavor error versus coupled two-loop UV threshold spread $\Delta\delta_{\mathrm{UV}}$ across the four $\mathbb{Z}/24$ bulk-split tiers~\cite{pollard2026repo}.}
+\caption{Left: Physical crossed-AOD clock rate versus high-noise stress logical error rate per cycle across four neutral-atom codes, showing the Pareto frontier connecting $2T \times \mathbb{Z}_8$ $[[384, 8, 16]]_2$, IBM BB12, and four-dimensional twisted single-shot memory. Right: Georgi--Jarlskog RMS and held-out $7$-observable zero-leakage cross-validation error across the four $\mathbb{Z}/24$ bulk-split tiers indexed by discrete bulk-parameter count $k_d \in \{9, 10, 11, 12\}$~\cite{pollard2026repo}.}
 \label{fig:optical-codes}
 \end{figure}
 
@@ -91,7 +94,7 @@ Every dimension-five and dimension-six $\Delta B = 1$ proton-decay operator ($Q 
 \needspace{4\baselineskip}
 \begin{theorem}[$\mathbb{Z}_3^B$ Proton Stability and Split-$\mathrm{SU}(5)$ Cancellation]
 \label{thm:caod-z3b-split-su5}
-Under the five-multiplet $\mathbb{Z}_3^B$ assignment $(1, 8, 0, 8, 0) \bmod 9$ with $q(5_H) = 0$, every $\Delta B = 1$ and $\Delta B = 2$ operator is strictly forbidden while Standard Model Yukawas, $L L H H$, and $Q^9 L^3$ are permitted. For a four-multiplet split $10_Q + 10_{u,e} + \bar{5}_d + \bar{5}_L$, imposing $q(5_H) = 0 \pmod 3$ forces $L L H H$ to vanish whenever $Q Q Q L$ is forbidden, whereas $q(5_H) = 1 \pmod 3$ admits $(q_Q, q_{u,e}, q_d, q_L, q_H) = (0, 2, 1, 2, 1) \pmod 3$ preserving both Yukawas and $L L H H$. Moreover, infrared bulk-split $10$-plet thresholds preserve the unified two-loop differential invariant if and only if the localization weights $w_i = \max(0, \tfrac{1}{2} - c_i)$ lie on the exact rational hyperplane
+Under the five-multiplet $\mathbb{Z}_3^B$ assignment $(1, 8, 0, 8, 0) \bmod 9$ with $q(5_H) = 0$, every $\Delta B = 1$ and $\Delta B = 2$ operator is strictly forbidden while Standard Model Yukawas, $L L H H$, and $Q^9 L^3$ are permitted. For a four-multiplet split $10_Q + 10_{u,e} + \bar{5}_d + \bar{5}_L$, imposing $q(5_H) = 0 \pmod 3$ forces $L L H H$ to vanish whenever $Q Q Q L$ is forbidden, whereas $q(5_H) = 1 \pmod 3$ admits $(q_Q, q_{u,e}, q_d, q_L, q_H) = (0, 2, 1, 2, 1) \pmod 3$ preserving both Yukawas and $L L H H$. Moreover, infrared bulk-split $10$-plet thresholds preserve the leading-log one-loop differential unification invariant if and only if the localization weights $w_i = \max(0, \tfrac{1}{2} - c_i)$ lie on the exact rational hyperplane
 \begin{equation}
 \label{eq:oc-split-cancel}
 \Delta_{\mathrm{split}} \;=\; \frac{7}{8} w_Q - \frac{5}{8} w_u - \frac{1}{4} w_e \;=\; 0,
@@ -100,34 +103,39 @@ witnessed on the $\mathbb{Z}/24$ lattice by $(w_Q, w_u, w_e) = (\tfrac{5}{24}, \
 \end{theorem}
 
 \begin{proof}
-Direct modular arithmetic in $\mathbb{Z}/9\mathbb{Z}$ and $\mathbb{Z}/3\mathbb{Z}$ verifies all operator selection rules and both halves of the four-multiplet dichotomy. Summing the $\mathrm{SU}(3) \times \mathrm{SU}(2) \times \mathrm{U}(1)_Y$ Dynkin indices of $Q_L, u_R^c, e_R^c$ inside $I(v_1, v_2, v_3) = v_2 - \tfrac{5}{12}v_1 - \tfrac{7}{12}v_3$ yields~\eqref{eq:oc-split-cancel}, machine-checked in Lean~4~\cite{pollard2026repo}.
+Direct modular arithmetic in $\mathbb{Z}/9\mathbb{Z}$ and $\mathbb{Z}/3\mathbb{Z}$ verifies all operator selection rules and both halves of the four-multiplet dichotomy. Summing the $\mathrm{SU}(3) \times \mathrm{SU}(2) \times \mathrm{U}(1)_Y$ Dynkin indices of $Q_L, u_R^c, e_R^c$ inside the leading-log invariant
+\begin{equation}
+\label{eq:oc-proof-inv}
+I(v_1, v_2, v_3) \;=\; v_2 - \frac{5}{12} v_1 - \frac{7}{12} v_3
+\end{equation}
+yields~\eqref{eq:oc-split-cancel}, machine-checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Split Unification}
 \label{subsec:split-unification}
 
-Evaluating the full two-loop warped Bessel Kaluza--Klein threshold sums at $L_5 = 34$ ($\Lambda_{\mathrm{UV}} = M_5 = 2.656\,k$, truncation stability $\le 6.25 \times 10^{-4}$ between $N = 200$ and $400$) confirms the exact cancellation law~\eqref{eq:oc-split-cancel}. Moving the third generation onto the $\mathbb{Z}/24$ cancellation point $(c_{Q3}, c_{u3}, c_{e3}) = (\tfrac{7}{24}, \tfrac{5}{24}, \tfrac{12}{24})$ improves the minimal traceless UV threshold spread to $\Delta\delta_{\mathrm{UV}} = 0.0382$ ($0.480\times$ the single-mode naive dimensional analysis scale $1/(4\pi)$ and $0.096\times$ the $\mathrm{SU}(5)$ scale $5/(4\pi)$), whereas naively pushing $e_3^c$ to the UV brane at $(0, 0, \tfrac{12}{24})$ blows the spread up to $0.8699$ ($10.93\times$ single-mode NDA, failing both bounds).
+Evaluating the full two-loop warped Bessel Kaluza--Klein threshold sums at $L_5 = 34$ ($\Lambda_{\mathrm{UV}} = M_5 = 2.656\,k$, truncation stability $\le 6.25 \times 10^{-4}$ between $N = 200$ and $400$) confirms the cancellation law~\eqref{eq:oc-split-cancel}. Moving the third generation onto the $\mathbb{Z}/24$ cancellation point lowers the minimal traceless UV threshold spread to $\Delta\delta_{\mathrm{UV}} = 0.0382$ ($0.48\times$ the single-mode naive dimensional analysis scale and $0.10\times$ the $\mathrm{SU}(5)$ scale), whereas naively pushing $e_3^c$ to the UV brane blows the spread up to $0.8699$ ($10.9\times$ single-mode NDA, failing both bounds).
 
 \begin{table}[tb]
 \centering
-\caption{Zero-leakage $\mathrm{CV}_{P9}$ flavor tiers under PDG 2024 targets ($18$ observables, $2{,}000$ matched stars-and-bars uniform lattice nulls per tier)~\cite{pdg2024,pollard2026repo}.}
+\caption{Zero-leakage $10$-train / $7$-held-out cross-validation flavor tiers (discrete bulk-parameter count $k_d$) under PDG 2024 targets ($18$ observables with top mass fixing the overall scale, $2{,}000$ matched stars-and-bars uniform lattice nulls per tier)~\cite{pdg2024,pollard2026repo}.}
 \label{tab:oc-flavor}
 \scriptsize
 \renewcommand{\arraystretch}{1.08}
-\setlength{\tabcolsep}{3.4pt}
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-Tier & $k_d$ & All-$18$ RMS & GJ RMS (dex) & $\mathrm{BIC}_{\chi^2}$ & $\mathrm{CV}$ Held-$7$ (dex) & Null $p_{\mathrm{CV}}$ ($z$) & Coupled $\Delta\delta_{\mathrm{UV}}$ \\
+Tier & $k_d$ & All-$18$ & GJ (dex) & $\mathrm{BIC}_{\chi^2}$ & Held-$7$ (dex) & Null $p_{\mathrm{CV}}$ ($z$) & $\Delta\delta_{\mathrm{UV}}$ \\
 \midrule
-Unsplit baseline & $9$ & $0.3041$ & $0.4752$ & $104{,}206.3$ & $0.5887$ & $1.67 \times 10^{-2}$ ($-1.82$) & $0.0425$ (unsafe $\tau_p$) \\
-Uniform $10_e$ shift & $10$ & $0.3041$ & $0.4752$ & $104{,}209.2$ & $2.0537$ & $5.38 \times 10^{-1}$ ($+0.09$) & $0.0425$ \\
-Unification-safe split & $11$ & $0.2665$ & $0.1981$ & $12{,}159.5$ & $0.5903$ & $1.92 \times 10^{-2}$ ($-1.78$) & $0.1150$ ($0.289\times$ NDA) \\
-Full $3$-shift split & $12$ & $0.1943$ & $0.2039$ & $11{,}589.4$ & $1.1562$ & $2.64 \times 10^{-1}$ ($-0.76$) & $0.1861$ ($0.468\times$ NDA) \\
+Unsplit baseline & $9$ & $0.3041$ & $0.4752$ & $104{,}206.3$ & $0.5887$ & $1.67 \times 10^{-2}$ ($-1.82$) & $0.0425$ (unsafe) \\
+Uniform $10_e$ & $10$ & $0.3041$ & $0.4752$ & $104{,}209.2$ & $2.0537$ & $5.38 \times 10^{-1}$ ($+0.09$) & $0.0425$ \\
+Safe split & $11$ & $0.2665$ & $0.1981$ & $12{,}159.5$ & $0.5903$ & $1.92 \times 10^{-2}$ ($-1.78$) & $0.1150$ ($0.29\times$ NDA) \\
+Full $3$-shift & $12$ & $0.1943$ & $0.2039$ & $11{,}589.4$ & $1.1562$ & $2.64 \times 10^{-1}$ ($-0.76$) & $0.1861$ ($0.47\times$ NDA) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:oc-flavor} and Figure~\ref{fig:optical-codes} isolate the exact predictive window of bulk-split $10$-plets under strict $10$-train / $7$-held-out zero-leakage cross-validation (dual SVD versus $Y Y^\dagger$ agreement $\le 2.33 \times 10^{-10}$). A generation-uniform shift ($k_d = 10$) fails completely because $m_b/m_\tau$ and $m_d/m_e$ carry opposite-sign Georgi--Jarlskog tensions, while unconstrained three-shift splitting ($k_d = 12$) overfits out of sample ($1.1562\,\mathrm{dex}$, $p_{\mathrm{CV}} = 0.264$). Coupling $n_{u3}$ to $n_{e3}$ along~\eqref{eq:oc-split-cancel} ($k_d = 11$) cuts Georgi--Jarlskog RMS by $2.40\times$ ($0.4752 \to 0.1981\,\mathrm{dex}$), cuts $\mathrm{BIC}_{\chi^2}$ by $8.57\times$, preserves held-out statistical significance ($0.5903\,\mathrm{dex}$, $p_{\mathrm{CV}} = 1.92 \times 10^{-2}$ on $1{,}982/2{,}000$ finite null trials), and stays proton-safe with $\Delta\delta_{\mathrm{UV}} = 0.1150$ ($0.289\times$ $\mathrm{SU}(5)$ NDA).
+Table~\ref{tab:oc-flavor} and Figure~\ref{fig:optical-codes} isolate the exact predictive window of bulk-split $10$-plets under zero-leakage cross-validation ($1$ overall scale fixed at $m_t$, $10$ training observables, $7$ held-out ratios, dual SVD agreement $\le 2.33 \times 10^{-10}$). A generation-uniform shift ($k_d = 10$) fails because $m_b/m_\tau$ and $m_d/m_e$ carry opposite-sign Georgi--Jarlskog tensions, while unconstrained three-shift splitting ($k_d = 12$) overfits out of sample. Coupling the third-generation localization weights $w_{u3}$ and $w_{e3}$ along~\eqref{eq:oc-split-cancel} ($k_d = 11$) cuts Georgi--Jarlskog RMS by $2.40\times$ and $\mathrm{BIC}_{\chi^2}$ by $8.57\times$ while staying proton-safe and NDA-compliant. This remains a coarse $O(1)$ bulk-localization texture scan rather than a precision Standard Model fit ($\mathrm{BIC}_{\chi^2} = 12{,}159.5$, held-out $0.590\ \mathrm{dex}$ or $3.9\times$ factor error, flat relative to the unsplit $0.589\ \mathrm{dex}$ baseline at $z = -1.78$). Moreover, at $M_{\mathrm{KK}} = 3.46\,\mathrm{TeV}$ with five bulk multiplets per generation, full phenomenological viability still requires addressing warped electroweak precision ($S, T, Z b \bar{b}$ custodial protection~\cite{aguiar2003}), $\Delta F = 2$ flavor-changing neutral currents ($\epsilon_K$), LHC Kaluza--Klein gluon bounds, stable or long-lived $\mathbb{Z}_3^B$-charged exotics, and five-dimensional gauge perturbativity.
 
 \needspace{4\baselineskip}
 \begin{theorem}[Finite-Size Routing and Effective-Model Scope Boundary]
@@ -136,5 +144,5 @@ The finite-size crossed-AOD neutral-atom benchmarks ($n < 1{,}000$) and discrete
 \end{theorem}
 
 \begin{proof}
-Constructive separation witnesses exhibit finite-length code parameter bounds ($n \le 384$) and positive discrete parameter counts ($k_d = 11 > 0$) inside the Lean~4 scope ledger~\cite{pollard2026repo}.
+Constructive separation witnesses verified in Lean~4 exhibit finite-length code bounds ($n \le 384$), strict physical clock-penalty scaling $f_{\mathrm{ideal}} / \rho < f_{\mathrm{ideal}}$ for $\rho > 1$, and continuous Yukawa non-uniqueness ($y_A \neq y_B > 0$ satisfying the identical $\mathbb{Z}_3^B$ charge constraint with distinct physical masses)~\cite{pollard2026repo}.
 \end{proof}

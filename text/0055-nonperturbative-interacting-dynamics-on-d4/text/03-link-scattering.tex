@@ -1,9 +1,9 @@
 \section{Link Scattering}
 \label{sec:link-scattering}
 
-Single-plaquette non-Abelian quantum-link models restore local gauge covariance and single-spinor $2\pi$ double-cover monodromy on a fixed clock, yet leave two central Lorentzian questions untouched. Can non-Abelian $2T = \mathrm{SL}(2, 3)$ quantum links~\cite{kogut1975,chandrasekharan1997} support genuine multi-plaquette three-dimensional dynamics, live two-defect fermionic exchange statistics, and confining electric-flux strings inside one exact gauge-invariant Hilbert space? And on foliation-free Poisson causal sets~\cite{bombelli1987,johnston2009}, can free retarded propagation be lifted to interacting two-body scattering that preserves exact optical-theorem unitarity and continuous $\mathrm{SO}^+(3, 1)$ boost invariance?
+Single-plaquette non-Abelian quantum-link models restore local gauge covariance and single-spinor $2\pi$ double-cover monodromy on a fixed clock, yet leave two central Lorentzian questions untouched. Can non-Abelian $2T = \mathrm{SL}(2, 3)$ quantum links~\cite{kogut1975,chandrasekharan1997} support genuine multi-plaquette three-dimensional dynamics, live two-defect fermionic exchange statistics, and strong-coupling electric-flux strings inside one exact gauge-invariant Hilbert space? And on foliation-free Poisson causal sets~\cite{bombelli1987,johnston2009}, can free retarded propagation be lifted to interacting two-body scattering that preserves exact optical-theorem unitarity and continuous $\mathrm{SO}^+(3, 1)$ boost invariance?
 
-Both constructions close cleanly at finite cutoff while exposing exact structural boundaries. Combining five-dimensional $j \in \{0, 1/2\}$ Peter--Weyl $2T$ links with local $\mathbb{Z}_2$ Chen--Kapustin--Radi\v cevi\'c (CKR) edge qubits~\cite{chen2018,chen2019} delivers exact multi-plaquette unitarity, live $-1$ fermionic braiding on an $84{,}000$-dimensional three-dimensional T-junction, and linear string confinement on an $11$-plaquette double cube. Independently, forming the exact quantum field theory two-body Feynman coincidence bubble from the Sorkin--Johnston state~\cite{afshordi2012} yields unitary, boost-invariant interacting scattering in two and four dimensions, while exposing a candid finite-density four-dimensional sprinkling variance plateau.
+Both constructions settle concrete finite-cutoff questions while exposing exact structural boundaries. Combining five-dimensional $j \in \{0, 1/2\}$ Peter--Weyl $2T$ links with local $\mathbb{Z}_2$ Chen--Kapustin--Radi\v cevi\'c (CKR) edge qubits~\cite{chen2018,chen2019} delivers exact multi-plaquette unitarity, live $-1$ fermionic braiding on an $84{,}000$-dimensional three-dimensional T-junction, and strong-coupling linear Casimir flux-tube energy on an $11$-plaquette double cube. Independently, forming the two-body Feynman coincidence bubble from the Sorkin--Johnston state~\cite{afshordi2012} yields unitary, boost-invariant contact-RPA scattering in two and four dimensions, while exposing a finite-density four-dimensional sprinkling variance plateau and $+46\%$ mean drift under fixed infrared rank truncation.
 
 \subsection{Multi-Plaquette Links}
 \label{subsec:multi-plaquette-links}
@@ -15,7 +15,16 @@ On each directed edge $e$ of a three-dimensional complex, we assign the exact fi
 \qquad
 H_E(e) \;=\; \diag\!\left(0, \tfrac{3}{4}, \tfrac{3}{4}, \tfrac{3}{4}, \tfrac{3}{4}\right),
 \end{equation}
-carrying commuting left and right $2T = \mathrm{SL}(2, 3)$ gauge representations ($[L(g), R(h)] = 0$), exact covariant parallel-transport matrices $W_e^{\alpha\beta}$, and local $\mathbb{Z}_2$ CKR edge qubits whose hopping operators satisfy $\{U_e, U_{e'}\} = 0$ on edges sharing a vertex and $[U_e, U_{e'}] = 0$ on disjoint edges. The full dynamical discrete-time evolution step combines magnetic plaquette, electric Casimir, and covariant matter-hopping unitaries,
+carrying commuting left and right $2T = \mathrm{SL}(2, 3)$ gauge representations, covariant parallel-transport quantum-link operators $W_e^{\alpha\beta}$ (non-unitary under the finite $j \le 1/2$ truncation, which omits $j = 1$ flux fusion), and local $\mathbb{Z}_2$ CKR edge qubits whose hopping operators satisfy
+\begin{equation}
+\label{eq:ls-ckr-comm}
+[L(g), R(h)] \;=\; 0,
+\qquad
+\{U_e, U_{e'}\} \;=\; 0 \quad (e \cap e' \neq \emptyset),
+\qquad
+[U_e, U_{e'}] \;=\; 0 \quad (e \cap e' = \emptyset).
+\end{equation}
+The full dynamical discrete-time evolution step combines magnetic plaquette, electric Casimir, and covariant matter-hopping unitaries,
 \begin{equation}
 \label{eq:ls-udyn}
 U_{\mathrm{dyn}} \;=\; U_B \, U_E \, U_{\mathrm{hop}}.
@@ -41,34 +50,34 @@ $4$-plaq tet $U_B U_E$ & $15{,}625$ & $3.75 \times 10^{-15}$ & $2.35 \times 10^{
 \end{tabular}
 \end{table}
 
-On the $800{,}000$-dimensional hinge, all three pairwise commutators remain macroscopic ($\|[U_E, U_{\mathrm{hop}}]\| = 0.2694$, $\|[U_B, U_E]\| = 0.3506$, $\|[U_B, U_{\mathrm{hop}}]\| = 0.3588$), two-form CKR plaquette loops satisfy $[U_{\mathrm{dyn}}, W_p^{\mathrm{CKR}}] = 0$ identically, and freezing the links breaks $2T$ Gauss covariance immediately ($0.5227$ on the hinge and $2.8540$ on the local edge gate).
+On the $800{,}000$-dimensional hinge, all three pairwise commutators among $U_B$, $U_E$, and $U_{\mathrm{hop}}$ remain macroscopic ($0.27$ to $0.36$), two-form CKR plaquette loops are conserved identically, and freezing the links breaks $2T$ Gauss covariance immediately (Table~\ref{tab:ls-qca}).
 
 \subsection{Fermionic Braiding}
 \label{subsec:fermionic-braiding}
 
-To resolve live many-body exchange statistics directly inside the gauge-invariant sector, we construct a three-dimensional T-junction ($84{,}000$-dimensional $2T \times \mathbb{Z}_2$ physical Hilbert space, initial $2T$ Gauss error $7.85 \times 10^{-17}$, initial CKR Gauss error $0$) carrying two identical spin-color symmetric ($j = 1$) fundamental $2T$ defects. Executing the six-step unitary T-junction braid $V_6 \cdots V_1$ and a $32$-substep time-sliced single-edge unitary transport ($192$ sequential local gates) both return an exact exchange phase of $-1.000000000000$ (final state error $2.60 \times 10^{-15}$), contrasted against $+1.000000000000$ on the paired bosonic control without $\mathbb{Z}_2$ CKR attachment. Cross-checking the antisymmetric color-singlet ($j = 0$) channel flips both signs cleanly ($+1$ for CKR fermions versus $-1$ for bosons), while on-site double occupancy vanishes identically for identical colors ($0$ versus $1/\sqrt{2} \approx 0.707107$ for opposite colors).
+To resolve live many-body exchange statistics directly inside the gauge-invariant sector, we build a three-dimensional T-junction ($84{,}000$-dimensional $2T \times \mathbb{Z}_2$ physical Hilbert space, Gauss error below $10^{-16}$) carrying two identical spin-color symmetric ($j = 1$) fundamental $2T$ defects. Executing both the six-step unitary T-junction braid $V_6 \cdots V_1$ and a $32$-substep time-sliced single-edge unitary transport ($192$ sequential local gates) returns an exchange phase of $-1$ (state error $2.60 \times 10^{-15}$), contrasted against $+1$ on the paired bosonic control without $\mathbb{Z}_2$ CKR attachment. Cross-checking the antisymmetric color-singlet ($j = 0$) channel flips both signs ($+1$ for CKR fermions versus $-1$ for bosons), while on-site double occupancy vanishes identically for identical colors ($0$ versus $1/\sqrt{2}$ for opposite colors).
 
-A strict distinction separates this many-body braiding result from single-spinor $2\pi$ center monodromy. On the bare $2 \times 2$ fundamental $2T \subset \mathrm{SU}(2)$ representation, the center element $Q_i^2 = -I_2$ and a $32$-step continuous $\mathrm{SU}(2)$ path yield $-1$ versus $+1$ on the adjoint $A_4 \subset \mathrm{SO}(3)$ control. On dressed gauge-invariant $2T$ singlets, however, the vertex Gauss operator acts as $G_x(-I_2) = +1$, so linking internal $2T$ center monodromy to spatial $\mathrm{Spin}(3)$ rotation on physical states still requires explicit spin-color locking.
+A strict distinction separates this many-body braiding result from single-spinor $2\pi$ center monodromy. On the bare $2 \times 2$ fundamental $2T \subset \mathrm{SU}(2)$ representation, the center element $Q_i^2 = -I_2$ and a $32$-step continuous $\mathrm{SU}(2)$ path yield $-1$ versus $+1$ on the adjoint $A_4 \subset \mathrm{SO}(3)$ control. On dressed gauge-invariant $2T$ singlets, however, the vertex Gauss operator acts trivially on $-I_2$, so linking internal $2T$ center monodromy to spatial $\mathrm{Spin}(3)$ rotation on physical states still requires explicit spin-color locking.
 
 \needspace{4\baselineskip}
-\begin{theorem}[CKR Fermionic Braiding and $2T$ Gauge Covariance]
+\begin{theorem}[CKR Fermionic Braiding and $2T$ Pseudoreality]
 \label{thm:mpqcs-ckr-braiding}
 Let $U_{e_1}, U_{e_2}, U_{e_3}$ be local $\mathbb{Z}_2$ CKR hopping operators meeting at a trivalent T-junction vertex with $\{U_{e_a}, U_{e_b}\} = 0$ for $a \neq b$ and $U_{e_a}^2 = I$. Then the six-step T-junction exchange operator satisfies
 \begin{equation}
 \label{eq:ls-t-junction}
 U_{e_2} U_{e_3} U_{e_1} U_{e_2} U_{e_3} U_{e_1} \;=\; -I,
 \end{equation}
-yielding exact fermionic exchange $-1$ (versus $+1$ for commuting bosonic hopping) together with exact on-site Pauli exclusion $(c_\alpha^\dagger)^2 = 0$. Independently, every $U \in \mathrm{SU}(2)$ obeys the pseudoreality identity $\varepsilon U^\dagger = U^T \varepsilon$ certifying $2T$ covariance of $W_e^{\alpha\beta}$, and bare $2T$ double-cover center monodromy gives $Q_i^2 = -I_2$~\cite{pollard2026repo}.
+yielding exact fermionic exchange $-1$ (versus $+1$ for commuting bosonic hopping) together with exact on-site Pauli exclusion $(c_\alpha^\dagger)^2 = 0$. Independently, every $U \in \mathrm{SU}(2)$ obeys the universal pseudoreality identity $\varepsilon U^\dagger = U^T \varepsilon$ underlying $2T$ Gauss-law covariance of $W_e^{\alpha\beta}$, and bare $2T$ double-cover center monodromy gives $Q_i^2 = -I_2$~\cite{pollard2026repo}.
 \end{theorem}
 
 \begin{proof}
-Commuting $U_{e_1}$ past $U_{e_2}$ and $U_{e_3}$ three times using $U_{e_a} U_{e_b} = -U_{e_b} U_{e_a}$ and $U_{e_a}^2 = I$ contracts the six-letter word to $-I$. Nilpotency of fermionic creation operators follows from $\{c_\alpha^\dagger, c_\alpha^\dagger\} = 0$. The $2 \times 2$ pseudoreality identity and Hurwitz quaternion square $Q_i^2 = -I_2$ are verified algebraically inside Lean~4~\cite{pollard2026repo}.
+Moving the left factor $U_{e_1}$ past $U_{e_2}$ and $U_{e_3}$ once each produces two sign flips ($+1$) and cancels $U_{e_1}^2 = I$, reducing the word to $U_{e_2} U_{e_3} U_{e_2} U_{e_3}$. One further swap of $U_{e_3}$ past $U_{e_2}$ cancels both remaining squares and leaves $-I$. Nilpotency of fermionic creation operators follows from $\{c_\alpha^\dagger, c_\alpha^\dagger\} = 0$. The $2 \times 2$ pseudoreality identity and Hurwitz quaternion square $Q_i^2 = -I_2$ are verified algebraically inside Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-\subsection{Confining Strings}
+\subsection{Electric Flux Tubes}
 \label{subsec:confining-strings}
 
-Extending the gauge-invariant $2T$ spin-network basis to a three-dimensional $3 \times 2 \times 2$ double cube ($12$ vertices, $20$ edges, $11$ plaquettes spanning $xy, xz, yz$, vacuum dimension $868$, cross-checked against unprojected $625$-dimensional single-plaquette diagonalization and exact $g_B = 0$ Casimir energies to $0.00 \times 10^0$) lets us measure the static-charge potential $V(R_{L_1})$ across Manhattan graph separations $R_{L_1} \in \{1, 2, 3, 4\}$ (target coordinates $(1, 0, 0)$, $(2, 0, 0)$, $(2, 1, 0)$, and $(2, 1, 1)$ with Euclidean distances $1, 2, \sqrt{5}, \sqrt{6}$). Because off-axis separations $R_{L_1} = 3, 4$ admit $3$ and $12$ shortest staircase paths, string tension $\sigma_E$ is fitted linearly against Manhattan flux-tube length $R_{L_1} \in \{1, 2, 3\}$.
+Extending the gauge-invariant $2T$ spin-network basis to a three-dimensional $3 \times 2 \times 2$ double cube ($12$ vertices, $20$ edges, $11$ plaquettes spanning $xy, xz, yz$, vacuum dimension $868$) allows exact diagonalization of the static-charge potential $V(R_{L_1})$ across Manhattan graph separations $R_{L_1} \in \{1, 2, 3, 4\}$. The basis is cross-checked against unprojected $625$-dimensional single-plaquette diagonalization and exact $g_B = 0$ Casimir energies to machine precision. Target separations correspond to coordinates $(1, 0, 0)$, $(2, 0, 0)$, $(2, 1, 0)$, and $(2, 1, 1)$ with Euclidean distances $1, 2, \sqrt{5}, \sqrt{6}$. Because off-axis separations admit $3$ and $12$ shortest staircase paths, string tension $\sigma_E$ is fitted linearly against Manhattan flux-tube length $R_{L_1} \in \{1, 2, 3\}$.
 
 \begin{table}[tb]
 \centering
@@ -90,19 +99,38 @@ $4.00$ & $3.0800$ & $6.1585$ & $8.5435$ & $10.9704$ & $2.3850$ & $2.4269$ & $2.7
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:ls-string} separates confining electric-flux tubes cleanly from the deconfined negative control. At $g_E^2 = 0$, the incremental energy collapses ($\Delta V(3 \to 4) = 0.0166$) as the potential saturates to a perimeter law. Turning on $g_E^2 \in \{1, 2, 4\}$ restores linear string growth with $\sigma_E = 0.6495, 1.3057, 2.7317$ and $R^2$ rising to $0.9947$.
+Table~\ref{tab:ls-string} sharply distinguishes strong-coupling electric-flux tubes from the deconfined $g_E^2 = 0$ control, where the incremental cost saturates to a perimeter law. At $g_E^2 \in \{1, 2, 4\}$ ($g_E^2 / g_B = 4$--$16$), $\sigma_E$ tracks the bare electric Casimir scale $\frac{3}{4} g_E^2$ ($2.73$ versus $3.00$ at $g_E^2 = 4$). As in any finite-volume strong-coupling lattice gauge theory (including Abelian $\mathrm{U}(1)$, which deconfines in continuum $3+1\mathrm{D}$), this linear Manhattan potential reflects strong-coupling Gauss-law flux-tube counting rather than continuum non-Abelian area-law confinement.
 
 \subsection{Causal Scattering}
 \label{subsec:causal-scattering}
 
-Fixed-clock lattices break continuous Lorentz boosts at finite spacing. Foliation-free Poisson causal sets~\cite{bombelli1987} preserve continuous $\mathrm{SO}^+(3, 1)$ invariance by deriving all operators exclusively from the causal relation matrix $C$ and Hasse link matrix $L$. Starting from Johnston's intrinsic retarded propagator $K_R$~\cite{johnston2009}, Pauli--Jordan commutator $\Delta = K_R - K_R^T$, symmetric kernel $K_{\mathrm{sym}} = \tfrac{1}{2}(K_R + K_R^T)$, and Sorkin--Johnston vacuum $W_{\mathrm{SJ}} = A_1 + \tfrac{i}{2}\Delta \succeq 0$ ($A_1 = \tfrac{1}{2}|i\Delta|$)~\cite{afshordi2012}, the discrete Feynman propagator is $G_F = A_1 + i K_{\mathrm{sym}}$. Using the pointwise causal identity $K_{\mathrm{sym}}^2 = \tfrac{1}{4}\Delta^2$, the exact quantum field theory two-body Feynman coincidence bubble $G_0^{\mathrm{op}} = K_{\mathrm{op}} + i A_{\mathrm{op}} := (+i/\rho)(G_F^*)^2$ decomposes without approximation into
+Fixed-clock lattices break continuous Lorentz boosts at finite spacing. Foliation-free Poisson causal sets~\cite{bombelli1987} preserve continuous $\mathrm{SO}^+(3, 1)$ invariance by deriving all operators solely from the causal relation matrix $C$ and Hasse link matrix $L$. Starting from Johnston's intrinsic retarded propagator $K_R$~\cite{johnston2009}, the Pauli--Jordan commutator $\Delta$, symmetric kernel $K_{\mathrm{sym}}$, Sorkin--Johnston vacuum $W_{\mathrm{SJ}}$~\cite{afshordi2012}, and discrete Feynman propagator $G_F$ are defined by
+\begin{align}
+\label{eq:ls-sj-defs}
+\Delta &\;=\; K_R - K_R^T,
+\qquad
+K_{\mathrm{sym}} \;=\; \frac{1}{2}\bigl(K_R + K_R^T\bigr),
+\qquad
+A_1 \;=\; \frac{1}{2}|i\Delta|, \nonumber\\
+W_{\mathrm{SJ}} &\;=\; A_1 + \frac{i}{2}\Delta \;\succeq\; 0,
+\qquad
+G_F \;=\; A_1 + i K_{\mathrm{sym}}.
+\end{align}
+Because $K_R$ is strictly lower-triangular on causal pairs, entrywise Hadamard multiplication ($\odot$) satisfies the spacelike sparsity identity
+\begin{equation}
+\label{eq:ls-hadamard-sparsity}
+K_{\mathrm{sym}} \odot K_{\mathrm{sym}} \;=\; \frac{1}{4}\Delta \odot \Delta,
+\qquad
+G_0^{\mathrm{op}} \;=\; K_{\mathrm{op}} + i A_{\mathrm{op}} \;:=\; \frac{i}{\rho}\bigl(G_F^* \odot G_F^*\bigr),
+\end{equation}
+where $\rho$ denotes the Poisson sprinkling density. On an untruncated causal set (used in all two-dimensional runs), the two-body Feynman coincidence bubble $G_0^{\mathrm{op}}$ therefore decomposes exactly into
 \begin{align}
 \label{eq:ls-bubble}
 K_{\mathrm{op}} &\;=\; \frac{2}{\rho}\bigl(K_{\mathrm{eff}} \odot A_1\bigr), \\
 A_{\mathrm{op}} &\;=\; \frac{1}{\rho}\!\left(A_1 \odot A_1 - \frac{1}{4}\Delta_{\mathrm{eff}} \odot \Delta_{\mathrm{eff}}\right)
 \;=\; \frac{1}{2\rho}\bigl(W_{\mathrm{eff}} \odot W_{\mathrm{eff}} + W_{\mathrm{eff}}^* \odot W_{\mathrm{eff}}^*\bigr) \;\succeq\; 0,
 \end{align}
-where $\odot$ is the Hadamard product and four-dimensional runs retain an even infrared spectral cap $k_{\mathrm{IR}} = 16$ preserving conjugate $\pm\sigma$ singular-value pairs. By the Schur product theorem, $A_{\mathrm{op}}$ is strictly positive semidefinite with zero silent eigenvalue clamping (minimum observed eigenvalue $-8.31 \times 10^{-16}$ across all runs). Resumming a local contact interaction $V$ produces the Born-resummed T-matrix and on-shell S-matrix,
+where $(K_{\mathrm{eff}}, \Delta_{\mathrm{eff}}, W_{\mathrm{eff}}) = (K_{\mathrm{sym}}, \Delta, W_{\mathrm{SJ}})$ in two dimensions. In four dimensions, the coincidence bubble has a logarithmic ultraviolet divergence, so we define $(K_{\mathrm{eff}}, \Delta_{\mathrm{eff}}, W_{\mathrm{eff}})$ by retaining an even infrared spectral truncation of $k_{\mathrm{IR}} = 16$ conjugate $\pm\sigma$ singular-value pairs. This truncation regulates the four-dimensional bubble without continuum renormalization while breaking the exact spacelike sparsity identity~\eqref{eq:ls-hadamard-sparsity}, yet still guarantees $A_{\mathrm{op}} \succeq 0$ via the Schur product theorem with zero eigenvalue clamping (minimum observed eigenvalue $-8.31 \times 10^{-16}$). For a local symmetric contact potential $V$ (set to $V = g I$ in the numerical runs), resumming a single-$s$-channel contact bubble chain (RPA ansatz, omitting $t$/$u$-channel crossing and inelastic thresholds) yields
 \begin{equation}
 \label{eq:ls-t-s}
 T \;=\; V \bigl(I - G_0^{\mathrm{op}} V\bigr)^{-1},
@@ -113,50 +141,55 @@ S \;=\; I + 2 i A_{\mathrm{op}}^{1/2} T A_{\mathrm{op}}^{1/2}.
 \begin{figure}[tb]
 \centering
 \includegraphics[width=\textwidth]{figure/fig2-qlink-causal-scattering.pdf}
-\caption{Left: Static potential $V(R_{L_1})$ on the three-dimensional $11$-plaquette $2T$ double cube showing linear string confinement for $g_E^2 \ge 1$ versus perimeter saturation at $g_E^2 = 0$. Right: Interacting two-body causal-set cross-section $\sigma_{\mathrm{tot}}(N)$ and Bessel-corrected ensemble RMS across $N = 128$--$1{,}024$ in two and four dimensions~\cite{pollard2026repo}.}
+\caption{Left: Static potential $V(R_{L_1})$ on the three-dimensional $11$-plaquette $2T$ double cube showing strong-coupling linear string tension for $g_E^2 \ge 1$ versus perimeter saturation at $g_E^2 = 0$. Right: Interacting two-body causal-set cross-section $\sigma_{\mathrm{tot}}(N)$ and Bessel-corrected ensemble RMS across $N = 128$--$1{,}024$ in two and four dimensions~\cite{pollard2026repo}.}
 \label{fig:link-scattering}
 \end{figure}
 
 \begin{table}[tb]
 \centering
-\caption{Interacting two-body Feynman-bubble scattering on Poisson causal sets ($m = 1.5$, $g_{2\mathrm{D}} = 14$, $g_{4\mathrm{D}} = 10$, free $g = 0$ gives $\|S - I\|_F = 0$)~\cite{pollard2026repo}.}
+\caption{Interacting two-body Feynman-bubble scattering on Poisson causal sets (scalar mass $m = 1.5$, $g_{2\mathrm{D}} = 14$, $g_{4\mathrm{D}} = 10$, ensemble counts $M_{\mathrm{ens}} = 6, 6, 6, 4$, free $g = 0$ gives $\|S - I\|_F = 0$)~\cite{pollard2026repo}. Boost rows report $N = 256$ $M_{\mathrm{ens}} = 6$ ensemble mean $\|S - I\|_F$.}
 \label{tab:ls-causal}
 \scriptsize
 \renewcommand{\arraystretch}{1.08}
-\setlength{\tabcolsep}{4.0pt}
+\setlength{\tabcolsep}{2.3pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-Ensemble / boost test & $N$ & Mean $\sigma_{\mathrm{tot}}$ or $|\Delta\sigma_{\mathrm{tot}}|$ & Rel.\ RMS or shift & $\|S - I\|_F$ & Optical res. & Unitarity err \\
+Ensemble / boost test & $N$ & $\sigma_{\mathrm{tot}}$ or $|\Delta\sigma|$ & RMS or shift & $\|S - I\|_F$ & Opt.\ res. & Unit.\ err \\
 \midrule
-2D boost $\Lambda_{2\mathrm{D}}$ ($\gamma = 5/3$) & $256$ & $1.78 \times 10^{-15}$ & $0$ poset diffs & $0.930$ & $1.05 \times 10^{-14}$ & $8.53 \times 10^{-15}$ \\
-4D boost $\Lambda_x$ ($\gamma = 5/3$) & $256$ & $1.41 \times 10^{-14}$ & $0$ poset diffs & $1.007$ & $6.04 \times 10^{-15}$ & $9.41 \times 10^{-15}$ \\
-4D boost $\Lambda_{111}$ ($\gamma = 2$) & $256$ & $1.15 \times 10^{-14}$ & $0$ poset diffs & $1.007$ & $5.89 \times 10^{-15}$ & $9.04 \times 10^{-15}$ \\
-4D boost $\Lambda_{111,\mathbb{Z}}$ ($\gamma = 7$) & $256$ & $1.17 \times 10^{-14}$ & $0$ poset diffs & $1.007$ & $5.90 \times 10^{-15}$ & $8.09 \times 10^{-15}$ \\
+2D boost $\Lambda_{2\mathrm{D}}$ ($\gamma = 5/3$) & $256$ & $1.78 \times 10^{-15}$ & $0$ diffs & $0.930$ & $1.05 \times 10^{-14}$ & $8.53 \times 10^{-15}$ \\
+4D boost $\Lambda_x$ ($\gamma = 5/3$) & $256$ & $1.41 \times 10^{-14}$ & $0$ diffs & $1.007$ & $6.04 \times 10^{-15}$ & $9.41 \times 10^{-15}$ \\
+4D boost $\Lambda_{111}$ ($\gamma = 2$) & $256$ & $1.15 \times 10^{-14}$ & $0$ diffs & $1.007$ & $5.89 \times 10^{-15}$ & $9.04 \times 10^{-15}$ \\
+4D boost $\Lambda_{111,\mathbb{Z}}$ ($\gamma = 7$) & $256$ & $1.17 \times 10^{-14}$ & $0$ diffs & $1.007$ & $5.90 \times 10^{-15}$ & $8.09 \times 10^{-15}$ \\
 \midrule
-2D fixed-clock control ($\Lambda_x$) & $288$ & $0.4339 \to 0.4645$ & $7.07\%$ shift & --- & exact & exact \\
-4D fixed-clock $D_{3,1}$ ($\Lambda_{111}$) & $181$ & $0.1024 \to 0.0287$ & $72.00\%$ shift & --- & exact & exact \\
+2D fixed-clock ($\Lambda_x$) & $288$ & $0.4339 \to 0.4645$ & $7.07\%$ & n/a & exact & exact \\
+4D fixed-clock $D_{3,1}$ ($\Lambda_{111}$) & $181$ & $0.1024 \to 0.0287$ & $72.00\%$ & n/a & exact & exact \\
 \midrule
-2D density scan ($m = 6, 6, 6, 4$) & $128 \to 1024$ & $0.4358 \to 0.4120$ & $5.63\% \to 2.18\%$ & $0.933 \to 0.908$ & $\le 4.76 \times 10^{-14}$ & $\le 3.40 \times 10^{-14}$ \\
-4D density scan ($m = 6, 6, 6, 4$) & $128 \to 1024$ & $0.4165 \to 0.6096$ & $20.07\% \to 19.64\%$ & $0.909 \to 1.100$ & $\le 2.43 \times 10^{-14}$ & $\le 3.55 \times 10^{-14}$ \\
+2D density scan & $128$--$1024$ & $0.4358 \to 0.4120$ & $5.63\% \to 2.18\%$ & $0.933 \to 0.908$ & $\le 4.76 \times 10^{-14}$ & $\le 3.40 \times 10^{-14}$ \\
+4D density scan & $128$--$1024$ & $0.4165 \to 0.6096$ & $20.07\% \to 19.64\%$ & $0.909 \to 1.100$ & $\le 2.43 \times 10^{-14}$ & $\le 3.55 \times 10^{-14}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:ls-causal} and Figure~\ref{fig:link-scattering} exhibit both the exact strength and the finite-density ceiling of this construction. Across four distinct $\mathrm{SO}^+(3, 1)$ boosts up to $\gamma = 7$, the causal and link matrices suffer zero changes and the interacting cross-section stays invariant to $\le 1.41 \times 10^{-14}$ ($\le 1.89 \times 10^{-15}$ in two dimensions), while matched-$N$ fixed-clock regular lattices shift by $7.07\%$ (two dimensions) and $72.00\%$ (four-dimensional $D_{3,1}$). Optical-theorem residuals stay $\le 4.76 \times 10^{-14}$ and S-matrix unitarity stays $\le 3.55 \times 10^{-14}$. Across sprinkling densities $N = 128$--$1{,}024$ with Bessel-corrected sample RMS, two-dimensional fluctuations trend downward (log-log slope $-0.3486$, $5.63\% \to 2.18\%$), whereas four-dimensional fluctuations stay near a $10\%$--$20\%$ plateau (slope $+0.0577$) at fixed $k_{\mathrm{IR}} = 16$ and $m = 4$--$6$ ensembles.
+Table~\ref{tab:ls-causal} and Figure~\ref{fig:link-scattering} separate exact algebraic invariance from finite-density limitations. Active Lorentz boosts up to $\gamma = 7$ transform the sprinkled events and causal diamond together, leaving the causal matrix $C$ identical ($0$ diffs) and $\sigma_{\mathrm{tot}}$ invariant to machine precision, whereas fixed-clock regular lattices shift by $7.07\%$ (two dimensions) and $72.00\%$ (four-dimensional $D_{3,1}$) against their unboosted foliation. Optical-theorem and unitarity residuals stay below $5 \times 10^{-14}$ as an exact algebraic consequence of~\eqref{eq:ls-t-s}. Across sprinkling densities $N = 128$--$1{,}024$, two-dimensional fluctuations shrink overall (log-log slope $-0.35$), whereas four-dimensional runs exhibit both a non-shrinking $10\%$--$20\%$ RMS plateau (slope $+0.06$) and a $+46\%$ upward mean cross-section drift ($0.4165 \to 0.6096$) at fixed $k_{\mathrm{IR}} = 16$, reflecting unrenormalized four-dimensional UV sensitivity.
 
 \needspace{4\baselineskip}
 \begin{theorem}[Causal-Set Boost Invariance and Finite-Algebra Boundary]
 \label{thm:mpqcs-boost-and-scope}
-Let $\Lambda \in \mathrm{SO}^+(3, 1)$ be either $\Lambda_x$ ($\gamma = 5/3$) or $\Lambda_{111}$ ($\gamma = 2$). Then $\Lambda$ preserves the strict future-timelike causal relation bidirectionally, leaving the causal matrix $C$, retarded propagator $K_R(C)$, and resummed contact T-matrix strictly invariant. For any real symmetric $K_{\mathrm{op}}$, positive-semidefinite $A_{\mathrm{op}} \succeq 0$, and real symmetric $V$ such that $I - (K_{\mathrm{op}} + i A_{\mathrm{op}}) V$ is invertible, the operators~\eqref{eq:ls-t-s} satisfy the exact optical theorem and unitarity,
+Let $\Lambda \in \mathrm{SO}^+(3, 1)$ be either $\Lambda_x$ ($\gamma = 5/3$) or $\Lambda_{111}$ ($\gamma = 2$). Then $\Lambda$ preserves the strict future-timelike causal relation bidirectionally, leaving the causal matrix $C$, retarded propagator $K_R(C)$, and contact T-matrix invariant (conjugating by $P_\varphi(\cdot)P_\varphi^{-1}$ under any time-order relabeling $\varphi$, with $\Tr(T)$ strictly unchanged). For any real symmetric $K_{\mathrm{op}}$, positive-semidefinite $A_{\mathrm{op}} \succeq 0$, and real symmetric $V$ such that $I - (K_{\mathrm{op}} + i A_{\mathrm{op}}) V$ is invertible, the operators~\eqref{eq:ls-t-s} satisfy
 \begin{equation}
 \label{eq:ls-optical}
 \frac{T - T^\dagger}{2 i} \;=\; T^\dagger A_{\mathrm{op}} T,
 \qquad
 S^\dagger S \;=\; I.
 \end{equation}
-Conversely, every finite-dimensional matrix algebra $M_d(\mathbb{C})$ carries a faithful normalized tracial state $\tau(AB) = \tau(BA)$ and therefore cannot be isomorphic to a continuum Type~$\mathrm{III}_1$ Haag--Kastler local von Neumann factor~\cite{haag1964,pollard2026repo}.
+Conversely, every finite-dimensional matrix algebra $M_d(\mathbb{C})$ ($d \ge 1$) admits the normalized tracial state $\tau(X) = d^{-1}\Tr(X)$ ($\tau(I) = 1$, $\tau(XY) = \tau(YX)$), separating finite-complex quantum-link dynamics and finite-$N$ causal-set scattering from continuum interacting four-dimensional Haag--Kastler Type~$\mathrm{III}_1$ von Neumann factors~\cite{haag1964,pollard2026repo}.
 \end{theorem}
 
 \begin{proof}
-Direct Lorentz-metric preservation $\Lambda^T \eta \Lambda = \eta$ and positivity of the time component on the forward light cone establish bidirectional causal invariance, which leaves every matrix polynomial or resolvent of $C$ unchanged. Multiplying $T^{-1} - (T^\dagger)^{-1} = -2 i A_{\mathrm{op}}$ on the left by $T^\dagger$ and on the right by $T$ yields~\eqref{eq:ls-optical} and $S^\dagger S = I$. Finally, every Type~$\mathrm{III}_1$ factor admits no nonzero finite trace, separating all finite-complex models from continuum algebraic quantum field theory. Both theorems are machine-checked in Lean~4~\cite{pollard2026repo}.
+Direct Lorentz-form preservation $\Lambda^T \eta \Lambda = \eta$ verifies causal order invariance under $\Lambda_x$ and $\Lambda_{111}$, and permutation conjugation preserves the resolvent and $\Tr(T)$. Writing $G_0 = K_{\mathrm{op}} + i A_{\mathrm{op}}$, the resolvent identities $(I - V G_0) T = V$ and $T^\dagger = V + T^\dagger G_0^\dagger V$ yield the inversion-free identity
+\begin{equation}
+\label{eq:ls-proof-optical}
+T - T^\dagger \;=\; T^\dagger (G_0 - G_0^\dagger) T \;=\; 2 i\, T^\dagger A_{\mathrm{op}} T,
+\end{equation}
+which holds even for singular $V$ and directly forces $S^\dagger S = I$. Trace normalization and cyclicity on $M_d(\mathbb{C})$ ($d \ge 1$) are verified in Lean~4~\cite{pollard2026repo}, while non-existence of finite tracial states on Type~$\mathrm{III}_1$ factors is a standard theorem of algebraic quantum field theory~\cite{haag1964}.
 \end{proof}

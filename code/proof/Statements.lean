@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,247` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,259` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3859,7 +3859,35 @@ private def manifest_D4LargeScaleGaugeAndChiralOverlap : List Unit := [
   checkHeadline (@Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_binder_crossing_fss_and_chiral_scope_boundary)
 ]
 
-/-- Complete `2,247`-theorem manifest aggregator summing ALL `399` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4GlueballSDPAndAdmissibleChiralOverlap` (3 headline theorems). -/
+private def manifest_D4GlueballSDPAndAdmissibleChiralOverlap : List Unit := [
+  checkHeadline (@Vibe.D4GlueballSDPAndAdmissibleChiralOverlap.thm_dgsac_hankel_rp_monotonicity_and_glueball_sdp_dual),
+  checkHeadline (@Vibe.D4GlueballSDPAndAdmissibleChiralOverlap.thm_dgsac_u1y_anomaly_cancellation_and_d4_admissibility_gap),
+  checkHeadline (@Vibe.D4GlueballSDPAndAdmissibleChiralOverlap.thm_dgsac_continuum_massgap_and_rough_chiral_scope_boundary)
+]
+
+/-- `Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering` (3 headline theorems). -/
+private def manifest_MultiPlaquette2TQLinkFermionAndCausalSetScattering : List Unit := [
+  checkHeadline (@Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering.thm_mpqcs_ckr_fermionic_exchange_pauli_and_2t_gauss_covariance),
+  checkHeadline (@Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering.thm_mpqcs_causal_set_boost_invariance_and_optical_unitarity),
+  checkHeadline (@Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering.thm_mpqcs_finite_complex_and_twobody_scope_boundary)
+]
+
+/-- `Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus` (3 headline theorems). -/
+private def manifest_MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus : List Unit := [
+  checkHeadline (@Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.thm_mmrt_multisheet_product_cover_monodromy_and_holomorphic_flow),
+  checkHeadline (@Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.thm_mmrt_bondi_mass_monotonicity_and_strand_sbp_energy_identity),
+  checkHeadline (@Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.thm_mmrt_finite_modulus_and_spherical_scri_scope_boundary)
+]
+
+/-- `Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5` (3 headline theorems). -/
+private def manifest_CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5 : List Unit := [
+  checkHeadline (@Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_order_preservation_and_lds_batch_lower_bound),
+  checkHeadline (@Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_z3b_baryon_parity_proton_stability_and_split_su5_unification),
+  checkHeadline (@Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_finite_size_and_effective_model_scope_boundary)
+]
+
+/-- Complete `2,259`-theorem manifest aggregator summing ALL `403` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4259,4 +4287,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_L42UnifiedCausalDynamicsAndLorentzBoundary.length +
   manifest_D4HighOrderLoopBootstrapSDP.length +
   manifest_D4LiftedQLDPCBB12Shootout.length +
-  manifest_D4LargeScaleGaugeAndChiralOverlap.length
+  manifest_D4LargeScaleGaugeAndChiralOverlap.length +
+  manifest_D4GlueballSDPAndAdmissibleChiralOverlap.length +
+  manifest_MultiPlaquette2TQLinkFermionAndCausalSetScattering.length +
+  manifest_MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.length +
+  manifest_CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.length

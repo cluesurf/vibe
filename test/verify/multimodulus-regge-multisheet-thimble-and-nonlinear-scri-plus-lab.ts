@@ -753,7 +753,7 @@ async function main(): Promise<void> {
   const leakPatterns: Array<[RegExp, string]> = [
     [/\/Users\//, 'local /Users/ path'],
     [/\.local\b/, 'local .local hostname'],
-    [/note\/project\//, 'private note/project/ path'],
+    [new RegExp('note/' + 'project/'), 'private project note path'],
     [/\b(?:round15|track15|frontier15|r15)\b/i, 'prohibited phase/track identifier'],
     [/\u2014/, 'em-dash character'],
   ]

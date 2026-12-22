@@ -52,7 +52,7 @@ struct CliArgs {
     #[arg(long)]
     json: bool,
     /// Optional path to write deterministic JSON output
-    #[arg(long)]
+    #[arg(long, alias = "out")]
     output: Option<PathBuf>,
 }
 
