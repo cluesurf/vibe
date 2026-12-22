@@ -9,16 +9,17 @@ Computing the exact massive Johnston causal-set resolvent $K_m$~\cite{johnston20
 \label{subsec:massive-propagators}
 
 Part~1 carries $k_{\mathrm{continuous}} = 5$ fixed continuous parameters ($m = 1.5$, Mandelstam invariant $s = 12.0$, subtraction point $s_0 = 0.0$, renormalized coupling $g_R = 40.0$, lightcone smearing constant $c_\varepsilon = 0.35$) and $k_{\mathrm{discrete}} = 2$ discrete structural choices: four-dimensional Poisson Alexandrov causal diamonds of unit proper-time span $T = 1.0$ and four-volume $V_4 = \pi / 24$ with sprinkling density $\rho_{\mathrm{sp}} = N / V_4$, sampled at $N \in \{128, 256, 512, 1024\}$ across $m_{\mathrm{ens}} = 8$ deterministic SplitMix64 realizations per $N$. From the nearest-neighbor causal link adjacency matrix $L$, the massless Hasse-link propagator, exact lower-triangular massive Johnston retarded propagator $K_m$, and Sorkin--Johnston (SJ) Feynman propagator $G_F$~\cite{johnston2009,sorkin2011,afshordi2012} satisfy
-\begin{equation}
+\begin{align}
 \label{eq:cs-johnston-km}
-K_0 \;=\; \frac{1}{2\pi}\sqrt{\frac{\rho_{\mathrm{sp}}}{6}}\, L,
-\quad
-\left(I + \frac{m^2}{\rho_{\mathrm{sp}}}\, K_0\right) K_m \;=\; K_0,
-\quad
-\Delta_m \;=\; K_m - K_m^T,
-\quad
-G_F \;=\; K_m + i W_m \;=\; K_{\mathrm{sym}} + i A_1,
-\end{equation}
+K_0 &\;=\; \frac{1}{2\pi}\sqrt{\frac{\rho_{\mathrm{sp}}}{6}}\, L,
+&
+\left(I + \frac{m^2}{\rho_{\mathrm{sp}}}\, K_0\right) K_m &\;=\; K_0,
+\\
+\Delta_m &\;=\; K_m - K_m^T,
+&
+G_F &\;=\; K_m + i W_m \;=\; K_{\mathrm{sym}} + i A_1,
+\notag
+\end{align}
 where $W_m$ is the positive-frequency SJ Wightman matrix constructed from the positive eigenspace of $i\Delta_m$ (triangular solve residual $\le 2.02 \times 10^{-18}$, Pauli--Jordan residual $\le 1.59 \times 10^{-13}$, minimum bare spectral eigenvalue $\ge -1.47 \times 10^{-16}$). From the discrete bubble $B(s)$ at $-P^2 = s$, the BPHZ momentum-subtracted bubble and unitarized elastic Lippmann--Schwinger amplitudes with two-body phase space $\rho_{\mathrm{ph}}$ are
 \begin{equation}
 \label{eq:cs-bphz-amp}
