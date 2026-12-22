@@ -84,7 +84,7 @@ namespace TwoSliceD4TransferPositivityAndRefutoFlagships
 open Vibe.D4LoopBootstrapSDP
 open Vibe.D4GlueballSDPAndAdmissibleChiralOverlap
 
-/-! ## Section 1: Unconditional Even-Lag `T_2 = T^dag T >= 0` Positivity & Coupled Even-Lag SDP -/
+/-! ## Section 1: Unconditional Even-Lag `T_2 = T^dag T >= 0` Positivity & Decoupled 4-Block Even-Lag SDP -/
 
 /-- Spectral representation of a single-step correlator `G_1(tau) = sum_k w_k * lam_k^tau`. -/
 def singleStepCorr {n : ℕ} (w lam : Fin n → ℝ) (tau : ℕ) : ℝ :=
@@ -100,7 +100,7 @@ def evenLagCorr {n : ℕ} (w lam : Fin n → ℝ) (m : ℕ) : ℝ :=
 noncomputable def twoStepEffMass (a b : ℝ) : ℝ :=
   -(1 / 2 : ℝ) * Real.log (b / a)
 
-/-- Coupled 4-block feasibility predicate for the paired two-slice even-lag zero-momentum `0++` SDP
+/-- Decoupled 4-block feasibility predicate for the paired two-slice even-lag zero-momentum `0++` SDP
     over `x = (g_0, g_2, g_4, g_6, g_8)`:
     - box bounds `|x_i| <= 1`,
     - finite-slice Cauchy-Schwarz bound `g_0 <= c0Hi`,
