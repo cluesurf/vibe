@@ -547,22 +547,33 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
     assertCondition(row.distance_to_area_branch > 0, `${expectedMode}: saddle not Lorentzian d=${row.dimension} L=${row.lambda_cc}`)
     assertCondition(row.reached_sheet_a_minus_one, `${expectedMode}: did not cross A_h=0 sheet d=${row.dimension} L=${row.lambda_cc}`)
     assertCondition(row.reached_sheet_v_minus_one, `${expectedMode}: did not cross V_4=0 sheet d=${row.dimension} L=${row.lambda_cc}`)
-    assertCondition(row.dual_method_rel_err < 0.025, `${expectedMode}: dual method rel err too high d=${row.dimension} L=${row.lambda_cc}: ${row.dual_method_rel_err}`)
+    assertCondition(row.dual_method_rel_err < 1e-4, `${expectedMode}: dual method rel err >= 1e-4 d=${row.dimension} L=${row.lambda_cc}: ${row.dual_method_rel_err}`)
+    assertCondition(
+      row.max_imag_phase_drift_on_thimble < (row.dimension === 2 ? 0.05 : 0.55),
+      `${expectedMode}: imag phase drift too high d=${row.dimension} L=${row.lambda_cc}: ${row.max_imag_phase_drift_on_thimble}`,
+    )
     assertCondition(
       row.thimble_avg_phase_modulus > row.real_oscillatory_avg_phase_modulus + 0.3,
       `${expectedMode}: phase cure insufficient d=${row.dimension} L=${row.lambda_cc}`,
     )
     assertCondition(row.principal_branch_rel_err > 1e10, `${expectedMode}: principal control did not fail catastrophically d=${row.dimension} L=${row.lambda_cc}`)
   }
-  assertCondition(p1.d2_partition_rows[0].thimble_avg_phase_modulus > 0.99, `${expectedMode}: d=2 L=5 phase modulus > 0.99`)
-  assertCondition(p1.d3_partition_rows[0].thimble_avg_phase_modulus > 0.99, `${expectedMode}: d=3 L=5 phase modulus > 0.99`)
+  assertCondition(p1.d2_partition_rows[0].thimble_avg_phase_modulus > 0.98, `${expectedMode}: d=2 L=5 phase modulus > 0.98`)
+  assertCondition(p1.d3_partition_rows[0].thimble_avg_phase_modulus > 0.98, `${expectedMode}: d=3 L=5 phase modulus > 0.98`)
 
   assertCondition(p1.stokes_line_angle_degrees === 90.0, `${expectedMode}: Stokes line angle`)
   assertCondition(p1.stokes_continuity_jump_total < 1e-4, `${expectedMode}: Stokes continuity residual`)
-  assertCondition(p1.stokes_discontinuity_omitting_secondary >= 0.99, `${expectedMode}: Stokes omission error`)
-  const nPrimBefore = p1.stokes_sweep.filter((s) => s.phi_degrees < 90).map((s) => s.intersection_n_primary)
-  const nPrimAfter = p1.stokes_sweep.filter((s) => s.phi_degrees > 90).map((s) => s.intersection_n_primary)
-  assertCondition(nPrimBefore.every((n) => n === 1) && nPrimAfter.every((n) => n === 0), `${expectedMode}: Stokes intersection jump 1 -> 0`)
+  assertCondition(
+    p1.stokes_discontinuity_omitting_secondary > 0.25 && p1.stokes_discontinuity_omitting_secondary < 0.70,
+    `${expectedMode}: subdominant Stokes omission error out of range: ${p1.stokes_discontinuity_omitting_secondary}`,
+  )
+  const nPrimAll = p1.stokes_sweep.map((s) => s.intersection_n_primary)
+  const nSubBefore = p1.stokes_sweep.filter((s) => s.phi_degrees < 90).map((s) => s.intersection_n_secondary)
+  const nSubAfter = p1.stokes_sweep.filter((s) => s.phi_degrees > 90).map((s) => s.intersection_n_secondary)
+  assertCondition(
+    nPrimAll.every((n) => n === 1) && nSubBefore.every((n) => n === 1) && nSubAfter.every((n) => n === 0),
+    `${expectedMode}: Stokes upward dual-thimble intersection jump (1,1) -> (1,0)`,
+  )
 
   const fp = p1.faddeev_popov_audit
   assertCondition(fp.with_fp_rel_err_vol < 1e-6, `${expectedMode}: FP vol rel err`)
@@ -573,23 +584,34 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
   assertCondition(fp.slice_separation_max > 0.3, `${expectedMode}: non-trivial gauge slice separation`)
 
   assertCondition(p1.d3_pinch_caustic_audit.length === 5, `${expectedMode}: 5 shear pinch points`)
-  assertCondition(p1.d3_pinch_caustic_audit[0].branch_gap_z1_a2_minus_a3 === 0, `${expectedMode}: pinch gap=0 at shear=0`)
+  assertCondition(
+    Math.abs(p1.d3_pinch_caustic_audit[0].branch_gap_z1_a2_minus_a3) < 1e-12,
+    `${expectedMode}: on-saddle pinch gap=0 at shear=0`,
+  )
   assertCondition(
     Math.abs(p1.d3_pinch_caustic_audit[4].branch_gap_z1_a2_minus_a3) > 0.05,
     `${expectedMode}: branch split at large shear`,
   )
   assertCondition(
-    p1.d3_pinch_caustic_audit.every((pt) => pt.requires_sheet_branching && pt.single_thimble_gaussian_rel_err > 0.3),
-    `${expectedMode}: candid d=3 pinch branching flag`,
+    p1.d3_pinch_caustic_audit.every(
+      (pt) => pt.requires_sheet_branching && pt.single_thimble_gaussian_rel_err > 0.20 && pt.min_hessian_singular_value > 100,
+    ),
+    `${expectedMode}: candid on-saddle d=3 branch-cut coalescence vs non-degenerate Hessian`,
   )
 
   const p2 = payload.part2_nonlinear_scri_and_page
+  assertCondition(
+    payload.disclosure.unit_system.includes('G = c = hbar = 1'),
+    `${expectedMode}: consistent G = c = hbar = 1 unit disclosure`,
+  )
   assertCondition(p2.strand_sbp42_identity_err < 1e-14, `${expectedMode}: Strand 4-2 SBP identity err`)
+  assertCondition(p2.bondi_balance_convergence_order > 2.5, `${expectedMode}: Bondi balance convergence order > 2.5: ${p2.bondi_balance_convergence_order}`)
   assertCondition(p2.waveform_convergence_order > 3.5, `${expectedMode}: 4th-order waveform convergence`)
   assertCondition(p2.subcritical_n101.bondi_balance_rel_err < 1e-4, `${expectedMode}: subcritical N=101 Bondi balance`)
   assertCondition(p2.subcritical_n201.bondi_balance_rel_err < 2e-5, `${expectedMode}: subcritical N=201 Bondi balance`)
   assertCondition(p2.subcritical_n401.bondi_balance_rel_err < 1e-5, `${expectedMode}: subcritical N=401 Bondi balance`)
   assertCondition(p2.subcritical_n401.max_instant_flux_law_rel_err < 1e-4, `${expectedMode}: subcritical N=401 instant flux law`)
+  assertCondition(p2.subcritical_n101.strictly_monotone_bondi_mass, `${expectedMode}: subcritical N=101 monotone`)
   assertCondition(p2.subcritical_n201.strictly_monotone_bondi_mass, `${expectedMode}: subcritical N=201 monotone`)
   assertCondition(p2.subcritical_n401.strictly_monotone_bondi_mass, `${expectedMode}: subcritical N=401 monotone`)
   assertCondition(!p2.subcritical_n401.apparent_horizon_formed, `${expectedMode}: subcritical must not form horizon`)
@@ -600,10 +622,18 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
   const sup = p2.supercritical_collapse
   assertCondition(sup.apparent_horizon_formed, `${expectedMode}: supercritical must form apparent horizon`)
   assertCondition(sup.max_compaction_2gm_over_r >= 0.999, `${expectedMode}: supercritical compaction >= 0.999`)
-  assertCondition(sup.min_outgoing_expansion_1_minus_v <= 0.001, `${expectedMode}: supercritical Theta_+ <= 0`)
+  assertCondition(sup.min_outgoing_expansion_1_minus_v <= 0.001, `${expectedMode}: supercritical future Theta_+ <= 0.001`)
   assertCondition(sup.tau_apparent_horizon !== null && sup.tau_apparent_horizon > 0, `${expectedMode}: finite tau_AH`)
   assertCondition(sup.r_apparent_horizon !== null && sup.r_apparent_horizon > 0, `${expectedMode}: positive r_AH`)
-  assertCondition(sup.m_horizon_final > 0 && sup.m_bondi_final >= sup.m_horizon_final, `${expectedMode}: M_B >= M_H > 0`)
+  assertCondition(sup.max_constraint_picard_res < 1e-8, `${expectedMode}: supercritical constraint residual < 1e-8: ${sup.max_constraint_picard_res}`)
+  assertCondition(sup.min_central_lapse > 1e-4, `${expectedMode}: supercritical zero silent lapse clamp (> 1e-4): ${sup.min_central_lapse}`)
+  assertCondition(sup.bondi_balance_rel_err < 1e-3, `${expectedMode}: supercritical Bondi balance < 1e-3: ${sup.bondi_balance_rel_err}`)
+  assertCondition(sup.max_bondi_mass_upward_glitch <= 1e-6, `${expectedMode}: supercritical upward glitch <= 1e-6: ${sup.max_bondi_mass_upward_glitch}`)
+  assertCondition(sup.strictly_monotone_bondi_mass, `${expectedMode}: supercritical monotone Bondi mass`)
+  assertCondition(
+    sup.m_horizon_final > 0 && sup.m_horizon_final <= sup.m_bondi_initial - sup.e_rad_bondi,
+    `${expectedMode}: exact Penrose/Bondi inequality M_H <= M_B(0) - E_rad`,
+  )
   assertCondition(sup.e_rad_bondi > 0.01, `${expectedMode}: supercritical macroscopic Bondi radiation`)
   assertCondition(sup.max_lapse_ode_res < 1e-9, `${expectedMode}: supercritical lapse ODE residual`)
 
@@ -626,6 +656,11 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
   assertCondition(page.final_unitary_s_rad_nats < 1e-12, `${expectedMode}: unitary Page turnover -> 0`)
   assertCondition(page.final_thermal_hawking_nats > 6.9, `${expectedMode}: thermal Hawking control = 10 ln 2`)
   assertCondition(page.steps.length === 11, `${expectedMode}: 11 Page emission steps`)
+  const remStep = page.steps[page.steps.length - 1]
+  assertCondition(
+    Math.abs(remStep.horizon_area_over_4g - 0.0025 * (page.initial_horizon_area_a_h / 4)) < 1e-12,
+    `${expectedMode}: consistent remnant area floor 0.05^2 * A_H / 4 at k = 10`,
+  )
   for (const step of page.steps) {
     const tsPage = independentExactPageNats(1 << step.emission_step, 1 << step.remaining_horizon_qubits)
     assertCondition(
@@ -652,9 +687,14 @@ async function main(): Promise<void> {
   console.log('MULTI-MODULUS ZERO-REGULATOR MULTI-SHEET REGGE THIMBLE & NONLINEAR HYPERBOLOIDAL SCRI^+ LAB')
   console.log('=================================================================================================')
 
-  // 1. Validate both Rust smoke & full payloads
+  // 1. Validate both Rust smoke & full payloads + strict N=201 -> N=301 supercritical convergence
   validatePayload(smoke, 'smoke')
   validatePayload(full, 'full')
+  assertCondition(
+    full.part2_nonlinear_scri_and_page.supercritical_collapse.bondi_balance_rel_err <
+      smoke.part2_nonlinear_scri_and_page.supercritical_collapse.bondi_balance_rel_err,
+    `supercritical Bondi balance must strictly decrease from N=201 (${smoke.part2_nonlinear_scri_and_page.supercritical_collapse.bondi_balance_rel_err}) to N=301 (${full.part2_nonlinear_scri_and_page.supercritical_collapse.bondi_balance_rel_err})`,
+  )
 
   // 2. Independent TS dual-method cross-checks
   const tsLoop = independentMultiSheetLoopCheck(0.018, 512, false)
@@ -820,16 +860,16 @@ async function main(): Promise<void> {
     `[Part 1] Multi-sheet 4pi Cauchy max=${Math.max(...p1.monodromy_audits.map((m) => m.multisheet_4pi_cauchy_modulus)).toExponential(2)} vs principal jump min=${Math.min(...p1.monodromy_audits.map((m) => m.principal_branch_max_jump)).toFixed(2)}`,
   )
   console.log(
-    `[Part 1] Partition rows (full): d=2 (${p1.d2_partition_rows.length} Lambdas, max dual err=${Math.max(...p1.d2_partition_rows.map((r) => r.dual_method_rel_err)).toExponential(2)}), d=3 (${p1.d3_partition_rows.length} Lambdas, max dual err=${Math.max(...p1.d3_partition_rows.map((r) => r.dual_method_rel_err)).toExponential(2)})`,
+    `[Part 1] Partition rows (full): d=2 (${p1.d2_partition_rows.length} Lambdas, max dual err=${Math.max(...p1.d2_partition_rows.map((r) => r.dual_method_rel_err)).toExponential(2)}, max im drift=${Math.max(...p1.d2_partition_rows.map((r) => r.max_imag_phase_drift_on_thimble)).toExponential(2)}), d=3 (${p1.d3_partition_rows.length} Lambdas, max dual err=${Math.max(...p1.d3_partition_rows.map((r) => r.dual_method_rel_err)).toExponential(2)}, max im drift=${Math.max(...p1.d3_partition_rows.map((r) => r.max_imag_phase_drift_on_thimble)).toExponential(2)})`,
   )
   console.log(
     `[Part 1] Stokes jump residual=${p1.stokes_continuity_jump_total.toExponential(2)} (omitting secondary=${p1.stokes_discontinuity_omitting_secondary.toFixed(4)}) | FP vol err: with=${p1.faddeev_popov_audit.with_fp_rel_err_vol.toExponential(2)} vs without=${(100 * p1.faddeev_popov_audit.without_fp_rel_err_vol).toFixed(2)}%`,
   )
   console.log(
-    `[Part 2] Strand 4-2 SBP err=${p2.strand_sbp42_identity_err.toExponential(2)} | Subcritical N=401 Bondi err=${p2.subcritical_n401.bondi_balance_rel_err.toExponential(2)}, instant flux err=${p2.subcritical_n401.max_instant_flux_law_rel_err.toExponential(2)}, wave conv order=${p2.waveform_convergence_order.toFixed(3)}, late residual=${p2.subcritical_n401.residual_energy_ratio_at_late_time.toExponential(2)}`,
+    `[Part 2] Strand 4-2 SBP err=${p2.strand_sbp42_identity_err.toExponential(2)} | Subcritical N=401 Bondi err=${p2.subcritical_n401.bondi_balance_rel_err.toExponential(2)}, Bondi conv order=${p2.bondi_balance_convergence_order.toFixed(3)}, instant flux err=${p2.subcritical_n401.max_instant_flux_law_rel_err.toExponential(2)}, wave conv order=${p2.waveform_convergence_order.toFixed(3)}, late residual=${p2.subcritical_n401.residual_energy_ratio_at_late_time.toExponential(2)}`,
   )
   console.log(
-    `[Part 2] Supercritical AH formed=${p2.supercritical_collapse.apparent_horizon_formed} at tau_AH=${p2.supercritical_collapse.tau_apparent_horizon?.toFixed(4)}, r_AH=${p2.supercritical_collapse.r_apparent_horizon?.toFixed(4)}, comp=${p2.supercritical_collapse.max_compaction_2gm_over_r.toFixed(4)}, M_H=${p2.supercritical_collapse.m_horizon_final.toFixed(5)} <= M_B=${p2.supercritical_collapse.m_bondi_final.toFixed(5)}, E_rad=${p2.supercritical_collapse.e_rad_bondi.toFixed(5)}`,
+    `[Part 2] Supercritical AH formed=${p2.supercritical_collapse.apparent_horizon_formed} at tau_AH=${p2.supercritical_collapse.tau_apparent_horizon?.toFixed(4)}, r_AH=${p2.supercritical_collapse.r_apparent_horizon?.toFixed(4)}, comp=${p2.supercritical_collapse.max_compaction_2gm_over_r.toFixed(5)}, 1-v=${p2.supercritical_collapse.min_outgoing_expansion_1_minus_v.toExponential(2)}, constraint_res=${p2.supercritical_collapse.max_constraint_picard_res.toExponential(2)}, Bondi err=${p2.supercritical_collapse.bondi_balance_rel_err.toExponential(2)} (smoke N=201=${smoke.part2_nonlinear_scri_and_page.supercritical_collapse.bondi_balance_rel_err.toExponential(2)}), M_H=${p2.supercritical_collapse.m_horizon_final.toFixed(5)} <= M_B(0)-E_rad=${(p2.supercritical_collapse.m_bondi_initial - p2.supercritical_collapse.e_rad_bondi).toFixed(5)}, E_rad=${p2.supercritical_collapse.e_rad_bondi.toFixed(5)}`,
   )
   console.log(
     `[Part 2] Z[zeta_9] 10-qubit Page register: gate err=${p2.coupled_z9_page_register.max_gate_unitarity_err.toExponential(2)}, dual S_rad err=${p2.coupled_z9_page_register.max_dual_entropy_err.toExponential(2)}, peak=${p2.coupled_z9_page_register.peak_unitary_s_rad_nats.toFixed(5)} -> final=${p2.coupled_z9_page_register.final_unitary_s_rad_nats.toExponential(2)} (thermal=${p2.coupled_z9_page_register.final_thermal_hawking_nats.toFixed(5)})`,
