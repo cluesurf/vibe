@@ -151,6 +151,7 @@ fn su2_heatbath_coupled(beta: f64, staple: Su2, site_seed: u64) -> Su2 {
     let mut rng_scalar = DeterministicRng::new(site_seed);
     let k = staple.norm();
     let alpha = beta * k;
+    assert!(alpha.is_finite() && alpha >= 0.0, "non-finite or negative SU(2) alpha={}", alpha);
     if alpha < 1e-12 {
         return rng_scalar.random_su2();
     }
@@ -1414,6 +1415,7 @@ fn lanczos_lowest_three(matrix: &[f64], dimension: usize) -> ([f64; 3], f64) {
         v_curr = w.into_iter().map(|x| x / beta_norm).collect();
     }
     let k = alphas.len();
+    assert!(k >= 3, "Lanczos terminated early with Krylov dimension k={} < 3", k);
     let mut tridiag = vec![0.0; k * k];
     for i in 0..k {
         tridiag[i * k + i] = alphas[i];
@@ -1636,6 +1638,11 @@ fn log_det_prime_gram(d_mat: &[f64], rows: usize, cols: usize, expected_rank: us
         expected_rank == 0 || evals[start] > 1e-8,
         "smallest retained Gram eigenvalue {} fell below 1e-8",
         evals[start]
+    );
+    assert!(
+        start == 0 || evals[start - 1] < 1e-4,
+        "largest dropped kernel Gram eigenvalue {} exceeded 1e-4",
+        evals[start - 1]
     );
     evals[start..].iter().map(|&v| v.ln()).sum()
 }
@@ -2944,8 +2951,9 @@ fn main() {
         lott_rows.push(audit_lott_oneill_configuration("perturbed_toron_l2", &toron, 1.0, true));
 
         let frust = build_frustrated_antipodal_lattice(2);
-        // All-antipodal U_e = +-I sits on the maximally reducible SU(2)-centralizer stratum (H = 51),
-        // so finite-difference log det' G jumps across strata; audit Wilson Hessian & stratum boost directly.
+        // All-antipodal U_e = +-I sits on the maximally reducible SU(2)-centralizer orbifold stratum (H = 51,
+        // rank 21), where the smooth irreducible submersion identity does not apply; record the rank-21
+        // pseudoinverse diagnostic directly without the irreducible-stratum finite-difference cross-check.
         lott_rows.push(audit_lott_oneill_configuration("frustrated_antipodal_l2", &frust, 0.50, false));
     }
     // Volume scaling L = 3
@@ -3248,7 +3256,7 @@ fn main() {
 }
 
 // =================================================================================================
-// UNIT TESTS (20 DETERMINISTIC TESTS COVERING EVERY IDENTITY, RESIDUAL & NEGATIVE CONTROL)
+// UNIT TESTS (21 DETERMINISTIC TESTS COVERING EVERY IDENTITY, RESIDUAL & NEGATIVE CONTROL)
 // =================================================================================================
 
 #[cfg(test)]
@@ -3611,5 +3619,52 @@ mod tests {
             let norm = (u.0 * u.0 + u.1 * u.1).sqrt();
             assert!(u.0.is_finite() && u.1.is_finite() && (norm - 1.0).abs() < 1e-12, "kappa={} u={:?}", kappa, u);
         }
+    }
+
+    #[test]
+    fn test_smooth_irreducible_center_flipped_torus_negative_at_b050() {
+        // Multiply the smooth irreducible constant-flux torus (alpha = 0.60, H = 48, full rank 24)
+        // by Z_2 center signs ((-1)^y, (-1)^z, (-1)^x): Ad(U_e), D, G, H, 2A*A, and T*T are
+        // identically preserved on the smooth irreducible orbit space A*/G while all plaquettes
+        // flip sign, proving quotient positivity at beta = 0.50 is not global even on A*/G.
+        let mut lat = PeriodicLattice3D::new(2);
+        let alpha = 0.60;
+        let u0 = Su2::exp_quaternion([alpha, 0.0, 0.0]);
+        let u1 = Su2::exp_quaternion([0.0, alpha, 0.0]);
+        let u2 = Su2::identity();
+        for z in 0..2 {
+            for y in 0..2 {
+                for x in 0..2 {
+                    let s0 = if y % 2 == 1 { -1.0 } else { 1.0 };
+                    let s1 = if z % 2 == 1 { -1.0 } else { 1.0 };
+                    let s2 = if x % 2 == 1 { -1.0 } else { 1.0 };
+                    let i0 = lat.index(x, y, z, 0);
+                    let i1 = lat.index(x, y, z, 1);
+                    let i2 = lat.index(x, y, z, 2);
+                    lat.links[i0] = u0.scale(s0);
+                    lat.links[i1] = u1.scale(s1);
+                    lat.links[i2] = u2.scale(s2);
+                }
+            }
+        }
+        let row = audit_lott_oneill_configuration("smooth_irreducible_frustrated_torus_l2", &lat, 0.50, true);
+        let err = row.dual_method_identity_maximum_error.expect("smooth H=48 dual-method error");
+        assert_eq!(row.horizontal_dimension, 48, "expected smooth irreducible H=48");
+        assert!(err < 1.3e-6, "dual-method error {} exceeded 1.3e-6 on smooth H=48", err);
+        assert!(
+            (row.quotient_boost_minimum - 1.368107).abs() < 1e-4,
+            "unexpected boost_min {}",
+            row.quotient_boost_minimum
+        );
+        assert!(
+            (row.wilson_hessian_minimum - (-10.724716)).abs() < 1e-4,
+            "unexpected wilson_hessian_minimum {}",
+            row.wilson_hessian_minimum
+        );
+        assert!(
+            (row.bakry_emery_lott_minimum - (-1.314931)).abs() < 1e-4,
+            "expected smooth irreducible B_lott ~ -1.3149, got {}",
+            row.bakry_emery_lott_minimum
+        );
     }
 }

@@ -220,7 +220,7 @@ def make_fig2():
     )
     ax1.set_xscale("log")
     ax1.set_xlim(0.21, 14.5)
-    ax1.set_ylim(-0.15, 2.15)
+    ax1.set_ylim(-0.12, 2.15)
     ax1.set_xlabel(r"Coupling $\beta$ (log scale)")
     ax1.set_ylabel(r"$\lambda_{\min}(2 A^* A + T^* T)$")
     ax1.set_title(r"(a) Quotient boost on $\mathcal{A}/\mathcal{G}$", pad=5)

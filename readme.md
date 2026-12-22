@@ -868,42 +868,47 @@ via `pnpm check:paper-dag`:
   `8×` tighter than `4 p²`) and closed single-slab doubling recursion
   widening the numerical contraction basin `94.7×` in matched 4D
   (`u_*^(4) = 0.02313`, Lean rational basin `1/60`) and `306.8×` in 3D
-  (`u_*^(3) = 0.07489`, Lean rational basin `1/18` certifying
-  `(7/8)^(2^k)` double-exponential collapse) relative to the prior 4D
-  hypercube threshold `2⁻¹²`, paired with an antipodal
-  common-random-number interface-swap Monte Carlo estimator canceling
-  mean local `O(Area)` interface energy identically (`+3.93σ` to
-  `+22.33σ` strict physical non-negative `max(C_hat, 0) + 3 SE`
-  clearances in 3D `SU(2)` up to `β = 1.80 = 3.45× β_D` at `n_0 = 2`,
-  and at `n_0 = 3` clearing `u_*^(3)` at `+4.58σ` to `+6.57σ` and the
-  tighter Lean basin `1/18` at `+3.40σ` to `+4.63σ` up to `β = 2.50 =
-  4.80× β_D`, cross-checked at `n_0 = 2` by exact `GL12` within `0.74σ`
-  and `0.70σ` (`0.69σ`) and hot start within `0.11σ`, alongside a `5.1×` 4D
-  `SU(2)` crossover drop at `β = 2.20` vs flat `433×–545× u_*^(4)` 4D
-  `U(1)` gapless Coulomb negative control, with zero 4D `+3σ`
-  clearances), exact Lott-O'Neill quotient Bakry-Emery curvature on
-  `A/G` canceling indefinite `-f''/f` into `2 A*A + T*T ≥ 0` (quotient
-  dual-method error `≤ 1.68 × 10⁻⁶` on thermal `L = 2` and `1.07 × 10⁻⁵`
-  on perturbed toron, Levi-Civita Wilson Hessian unit-tested to
-  `< 10⁻⁵`, numerical `U(1)` boost `0.0` / `8.73 × 10⁻²⁵`, minimum boost
-  rising `1.14–1.33 → 1.65–1.85` from `L = 2 → 3` toward isotropic
-  Green-function scale `1.8069`, flipping `8/8` thermal snapshots
-  positive at `β = 0.50 ≥ 3 β_BE` while the frustrated `-12` benchmark
-  stays negative) alongside the ambient four-link commutator curvature
-  (`f''(0) = -4 sin θ`) and genuinely horizontal periodic-torus
-  constant-flux modes (`0/8` positive at `β = 12.0`, ruling out
-  pointwise weak-coupling quotient convexity), hyperbolic Karabali-Nair
-  `H³` single-endpoint geodesic convexity (`f'' = f ≥ 1`, stiffening a
-  `3×3` Dirichlet proxy omitting the Wess-Zumino 3-form and magnetic
-  potential `+0.44 → +54.38` vs compact `S³` concavity `-3.83`) with
-  residual-checked finite-box `j_max = 5` (`dim = 381`, Ritz residual
-  `≤ 2.87 × 10⁻¹²`, interior commutator `≤ 1.10 × 10⁻¹⁴`) 2-plaquette
-  `2+1D` Kogut-Susskind spectra across the crossover, and
-  custom-axiom-free Lean `4.35.0` algebraic formalization audited by
-  live definition perturbation (`30/30` kills, `0` survivors, `20/20`
-  Rust tests, `16/16` payload mutants, explicitly separating finite-box
-  statistical clearances and algebraic proxies from deterministic
-  zero-MC proofs and the open continuum mass gap).
+  (including `3.24×` from `4D → 3D`, `u_*^(3) = 0.07489`, Lean rational
+  basin `1/18` certifying `(7/8)^(2^k)` double-exponential collapse)
+  relative to the prior 4D hypercube threshold `2⁻¹²`, paired with an
+  antipodal common-random-number interface-swap Monte Carlo estimator
+  canceling mean local `O(Area)` interface energy identically (`+3.93σ`
+  to `+22.33σ` across `β ∈ [0.50, 1.80]`, with `+3.93σ` to `+10.34σ`
+  strictly past `β_D = 0.521` up to `3.45× β_D`, under strict physical
+  non-negative `max(C_hat, 0) + 3 SE` at `n_0 = 2`, and at `n_0 = 3`
+  clearing `u_*^(3)` at `+4.58σ` to `+6.57σ` and the tighter Lean basin
+  `1/18` at `+3.40σ` to `+4.63σ` up to `β = 2.50 = 4.80× β_D`,
+  cross-checked at `n_0 = 2` by exact `GL12` within `0.74σ` and `0.70σ`
+  and hot start within `0.11σ`, alongside a `5.1×` 4D `SU(2)` crossover
+  drop at `β = 2.20` vs `433×–545× u_*^(4)` 4D `U(1)` gapless Coulomb
+  negative control, with zero 4D `+3σ` clearances), exact Lott-O'Neill
+  quotient Bakry-Emery curvature on `A/G` canceling indefinite `-f''/f`
+  into `2 A*A + T*T ≥ 0` (quotient dual-method error `≤ 1.68 × 10⁻⁶` on
+  thermal `L = 2` and `1.07 × 10⁻⁵` on perturbed toron, Levi-Civita
+  Wilson Hessian unit-tested to `< 10⁻⁵`, Haar-random `β = 0` `U(1)`
+  boost `0.0` / `8.73 × 10⁻²⁵`, canonical minimum boost rising
+  `1.14–1.33 → 1.65–1.85` from `L = 2 → 3` toward isotropic
+  Green-function scale `1.8069`, ensemble range `1.16–2.24`, flipping
+  `8/8` thermal snapshots positive at `β = 0.50 ≥ 3 β_BE` still below
+  `β_D = 0.521` before breaking down by `β = 1.00` with `1/8` positive
+  at `L = 2`, while a smooth irreducible `H = 48` center-flipped
+  frustrated torus gives `B_Lott = -1.315 < 0` with dual error
+  `1.22 × 10⁻⁶` at `β = 0.50`) alongside the ambient four-link
+  commutator curvature (`f''(0) = -4 sin θ`) and genuinely horizontal
+  periodic-torus constant-flux modes giving an exact linear-in-`β`
+  obstruction (`0/8` positive at `β = 12.0`, ruling out pointwise
+  weak-coupling quotient convexity), hyperbolic Karabali-Nair `H³`
+  single-endpoint geodesic convexity (`f'' = f ≥ 1`, stiffening a `3×3`
+  Dirichlet proxy omitting the Wess-Zumino 3-form and magnetic potential
+  `+0.44 → +54.38` vs compact `S³` concavity down to `-3.83` at
+  `A = 1.5`) with residual-checked finite-box `j_max = 5` (`dim = 381`,
+  Ritz residual `≤ 2.87 × 10⁻¹²`, interior commutator
+  `≤ 1.10 × 10⁻¹⁴`) 2-plaquette `2+1D` Kogut-Susskind spectra across the
+  crossover, and custom-axiom-free Lean `4.35.0` algebraic formalization
+  audited by live definition perturbation (`30/30` kills, `0` survivors,
+  `21/21` Rust tests, `16/16` payload mutants, explicitly separating
+  finite-box statistical clearances and algebraic proxies from
+  deterministic zero-MC proofs and the open continuum mass gap).
 - _Two-Slice Positivity and Dynamical Boundaries on the Four-Dimensional
   `D₄` Lattice_
   ([source](text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4/),

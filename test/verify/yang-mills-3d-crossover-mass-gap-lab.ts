@@ -557,11 +557,14 @@ function validatePayload(data: LabPayload, isFull: boolean): number {
     'gate_p2_u1_zero_boost: Abelian U(1) numerical O-Neill and fiber boost must vanish',
   )
   // Independently recompute Watson's 3D simple-cubic lattice Green function at the origin
-  // G_3(0) = W_3 / 2 via Joyce's exact complete elliptic integral formula evaluated by AGM:
-  //   W_3 = (4 / pi^2) * (18 + 12*sqrt(2) - 10*sqrt(3) - 7*sqrt(6)) * K(k_3)^2,
-  //   k_3 = (2 - sqrt(3)) * (sqrt(3) - sqrt(2)),  K(k) = pi / (2 * AGM(1, sqrt(1 - k^2))).
+  // G_3(0) = W_3 / 2 via Joyce's exact complete elliptic integral formula evaluated by AGM,
+  // written in cancellation-free rationalized form (1-ULP IEEE-754 precision):
+  //   k_3 = 1 / ((2 + sqrt(3)) * (sqrt(3) + sqrt(2))),
+  //   c_J = (18 + 12*sqrt(2)) / (18 + 12*sqrt(2) + 10*sqrt(3) + 7*sqrt(6)),
+  //   W_3 = (4 / pi^2) * c_J * K(k_3)^2,   K(k) = pi / (2 * AGM(1, sqrt(1 - k^2))).
+  const k3 = 1.0 / ((2.0 + Math.sqrt(3)) * (Math.sqrt(3) + Math.sqrt(2)))
   let agmA = 1.0
-  let agmB = Math.sqrt(1.0 - Math.pow((2 - Math.sqrt(3)) * (Math.sqrt(3) - Math.sqrt(2)), 2))
+  let agmB = Math.sqrt(1.0 - k3 * k3)
   for (let iter = 0; iter < 24; iter++) {
     const nextA = 0.5 * (agmA + agmB)
     const nextB = Math.sqrt(agmA * agmB)
@@ -569,11 +572,10 @@ function validatePayload(data: LabPayload, isFull: boolean): number {
     agmB = nextB
   }
   const ellipticK = Math.PI / (2.0 * agmA)
-  const recomputedW3 =
-    (4.0 / (Math.PI * Math.PI)) *
-    (18.0 + 12.0 * Math.sqrt(2) - 10.0 * Math.sqrt(3) - 7.0 * Math.sqrt(6)) *
-    ellipticK *
-    ellipticK
+  const joyceFactor =
+    (18.0 + 12.0 * Math.sqrt(2)) /
+    (18.0 + 12.0 * Math.sqrt(2) + 10.0 * Math.sqrt(3) + 7.0 * Math.sqrt(6))
+  const recomputedW3 = (4.0 / (Math.PI * Math.PI)) * joyceFactor * ellipticK * ellipticK
   const recomputedG3Origin = 0.5 * recomputedW3
   check(
     Math.abs(p2.watson_3d_green_origin - recomputedG3Origin) < 1e-11 &&
@@ -678,6 +680,13 @@ function validatePayload(data: LabPayload, isFull: boolean): number {
       ens.b_lott_range[0] <= ens.b_lott_range[1] && ens.b_lott_range[1] <= ens.b_lott_range[2],
       'gate_p2_ensemble_lott_ordered',
     )
+    if (ens.positive_lott_count === 0) {
+      check(ens.b_lott_range[2] <= 0, 'gate_p2_ensemble_zero_positive_consistent')
+    } else if (ens.positive_lott_count === ens.snapshot_count) {
+      check(ens.b_lott_range[0] > 0, 'gate_p2_ensemble_all_positive_consistent')
+    } else {
+      check(ens.b_lott_range[0] <= 0 && ens.b_lott_range[2] > 0, 'gate_p2_ensemble_mixed_consistent')
+    }
     if (Math.abs(ens.beta - 12.0) < 1e-9) {
       check(
         ens.positive_lott_count === 0 && ens.b_lott_range[2] <= 0,
@@ -719,6 +728,9 @@ function validatePayload(data: LabPayload, isFull: boolean): number {
   }
   // Verify exact L = 2 vs L = 3 horizontal torus Hessian agreement at matched alpha
   const l3TorusModes = p2.horizontal_torus_paramagnetic_modes.filter(m => m.extent === 3)
+  if (isFull) {
+    check(l3TorusModes.length >= 2, 'gate_p2_torus_l3_nonempty')
+  }
   for (const m3 of l3TorusModes) {
     const m2 = p2.horizontal_torus_paramagnetic_modes.find(
       m => m.extent === 2 && Math.abs(m.link_angle_alpha - m3.link_angle_alpha) < 1e-12,
@@ -991,6 +1003,8 @@ async function main(): Promise<void> {
       !fEns ||
       fEns.boost_min_range[0] > sEns.boost_min_range[0] + 1e-12 ||
       fEns.boost_min_range[2] < sEns.boost_min_range[2] - 1e-12 ||
+      fEns.b_bare_range[0] > sEns.b_bare_range[0] + 1e-12 ||
+      fEns.b_bare_range[2] < sEns.b_bare_range[2] - 1e-12 ||
       fEns.b_lott_range[0] > sEns.b_lott_range[0] + 1e-12 ||
       fEns.b_lott_range[2] < sEns.b_lott_range[2] - 1e-12
     ) {
@@ -1299,6 +1313,7 @@ async function main(): Promise<void> {
               e => e.extent === 3 && Math.abs(e.beta - 0.5) < 1e-9,
             )!
             ens.positive_lott_count = 7
+            ens.b_lott_range[0] = -0.1
             validatePayload(m, true)
           },
           /gate_p2_ensemble_b050_flips_all_positive/,
