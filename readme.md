@@ -776,7 +776,7 @@ bridges or unsolved physics walls:
 | Continuum Yang-Mills mass gap and chiral lattice gauge theory       | Open frontier      | Strong-coupling `D₄` Dobrushin (`SU(2) β ≤ 0.346`, `SU(3) β ≤ 0.635`), exact `D₄` Fernández-Procacci multi-plaquette (`0.03128` / `0.04989`, heat-kernel `0.30923` / `0.68088`), and weak-coupling Balaban UV bounds remain separated across intermediate coupling. High-order `L ≤ 8` `D₄` Makeenko-Migdal + `H₂₃` multi-plane RP SDP (`W(F₄)` `15,713.1×` orbit compression vs `1,157.8×` on `ℤ⁴`) strictly tightens all `10/10` crossover couplings `β ∈ [0.35, 6.00]` by `11.8%–23.2%` (`9/9` Lean-kernel + `6/6` full `62`-variable `BigInt` rational `LDLᵀ` certificates, `40/40` live `L = 4, 6` `SU(2)`/`SU(3)` MC agreement, while finite-loop `L ≤ L_max` brackets do not imply a continuum mass gap). Native 4D `D₄` tetrahedral blocking (`β^(ℤ⁴) = 2 β^(D₄)`, `q_tri = 4`, `ζ_D4 = 4`, `4`-family `A₂` cover `η_D4 = 1/4`) replaces the `ℤ⁴` proxy while `Δf_D4 / σ_dec` still diverges exponentially (`2.01×` to `2.93×` wider per 4-volume), and dynamical 5D Einstein-dilaton (IHQCD) gravity generates `Φ(z) ~ c z²` (`R² = 0.9996`), `0++`/`2++` splitting (`1.0730` at `c₁ = 1.0`, `1.3985` at `c₁ = 18`), and linear Regge trajectories (`R² ≥ 0.9989`) surviving `{3,3,3,4,3}` modulation (`≤ 0.33%`). Strictly simple 2-cycle-free `N = 128, 256, 648` `D₄` horospheres resolve an upward 3-cycle shift `Δβ_c(D₄ − Rnd) = +0.00775 ± 0.00285` (`+2.72σ`, `+0.01267` above Bethe-Peierls `0.859335`) on same-shape `128v648`, strictly simple `N = 128 → 256` unit-multiplicity `SU(2)_L`-gauged `Spin(7)` SMG keeps `15/15` SMG rows `O(1)` paramagnetic (`|α_L| ≤ 0.14`, Landau `≤ 4.000 × 10⁻⁸`) separated from `O(N)` Higgs FM and AF Néel, and native 4D `D₄` massless Ginsparg-Wilson Neuberger overlap (`3.00×` doubler compression `[0, 8/3]`, `GW ≤ 4.72 × 10⁻¹⁴` on self-loop-free `N = 32`) verifies `SM 16_L` `g₁^5.03` / curved Lüscher `s^5.01` vs anomalous `s^2.95–3.02` and `Y = 0` doublet Kramers reality (`5.11 × 10⁻¹⁵`) while candidly refuting rough-Haar `U(1)_Y` suppression (`D₄` RMS is `2.26×–6.24×` larger than matched-volume `ℤ⁴` at `m₀ = 1.0`). Continuum `a → 0` Yang-Mills, full many-body `V₄ → ∞` chiral SMG, and sign-problem-free non-perturbative chiral `U(1)_Y` remain open. |
 | Dynamical nonlinear 4D quantum gravity and black holes              | Open frontier      | Conforming 4D Kuhn-Freudenthal Level-3 on-shell radial domes suppress curved diffeomorphism breaking `12.134×` (`S⁴`) and `13.398×` (Weyl), with tangential gauge fixing `+(μ_gf/2) ∑ ‖τ_z‖²` converging `200`-DOF `m = 3` `full_spatial_5N` (`|g_z| ≤ 3.0 × 10⁻¹³`, lifting `min |λ(H_zz)|` from `2.27 × 10⁻⁵` to `2.68`, matching Householder-QL projection within `0.05%–0.52%`, disclosing `16.80%–18.05%` `conf` drift across `[10⁻², 10⁻¹]`). On dynamically coupled `O(5)`-reflected 2-star manifolds (`seamDofs = [4, 10, 20]`, bare `‖H₁₂‖_F ∈ [2.24 × 10⁻², 3.51 × 10⁻¹]`, monotone bare `|λ_g|` `1.972 × 10⁻³ → 2.730 × 10⁻⁴`), `local_star_r2` lifts both `k = 0` and `k ≠ 0` GHP conformal modes cleanly (`< 0.02%` TT shift, `|λ_g| ≤ 1.003×` bare, beating `local_hinge_r2` by `12.7×` to `920.9×`, whereas `global_rank1_r2` leaves `k ≠ 0` unlifted `≤ 5.11 × 10⁻¹⁵`). Coupled 3-vertex (`12 × 12` `Δ_FP`, `κ₄ = 0`) curved `S⁴` cascades resolve sequential horizons `0.300370, 0.310245, 0.330421` (`1 : 2` gap ratio, inertia `12 → 11 → 10 → 9`), inside-Gribov 3D invariance `≤ 2.41 × 10⁻⁸` (vs `42.00%` without `|det Δ_FP|`), unfiltered `3/5/27`-copy cascades (`W_signed = +1`), `0.008%–0.017%` signed across-`s_{G,1}` restoration (vs `11.33%` unsigned / `716.07%` naive-1), and compact `S¹` Neuberger `0/0`, alongside zero-regulator multi-sheet `R₂` continuation (`≤ 1.48 × 10⁻⁹`), periodic `D₄` torus Ward identities (`1.03 × 10⁻¹⁵`), a 10-qubit backreacting `D₄`/`ℤ[ζ₉]` Page circuit, and `26` GWOSC O1-O4b BBHs setting `A_95 = 0.02562`. General multi-modulus multi-sheet Regge continuation, macroscopic `N`-vertex Faddeev-Popov censuses, an inhomogeneous `a → 0` quantum gravity fixed point, coupled 3+1D gravitational evaporation, and exact `1/4` Bekenstein-Hawking entropy from unitary beats remain open. |
 | Single-shot measurement actualization                               | Postulate / No-go  | Finite-ring unitary evolution over `ℤ[ζ₉][1/6]` preserves positive survival weight on atypical branches and cannot derive single-outcome collapse or unweighted Born sampling from typicality alone. The Born rule remains posited. |
-| Standard Model UV parameters, little hierarchy, and dark energy WGC | Open frontier      | On the shallow warped funnel, `54_H` `(20', 1, 1)_R` scalars achieve FRG-safe Pati-Salam unification (`N_S = 44 < 47.65625`, `τ_p = 30×` Super-K at depths `(4, 10)`), and `M1` at `L₅ = 34` (`M_KK = 3.46 TeV`, `m₁^{(+,+)} = 8.49 TeV`) closes two-loop unification strictly below 5D strong coupling (`Λ_UV ≤ M₅ = 2.656 k`) with `L_∞`-minimal traceless UV spread `Δδ_UV = 0.0425` (`0.53×` single-mode `1/(4π)` NDA, vs direct `μ = k` failing NDA at `9.2×–10.5× SU(5)` NDA and lowered `k = M_GUT` true `M₅/k = 16.47` spread `1.42–1.72` at LHC-safe `L₅ = 30, 31`). Unprotected 5D `(-,+)` `8.32 TeV` `X, Y` KK exchange falsifies `c(10₁) = 0.625` even at `θ₁₃ = 0` (`τ_p = 0.809 yr`, requiring `c(10₁) ≥ 0.97194` or `θ₁₃ ≤ 5.998 × 10⁻⁷` at `c(10₁) = 1.15`), proving TeV-KK 5D `SU(5)` requires `ℤ₃^B` baryon-number parity or bulk-split `10`. On the deep funnel, opposite-sign `MCHM₅` lowers electroweak tuning to `Δ_BG = 30.3` (`2.45 TeV`) and `63.8` (`3.46 TeV`), off-diagonal `WL7` `E₂₁` (`k = 1`) hits `χ² = 4.89` (`δ_CKM = 65.71°`) and modular `τ = ω + ε` hits `3.94`, while the discrete-to-continuous flavor Pareto frontier (`ℤ/17 → ℤ/24 → ℤ/48 → ℤ/72` drops `P12` RMS `0.3306 → 0.1943 → 0.1638 → 0.1602 dex`) exposes `P12` split overfitting under zero-leakage CV (`1.14–1.17 dex` vs `0.55–0.57 dex` on `H6_P8/P5`), saturates in-sample matched stars-and-bars nulls (`p_adj = 1.00`) while held-out `P9` CV retains `p = 1.80 × 10⁻²` to `4.00 × 10⁻³`, and proves rigid `|F_ij| = 1/√3` UV textures cannot beat `SM₁₈` `BIC_χ² = 52.03` even at `k_tot = 19`. Unimodular KNP alignment hits `R_CH = 1.0000` and DESI DR2 `χ² = 3.85`, and discrete Kaloper-Padilla sequestering cancels radiative vacuum shifts across `120` orders of magnitude. Explicit `ℤ₃^B`/bulk-split proton protection, microscopic UV-brane matching, relaxed continuous `O(1)` Yukawa textures, `E₂₁` VEV selection, zero-parameter `α`, bare `Λ`, Strong WGC, and non-phantom DESI DR2 walls remain open. |
+| Standard Model UV parameters, little hierarchy, and dark energy WGC | Open frontier      | On the shallow warped funnel, `54_H` `(20', 1, 1)_R` scalars achieve FRG-safe Pati-Salam unification (`N_S = 44 < 47.65625`, `τ_p = 30×` Super-K at depths `(4, 10)`), and `M1` at `L₅ = 34` (`M_KK = 3.46 TeV`, `m₁^{(+,+)} = 8.49 TeV`) closes two-loop unification strictly below 5D strong coupling (`Λ_UV ≤ M₅ = 2.656 k`) with `L_∞`-minimal traceless UV spread `Δδ_UV = 0.0425` (`0.53×` single-mode `1/(4π)` NDA, vs direct `μ = k` failing NDA at `9.2×–10.5× SU(5)` NDA and lowered `k = M_GUT` true `M₅/k = 16.47` spread `1.42–1.72` at LHC-safe `L₅ = 30, 31`). Unprotected 5D `(-,+)` `8.32 TeV` `X, Y` KK exchange falsifies `c(10₁) = 0.625` even at `θ₁₃ = 0` (`τ_p = 0.809 yr`, requiring `c(10₁) ≥ 0.97194` or `θ₁₃ ≤ 5.998 × 10⁻⁷` at `c(10₁) = 1.15`), proving TeV-KK 5D `SU(5)` requires `ℤ₃^B` baryon-number parity or bulk-split `10`. On the deep funnel, opposite-sign `MCHM₅` lowers electroweak tuning to `Δ_BG = 30.3` (`2.45 TeV`) and `63.8` (`3.46 TeV`), off-diagonal `WL7` `E₂₁` (`k = 1`) hits `χ² = 4.89` (`δ_CKM = 65.71°`) and modular `τ = ω + ε` hits `3.94`, while the discrete-to-continuous flavor Pareto frontier (`ℤ/17 → ℤ/24 → ℤ/48 → ℤ/72` drops `P12` RMS `0.3306 → 0.1943 → 0.1638 → 0.1602 dex`) exposes `P12` split overfitting under zero-leakage CV (`1.14–1.17 dex` vs `0.55–0.57 dex` on `H6_P8/P5`), saturates in-sample matched stars-and-bars nulls (`p_adj = 1.00`) while held-out `P9` CV retains `p = 1.80 × 10⁻²` to `4.00 × 10⁻³`, and proves rigid `|F_ij| = 1/√3` UV textures cannot beat `SM₁₈` `BIC_χ² = 52.03` even at `k_tot = 19`. Unimodular KNP alignment hits `R_CH = 1.0000` and DESI DR2 `χ² = 3.85`, and discrete Kaloper-Padilla sequestering cancels radiative vacuum shifts across `120` orders of magnitude. While an explicit five-multiplet `ℤ₃^B` bulk-split `10` model now forbids `ΔB = 1, 2` proton decay at `3.46 TeV`, quantitative RS1 phenomenology exposes bare EWPT, anarchic `ε_K`, custodial `(S, T)` top-KK, and colored `10_u` LZP tensions alongside microscopic UV-brane matching, relaxed continuous `O(1)` Yukawa textures, `E₂₁` VEV selection, zero-parameter `α`, bare `Λ`, Strong WGC, and non-phantom DESI DR2 walls that remain open. |
 
 Primary repository ledgers and inventories:
 
@@ -826,11 +826,14 @@ documented in
   with LaTeX paper backward-DAG checks (`pnpm check:paper-dag`) and the
   interactive dependency explorer in
   [`view/epistemic-map.html`](view/epistemic-map.html).
-- **Negative-control mutants.**
-  [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts) and
+- **Negative-control mutants and definition-perturbation auditing.**
+  [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts),
+  [`task/check-lean-refuto.ts`](task/check-lean-refuto.ts)
+  (`pnpm check:lean-refuto`), and
   [`code/verify/mutant.ts`](code/verify/mutant.ts) deliberately break
-  Lean proofs, TypeScript verifiers, and external oracles to confirm
-  every gate catches real regressions.
+  Lean proofs, perturb underlying Lean definitions, and corrupt
+  TypeScript verifiers and external oracles to confirm every gate
+  catches real regressions and vacuous definitions.
 - **Multi-kernel cross-checking and declaration metrics.**
   [`task/check-multi-kernel.ts`](task/check-multi-kernel.ts)
   (`pnpm check:kernels`) re-verifies a single deterministic `leanexport`
@@ -857,6 +860,57 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
+- _Zero-Momentum Correlators and Finite-Cutoff Boundaries on the
+  Four-Dimensional `D₄` Lattice_
+  ([source](text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4/),
+  [PDF](text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4/paper.pdf)).
+  Zero-momentum `0++` time-slice `3 × 3` `H^(0)` site-hyperplane (`H₀`)
+  reflection-positivity Hankel SDP bounds (with shifted `2 × 2` `H^(1)`
+  omitted from the SDP since `T ≥ 0` is unproved on triangular `D₄` and
+  audited empirically on live MC, `15/15` exact `BigInt` `LDLᵀ`
+  certificates across `β ∈ {0.5, 1.0, 2.0}`, `100%` containment across
+  all `8/8` couplings for both `SU(2)` and `SU(3)` (`16/16` live
+  `[8,4,4,4]` MC runs), `32/32` raw and APE-smeared `H^(0)` PSD within
+  `3` jackknife SE) paired with strictly simple `2`-cycle-free
+  `V_lat = 81` `D₄/(3 D₄)` vs `ℤ⁴/(3 ℤ⁴)` Abelian `U(1)_Y` massless
+  overlap fermions resolving the small-torus `2`-cycle Lüscher artifact
+  at `ε_adm = 0.05` (`21.07× → 2.37×` raw matched-`ε`, `O(1)` parity at
+  matched continuum field strength `Area(D₄) = √3/2` while `SM 16_L`
+  phase RMS and Berry holonomy stay `12×–330×` smaller on `D₄` in the
+  matched-flux sweep and rough-Haar penalties persist at `2.01×` GV /
+  `2.31×` phase RMS / `3.31×` Berry), BPHZ momentum-subtracted 4D
+  causal-set two-body scattering (`B_ren` sprinkling RMS decaying `31.3%
+  → 9.7%` across `N = 128..1,024`, exact `SO⁺(3,1)` boost invariance
+  `≤ 4.86 × 10⁻¹⁷` on `B_ren` and `≤ 1.36 × 10⁻¹³` on `σ_mat` vs
+  `44.90%` fixed-clock `D₃,₁` `σ_mat` shift, single-channel optical
+  theorem `≤ 3.56 × 10⁻¹⁵` / matrix `≤ 1.11 × 10⁻¹²`, while disclosing
+  timelike Hasse-link density growth at matched `g_R = 40.0`), unitary
+  `j ∈ {0, 1/2, 1}` `14`-dim Peter-Weyl `2T` quantum links
+  (`537,824`-dim 2-plaquette hinge, spin-color-locked 3D T-junction
+  `-1.0` vs independent `148,176`-dim `j = 1` two-boson `+1.0`,
+  strong-coupling Casimir `8/3` convergence, effective spin-channel
+  string breaking), fixed-Schwarzschild minimal-gauge hyperboloidal
+  trapped-interior excision (`σ_exc = 4/3`, `0` lapse clamps, `ℓ = 2`
+  QNM `1.07%/0.60%` vs Leaver, Bondi balance `p = 4.995` to
+  `9.85 × 10⁻¹⁰`, separated from dynamical metric backreaction),
+  coupled auxiliary two-vertex `(X₀, X₅)` four-parameter `Δ_FP` Regge
+  thimbles (`≤ 1.45 × 10⁻⁵` gauge invariance vs `8.37%–260.98%` without
+  `Δ_FP`, distinct from a dynamical multi-simplex Regge action), 5D
+  covering-circle bulk Casimir (`3 ζ(5)/(64 π² L⁴) · (15/16)(N_F − N_B)`
+  with `N_F = 16, N_B = 4`) + non-circular `64`-mode physical KK Schur
+  complement in a semiclassical phenomenological 4D Einstein-frame toy
+  EFT (`V → 0⁺`, two per-shell tuned couplings, Newton-verified barrier
+  peak), collision-free `4`-segment separated-lane Dual-AOD routing
+  (`150` slots / `10,272` moves, `0` collisions, `min_clear = 2.00 μm`)
+  vs IBM `BB288` (`[[288, 12, 18]]₂` leading `2T × ℤ₈` on clock
+  `2.15×/2.65×` and rate `2.00×` over `𝔽₂`), quantitative RS1 `ℤ₃^B`
+  `SU(5)` phenomenology at `3.46 TeV` (LHC KK-gluon and proton stability
+  pass while bare EWPT, anarchic `ε_K`, and colored `10_u` LZP require
+  custodial protection, alignment, or low `T_RH`), and bounded
+  fail-closed Lean `4.35.0` definition-perturbation auditing
+  (`check:lean-refuto`: `6/6` self-tests, `23/23` perturbations killed
+  across `8` modules, `0` survived, `1` static advisory on
+  `isFutureTimelike`).
 - [_Nonperturbative Interacting Dynamics on the Four-Dimensional `D₄` Lattice_](https://zenodo.org/records/25512538)
   ([source](text/0055-nonperturbative-interacting-dynamics-on-d4/),
   [PDF](text/0055-nonperturbative-interacting-dynamics-on-d4/paper.pdf)).
@@ -1173,11 +1227,12 @@ pnpm check:verify
 npx tsx test/verify/external-oracle-cross-check.ts
 pnpm check:oracles  # requires VIBE_ORACLE_ROOT pointing to a local mirror
 
-# Lean 4.35.0 proof suite, transitive freeze, DAG, paper backward DAG, mutants, and external kernels
+# Lean 4.35.0 proof suite, transitive freeze, DAG, paper backward DAG, mutants, Refuto auditor, and external kernels
 pnpm check:lean
 pnpm check:dag
 pnpm check:paper-dag
 pnpm check:lean-mutants
+pnpm check:lean-refuto --self-test
 pnpm check:hygiene
 pnpm check:kernels -- --module Vibe.TernaryHypercube24CellIsotropyAndSpectrum
 pnpm build:decl-metrics -- --module Vibe.TernaryHypercube24CellIsotropyAndSpectrum

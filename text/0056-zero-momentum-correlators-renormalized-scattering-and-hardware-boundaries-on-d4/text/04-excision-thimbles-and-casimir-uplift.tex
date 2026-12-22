@@ -1,0 +1,250 @@
+\section{Excision Dynamics}
+\label{sec:excision-dynamics}
+
+Extending discrete gauge and causal-set constructions toward gravity exposes three complementary stability tests that span classical horizon geometry, simplicial path integration, and five-dimensional compactification. First, evolving waves on hyperboloidal slices~\cite{zenginoglu2008} through late-time ringdown requires excising the trapped black-hole interior without artificial boundary reflections or lapse clamps. Second, zero-regulator multi-sheet Lorentzian Regge path integrals~\cite{regge1961,witten2011,feldbrugge2017,jia2022} over curved four-simplices require a genuinely coupled multi-vertex Faddeev--Popov gauge measure~\cite{bahr2009} evaluated identically at every quadrature node rather than a decoupled single-vertex proxy. Third, testing radion stabilization on the warped five-dimensional $\{3, 3, 3, 4, 3\}$ honeycomb~\cite{coxeter1956,goldberger1999} within a semiclassical two-modulus effective potential requires five-dimensional Casimir scaling~\cite{ponton2001}, a verified Einstein-frame barrier peak separating the de Sitter minimum from decompactification, and a non-circular Kaluza--Klein Hessian backreaction check.
+
+All three problems are solved below with explicit background, orbit-measure, and semiclassical effective-theory disclosures separating finite-cutoff mechanisms from full dynamical quantum gravity.
+
+\subsection{Hyperboloidal Ringdown}
+\label{subsec:hyperboloidal-ringdown}
+
+We solve the linear massless scalar wave equation $\Box_g \Phi = 0$ on a fixed Schwarzschild minimal-gauge horizon-penetrating hyperboloidal background ($M_0 = 1$) with fixed Gaussian initial pulse ($A = 0.12$, $\sigma_c = 0.45$, $w_p = 0.085$), using compactified coordinates
+\begin{equation}
+\label{eq:ed-hyp-coords}
+\sigma \;=\; \frac{2 M_0}{r} \;\in\; [0, \sigma_{\mathrm{exc}}],
+\qquad
+\rho \;=\; 1 - \frac{\sigma}{\sigma_{\mathrm{exc}}} \;\in\; [0, 1],
+\qquad
+T \;=\; \frac{\tau}{2 M_0}.
+\end{equation}
+Spatial derivatives use the fourth-order Strand 4-2 diagonal-norm summation-by-parts (SBP) operator~\cite{strand1994} (exact SBP identity error $1.11 \times 10^{-16}$) paired with smooth $\sigma^2$-weighted negative-semidefinite Kreiss--Oliger dissipation ($\varepsilon_{\mathrm{KO}} = 0.025$) and passive test-field Killing and Bondi flux accounting~\cite{bondi1962}. In minimal gauge, the exact radial characteristic speeds $\lambda = d\rho / dT$ are
+\begin{equation}
+\label{eq:ed-char-speeds}
+\lambda_{\mathrm{out}}(\sigma) \;=\; \frac{1 - \sigma}{2 \sigma_{\mathrm{exc}}},
+\qquad
+\lambda_{\mathrm{in}}(\sigma) \;=\; -\frac{\sigma^2}{2 \sigma_{\mathrm{exc}} (1 + \sigma)}.
+\end{equation}
+At future null infinity $\mathscr{I}^+$ ($\sigma = 0$, $\rho = 1$), $\lambda_{\mathrm{in}} = 0$ and $\lambda_{\mathrm{out}} = +3/8 > 0$ (pure outflow). At the fixed event horizon ($\sigma = 1$), $\lambda_{\mathrm{out}} = 0$ and $\lambda_{\mathrm{in}} = -3/16 < 0$. Placing the excision surface inside the trapped interior at $\sigma_{\mathrm{exc}} = 4/3$ ($r_{\mathrm{exc}} = 1.5\,M_0 < 2\,M_0$, $\rho = 0$) makes both characteristic speeds strictly negative, $\lambda_{\mathrm{in}} = -2/7$ and $\lambda_{\mathrm{out}} = -1/8$, so zero incoming characteristics enter the exterior domain and zero boundary conditions are imposed at the excision cut.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Outflow Excision Stability and Bondi Monotonicity]
+\label{thm:hercd-excision}
+For the minimal-gauge speeds~\eqref{eq:ed-char-speeds} with $\sigma_{\mathrm{exc}} > 1$, every interior point $\sigma > 1$ satisfies $\lambda_{\mathrm{in}}(\sigma) < 0$ and $\lambda_{\mathrm{out}}(\sigma) < 0$, whereas $\sigma = 0$ satisfies $\lambda_{\mathrm{in}}(0) = 0$ and $\lambda_{\mathrm{out}}(0) > 0$, and every super-horizon point $0 < \sigma < 1$ satisfies $\lambda_{\mathrm{out}}(\sigma) > 0$. On the $10$-point diagonal-norm Strand 4-2 grid, constant-coefficient advection $\partial_t u = -c D u$ obeys
+\begin{equation}
+\label{eq:ed-sbp-energy}
+\frac{d}{dt}\|u\|_H^2 \;=\; c\bigl(u_0^2 - u_9^2\bigr) \;\le\; 0
+\end{equation}
+whenever the inflow boundary vanishes ($u_9 = 0$ for $c \le 0$, or $u_0 = 0$ for $c \ge 0$). Finally, for any continuous news function $N$ and differentiable Bondi mass $M_B$ obeying $M_B'(\tau) = -N(\tau)^2 \le 0$, $M_B(\tau_2) \le M_B(\tau_1)$ for all $\tau_2 \ge \tau_1$, as formalized in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Direct sign analysis of~\eqref{eq:ed-char-speeds} proves strict negativity of both speeds for $\sigma > 1$ and strict positivity of $\lambda_{\mathrm{out}}$ for $0 < \sigma < 1$. The exact Strand 4-2 summation-by-parts identity
+\begin{equation}
+\label{eq:ed-sbp-mat}
+H D + D^T H \;=\; \diag(-1, 0, \dots, 0, 1)
+\end{equation}
+implies the discrete boundary energy law and, for any continuous news function $N$, the fundamental theorem of calculus (or mean value theorem) gives Bondi monotonicity:
+\begin{equation}
+\label{eq:ed-proof-sbp-bondi}
+\begin{aligned}
+\frac{d}{dt}\|u\|_H^2 &\;=\; -c\,\langle u, (H D + D^T H) u \rangle \;=\; c\bigl(u_0^2 - u_9^2\bigr), \\
+M_B(\tau_2) - M_B(\tau_1) &\;=\; -\int_{\tau_1}^{\tau_2} N(s)^2\,ds \;\le\; 0.
+\end{aligned}
+\end{equation}
+The boundary quadratic form is non-positive whenever the inflow endpoint vanishes, and all three parts are verified in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:ed-excision} presents the resolution sweep across $N \in \{128, 256, 512\}$ over $\Delta\tau = 180\,M_0$ ($\ell = 0$) and $\Delta\tau = 70\,M_0$ ($\ell = 2$) with zero lapse clamps (minimum rescaled lapse $0.654654$ and maximum upward Bondi glitch $0.0$ across all five runs). Both Bondi energy balance and exterior Killing balance converge at fifth order ($p = 4.995$), while the $\mathscr{I}^+$ waveform converges in $L^2$ at fourth order ($p = 3.970$). Independent RK4 versus Carpenter--Kennedy RK54 integration at $N = 256$ agrees to $2.896 \times 10^{-10}$ on the $\mathscr{I}^+$ waveform and $5.446 \times 10^{-13}$ on the final passive Bondi mass. Late-time $\ell = 0$ decay extracts the $\mathscr{I}^+$ Price-tail slope~\cite{price1972} $p_{\mathrm{tail}} = 2.184$ (approaching the asymptotic $\mathscr{I}^+$ value $p = \ell + 2 = 2$ at finite $\Delta\tau = 180\,M_0$), and the $\ell = 2$ ringdown extracts the fundamental quasinormal frequency $\omega M_0 = 0.47847 - 0.09617\,i$, matching Leaver's exact value $0.48364 - 0.09676\,i$~\cite{leaver1985} to $1.07\%$ (real part) and $0.60\%$ (imaginary part).
+
+A paired super-horizon negative control placing the cut outside the horizon at $\sigma_{\mathrm{bad}} = 0.75$ ($r_{\mathrm{exc}} = 2.667\,M_0 > 2\,M_0$) flips $\lambda_{\mathrm{out}} = +1/6 > 0$. Driving an incoming mode through the open characteristic breaks pure exterior energy balance by $688.3\%$ ($E_{\mathrm{final}}/E_{\mathrm{initial}} = 7.883$), while clamping a Dirichlet boundary acts as an unphysical mirror that breaks pure energy balance by $63.57\%$ and shifts the radiated energy fraction from the true Schwarzschild value $0.2368$ to $0.3577$ (a $+51.1\%$ relative distortion).
+
+\begin{table}[tb]
+\centering
+\caption{Fixed-Schwarzschild hyperboloidal trapped-interior excision ($\sigma_{\mathrm{exc}} = 4/3$, $r_{\mathrm{exc}} = 1.5\,M_0$) resolution convergence, dual-integrator verification, Price tail, and $\ell = 2$ quasinormal ringdown~\cite{pollard2026repo}.}
+\label{tab:ed-excision}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Run & $N$ & Integrator & $\Delta\tau / M_0$ & Bondi Rel.\ Err. & Ext.\ Rel.\ Err. & $p_{\mathrm{tail}}$ & QNM $\omega M_0$ \\
+\midrule
+$\ell=0$, $N=128$ & $128$ & RK4 & $180$ & $1.034 \times 10^{-6}$ & $1.738 \times 10^{-4}$ & $2.197$ & -- \\
+$\ell=0$, $N=256$ & $256$ & RK4 & $180$ & $3.243 \times 10^{-8}$ & $5.451 \times 10^{-6}$ & $2.185$ & -- \\
+$\ell=0$, $N=512$ & $512$ & RK4 & $180$ & $9.847 \times 10^{-10}$ & $1.655 \times 10^{-7}$ & $2.184$ & -- \\
+$\ell=0$, $N=256$ & $256$ & CK-RK54 & $180$ & $3.243 \times 10^{-8}$ & $5.451 \times 10^{-6}$ & $2.185$ & -- \\
+$\ell=2$, $N=256$ & $256$ & RK4 & $70$ & $3.196 \times 10^{-8}$ & $3.890 \times 10^{-6}$ & -- & $0.47847 - 0.09617\,i$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Coupled Regge Thimbles}
+\label{subsec:coupled-regge-thimbles}
+
+In four-dimensional Lorentzian Regge calculus, evaluating oscillatory simplicial path integrals without a Gaussian damping regulator ($\alpha = 0$) requires analytic continuation onto multi-sheeted Riemann covers whenever steepest-descent thimbles cross the branch cuts of hinge areas $A_h$ and four-simplex volumes $V_4$. To test gauge-slice invariance beyond decoupled single-vertex models, we pair the curved $16$-cell causal-diamond $D_4$ Regge moduli $(z_1, z_2[, z_3])$ (with curved saddles $\max|\varepsilon_h| \ge 3.0719\text{ rad}$) with a coupled auxiliary two-vertex ($X_0(\xi_0, \xi_1)$, $X_5(\xi_2, \xi_3)$), four-parameter $1\text{--}5$ diffeomorphism-orbit Faddeev--Popov measure $\Delta_{\mathrm{FP}}$. Both Gauge~$1$ and Gauge~$2$ enforce four linear combinations $l_k(\xi) = 0$ coupling $X_0$-incident edge differences, $X_5$-incident edge differences, and the shared interior Lorentzian edge $s_{05}(\xi) = \eta(X_0 - X_5)$, guaranteeing full-rank off-diagonal $2 \times 2$ Jacobian blocks ($\min \|J_{05}\| \ge 0.3008$) and a minimum block-diagonal determinant shift of $28.20\%$ at every node.
+
+An $81$-node four-dimensional Gauss--Hermite quadrature evaluates $\Delta_{\mathrm{FP}}$ identically at every node of both Method~$1$ (steepest-descent multi-sheet thimble) and Method~$2$ (deformed Cauchy contour). Across all ten $(\Lambda, d)$ evaluations in Table~\ref{tab:ed-regge-fp}, every row crosses both $A_h$ and $V_4$ branch cuts onto sheet $-1$, maintains dual-method agreement $\le 1.13 \times 10^{-5}$, and preserves gauge-slice invariance with $\Delta_{\mathrm{FP}}$ to $\le 1.44 \times 10^{-5}$ ($1.83 \times 10^{-10}$ to $2.90 \times 10^{-7}$ for $\Lambda \ge 10$). Dropping $\Delta_{\mathrm{FP}}$ breaks invariance by $8.37\%$--$137.33\%$ on $\langle V_4 \rangle$ and $31.32\%$--$260.98\%$ on $\langle A_{\mathrm{sl}} \rangle$ ($7.6 \times 10^4\times$ to $1.7 \times 10^9\times$ degradation), while collapsing to the principal branch fails by $\ge 3.81 \times 10^{24}$. This coupled auxiliary orbit measure remains distinct from a dynamical multi-simplex Regge action where $X_0$ and $X_5$ enter as independent action degrees of freedom.
+
+\begin{table}[tb]
+\centering
+\caption{Curved $16$-cell multi-sheet Lorentzian $D_4$ Regge integrals ($\alpha = 0$) with coupled auxiliary two-vertex four-parameter $\Delta_{\mathrm{FP}}$ evaluated at every node of both methods~\cite{pollard2026repo}.}
+\label{tab:ed-regge-fp}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$d$ & $\Lambda$ & $\max|\varepsilon_h|$ & $\min\|J_{05}\|$ & $\det$ Shift & Dual Err. & With $\Delta_{\mathrm{FP}}$ ($\langle V_4\rangle$ / $\langle A_{\mathrm{sl}}\rangle$) & No $\Delta_{\mathrm{FP}}$ ($\langle V_4\rangle$ / $\langle A_{\mathrm{sl}}\rangle$) & Principal Err. \\
+\midrule
+$2$ & $5$ & $3.3312$ & $0.5415$ & $28.20\%$ & $1.58\!\times\!10^{-6}$ & $1.35\!\times\!10^{-5}$ / $1.06\!\times\!10^{-5}$ & $122.04\%$ / $86.15\%$ & $1.06\!\times\!10^{25}$ \\
+$2$ & $10$ & $3.0719$ & $0.5001$ & $28.20\%$ & $1.65\!\times\!10^{-6}$ & $2.90\!\times\!10^{-7}$ / $2.67\!\times\!10^{-7}$ & $105.32\%$ / $93.45\%$ & $1.98\!\times\!10^{70}$ \\
+$2$ & $15$ & $3.1032$ & $0.4825$ & $28.20\%$ & $1.49\!\times\!10^{-6}$ & $1.22\!\times\!10^{-9}$ / $1.55\!\times\!10^{-9}$ & $132.85\%$ / $260.98\%$ & $3.26\!\times\!10^{69}$ \\
+$2$ & $20$ & $3.1207$ & $0.6831$ & $28.20\%$ & $1.47\!\times\!10^{-6}$ & $2.49\!\times\!10^{-10}$ / $5.95\!\times\!10^{-10}$ & $15.42\%$ / $47.18\%$ & $1.10\!\times\!10^{70}$ \\
+$2$ & $30$ & $3.1412$ & $1.0488$ & $28.21\%$ & $1.49\!\times\!10^{-6}$ & $1.97\!\times\!10^{-10}$ / $6.12\!\times\!10^{-10}$ & $8.56\%$ / $32.40\%$ & $9.01\!\times\!10^{70}$ \\
+$3$ & $5$ & $3.3415$ & $0.3403$ & $28.20\%$ & $1.11\!\times\!10^{-5}$ & $1.44\!\times\!10^{-5}$ / $1.13\!\times\!10^{-5}$ & $121.66\%$ / $86.05\%$ & $3.81\!\times\!10^{24}$ \\
+$3$ & $10$ & $3.0795$ & $0.3123$ & $28.20\%$ & $1.04\!\times\!10^{-5}$ & $2.83\!\times\!10^{-7}$ / $2.61\!\times\!10^{-7}$ & $105.67\%$ / $93.88\%$ & $1.69\!\times\!10^{70}$ \\
+$3$ & $15$ & $3.1126$ & $0.3008$ & $28.20\%$ & $1.09\!\times\!10^{-5}$ & $1.19\!\times\!10^{-9}$ / $1.52\!\times\!10^{-9}$ & $137.33\%$ / $242.37\%$ & $3.42\!\times\!10^{69}$ \\
+$3$ & $20$ & $3.1312$ & $0.3900$ & $28.20\%$ & $1.08\!\times\!10^{-5}$ & $2.39\!\times\!10^{-10}$ / $5.67\!\times\!10^{-10}$ & $15.34\%$ / $46.19\%$ & $6.20\!\times\!10^{69}$ \\
+$3$ & $30$ & $3.1531$ & $0.6991$ & $28.21\%$ & $1.13\!\times\!10^{-5}$ & $1.83\!\times\!10^{-10}$ / $5.64\!\times\!10^{-10}$ & $8.37\%$ / $31.32\%$ & $1.30\!\times\!10^{71}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Coupled Multi-Vertex Gauge Invariance and Riemann Monodromy]
+\label{thm:hercd-regge-fp}
+For any invertible $n \times n$ gauge-slice Jacobians $J_1, J_2$, the transition determinant satisfies $\det(J_2 J_1^{-1})\,\det(J_1) = \det(J_2)$. For any $c_{05} \neq 0$, the skew-coupled two-vertex witness
+\begin{equation}
+\label{eq:ed-skew-jac}
+J(a, b, c_{05}) \;=\; \begin{pmatrix} a & c_{05} \\ -c_{05} & b \end{pmatrix},
+\qquad
+\det J \;=\; a b + c_{05}^2 \;\neq\; a b,
+\end{equation}
+has strictly nonzero off-diagonal couplings. Under the nonlinear slice $\varphi(t) = t + t^3$ on $[0, 1]$ with $\Delta_{\mathrm{FP}}(t) = 1 + 3 t^2$ and curved-deficit observable $\mathcal{O}(y) = \varepsilon y$ ($\varepsilon > 0$), weighting by $\Delta_{\mathrm{FP}}$ preserves the exact expectation $\langle \mathcal{O} \rangle = \varepsilon$, whereas dropping $\Delta_{\mathrm{FP}}$ yields $\frac{3}{4}\varepsilon \neq \varepsilon$. On the two-sheeted square-root cover with radius $r > 0$, analytic continuation of $z^{1/2}$ carries $\mathbb{Z}_2$ monodromy, returns after $4\pi$, cancels $\oint_{0}^{4\pi} z^{1/2}\,dz = 0$ identically, and differs from the principal branch by the jump $2 i \sqrt{r} \neq 0$, as proved in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Multiplicativity of determinants gives $\det(J_2 J_1^{-1})\det(J_1) = \det(J_2)$, and expanding~\eqref{eq:ed-skew-jac} yields $\det J = a b + c_{05}^2 \neq a b$. Direct change of variables on $\varphi([0, 1]) = [0, 2]$ separates the $\Delta_{\mathrm{FP}}$-weighted and unweighted expectations,
+\begin{equation}
+\label{eq:ed-proof-fp-int}
+\frac{\int_0^1 \varepsilon(t + t^3)(1 + 3t^2)\,dt}{\int_0^1 (1 + 3t^2)\,dt} \;=\; \varepsilon,
+\qquad
+\int_0^1 \varepsilon(t + t^3)\,dt \;=\; \frac{3}{4}\varepsilon \;\neq\; \varepsilon.
+\end{equation}
+Parametrizing $z = r e^{i\theta}$ over $\theta \in [0, 4\pi]$ gives the $\mathbb{Z}_2$ monodromy, closed-cover cancellation, and branch-cut jump
+\begin{equation}
+\label{eq:ed-proof-monodromy}
+z^{1/2}(\theta + 2\pi) \;=\; -z^{1/2}(\theta),
+\qquad
+z^{1/2}(\theta + 4\pi) \;=\; z^{1/2}(\theta),
+\qquad
+\int_{0}^{4\pi} z^{1/2}\,dz \;=\; 0,
+\end{equation}
+with jump $2 i \sqrt{r}$ across $\theta = \pi$, all checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Casimir Stabilization}
+\label{subsec:casimir-stabilization}
+
+To test metastable de Sitter uplift on the warped five-dimensional $\{3, 3, 3, 4, 3\}$ honeycomb within a semiclassical phenomenological two-modulus toy effective field theory (EFT), we begin from the five-dimensional bulk Casimir coefficient on the periodic covering circle $S^1$ of circumference $2 L$ (equivalently two-real-component complex multiplets on the $S^1 / \mathbb{Z}_2$ orbifold interval of length $L$, twice the single-real-scalar $S^1/\mathbb{Z}_2$ interval density $-3\zeta(5)/(128\pi^2 L^4)$ of Pont\'on and Poppitz~\cite{ponton2001}). Each periodic degree of freedom contributes $-3\zeta(5) / (64\pi^2 L^4)$, while an anti-periodic field acquires the alternating factor $-(1 - 2^{-4}) = -15/16$ (with opposite overall sign for fermions versus bosons). With $N_B = 4$ anti-periodic bosons and $N_F = 16$ anti-periodic fermions, the net Casimir coefficient is
+\begin{equation}
+\label{eq:ed-casimir-5d}
+c_{\mathrm{Cas}}^{5\mathrm{D}} \;=\; \frac{3\zeta(5)}{64\pi^2} \cdot \frac{15}{16}\,(N_F - N_B) \;=\; 0.05540418325338669.
+\end{equation}
+Independent $2{,}000$-mode Euler--Maclaurin summation of $\zeta(5) = 1.0369277551433698$ and alternating summation of $\eta(5) = 0.9721197704469093$ match both~\eqref{eq:ed-casimir-5d} and $\eta(5)/\zeta(5) = 15/16$ to relative error $2.22 \times 10^{-16}$.
+
+Combining~\eqref{eq:ed-casimir-5d} with warped exponential factors and an effective $e^{-2(\phi - \phi_0)}$ uplift yields the semiclassical phenomenological Einstein-frame two-modulus toy potential ($\tilde{V} = e^{4\phi_0} V$) over radion $\phi$ and shape modulus $\sigma$,
+\begin{equation}
+\label{eq:ed-einstein-pot}
+\begin{aligned}
+\tilde{V}(\phi, \sigma) &\;=\; U_{\mathrm{up}}\,e^{-2(\phi - \phi_0)}
++ e^{-4(\phi - \phi_0)}\!\left[B_{\mathrm{GW}}\,e^{-\beta(\phi - \phi_0)} + \frac{A_f}{\sigma^4} - \frac{A_c}{\sigma^2} + A_b\right] \\
+&\qquad - e^{-4(\phi - \phi_0)}\,\frac{c_{\mathrm{Cas}}^{5\mathrm{D}}}{\phi^4}\bigl(1 + \alpha_w(\sigma - 1) + \gamma_c(\sigma - 1)^2\bigr),
+\end{aligned}
+\end{equation}
+with fixed couplings $\beta = 2.0$, $\varepsilon_{\mathrm{dS}} = 0.02$, $A_f = 0.25$, $A_c = 0.50$, $A_b = A_c^2/(4 A_f) = 0.25$, $\alpha_w = 0.08$, $\gamma_c = 0.20$, and two per-shell tuned parameters $(B_{\mathrm{GW}}(L_5), U_{\mathrm{up}}(L_5))$ anchoring $\phi_0 = k L_5$ ($k = \ln\frac{1+\sqrt{5}}{2} = 0.481212$). Because $\tilde{V}(\phi, \sigma) \to 0^+$ as $\phi \to +\infty$, every discrete golden-ratio warp shell $L_5 \in \{20, 26, 30, 34, 40\}$ has a Newton-polished stationary de Sitter minimum ($\|\nabla \tilde{V}\| \le 1.74 \times 10^{-16}$) separated from decompactification by a verified local-maximum barrier peak $\phi_{\mathrm{bar}} > \phi_{\min}$ ($|\tilde{V}'(\phi_{\mathrm{bar}})| \le 1.02 \times 10^{-20}$, $\tilde{V}''(\phi_{\mathrm{bar}}) < 0$). This toy EFT is explicitly distinct from an exact warped-$\mathrm{AdS}_5$ one-loop calculation, a Coleman--De Luccia tunneling lifetime analysis, or a UV-complete string/M-theory de Sitter vacuum.
+
+To audit Kaluza--Klein backreaction without circular dependence on $H_{\mathrm{bare}}$, we construct a $64$-mode physical Schur complement from $M_{\mathrm{KK},n} = \pi n / L_5$ and coupling vectors $C_n$,
+\begin{equation}
+\label{eq:ed-kk-schur}
+C_n \;=\; \begin{pmatrix} \dfrac{\sqrt{c_{\mathrm{Cas}}^{5\mathrm{D}}}}{\phi_0^2}\dfrac{(-1)^{n-1}}{\sqrt{n}} \\[6pt] \dfrac{0.35}{\sqrt{n}} \end{pmatrix},
+\qquad
+\hat{S}_{\mathrm{KK}} \;=\; \sum_{n=1}^{64} \frac{C_n C_n^T}{M_{\mathrm{KK},n}^2},
+\qquad
+H_{\mathrm{relaxed}}(g_{\mathrm{warp}}) \;=\; H_{\mathrm{bare}} - g_{\mathrm{warp}}^2 \hat{S}_{\mathrm{KK}},
+\end{equation}
+evaluated along the parametric weak-coupling ansatz $g_{\mathrm{warp}}(L_5) = 10^{-4}(20 / L_5)$, which keeps the dimensionless relative KK backreaction ($0.0298\text{ ppm}$) identical across shells by construction. Table~\ref{tab:ed-casimir-scan} and Figure~\ref{fig:excision-casimir-ds} display the full shell scan. At the reference shell $L_5 = 34$, the physical minimum and non-circular Schur entries are
+\begin{equation}
+\label{eq:ed-l34-schur}
+V_{\min,\mathrm{phys}} \;=\; 5.848 \times 10^{-37},
+\qquad
+\bigl(\hat{S}_{11},\, \hat{S}_{12},\, \hat{S}_{22}\bigr) \;=\; \bigl(1.0885 \times 10^{-4},\; 3.2498 \times 10^{-2},\; 17.2455\bigr),
+\end{equation}
+with $\det H_{\mathrm{relaxed}} = 5.699 \times 10^{-6} > 0$, while setting $c_{\mathrm{Cas}}^{5\mathrm{D}} = 0$ triggers global runaway ($V'(\phi) < 0$) and $g_{\mathrm{warp}} = 1.5\,g_{\mathrm{crit}}$ induces a tachyonic eigenvalue ($\lambda_{\min} < 0$).
+
+\begin{table}[tb]
+\centering
+\caption{Discrete golden-ratio warp-shell scan of the semiclassical Einstein-frame 5D Casimir toy potential~\eqref{eq:ed-einstein-pot} with non-circular $64$-mode KK Schur relaxation ($g_{\mathrm{w}}(L_5) = 10^{-4}(20/L_5)$) and paired runaway/tachyonic controls~\cite{pollard2026repo}.}
+\label{tab:ed-casimir-scan}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.1pt}
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+$L_5$ & $\phi_{\min}$ & $\tilde{V}_{\min}$ & $\phi_{\mathrm{bar}}$ & $\tilde{V}_{\mathrm{bar}}$ & $V''_{\mathrm{bar}}$ & $\lambda_{\min}(H_{\mathrm{rel}})$ & $g_{\mathrm{w}}/g_{\mathrm{c}}$ & No-Cas.\ $\max V'$ & $1.5g_{\mathrm{c}}$ $\lambda_{\min}$ \\
+\midrule
+$20$ & $9.624$ & $1.29\!\times\!10^{-7}$ & $10.113$ & $4.90\!\times\!10^{-7}$ & $-3.02\!\times\!10^{-6}$ & $2.29\!\times\!10^{-5}$ & $1.00\!\times\!10^{-4}/0.253$ & $-2.40\!\times\!10^{-14}$ & $-4.19\!\times\!10^{-5}$ \\
+$26$ & $12.512$ & $4.52\!\times\!10^{-8}$ & $13.005$ & $1.77\!\times\!10^{-7}$ & $-1.08\!\times\!10^{-6}$ & $8.21\!\times\!10^{-6}$ & $7.69\!\times\!10^{-5}/0.197$ & $-2.76\!\times\!10^{-17}$ & $-1.52\!\times\!10^{-5}$ \\
+$30$ & $14.436$ & $2.55\!\times\!10^{-8}$ & $14.932$ & $1.01\!\times\!10^{-7}$ & $-6.13\!\times\!10^{-7}$ & $4.67\!\times\!10^{-6}$ & $6.67\!\times\!10^{-5}/0.171$ & $-3.40\!\times\!10^{-19}$ & $-8.71\!\times\!10^{-6}$ \\
+$34$ & $16.361$ & $1.55\!\times\!10^{-8}$ & $16.859$ & $6.18\!\times\!10^{-8}$ & $-3.73\!\times\!10^{-7}$ & $2.85\!\times\!10^{-6}$ & $5.88\!\times\!10^{-5}/0.152$ & $-4.46\!\times\!10^{-21}$ & $-5.33\!\times\!10^{-6}$ \\
+$40$ & $19.248$ & $8.07\!\times\!10^{-9}$ & $19.748$ & $3.26\!\times\!10^{-8}$ & $-1.96\!\times\!10^{-7}$ & $1.50\!\times\!10^{-6}$ & $5.00\!\times\!10^{-5}/0.129$ & $-7.37\!\times\!10^{-24}$ & $-2.81\!\times\!10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=0.95\textwidth]{figure/fig3-excision-casimir-ds.pdf}
+\caption{Left: Fifth-order convergence ($p = 4.995$) of Bondi and exterior Killing energy balance for trapped-interior hyperboloidal excision ($\sigma_{\mathrm{exc}} = 4/3$, $\Delta\tau = 180\,M_0$) versus the super-horizon clamped Dirichlet mirror error ($63.6\%$). Right: Semiclassical Einstein-frame rescaled 5D Casimir potential at $L_5 = 34$, contrasting the metastable de Sitter minimum and Newton-verified barrier peak against the no-Casimir runaway control~\cite{pollard2026repo}.}
+\label{fig:excision-casimir-ds}
+\end{figure}
+
+To formalize the analytic structure in exact rational arithmetic inside Lean~4 (distinct from the floating-point physical-coefficient scan of~\eqref{eq:ed-einstein-pot}--\eqref{eq:ed-kk-schur}), we define the normalized rational benchmark potential at $\phi_0 = 16$, $c_{\mathrm{Cas}} = 1$, $\alpha_W = 1/4$, $\gamma_c = 0$, $B_{\mathrm{GW}} = 221/26214400$, and $U_{\mathrm{up}} = 187/26214400$,
+\begin{equation}
+\label{eq:ed-lean-bench-pot}
+\begin{aligned}
+V_{\mathrm{rat}}(\phi, \sigma) &\;=\; \Lambda_{\mathrm{uv}} + U_{\mathrm{up}}\,e^{-2(\phi - 16)}
++ e^{-4(\phi - 16)}\!\left[B_{\mathrm{GW}}\,e^{-2(\phi - 16)} + \frac{1}{4\sigma^4} - \frac{1}{2\sigma^2} + \frac{1}{4}\right] \\
+&\qquad - e^{-4(\phi - 16)}\,\frac{c_{\mathrm{Cas}}}{\phi^4}\bigl(1 + \alpha_W(\sigma - 1)(\phi - 16)\bigr),
+\end{aligned}
+\end{equation}
+together with the rational rank-$2$ positive-definite KK relaxation matrix
+\begin{equation}
+\label{eq:ed-lean-kk-mat}
+S_{\mathrm{KK}}^{\mathrm{rat}} \;=\;
+\begin{pmatrix}
+1/20000 & 1/500000 \\
+1/500000 & 1/5
+\end{pmatrix}.
+\end{equation}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Rational Casimir Uplift Benchmark and Gravity Scope Boundary]
+\label{thm:hercd-casimir-ds}
+For the normalized rational benchmark potential~\eqref{eq:ed-lean-bench-pot} at $\Lambda_{\mathrm{uv}} = 0$, the point $(\phi, \sigma) = (16, 1)$ is a strict positive stationary point ($V_{\mathrm{rat}}(16, 1) > 0$, $\partial_\phi V_{\mathrm{rat}} = \partial_\sigma V_{\mathrm{rat}} = 0$) whose exact bare and relaxed Hessians are
+\begin{equation}
+\label{eq:ed-lean-hess}
+H_{\mathrm{bare}}^{\mathrm{rat}} \;=\;
+\begin{pmatrix}
+5891 / 104857600 & -1 / 262144 \\
+-1 / 262144 & 2
+\end{pmatrix},
+\qquad
+H_{\mathrm{relaxed}}^{\mathrm{rat}}(\delta) \;=\; H_{\mathrm{bare}}^{\mathrm{rat}} - \delta\,S_{\mathrm{KK}}^{\mathrm{rat}}.
+\end{equation}
+Under Sylvester's criterion, $H_{\mathrm{relaxed}}^{\mathrm{rat}}(\delta)$ using~\eqref{eq:ed-lean-kk-mat} stays strictly positive definite for all $0 \le \delta \le 1$ and acquires a tachyonic negative direction for $\delta \ge 2$, while setting $c_{\mathrm{Cas}} = 0$ forces global runaway $\partial_\phi V_{\mathrm{rat}}(\phi, 1) < 0$ for all $\phi \neq 0$. Adding any constant shift $\Lambda_{\mathrm{uv}}$ preserves stationarity while shifting $V_{\min}$ arbitrarily. Together with the fixed-Schwarzschild linear background of Section~\ref{subsec:hyperboloidal-ringdown} and the auxiliary two-vertex Regge orbit measure of Section~\ref{subsec:coupled-regge-thimbles}, this separates all three finite-cutoff constructions from nonlinear dynamical metric backreaction, dynamical multi-simplex quantum gravity, and a zero-parameter cosmological constant, as proved in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Exact symbolic differentiation of~\eqref{eq:ed-lean-bench-pot} at $(16, 1)$ certifies $\nabla V_{\mathrm{rat}} = 0$ and all three entries of~\eqref{eq:ed-lean-hess}. Applying Sylvester's criterion ($H_{11}(\delta) > 0$ and $\det H(\delta) > 0$) establishes positive definiteness on $\delta \in [0, 1]$ versus negativity for $\delta \ge 2$, direct sign factorization proves $\partial_\phi V_{\mathrm{rat}}(\phi, 1) < 0$ when $c_{\mathrm{Cas}} = 0$, and derivative invariance under constant $\Lambda_{\mathrm{uv}}$ proves the ultraviolet-shift boundary inside Lean~4~\cite{pollard2026repo}.
+\end{proof}

@@ -1,0 +1,20 @@
+[package]
+name = "dual-aod-bb288-f3-distance-rs1-z3b-su5-rust"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+nalgebra.workspace = true
+num-bigint.workspace = true
+num-complex.workspace = true
+num-rational.workspace = true
+num-traits.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

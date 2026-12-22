@@ -399,9 +399,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.14.0"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -1388,6 +1388,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "dual-aod-bb288-f3-distance-rs1-z3b-su5-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "dyn-stack"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2280,6 +2298,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyperboloidal-excision-ringdown-casimir-ds-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "induced-coupling-flavor-3434-rust"
 version = "0.1.0"
 dependencies = [
@@ -2389,9 +2425,9 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libm"
@@ -3492,6 +3528,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "renormalized-4d-causal-scattering-unitary-2t-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "renormalized-u-star-ttn-rust"
 version = "0.1.0"
 dependencies = [
@@ -4326,6 +4380,24 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "zero-momentum-glueball-sdp-large-vol-overlap-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

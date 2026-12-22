@@ -4094,3 +4094,136 @@ fn main() {
         t0.elapsed().as_secs_f64()
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_strand_sbp42_identity_across_grid_sizes() {
+        for &n in &[20usize, 50, 100] {
+            let err = audit_strand_sbp42_identity(n);
+            assert!(err < 1e-13, "Strand 4-2 SBP identity failed at n={n}: err={err}");
+            let h = 1.0 / (n as f64);
+            let w = strand_sbp42_weights(n, h);
+            let w_sum: f64 = w.iter().sum();
+            assert!((w_sum - 1.0).abs() < 1e-14, "SBP norm weights must sum to 1.0, got {w_sum}");
+        }
+    }
+
+    #[test]
+    fn test_sbp_ko4_negative_semidefinite_and_polynomial_exactness() {
+        let n = 40usize;
+        let h = 1.0 / (n as f64);
+        let w = strand_sbp42_weights(n, h);
+
+        // Oscillatory field must yield strictly negative energy inner product <u, D_KO u>_H < 0
+        let u_osc: Vec<f64> = (0..=n)
+            .map(|i| ((i as f64) * 1.1).sin() + 0.5 * if i % 2 == 0 { 1.0 } else { -1.0 })
+            .collect();
+        let mut ko_osc = vec![0.0; n + 1];
+        apply_sbp_ko4(&u_osc, &w, 0.25, &mut ko_osc);
+        let energy_rate: f64 = (0..=n).map(|i| w[i] * u_osc[i] * ko_osc[i]).sum();
+        assert!(energy_rate < -1e-4, "SBP KO4 must strictly damp oscillatory modes: {energy_rate}");
+
+        // Quadratic polynomial must be in exact kernel of 3rd-difference KO4 operator
+        let u_quad: Vec<f64> = (0..=n)
+            .map(|i| {
+                let x = (i as f64) * h;
+                1.2 - 0.7 * x + 2.3 * x * x
+            })
+            .collect();
+        let mut ko_quad = vec![0.0; n + 1];
+        apply_sbp_ko4(&u_quad, &w, 0.25, &mut ko_quad);
+        let max_quad = ko_quad.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
+        assert!(max_quad < 1e-12, "KO4 must annihilate quadratics, max={max_quad}");
+    }
+
+    #[test]
+    fn test_gauss_legendre_exact_polynomial_moments() {
+        let (x, w) = gauss_legendre(8);
+        assert_eq!(x.len(), 8);
+        for deg in 0..=14usize {
+            let integral: f64 = x
+                .iter()
+                .zip(w.iter())
+                .map(|(&xi, &wi)| wi * xi.powi(deg as i32))
+                .sum();
+            let exact = if deg % 2 == 0 {
+                2.0 / ((deg + 1) as f64)
+            } else {
+                0.0
+            };
+            assert!(
+                (integral - exact).abs() < 1e-13,
+                "GL8 moment deg={deg}: got {integral}, expected {exact}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_regge_schlafli_gradient_matches_complex_finite_difference() {
+        let z1 = C64::new(-0.25, 0.08);
+        let z2 = C64::new(1.15, -0.05);
+        let z3 = C64::new(1.20, 0.04);
+        let lambda_cc = C64::new(10.0, 0.0);
+        let anchor = build_anchor_state3(-0.25, 1.15, 1.20);
+        let base_ev = transport_state3(
+            [C64::new(-0.25, 0.0), C64::new(1.15, 0.0), C64::new(1.20, 0.0)],
+            [z1, z2, z3],
+            lambda_cc,
+            &anchor,
+            false,
+            false,
+            16,
+        );
+        let h = 1e-6;
+        let zs = [z1, z2, z3];
+        for k in 0..3 {
+            let mut zp = zs;
+            let mut zm = zs;
+            zp[k] += C64::new(h, 0.0);
+            zm[k] -= C64::new(h, 0.0);
+            let ep = eval_simplex3(zp[0], zp[1], zp[2], lambda_cc, &base_ev.state, false, false);
+            let em = eval_simplex3(zm[0], zm[1], zm[2], lambda_cc, &base_ev.state, false, false);
+            let fd = (ep.exponent_i - em.exponent_i) / C64::new(2.0 * h, 0.0);
+            let err = (base_ev.grad_i[k] - fd).norm();
+            assert!(
+                err < 1e-7,
+                "Holomorphic Schlafli grad[{k}] mismatch vs FD: err={err}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_multisheet_sqrt_monodromy_2pi_flip_and_4pi_return() {
+        let n_steps = 64usize;
+        let r = 0.5_f64;
+        let mut prev_phi = 0.0_f64;
+        let (v0, phi0, s0) = c_sqrt_sheet(C64::new(r, 0.0), prev_phi, false);
+        assert_eq!(s0, 1);
+        prev_phi = phi0;
+
+        let mut val_2pi = C64::ZERO;
+        let mut sheet_2pi = 0i32;
+        let mut val_4pi = C64::ZERO;
+        let mut sheet_4pi = 0i32;
+        for k in 1..=(2 * n_steps) {
+            let theta = 2.0 * PI * (k as f64) / (n_steps as f64);
+            let z = C64::new(r * theta.cos(), r * theta.sin());
+            let (v, phi, sheet) = c_sqrt_sheet(z, prev_phi, false);
+            prev_phi = phi;
+            if k == n_steps {
+                val_2pi = v;
+                sheet_2pi = sheet;
+            } else if k == 2 * n_steps {
+                val_4pi = v;
+                sheet_4pi = sheet;
+            }
+        }
+        assert_eq!(sheet_2pi, -1, "2pi loop must flip Riemann sheet");
+        assert!((val_2pi + v0).norm() < 1e-13, "2pi loop must negate sqrt");
+        assert_eq!(sheet_4pi, 1, "4pi loop must return to original sheet");
+        assert!((val_4pi - v0).norm() < 1e-13, "4pi loop must return to original value");
+    }
+}

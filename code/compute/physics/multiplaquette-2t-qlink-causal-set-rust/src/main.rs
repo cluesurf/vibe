@@ -3695,3 +3695,110 @@ fn main() {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_2t_group_order_unitarity_and_closure() {
+        let (g2t, unit_err, det_err, a4_ord) = build_2t_group();
+        assert_eq!(g2t.len(), 24);
+        assert_eq!(a4_ord, 12);
+        assert!(unit_err < 1e-14, "2T unitarity err={unit_err}");
+        assert!(det_err < 1e-14, "2T det err={det_err}");
+
+        // Verify exact group closure on all 24 x 24 = 576 products
+        for a in &g2t {
+            for b in &g2t {
+                let prod = mat2_mul(a, b);
+                let min_dist = g2t
+                    .iter()
+                    .map(|c| mat2_dist(&prod, c))
+                    .fold(f64::INFINITY, f64::min);
+                assert!(min_dist < 1e-12, "2T group closure violated: min_dist={min_dist}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_quantum_link_lr_commutation_and_unitarity() {
+        let (g2t, _, _, _) = build_2t_group();
+        for &idx_l in &[0usize, 3, 9, 17] {
+            let l_mat = link_left_mat(&g2t[idx_l]);
+            assert!(dense_unitarity_err(5, &l_mat) < 1e-14);
+            for &idx_r in &[1usize, 5, 11, 22] {
+                let r_mat = link_right_mat(&g2t[idx_r]);
+                assert!(dense_unitarity_err(5, &r_mat) < 1e-14);
+                let comm = dense_commutator_norm(5, &l_mat, &r_mat);
+                assert!(comm < 1e-14, "L(g) and R(h) must commute on H_link, err={comm}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_triangle_plaquette_hb_hermitian_and_unitary_gate() {
+        let hb = build_triangle_plaquette_hb();
+        assert_eq!(hb.len(), 125 * 125);
+        let (u_b, herm_err) = hermitian_expi(125, &hb, 0.35);
+        assert!(herm_err < 1e-14, "triangle plaquette H_B must be Hermitian, err={herm_err}");
+        let unit_err = dense_unitarity_err(125, &u_b);
+        assert!(unit_err < 1e-12, "exp(i g_B H_B) must be unitary, err={unit_err}");
+        // Verify nontrivial dynamics (U_B != I)
+        let mut diff_i_sq = 0.0;
+        for i in 0..125 {
+            for j in 0..125 {
+                let target = if i == j { c64(1.0, 0.0) } else { c64(0.0, 0.0) };
+                diff_i_sq += (u_b[i * 125 + j] - target).norm_sqr();
+            }
+        }
+        assert!(diff_i_sq.sqrt() > 1.0, "plaquette unitary gate must be nontrivial");
+    }
+
+    #[test]
+    fn test_local_edge_hop_2t_gauge_commutation() {
+        let (g2t, _, _, _) = build_2t_group();
+        let m_e = build_local_edge_hop_80(false);
+        let m_dag = dense_dag(80, &m_e);
+        let herm_err: f64 = m_e
+            .iter()
+            .zip(m_dag.iter())
+            .map(|(a, b)| (*a - *b).norm_sqr())
+            .sum::<f64>()
+            .sqrt();
+        assert!(herm_err < 1e-14, "local edge hop M_e must be Hermitian");
+
+        for &(iu, iv) in &[(2usize, 9usize), (11, 20), (4, 15)] {
+            let gauge = build_local_edge_gauge_80(&g2t[iu], &g2t[iv]);
+            assert!(dense_unitarity_err(80, &gauge) < 1e-13);
+            let comm = dense_commutator_norm(80, &gauge, &m_e);
+            assert!(comm < 1e-13, "M_e must commute with 2T local gauge G(g_u, g_v), err={comm}");
+        }
+    }
+
+    #[test]
+    fn test_exact_lorentz_boosts_preserve_minkowski_metric_and_causal_cone() {
+        let (boosts, eta_err) = build_exact_lorentz_boosts();
+        assert!(eta_err < 1e-14, "exact Lorentz boosts must preserve eta, err={eta_err}");
+
+        let future_vec = [2.5_f64, 0.7, -0.4, 0.9];
+        let s2_orig = -future_vec[0].powi(2)
+            + future_vec[1].powi(2)
+            + future_vec[2].powi(2)
+            + future_vec[3].powi(2);
+        assert!(s2_orig < 0.0);
+
+        for (name, lam) in &boosts {
+            let boosted = boost_4d_matrix(&[future_vec], lam)[0];
+            let s2_boost = -boosted[0].powi(2)
+                + boosted[1].powi(2)
+                + boosted[2].powi(2)
+                + boosted[3].powi(2);
+            assert!(boosted[0] > 0.0, "{name} must preserve future orientation");
+            assert!(
+                (s2_boost - s2_orig).abs() < 1e-12,
+                "{name} violated Minkowski interval: {s2_boost} vs {s2_orig}"
+            );
+        }
+    }
+}

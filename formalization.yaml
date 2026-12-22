@@ -22,7 +22,7 @@ sources:
     authors:
       - "Lance Pollard"
     type: "repository"
-    location: "note/master-closure-ledger.md, text/0018..0055 (37 audited preprints excl. monograph 0043)"
+    location: "note/master-closure-ledger.md, text/0018..0056 (38 audited preprints excl. monograph 0043)"
     relationship: "formalizes"
 
 classification:
@@ -39,10 +39,11 @@ classification:
 
 status:
   scope: >-
-    432 active Lean 4.35.0 DAG modules (346 Lean module-system files, 2,259 audited headline
-    theorems across 403 manifest lists, 18,483 hashed definitions), 0 sorry, 0 custom axioms,
-    0 native_decide, transitive kernel AST freeze in code/proof/comparator.json, and acyclic
-    epistemic layer DAG in code/proof/assumption-dag.json.
+    436 active Lean 4.35.0 DAG modules (350 Lean module-system files, 2,271 audited headline
+    theorems across 407 manifest lists, 18,587 hashed definitions), 0 sorry, 0 custom axioms,
+    0 native_decide, transitive kernel AST freeze in code/proof/comparator.json, acyclic
+    epistemic layer DAG in code/proof/assumption-dag.json, and definition-perturbation
+    auditing in task/check-lean-refuto.ts.
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
@@ -638,6 +639,14 @@ alignment:
     - "Vibe.D4HighOrderLoopBootstrapSDP"
     - "Vibe.D4LiftedQLDPCBB12Shootout"
     - "Vibe.D4LargeScaleGaugeAndChiralOverlap"
+    - "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap"
+    - "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering"
+    - "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus"
+    - "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5"
+    - "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap"
+    - "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift"
+    - "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks"
+    - "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -1314,4 +1323,52 @@ alignment:
     - source: "Finite-Size Crossed-AOD Routing and Effective Bulk-Split SU(5) Flavor Scope Boundary"
       lean: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_finite_size_and_effective_model_scope_boundary"
       module: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5"
+      status: "proved"
+    - source: "Zero-Momentum Time-Slice 0++ Glueball Hankel Reflection Positivity and Matching SDP Dual"
+      lean: "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap.thm_zmglo_zero_momentum_hankel_rp_and_matching_sdp_dual"
+      module: "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap"
+      status: "proved"
+    - source: "Strictly Simple 2-Cycle-Free D_4/(3 D_4) Quotient Geometry and Admissible U(1)_Y Overlap Control"
+      lean: "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap.thm_zmglo_simple_2cycle_free_d4_quotient_and_u1y_admissibility"
+      module: "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap"
+      status: "proved"
+    - source: "Finite-Volume Zero-Momentum Glueball and Rough-Haar Chiral Overlap Scope Boundary"
+      lean: "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap.thm_zmglo_scope_boundary_continuum_gap_and_rough_chiral"
+      module: "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap"
+      status: "proved"
+    - source: "Hyperboloidal Outflow-Only Interior Excision Energy Monotonicity and Bondi Flux Balance"
+      lean: "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.thm_hercd_outflow_excision_energy_monotonicity_and_bondi_balance"
+      module: "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift"
+      status: "proved"
+    - source: "Curved Multi-Vertex Regge Faddeev-Popov Invariance and Multi-Sheet Product Cover Monodromy"
+      lean: "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.thm_hercd_curved_multivertex_regge_fp_invariance_and_multisheet_cover"
+      module: "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift"
+      status: "proved"
+    - source: "Five-Dimensional Bulk Casimir De Sitter Uplift and Warp-Constraint Hessian Stability"
+      lean: "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.thm_hercd_casimir_desitter_uplift_and_warp_constraint_stability"
+      module: "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift"
+      status: "proved"
+    - source: "BPHZ Momentum-Subtracted 4D Causal-Set UV Cancellation, Optical Unitarity, and SO^+(3,1) Invariance"
+      lean: "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_bphz_uv_cancellation_optical_unitarity_and_lorentz_invariance"
+      module: "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks"
+      status: "proved"
+    - source: "Unitary j <= 1 Peter-Weyl 2T Quantum-Link Casimir Algebra and Spin-Color T-Junction Braiding"
+      lean: "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_unitary_j_le_1_2t_casimir_algebra_and_spin_color_braiding"
+      module: "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks"
+      status: "proved"
+    - source: "Finite-Order BPHZ Causal Scattering and Truncated 2T Quantum-Link Scope Boundary"
+      lean: "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_finite_bphz_and_truncated_2t_scope_boundary"
+      module: "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks"
+      status: "proved"
+    - source: "IBM BB288 Commutation, F_3[G] CSS Orthogonality, and Separated-Lane Dual-AOD Schedule"
+      lean: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_bb288_commutation_f3_css_and_dual_aod_schedule"
+      module: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology"
+      status: "proved"
+    - source: "RS1 Custodial SU(2)_L x SU(2)_R / P_{LR} Protection, Kaon FCNC Bounds, and Z_3^B LZP Stability"
+      lean: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_rs1_custodial_ewpt_kaon_fcnc_and_z3b_lzp_stability"
+      module: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology"
+      status: "proved"
+    - source: "Finite-Size Dual-AOD Hardware Transport and Effective RS1 Z_3^B SU(5) Scope Boundary"
+      lean: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_hardware_and_rs1_phenomenology_scope_boundary"
+      module: "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology"
       status: "proved"

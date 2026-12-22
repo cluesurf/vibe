@@ -6747,3 +6747,107 @@ fn main() {
         print!("{final_json}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_min_jerk_heating_scaling_and_adiabatic_limit() {
+        let f_trap = NOMINAL_TRAP_FREQ_HZ;
+        assert_eq!(min_jerk_heating_analytic(0.0, 200e-6, f_trap), 0.0);
+
+        let d1 = 20e-6;
+        let d2 = 40e-6;
+        let n1 = min_jerk_heating_analytic(d1, 200e-6, f_trap);
+        let n2 = min_jerk_heating_analytic(d2, 200e-6, f_trap);
+        assert!(n1 > 0.0 && n1.is_finite());
+        assert!(
+            ((n2 / n1) - 4.0).abs() < 1e-12,
+            "Minimum-jerk phonon heating must scale exactly as d^2: ratio={}",
+            n2 / n1
+        );
+
+        let n_slow = min_jerk_heating_analytic(d1, 800e-6, f_trap);
+        assert!(n_slow < n1, "Longer adiabatic shuttle time must reduce heating");
+
+        let p_err = heating_error_from_phonons(n1, f_trap);
+        assert!((0.0..=1.0).contains(&p_err));
+    }
+
+    #[test]
+    fn test_sparse_mod_matrix_css_orthogonality_and_symplectic_pairing() {
+        // Steane [[7, 1, 3]]_2 CSS code: self-orthogonal 3x7 Hamming parity matrix over GF(2)
+        let triples_gf2 = vec![
+            (0, 0, 1), (0, 2, 1), (0, 4, 1), (0, 6, 1),
+            (1, 1, 1), (1, 2, 1), (1, 5, 1), (1, 6, 1),
+            (2, 3, 1), (2, 4, 1), (2, 5, 1), (2, 6, 1),
+        ];
+        let h_x = SparseModMatrix::from_triples(3, 7, 2, &triples_gf2);
+        let h_z = SparseModMatrix::from_triples(3, 7, 2, &triples_gf2);
+        assert_eq!(count_matmul_transpose_defects(&h_x, &h_z), 0);
+        let (rank_x, null_x) = exact_rank_and_nullspace(&h_x, true);
+        assert_eq!(rank_x, 3);
+        assert_eq!(null_x.len(), 4);
+        let (lx, lz) = build_symplectic_bases(&h_x, &h_z, 1);
+        assert_eq!(lx.len(), 1);
+        assert_eq!(lz.len(), 1);
+        assert_eq!(dot_mod(&lx[0], &lz[0], 2), 1);
+
+        // GF(3) self-orthogonal [[4, 2, 2]]_3 CSS check: H_X = [1, 1, 1, 0], H_Z = [1, 2, 0, 0]
+        // H_X * H_Z^T = 1*1 + 1*2 = 3 = 0 mod 3
+        let hx3 = SparseModMatrix::from_triples(1, 4, 3, &[(0, 0, 1), (0, 1, 1), (0, 2, 1)]);
+        let hz3 = SparseModMatrix::from_triples(1, 4, 3, &[(0, 0, 1), (0, 1, 2)]);
+        assert_eq!(count_matmul_transpose_defects(&hx3, &hz3), 0);
+        let (lx3, lz3) = build_symplectic_bases(&hx3, &hz3, 2);
+        for i in 0..2 {
+            for j in 0..2 {
+                assert_eq!(dot_mod(&lx3[i], &lz3[j], 3), if i == j { 1 } else { 0 });
+            }
+        }
+    }
+
+    #[test]
+    fn test_wilson_and_clopper_pearson_statistical_bounds() {
+        let (lo1, hi1) = wilson_interval_95(5, 100);
+        let (lo2, hi2) = wilson_interval_95(50, 1000);
+        assert!(0.0 <= lo1 && lo1 < 0.05 && 0.05 < hi1 && hi1 <= 1.0);
+        assert!((hi2 - lo2) < (hi1 - lo1), "Wilson interval must narrow with 10x trials");
+
+        let cp0 = clopper_pearson_one_sided_95_upper(0, 2000);
+        let exact_cp0 = 1.0 - 0.05_f64.powf(1.0 / 2000.0);
+        assert!((cp0 - exact_cp0).abs() < 1e-14);
+        let cp1 = clopper_pearson_one_sided_95_upper(1, 2000);
+        assert!(cp1 > cp0, "Clopper-Pearson upper bound must increase with failures");
+    }
+
+    #[test]
+    fn test_z3b_proton_safety_forbids_delta_b1_b2_and_allows_yukawas() {
+        let audit = run_z3b_proton_safety_audit();
+        assert!(audit.z3b_all_delta_b1_forbidden);
+        assert!(audit.z3b_all_delta_b2_forbidden);
+        assert!(audit.z3b_all_sm_yukawas_allowed);
+        assert!(audit.z3b_weinberg_majorana_delta_l2_allowed);
+        assert!(audit.z3b_delta_b3_allowed);
+        assert_eq!(audit.z3b_tree_and_all_loop_xy_amplitude, 0.0);
+    }
+
+    #[test]
+    fn test_split10_unification_invariant_cancellation_and_uv_zero_shift() {
+        let i_q = unification_invariant([0.1, 1.5, 1.0]);
+        let i_u = unification_invariant([0.8, 0.0, 0.5]);
+        let i_e = unification_invariant([0.6, 0.0, 0.0]);
+        assert!((i_q - 7.0 / 8.0).abs() < 1e-14);
+        assert!((i_u - (-5.0 / 8.0)).abs() < 1e-14);
+        assert!((i_e - (-1.0 / 4.0)).abs() < 1e-14);
+        // Exact Z/24 UV-e^c cancellation point: w_Q = 5/24, w_u = 7/24, w_e = 0 => 7*5 - 5*7 - 2*0 = 0
+        let cancel = (5.0 / 24.0) * i_q + (7.0 / 24.0) * i_u + 0.0 * i_e;
+        assert!(cancel.abs() < 1e-14, "Exact split-10 unification cancellation failed: {cancel}");
+
+        // All UV-localized fermions (c >= 0.5) must produce zero differential split KK shift
+        let uv_c = [0.6, 0.55, 0.5];
+        let (shift, diff) = compute_split_bulk_matter_shift(uv_c, uv_c, uv_c, uv_c, uv_c, 32.0);
+        assert_eq!(diff, 0.0);
+        assert!(shift.iter().all(|&x| x.abs() < 1e-15));
+    }
+}
