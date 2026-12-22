@@ -35,7 +35,15 @@ import Mathlib.Tactic.Ring
 Scope: Four custom-axiom-free Lean `4.35.0` public headline theorems formalizing exact
 algebraic, geometric, Markov, analytic, and statistical scaling foundations for 4D foliated
 Lorentzian Causal Dynamical Triangulations (`S^3 x S^1` topology, `chi = 0`) seeded by
-24-cell (`D_4`) and 16-cell spatial triangulations:
+24-cell (`D_4`) and 16-cell spatial triangulations.
+
+Does not prove: Ergodicity or irreducibility of the five Pachner moves on the full space of
+isomorphism classes of 4D causal triangulations, Monte Carlo equilibration or autocorrelation
+times, an infinite-volume continuum UV fixed point of 4D quantum gravity, spectral-dimension
+renormalization-group flow `d_s -> 2` in the UV or `d_s -> 4` in the IR, or existence of a
+massless spin-2 graviton S-matrix.
+
+Summary of the four public headline theorems:
 1. Exact 6-equation 4D causal simplicial closure (`2 N_3^{SL} = N_{41}`,
    `2 N_3^{TL} = 4 N_{41} + 5 N_{32}`, `N_2^{SL} = N_{41}`,
    `N_2^{TL} = 2 N_0 + N_{41} + 2 N_{32}`, `2 N_1^{SL} = 2 N_0 + N_{41}`,
@@ -63,12 +71,6 @@ Lorentzian Causal Dynamical Triangulations (`S^3 x S^1` topology, `chi = 0`) see
    `(1 / 4) (mu_2 - mu_1)^2` and linear-in-volume susceptibility (`alpha = 1`), unimodal Gaussian
    moment closure `0 <= 2 / 3 - B_4 <= (4 / 3) (sigma^2 / mu^2)` (with finite-variance dip
    `B_4 < 2 / 3`), constructive non-vacuity witnesses, and explicit scope boundaries.
-
-Does not prove: Ergodicity or irreducibility of the five Pachner moves on the full space of
-isomorphism classes of 4D causal triangulations, Monte Carlo equilibration or autocorrelation
-times, an infinite-volume continuum UV fixed point of 4D quantum gravity, spectral-dimension
-renormalization-group flow `d_s -> 2` in the UV or `d_s -> 4` in the IR, or existence of a
-massless spin-2 graviton S-matrix.
 
 Headline theorems:
 1. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_simplicial_closure_action_reduction_and_volume_threshold`

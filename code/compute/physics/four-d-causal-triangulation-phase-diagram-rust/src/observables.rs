@@ -366,7 +366,8 @@ pub fn linear_fit_with_se(xs: &[f64], ys: &[f64]) -> LinearFit {
 }
 
 /// Classifies a 4D CDT point into one of the four canonical phases (`A`, `B`, `C`, `C_b`)
-/// using its measured order parameters `(O_1, O_2, O_3, O_4, max_slice_frac)`.
+/// using its measured order parameters `(O_1, O_2, O_3, O_4, max_slice_frac)` calibrated to
+/// strictly simplicial `S^3 x S^1` triangulations.
 pub fn classify_cdt_phase(
     o1: f64,
     o2: f64,
@@ -376,19 +377,20 @@ pub fn classify_cdt_phase(
     t_slices: usize,
 ) -> &'static str {
     let uniform_slice = 1.0 / (t_slices.max(1) as f64);
-    // Phase B (crumpled): volume collapses onto 1-2 time slices with huge coordination & gradient.
-    if max_slice_frac > (0.55_f64).max(3.5 * uniform_slice) && o4 > 0.08 {
+    // Phase B (crumpled): single-slice collapse with macroscopic hub vertex and collapsed slabs.
+    if max_slice_frac > (0.55_f64).max(3.5 * uniform_slice) && o4 > 0.22 && o2 < 0.50 {
         return "B";
     }
-    // Phase A (branched polymer): high vertex density O_1, low slab ratio O_2, no hub condensation.
-    if o1 > 0.165 && o4 < 0.09 && o2 < 0.85 {
+    // Phase A (branched polymer): high vertex density near simplicial ceiling + tiny slab ratio.
+    if o1 > 0.130 && o2 < 0.38 {
         return "A";
     }
-    // Phase C_b (bifurcation): extended across multiple slices, but macroscopic singular-vertex hub.
-    if o4 > 0.075 || (o3 > 0.018 && o1 < 0.145) {
+    // Phase C_b (bifurcation): extended slab content with macroscopic singular-vertex condensation
+    // or pronounced multi-slice droplet localization without single-slice collapse.
+    if o4 > 0.095 || (max_slice_frac > (0.25_f64).max(2.2 * uniform_slice) && o2 >= 0.45) || (o3 > 0.003 && o2 >= 0.50) {
         return "C_b";
     }
-    // Phase C (de Sitter): extended, homogeneous (low O_4), healthy slab ratio.
+    // Phase C (de Sitter): extended, homogeneous (low O_4), smooth spatial volume evolution.
     "C"
 }
 
@@ -590,12 +592,12 @@ pub fn fit_spectral_flow_curve(sigmas: &[usize], ds_vals: &[f64]) -> (f64, f64, 
         (a, b, rss)
     };
 
-    // Coarse logarithmic scan over c in [0.1, 200.0].
-    let mut best_c = 1.0;
+    // Coarse logarithmic scan over c in [0.5, 80.0].
+    let mut best_c = 5.0;
     let mut best_rss = f64::INFINITY;
     let grid_n = 200usize;
-    let log_lo = 0.1_f64.ln();
-    let log_hi = 200.0_f64.ln();
+    let log_lo = 0.5_f64.ln();
+    let log_hi = 80.0_f64.ln();
     for k in 0..=grid_n {
         let frac = (k as f64) / (grid_n as f64);
         let c = (log_lo + frac * (log_hi - log_lo)).exp();
@@ -607,8 +609,8 @@ pub fn fit_spectral_flow_curve(sigmas: &[usize], ds_vals: &[f64]) -> (f64, f64, 
     }
 
     // Golden-section refinement around best_c.
-    let mut lo = (best_c * 0.7).max(0.05);
-    let mut hi = (best_c * 1.4).min(250.0);
+    let mut lo = (best_c * 0.7).max(0.4);
+    let mut hi = (best_c * 1.4).min(90.0);
     let phi = 0.5 * (5.0_f64.sqrt() - 1.0);
     for _ in 0..48 {
         let c1 = hi - phi * (hi - lo);
@@ -717,13 +719,18 @@ pub fn summarize_spectral_dimension(
         }
     }
 
-    // Fit `a - b / (c + sigma)` strictly on the pre-saturation rising/plateau regime
-    // `[4, sigma_at_peak]` (clamped to at least 12 so the 3-parameter fit is well-conditioned).
-    let fit_hi = sigma_at_peak.max(12).min(sigma_max - 1);
+    // Fit `a - b / (c + sigma)` cleanly over the physically meaningful scaling window:
+    // for rising curves (sigma_at_peak >= 14), fit `[4, sigma_at_peak]`; for early-peaking
+    // or flat curves (like Phase A branched polymers or flat D_4), fit `[6, ir_range.1]`.
+    let (fit_lo, fit_hi) = if sigma_at_peak >= 14 {
+        (4usize, sigma_at_peak.min(sigma_max - 1))
+    } else {
+        (6usize, ir_range.1.max(24).min(sigma_max - 1))
+    };
     let mut fit_sigmas = Vec::new();
     let mut fit_vals = Vec::new();
     for &(sig, val) in &full_ds {
-        if sig >= 4 && sig <= fit_hi {
+        if sig >= fit_lo && sig <= fit_hi {
             fit_sigmas.push(sig);
             fit_vals.push(val);
         }
@@ -972,23 +979,8 @@ pub fn analyze_volume_profile_and_covariance(
         }
     }
 
-    // Symmetrize explicitly and diagonalize via nalgebra::SymmetricEigen.
-    let cov_sym = (&cov + cov.transpose()) * 0.5;
-    let eig_cov = SymmetricEigen::new(cov_sym.clone());
-    let mut cov_order: Vec<usize> = (0..t).collect();
-    cov_order.sort_by(|&a, &b| {
-        eig_cov.eigenvalues[b]
-            .partial_cmp(&eig_cov.eigenvalues[a])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let top_covariance_eigenvalues: Vec<f64> = cov_order
-        .iter()
-        .take(6.min(t))
-        .map(|&idx| eig_cov.eigenvalues[idx])
-        .collect();
-
     // Build discrete minisuperspace quadratic kinetic operator K_{tt'} around mean_profile:
-    // S_kin = sum_t (v(t+1) - v(t))^2 / (v(t+1) + v(t))
+    // S_kin = c_1 * sum_t (v(t+1) - v(t))^2 / (v(t+1) + v(t)) = (1/2) * c_1 * dv^T K dv
     // => K_{t, t+1} = -2 / (v_bar(t) + v_bar(t+1)), K_{t,t} = -K_{t,t+1} - K_{t-1,t}.
     let mut k_op = DMatrix::<f64>::zeros(t, t);
     for i in 0..t {
@@ -1000,9 +992,9 @@ pub fn analyze_volume_profile_and_covariance(
         k_op[(j, i)] -= w;
     }
 
-    // Project K onto the subspace orthogonal to the constant volume-fixing mode u_0 = 1/sqrt(T)
-    // and the circular-CoM translation mode u_1 ~ dv_bar/dt, then compute leading soft modes
-    // (smallest non-zero eigenvalues of projected K -> largest eigenvalues of K^+).
+    // Project BOTH C and K onto the same (T - 2)-dimensional physical shape-fluctuation subspace
+    // orthogonal to the total-volume mode u_0 = 1/sqrt(T) and circular-CoM translation mode
+    // u_1 ~ dv_bar/dt, then compare leading fluctuation eigenmodes directly.
     let mut u0 = DVector::<f64>::from_element(t, 1.0 / tf.sqrt());
     let mut u1 = DVector::<f64>::zeros(t);
     for i in 0..t {
@@ -1020,6 +1012,24 @@ pub fn analyze_volume_profile_and_covariance(
     }
     let _ = &mut u0;
 
+    let cov_sym = (&cov + cov.transpose()) * 0.5;
+    let cov_proj = &proj * &cov_sym * &proj;
+    let cov_proj_sym = (&cov_proj + cov_proj.transpose()) * 0.5;
+    let eig_cov = SymmetricEigen::new(cov_proj_sym);
+    let mut cov_modes: Vec<(f64, DVector<f64>)> = Vec::new();
+    for idx in 0..t {
+        let lam = eig_cov.eigenvalues[idx];
+        if lam > 1e-10 {
+            cov_modes.push((lam, eig_cov.eigenvectors.column(idx).into_owned()));
+        }
+    }
+    cov_modes.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    let top_covariance_eigenvalues: Vec<f64> = cov_modes
+        .iter()
+        .take(6.min(t))
+        .map(|(lam, _)| *lam)
+        .collect();
+
     let k_proj = &proj * &k_op * &proj;
     let k_proj_sym = (&k_proj + k_proj.transpose()) * 0.5;
     let eig_k = SymmetricEigen::new(k_proj_sym);
@@ -1033,21 +1043,19 @@ pub fn analyze_volume_profile_and_covariance(
     }
     k_modes.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
-    // Leading mode overlap |<e_1(C) | e_1(K^+)>| and top-3 subspace overlap (avg squared projection).
-    let minisuperspace_leading_mode_overlap = if !k_modes.is_empty() && !cov_order.is_empty() {
-        let c1 = eig_cov.eigenvectors.column(cov_order[0]).into_owned();
-        c1.dot(&k_modes[0].1).abs()
+    // Leading shape-mode overlap |<e_1(P C P) | e_1((P K P)^+)>| and top-3 subspace overlap.
+    let minisuperspace_leading_mode_overlap = if !k_modes.is_empty() && !cov_modes.is_empty() {
+        cov_modes[0].1.dot(&k_modes[0].1).abs()
     } else {
         0.0
     };
 
-    let n_sub = 3.min(k_modes.len()).min(cov_order.len());
+    let n_sub = 3.min(k_modes.len()).min(cov_modes.len());
     let mut sub_ov = 0.0;
     for a in 0..n_sub {
-        let ca = eig_cov.eigenvectors.column(cov_order[a]).into_owned();
         let mut norm_sq = 0.0;
         for b in 0..n_sub {
-            let d = ca.dot(&k_modes[b].1);
+            let d = cov_modes[a].1.dot(&k_modes[b].1);
             norm_sq += d * d;
         }
         sub_ov += norm_sq;
@@ -1058,10 +1066,15 @@ pub fn analyze_volume_profile_and_covariance(
         0.0
     };
 
-    // Effective kinetic stiffness Gamma matching `C ~ (Gamma / 2) * K^+` on the leading mode:
-    // `lambda_max(C) * lambda_min(K) ~ Gamma / 2` => `Gamma_eff = 2 * lambda_max(C) * lambda_min(K)`.
-    let effective_kinetic_stiffness_gamma = if !k_modes.is_empty() && !cov_order.is_empty() {
-        2.0 * eig_cov.eigenvalues[cov_order[0]].max(0.0) * k_modes[0].0
+    // Effective inverse-variance kinetic stiffness c_1 in S_kin = (1/2) c_1 dv^T K dv:
+    // since C_proj ~ (1 / c_1) * K_proj^+, we obtain c_1 = 1 / (lambda_max(C_proj) * lambda_min(K_proj)).
+    let effective_kinetic_stiffness_gamma = if !k_modes.is_empty() && !cov_modes.is_empty() {
+        let denom = cov_modes[0].0 * k_modes[0].0;
+        if denom > 1e-18 {
+            1.0 / denom
+        } else {
+            0.0
+        }
     } else {
         0.0
     };

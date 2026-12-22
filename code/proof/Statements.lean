@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,291` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,299` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3959,7 +3959,23 @@ private def manifest_YangMills3DCrossoverMassGap : List Unit := [
   checkHeadline (@Vibe.YangMills3DCrossoverMassGap.thm_ym3d_honest_crossover_scope_boundary)
 ]
 
-/-- Complete `2,291`-theorem manifest aggregator summing ALL `413` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ChiralD4GaugeMeasureCohomology` (4 headline theorems). -/
+private def manifest_ChiralD4GaugeMeasureCohomology : List Unit := [
+  checkHeadline (@Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_projector_curvature_gauge_identity_and_anomaly_cancellation),
+  checkHeadline (@Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_wf4_isotropy_bandwidth_and_onsite_diagonal_shift),
+  checkHeadline (@Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction),
+  checkHeadline (@Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_constructive_nonvacuity_and_scope_boundary)
+]
+
+/-- `Vibe.FourDCausalTriangulationPhaseDiagram` (4 headline theorems). -/
+private def manifest_FourDCausalTriangulationPhaseDiagram : List Unit := [
+  checkHeadline (@Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_simplicial_closure_action_reduction_and_volume_threshold),
+  checkHeadline (@Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_ergodic_moves_and_detailed_balance_stationarity),
+  checkHeadline (@Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_s4_minisuperspace_profile_and_24cell_seed),
+  checkHeadline (@Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_fourth_order_cumulant_scaling_dichotomy_and_scope_boundary)
+]
+
+/-- Complete `2,299`-theorem manifest aggregator summing ALL `415` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4373,4 +4389,6 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CustodialSO5RS1AndNeutralLZPCompletion.length +
   manifest_TwoSliceD4TransferPositivityAndRefutoFlagships.length +
   manifest_CausalSetCovariantOneLoopRenormalization.length +
-  manifest_YangMills3DCrossoverMassGap.length
+  manifest_YangMills3DCrossoverMassGap.length +
+  manifest_ChiralD4GaugeMeasureCohomology.length +
+  manifest_FourDCausalTriangulationPhaseDiagram.length

@@ -3,7 +3,7 @@
 //! Landau gauge fixing, admissible `U(1)` Metropolis sampling, and discrete Hodge Poisson solving.
 
 use crate::linalg::wrap_angle_rad;
-use base::d4::{d4_pos_roots_12, d4_roots_24, dot4_i32};
+use base::d4::{d4_pos_roots_12 as d4_pos_vectors_12, d4_roots_24 as d4_vectors_24, dot4_i32};
 use base::rng::DetRng;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -43,7 +43,7 @@ pub struct Wf4Rank4IsotropyAudit {
 /// (`sum e_mu e_nu = 12 delta_{mu,nu}`, `sum e_mu e_nu e_rho e_sigma = 4 (delta delta + delta delta + delta delta)`,
 /// exact `12 : 4 = 3 : 1` ratio) contrasted against the 8 `Z^4` unit vectors (`sum e_mu e_nu e_rho e_sigma = 2 delta_{mu,nu,rho,sigma}`).
 pub fn audit_wf4_rank4_isotropy() -> Wf4Rank4IsotropyAudit {
-    let vecs = d4_roots_24();
+    let vecs = d4_vectors_24();
     let mut rank2_err = 0.0_f64;
     let mut rank4_err = 0.0_f64;
     let z4_vecs: [[i32; 4]; 8] = [
@@ -193,7 +193,7 @@ impl GaugeLattice {
     pub fn from_d4_isotropic(l: usize) -> Self {
         assert!(l >= 2);
         let vol = l * l * l * l;
-        let pos_vecs = d4_pos_roots_12();
+        let pos_vecs = d4_pos_vectors_12();
         let mut vec_prim = [[0i32; 4]; 12];
         for (idx, &v) in pos_vecs.iter().enumerate() {
             let sum_all = v[0] + v[1] + v[2] + v[3];
@@ -261,7 +261,7 @@ impl GaugeLattice {
             }
         }
         let vol = coords.len();
-        let pos_vecs = d4_pos_roots_12();
+        let pos_vecs = d4_pos_vectors_12();
         let mut target = vec![vec![0usize; 12]; vol];
         let mut bc_sign = vec![vec![1.0_f64; 12]; vol];
         for (s, &c) in coords.iter().enumerate() {
@@ -300,7 +300,7 @@ impl GaugeLattice {
         target: Vec<Vec<usize>>,
         bc_sign: Vec<Vec<f64>>,
     ) -> Self {
-        let pos_vecs = d4_pos_roots_12();
+        let pos_vecs = d4_pos_vectors_12();
         let mut all_vecs = Vec::with_capacity(24);
         for &v in &pos_vecs {
             all_vecs.push(v);

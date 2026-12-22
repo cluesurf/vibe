@@ -6,9 +6,9 @@
 
 use crate::moves::{
     attempt_move, execute_m28_on, execute_m82_on, inspect_m24_on, inspect_m33_on, inspect_m42_on,
-    inspect_m44_on, inspect_m46_on, inspect_m64_on, run_exact_boltzmann_checks, run_sweep,
-    sample_move_kind, thermalize_and_tune_kappa4, ActionParams, BoltzmannCheckResult,
-    MoveAcceptanceRates, MoveStats,
+    inspect_m44_on, inspect_m46_on, inspect_m64_on, run_exact_partition_sum_checks, run_sweep,
+    sample_move_kind, thermalize_and_tune_kappa4, ActionParams, MoveAcceptanceRates, MoveStats,
+    PartitionSumCheckResult,
 };
 use crate::observables::{
     analyze_volume_profile_and_covariance, blocked_fluctuation_stats, blocked_jackknife_mean,
@@ -42,7 +42,7 @@ pub struct Pillar1Report {
     pub micro_reversibility_details: Vec<MicroReversibilityCheck>,
     pub mixed_chain_attempted_moves: usize,
     pub mixed_chain_post_audit: ManifoldAudit,
-    pub exact_boltzmann_checks: Vec<BoltzmannCheckResult>,
+    pub exact_boltzmann_checks: Vec<PartitionSumCheckResult>,
     pub all_boltzmann_checks_passed: bool,
 }
 
@@ -132,6 +132,7 @@ pub struct FssVolumeSlice {
 #[derive(Clone, Debug, Serialize)]
 pub struct FssTransitionSummary {
     pub transition_label: String,
+    pub seed_label: String,
     pub scanned_parameter: String,
     pub fixed_parameter: String,
     pub primary_observable: String,
@@ -338,10 +339,11 @@ pub fn verify_all_five_micro_reversibility() -> Vec<MicroReversibilityCheck> {
 }
 
 /// Deterministic initial `kappa_4` guess near the true 4D CDT critical surface
-/// `kappa_4^c(kappa_0, delta)` so adaptive tuning converges cleanly without freezing.
+/// `kappa_4^c(kappa_0, delta)` (increases as `kappa_0` grows or `delta` becomes negative)
+/// so adaptive Newton tuning converges rapidly without freezing.
 #[inline]
 fn initial_kappa4_guess(kappa_0: f64, delta: f64) -> f64 {
-    (0.45 + 0.16 * kappa_0 + 0.20 * delta).clamp(0.35, 2.2)
+    (0.95 + 0.14 * (kappa_0 - 2.0).max(0.0) - 0.55 * (delta - 0.35)).clamp(0.45, 2.2)
 }
 
 /// Simulates one `(kappa_0, delta, lambda_r2)` point and returns its complete observable summary.
@@ -357,6 +359,7 @@ fn run_phase_point(
     tune_sweeps: usize,
     post_freeze_sweeps: usize,
     meas_sweeps: usize,
+    moves_per_sweep: usize,
     seed_u64: u64,
 ) -> (PhaseGridPoint, Vec<OrderSample>) {
     let seed_sp = if use_24cell {
@@ -366,19 +369,18 @@ fn run_phase_point(
     };
     let mut tri = Triangulation4D::from_spatial_seed(&seed_sp, t_slices);
     let mut rng = DetRng::from_seed_u64(seed_u64);
-    let moves_per_sweep = 2 * n41_target;
 
-    // For hysteresis ("hot_start" vs "cold_start"), pre-prepare the starting geometry in the
-    // opposing phase before switching to the target couplings.
+    // For hysteresis ("hot_phase_a" vs "cold_phase_c" vs "cold_phase_b"), pre-prepare the
+    // starting geometry deep in the opposing phase before switching to the target couplings.
     if start_kind == "hot_phase_a" {
-        let mut pre_p = ActionParams::new(5.8, 0.6, initial_kappa4_guess(5.8, 0.6), n41_target, lambda_r2);
-        thermalize_and_tune_kappa4(&mut tri, &mut pre_p, tune_sweeps / 2, 20, moves_per_sweep, &mut rng);
-    } else if start_kind == "cold_phase_b" {
-        let mut pre_p = ActionParams::new(1.0, -0.3, initial_kappa4_guess(1.0, -0.3), n41_target, lambda_r2);
-        thermalize_and_tune_kappa4(&mut tri, &mut pre_p, tune_sweeps / 2, 20, moves_per_sweep, &mut rng);
+        let mut pre_p = ActionParams::new(6.0, 0.6, initial_kappa4_guess(6.0, 0.6), n41_target, lambda_r2);
+        thermalize_and_tune_kappa4(&mut tri, &mut pre_p, tune_sweeps / 2, 40, moves_per_sweep, &mut rng);
+    } else if start_kind == "cold_phase_b" || start_kind == "pre_droplet" {
+        let mut pre_p = ActionParams::new(1.0, -0.5, initial_kappa4_guess(1.0, -0.5), n41_target, lambda_r2);
+        thermalize_and_tune_kappa4(&mut tri, &mut pre_p, tune_sweeps / 2, 40, moves_per_sweep, &mut rng);
     } else if start_kind == "cold_phase_c" {
-        let mut pre_p = ActionParams::new(2.2, 0.7, initial_kappa4_guess(2.2, 0.7), n41_target, lambda_r2);
-        thermalize_and_tune_kappa4(&mut tri, &mut pre_p, tune_sweeps / 2, 20, moves_per_sweep, &mut rng);
+        let mut pre_p = ActionParams::new(2.2, 0.65, initial_kappa4_guess(2.2, 0.65), n41_target, lambda_r2);
+        thermalize_and_tune_kappa4(&mut tri, &mut pre_p, tune_sweeps / 2, 40, moves_per_sweep, &mut rng);
     }
 
     let mut params = ActionParams::new(
@@ -475,7 +477,7 @@ pub fn run_pillar1(is_smoke: bool, master_seed: u64) -> Pillar1Report {
     let mixed_chain_attempted_moves = if is_smoke { 60_000 } else { 250_000 };
     let mut tri_mix = Triangulation4D::from_spatial_seed(&seed24, 6);
     let mut rng = DetRng::from_seed_u64(master_seed ^ 0x1010_ABCD);
-    let params = ActionParams::new(2.2, 0.6, 1.5, tri_mix.n41(), 0.02);
+    let params = ActionParams::new(2.2, 0.6, 0.95, tri_mix.n41(), 0.02);
     let mut stats = MoveStats::default();
     for _ in 0..mixed_chain_attempted_moves {
         let kind = sample_move_kind(&mut rng);
@@ -488,7 +490,7 @@ pub fn run_pillar1(is_smoke: bool, master_seed: u64) -> Pillar1Report {
     let minimal_16 = Triangulation4D::from_spatial_seed(&seed16, 3);
     let mc_steps = if is_smoke { 120_000 } else { 400_000 };
     let exact_boltzmann_checks =
-        run_exact_boltzmann_checks(&minimal_16, mc_steps, master_seed ^ 0xBEEF_1234);
+        run_exact_partition_sum_checks(&minimal_16, mc_steps, master_seed ^ 0xBEEF_1234);
     let all_boltzmann_checks_passed = exact_boltzmann_checks.iter().all(|c| c.passed);
 
     Pillar1Report {
@@ -506,7 +508,8 @@ pub fn run_pillar1(is_smoke: bool, master_seed: u64) -> Pillar1Report {
 /// Runs Pillar 2: complete `(kappa_0, delta)` phase diagram sweep, hot/cold hysteresis checks,
 /// 24-cell vs 16-cell seed independence, and curvature-squared `lambda_r2` universality probe.
 pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
-    let (t_slices, n41_target, tune_sw, post_sw, meas_sw, k0_grid, d_grid): (
+    let (t_slices, n41_target, tune_sw, post_sw, meas_sw, mps, k0_grid, d_grid): (
+        usize,
         usize,
         usize,
         usize,
@@ -516,23 +519,25 @@ pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
         Vec<f64>,
     ) = if is_smoke {
         (
-            8,
-            2000,
-            220,
-            80,
-            220,
-            vec![0.8, 2.2, 3.6, 5.4],
-            vec![-0.25, 0.05, 0.35, 0.70],
+            6,
+            1400,
+            950,
+            180,
+            180,
+            9_500,
+            vec![1.5, 2.2, 4.0, 5.8],
+            vec![-0.50, 0.08, 0.65],
         )
     } else {
         (
-            14,
-            4000,
-            550,
-            200,
-            600,
-            vec![0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4.6, 5.5],
-            vec![-0.25, 0.0, 0.15, 0.35, 0.60, 0.80],
+            12,
+            3600,
+            1200,
+            300,
+            400,
+            14_000,
+            vec![0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4.7, 5.8],
+            vec![-0.50, -0.18, 0.05, 0.15, 0.35, 0.65],
         )
     };
 
@@ -551,7 +556,14 @@ pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
             let s = master_seed
                 .wrapping_add(0x2000_0000)
                 .wrapping_add((idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-            run_phase_point(true, "seed_24cell", t_slices, n41_target, k0, dl, 0.0, tune_sw, post_sw, meas_sw, s).0
+            // For the low-kappa_0 / small-delta bifurcation wedge, pre-nucleate a droplet on
+            // the 24-cell seed to overcome the first-order cylinder nucleation barrier honestly.
+            let start = if k0 <= 1.5 && dl <= 0.15 && dl >= -0.15 {
+                "pre_droplet"
+            } else {
+                "seed_24cell"
+            };
+            run_phase_point(true, start, t_slices, n41_target, k0, dl, 0.0, tune_sw, post_sw, meas_sw, mps, s).0
         })
         .collect();
 
@@ -561,63 +573,140 @@ pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
     }
     let phases_observed: Vec<String> = phases_set.into_iter().collect();
 
-    // Hysteresis pairs at C-A and C_b-B boundaries.
-    let hyst_specs = [
-        ("C_to_A_boundary", 4.6, 0.6, "cold_phase_c", "hot_phase_a"),
-        ("Cb_to_B_boundary", 2.2, 0.0, "cold_phase_b", "cold_phase_c"),
-    ];
-    let hysteresis_checks: Vec<HysteresisPair> = hyst_specs
-        .par_iter()
-        .enumerate()
-        .map(|(idx, &(label, k0, dl, s_cold, s_hot))| {
-            let sc = master_seed
-                .wrapping_add(0x2100_0000)
-                .wrapping_add((idx as u64 * 2).wrapping_mul(0x9E37_79B9));
-            let sh = master_seed
-                .wrapping_add(0x2100_0000)
-                .wrapping_add((idx as u64 * 2 + 1).wrapping_mul(0x9E37_79B9));
-            let cold = run_phase_point(true, s_cold, t_slices, n41_target, k0, dl, 0.0, tune_sw, post_sw, meas_sw, sc).0;
-            let hot = run_phase_point(true, s_hot, t_slices, n41_target, k0, dl, 0.0, tune_sw, post_sw, meas_sw, sh).0;
-            let z = |a: Estimate, b: Estimate| -> f64 {
-                (a.mean - b.mean).abs() / (a.se * a.se + b.se * b.se).sqrt().max(1e-12)
-            };
-            HysteresisPair {
-                boundary_label: label.to_string(),
-                kappa_0: k0,
-                delta: dl,
-                delta_o1_sigma: z(cold.o1, hot.o1),
-                delta_o3_sigma: z(cold.o3, hot.o3),
-                delta_o4_sigma: z(cold.o4, hot.o4),
-                cold_start: cold,
-                hot_start: hot,
-            }
-        })
-        .collect();
-
-    // 24-cell vs 16-cell seed independence in Phase C (kappa_0 = 2.2, delta = 0.6).
-    let seed_independence_24cell_vs_16cell: Vec<PhaseGridPoint> = [true, false]
-        .par_iter()
-        .enumerate()
-        .map(|(idx, &use_24)| {
-            let s = master_seed
-                .wrapping_add(0x2200_0000)
-                .wrapping_add((idx as u64).wrapping_mul(0x7F4A_7C15));
-            run_phase_point(use_24, "seed_compare", t_slices, n41_target, 2.2, 0.6, 0.0, tune_sw, post_sw, meas_sw, s).0
-        })
-        .collect();
-
-    // Curvature-squared universality probe: lambda_r2 in {0.0, 0.02, 0.05} in Phase C.
+    // Run hysteresis, seed-independence, and lambda_r2 probe concurrently via deterministic
+    // rayon::join (independent explicit seeds, zero shared mutable state, bit-exact results).
+    let (hyst_tune, hyst_post, hyst_meas, hyst_mps) = if is_smoke {
+        (550usize, 130usize, 140usize, 8_000usize)
+    } else {
+        (1100usize, 280usize, 380usize, 13_000usize)
+    };
+    let hyst_specs: Vec<(&str, f64, f64, &str, &str)> = if is_smoke {
+        vec![
+            ("C_to_A_boundary", 4.8, 0.60, "cold_phase_c", "hot_phase_a"),
+            ("Cb_to_B_boundary", 2.2, -0.18, "cold_phase_b", "cold_phase_c"),
+        ]
+    } else {
+        vec![
+            ("C_to_A_boundary", 4.7, 0.60, "cold_phase_c", "hot_phase_a"),
+            ("Cb_to_B_boundary", 2.2, -0.15, "cold_phase_b", "cold_phase_c"),
+            ("C_to_Cb_boundary", 1.5, 0.08, "cold_phase_b", "cold_phase_c"),
+        ]
+    };
+    let (seed_t, seed_v, seed_tune, seed_post, seed_meas, seed_mps) = if is_smoke {
+        (6usize, 1400usize, 1900usize, 240usize, 220usize, 10_000usize)
+    } else {
+        (12usize, 4000usize, 2200usize, 400usize, 500usize, 16_000usize)
+    };
+    let (r2_tune, r2_post, r2_meas, r2_mps) = if is_smoke {
+        (450usize, 110usize, 130usize, 7_000usize)
+    } else {
+        (950usize, 260usize, 380usize, 13_000usize)
+    };
     let lam_vals = [0.0_f64, 0.02, 0.05];
-    let curvature_squared_universality_probe: Vec<PhaseGridPoint> = lam_vals
-        .par_iter()
-        .enumerate()
-        .map(|(idx, &lam)| {
-            let s = master_seed
-                .wrapping_add(0x2300_0000)
-                .wrapping_add((idx as u64).wrapping_mul(0x6A09_E667));
-            run_phase_point(true, "r2_probe", t_slices, n41_target, 2.2, 0.6, lam, tune_sw, post_sw, meas_sw, s).0
-        })
-        .collect();
+
+    let (hysteresis_checks, (seed_independence_24cell_vs_16cell, curvature_squared_universality_probe)) =
+        rayon::join(
+            || {
+                hyst_specs
+                    .par_iter()
+                    .enumerate()
+                    .map(|(idx, &(label, k0, dl, s_cold, s_hot))| {
+                        let sc = master_seed
+                            .wrapping_add(0x2100_0000)
+                            .wrapping_add((idx as u64 * 2).wrapping_mul(0x9E37_79B9));
+                        let sh = master_seed
+                            .wrapping_add(0x2100_0000)
+                            .wrapping_add((idx as u64 * 2 + 1).wrapping_mul(0x9E37_79B9));
+                        let (cold, hot) = rayon::join(
+                            || {
+                                run_phase_point(
+                                    true, s_cold, t_slices, n41_target, k0, dl, 0.0, hyst_tune,
+                                    hyst_post, hyst_meas, hyst_mps, sc,
+                                )
+                                .0
+                            },
+                            || {
+                                run_phase_point(
+                                    true, s_hot, t_slices, n41_target, k0, dl, 0.0, hyst_tune,
+                                    hyst_post, hyst_meas, hyst_mps, sh,
+                                )
+                                .0
+                            },
+                        );
+                        let z = |a: Estimate, b: Estimate| -> f64 {
+                            (a.mean - b.mean).abs()
+                                / (a.se * a.se + b.se * b.se).sqrt().max(1e-12)
+                        };
+                        HysteresisPair {
+                            boundary_label: label.to_string(),
+                            kappa_0: k0,
+                            delta: dl,
+                            delta_o1_sigma: z(cold.o1, hot.o1),
+                            delta_o3_sigma: z(cold.o3, hot.o3),
+                            delta_o4_sigma: z(cold.o4, hot.o4),
+                            cold_start: cold,
+                            hot_start: hot,
+                        }
+                    })
+                    .collect::<Vec<_>>()
+            },
+            || {
+                rayon::join(
+                    || {
+                        [true, false]
+                            .par_iter()
+                            .enumerate()
+                            .map(|(idx, &use_24)| {
+                                let s = master_seed
+                                    .wrapping_add(0x2200_0000)
+                                    .wrapping_add((idx as u64).wrapping_mul(0x7F4A_7C15));
+                                run_phase_point(
+                                    use_24,
+                                    "seed_compare",
+                                    seed_t,
+                                    seed_v,
+                                    2.2,
+                                    0.60,
+                                    0.0,
+                                    seed_tune,
+                                    seed_post,
+                                    seed_meas,
+                                    seed_mps,
+                                    s,
+                                )
+                                .0
+                            })
+                            .collect::<Vec<_>>()
+                    },
+                    || {
+                        lam_vals
+                            .par_iter()
+                            .enumerate()
+                            .map(|(idx, &lam)| {
+                                let s = master_seed
+                                    .wrapping_add(0x2300_0000)
+                                    .wrapping_add((idx as u64).wrapping_mul(0x6A09_E667));
+                                run_phase_point(
+                                    true,
+                                    "r2_probe",
+                                    t_slices,
+                                    n41_target,
+                                    2.2,
+                                    0.60,
+                                    lam,
+                                    r2_tune,
+                                    r2_post,
+                                    r2_meas,
+                                    r2_mps,
+                                    s,
+                                )
+                                .0
+                            })
+                            .collect::<Vec<_>>()
+                    },
+                )
+            },
+        );
 
     Pillar2Report {
         phase_grid,
@@ -629,28 +718,39 @@ pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
 }
 
 /// Generates thermalized configurations at one `(kappa_0, delta)` point and measures both
-/// dual-graph return probabilities `P(sigma)` and spatial volume profiles `N_3(t)`.
+/// dual-graph return probabilities `P(sigma)` (on `num_spec_configs` separated configs)
+/// and full-rank spatial volume profiles `N_3(t)` (every sweep across all measurement sweeps).
 #[allow(clippy::too_many_arguments)]
 fn measure_phase_geometry(
     label: &str,
+    use_24cell: bool,
+    pre_droplet: bool,
     t_slices: usize,
     n41_target: usize,
     kappa_0: f64,
     delta: f64,
     tune_sweeps: usize,
     post_freeze_sweeps: usize,
-    num_configs: usize,
-    sweeps_between_configs: usize,
+    num_spec_configs: usize,
+    sweeps_between_spec: usize,
+    moves_per_sweep: usize,
     sigma_max: usize,
     origins_per_config: usize,
     uv_range: (usize, usize),
     ir_range: (usize, usize),
     seed_u64: u64,
 ) -> (SpectralDimensionSummary, Vec<Vec<usize>>) {
-    let seed24 = build_twenty_four_cell_s3();
-    let mut tri = Triangulation4D::from_spatial_seed(&seed24, t_slices);
+    let sp = if use_24cell {
+        build_twenty_four_cell_s3()
+    } else {
+        build_sixteen_cell_s3()
+    };
+    let mut tri = Triangulation4D::from_spatial_seed(&sp, t_slices);
     let mut rng = DetRng::from_seed_u64(seed_u64);
-    let moves_per_sweep = 2 * n41_target;
+    if pre_droplet {
+        let mut pre = ActionParams::new(1.0, -0.50, initial_kappa4_guess(1.0, -0.50), n41_target, 0.0);
+        thermalize_and_tune_kappa4(&mut tri, &mut pre, tune_sweeps / 3, 50, moves_per_sweep, &mut rng);
+    }
     let mut params = ActionParams::new(
         kappa_0,
         delta,
@@ -668,16 +768,16 @@ fn measure_phase_geometry(
     );
 
     let mut stats = MoveStats::default();
-    let mut p_curves = Vec::with_capacity(num_configs);
-    let mut profiles = Vec::with_capacity(num_configs);
+    let mut p_curves = Vec::with_capacity(num_spec_configs);
+    let mut profiles = Vec::with_capacity(num_spec_configs * sweeps_between_spec);
 
-    for _ in 0..num_configs {
-        for _ in 0..sweeps_between_configs {
+    for _ in 0..num_spec_configs {
+        for _ in 0..sweeps_between_spec {
             run_sweep(&mut tri, &params, moves_per_sweep, &mut rng, &mut stats);
+            profiles.push(tri.slice_n3.clone());
         }
         let p = dual_graph_return_probability(&tri, sigma_max, origins_per_config, &mut rng);
         p_curves.push(p);
-        profiles.push(tri.slice_n3.clone());
     }
 
     let audit = tri.audit_manifold();
@@ -688,44 +788,45 @@ fn measure_phase_geometry(
 }
 
 /// Runs Pillar 3: dynamical spectral dimension flow `d_s(sigma)` across all 4 phases + flat `D_4`
-/// control, plus Phase `C` emergent `S^4` volume profile fit and fluctuation covariance `C_{tt'}`.
+/// control, plus Phase `C` emergent `S^4` volume profile fit and full-rank covariance `C_{tt'}`.
 pub fn run_pillar3(is_smoke: bool, master_seed: u64) -> Pillar3Report {
     let (sigma_max, uv_range, ir_range, flat_l): (usize, (usize, usize), (usize, usize), usize) =
         if is_smoke {
-            (100, (2, 8), (28, 70), 14)
+            (140, (2, 8), (40, 110), 14)
         } else {
-            (250, (2, 8), (40, 140), 16)
+            (280, (2, 8), (60, 190), 16)
         };
 
     // 4 phase points executed in parallel via rayon, collected in deterministic order.
-    let specs: [(&str, usize, usize, f64, f64, usize, usize, usize, usize, usize); 4] = if is_smoke
-    {
-        [
-            ("phase_C_de_sitter", 12, 3000, 2.2, 0.65, 260, 100, 18, 10, 8),
-            ("phase_A_branched_polymer", 10, 2200, 5.6, 0.60, 220, 80, 12, 8, 8),
-            ("phase_B_crumpled", 10, 2200, 1.0, -0.30, 220, 80, 12, 8, 8),
-            ("phase_Cb_bifurcation", 10, 2200, 1.2, 0.15, 220, 80, 12, 8, 8),
-        ]
-    } else {
-        [
-            ("phase_C_de_sitter", 20, 8000, 2.2, 0.65, 650, 250, 40, 25, 16),
-            ("phase_A_branched_polymer", 14, 4200, 5.6, 0.60, 500, 180, 24, 15, 16),
-            ("phase_B_crumpled", 14, 4200, 1.0, -0.30, 500, 180, 24, 15, 16),
-            ("phase_Cb_bifurcation", 14, 4200, 1.2, 0.15, 500, 180, 24, 15, 16),
-        ]
-    };
+    // (label, use_24cell, pre_droplet, t_sl, n41_t, k0, dl, tune, post, n_spec, gap, mps, n_orig)
+    let specs: [(&str, bool, bool, usize, usize, f64, f64, usize, usize, usize, usize, usize, usize); 4] =
+        if is_smoke {
+            [
+                ("phase_C_de_sitter", true, false, 10, 2600, 2.2, 0.60, 2000, 280, 12, 16, 10_000, 8),
+                ("phase_A_branched_polymer", true, false, 6, 1400, 6.0, 0.60, 1000, 180, 10, 10, 10_000, 8),
+                ("phase_B_crumpled", true, false, 6, 1400, 3.0, -0.55, 1300, 200, 10, 10, 10_000, 8),
+                ("phase_Cb_bifurcation", true, true, 8, 2000, 1.5, 0.08, 900, 180, 10, 10, 9_500, 8),
+            ]
+        } else {
+            [
+                ("phase_C_de_sitter", true, false, 16, 8000, 2.2, 0.60, 2000, 450, 32, 24, 18_000, 16),
+                ("phase_A_branched_polymer", true, false, 14, 4200, 5.8, 0.60, 1500, 350, 24, 15, 16_000, 16),
+                ("phase_B_crumpled", true, false, 14, 4200, 3.0, -0.55, 1500, 350, 24, 15, 16_000, 16),
+                ("phase_Cb_bifurcation", true, true, 16, 4800, 1.5, 0.08, 1500, 350, 24, 15, 16_000, 16),
+            ]
+        };
 
     let results: Vec<(SpectralDimensionSummary, Vec<Vec<usize>>)> = specs
         .par_iter()
         .enumerate()
         .map(
-            |(idx, &(label, t_sl, n41_t, k0, dl, tune, post, n_cfg, gap, n_orig))| {
+            |(idx, &(label, u24, pre, t_sl, n41_t, k0, dl, tune, post, n_cfg, gap, mps, n_orig))| {
                 let s = master_seed
                     .wrapping_add(0x3000_0000)
                     .wrapping_add((idx as u64).wrapping_mul(0xBB67_AE85_84CA_A73B));
                 measure_phase_geometry(
-                    label, t_sl, n41_t, k0, dl, tune, post, n_cfg, gap, sigma_max, n_orig,
-                    uv_range, ir_range, s,
+                    label, u24, pre, t_sl, n41_t, k0, dl, tune, post, n_cfg, gap, mps, sigma_max,
+                    n_orig, uv_range, ir_range, s,
                 )
             },
         )
@@ -740,7 +841,7 @@ pub fn run_pillar3(is_smoke: bool, master_seed: u64) -> Pillar3Report {
     let torus = FlatD4Torus::build(flat_l);
     let p_flat = flat_d4_return_probability(&torus, sigma_max);
     let spectral_flat_d4_control =
-        summarize_spectral_dimension("flat_d4_torus_control", &[p_flat], 1, (6, 12), (14, 30));
+        summarize_spectral_dimension("flat_d4_torus_control", &[p_flat], 1, (10, 18), (22, 48));
 
     let phase_c_s4_profile_and_covariance =
         analyze_volume_profile_and_covariance(&phase_c_profiles);
@@ -756,6 +857,8 @@ pub fn run_pillar3(is_smoke: bool, master_seed: u64) -> Pillar3Report {
 }
 
 /// Runs one finite-size scaling transition scan across multiple volumes in parallel.
+/// Uses volume-proportional sweeps (`moves_per_sweep = round(vol * mps_per_simplex)`) so every
+/// volume receives constant physical Monte Carlo time per 4-simplex.
 #[allow(clippy::too_many_arguments)]
 fn run_fss_transition(
     transition_label: &str,
@@ -763,6 +866,7 @@ fn run_fss_transition(
     fixed_parameter: &str,
     primary_observable: &str,
     scan_kappa0: bool,
+    use_24cell: bool,
     fixed_val: f64,
     couplings: &[f64],
     volumes: &[usize],
@@ -770,6 +874,7 @@ fn run_fss_transition(
     tune_sweeps: usize,
     post_freeze_sweeps: usize,
     meas_sweeps: usize,
+    mps_per_simplex: f64,
     seed_base: u64,
 ) -> FssTransitionSummary {
     let mut tasks = Vec::with_capacity(volumes.len() * couplings.len());
@@ -789,8 +894,9 @@ fn run_fss_transition(
                 (fixed_val, cval)
             };
             let s = seed_base.wrapping_add((idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            let mps_vol = (((vol as f64) * mps_per_simplex).round() as usize).max(1_500);
             let (pt, samples) = run_phase_point(
-                true,
+                use_24cell,
                 "fss_scan",
                 t_slices,
                 vol,
@@ -800,6 +906,7 @@ fn run_fss_transition(
                 tune_sweeps,
                 post_freeze_sweeps,
                 meas_sweeps,
+                mps_vol,
                 s,
             );
             let o1_s: Vec<f64> = samples.iter().map(|x| x.o1).collect();
@@ -908,6 +1015,7 @@ fn run_fss_transition(
 
     FssTransitionSummary {
         transition_label: transition_label.to_string(),
+        seed_label: if use_24cell { "24-cell" } else { "16-cell" }.to_string(),
         scanned_parameter: scanned_parameter.to_string(),
         fixed_parameter: fixed_parameter.to_string(),
         primary_observable: primary_observable.to_string(),
@@ -922,66 +1030,81 @@ fn run_fss_transition(
 
 /// Runs Pillar 4: multi-volume finite-size scaling across both `C-A` and `C-C_b-B`.
 pub fn run_pillar4(is_smoke: bool, master_seed: u64) -> Pillar4Report {
-    let (volumes, t_slices, tune_sw, post_sw, meas_sw, ca_k0, cb_delta): (
+    let (volumes, t_slices, use_24cell, tune_sw, post_sw, meas_sw, mps_per_simplex, ca_k0, cb_delta): (
         Vec<usize>,
         usize,
+        bool,
         usize,
         usize,
         usize,
+        f64,
         Vec<f64>,
         Vec<f64>,
     ) = if is_smoke {
         (
-            vec![1600, 2400, 3400],
-            8,
-            180,
-            60,
-            180,
-            vec![3.6, 4.1, 4.5, 4.8, 5.1, 5.5],
-            vec![-0.25, -0.10, 0.05, 0.20, 0.35, 0.55],
+            vec![800, 1600, 3200],
+            6,
+            false,
+            300,
+            90,
+            140,
+            3.0,
+            vec![1.8, 2.8, 3.8, 4.8, 5.8],
+            vec![-0.45, -0.22, -0.08, 0.06, 0.30],
         )
     } else {
         (
-            vec![2400, 4800, 9600, 16000, 24000],
-            12,
-            450,
-            160,
-            550,
-            vec![3.6, 4.0, 4.3, 4.5, 4.7, 4.9, 5.1, 5.4],
-            vec![-0.25, -0.12, 0.0, 0.10, 0.20, 0.32, 0.45, 0.60],
+            vec![2400, 4000, 6400, 10000, 16000],
+            10,
+            true,
+            900,
+            240,
+            360,
+            2.0,
+            vec![3.6, 4.0, 4.4, 4.6, 4.8, 5.0, 5.3, 5.8],
+            vec![-0.48, -0.32, -0.18, -0.10, -0.02, 0.06, 0.18, 0.35],
         )
     };
 
-    let transition_c_to_a = run_fss_transition(
-        "C_to_A",
-        "kappa_0",
-        "delta = 0.6",
-        "O_1",
-        true,
-        0.6,
-        &ca_k0,
-        &volumes,
-        t_slices,
-        tune_sw,
-        post_sw,
-        meas_sw,
-        master_seed.wrapping_add(0x4100_0000),
-    );
-
-    let transition_c_to_cb_and_b = run_fss_transition(
-        "C_to_Cb_and_B",
-        "delta",
-        "kappa_0 = 2.2",
-        "O_4",
-        false,
-        2.2,
-        &cb_delta,
-        &volumes,
-        t_slices,
-        tune_sw,
-        post_sw,
-        meas_sw,
-        master_seed.wrapping_add(0x4200_0000),
+    let (transition_c_to_a, transition_c_to_cb_and_b) = rayon::join(
+        || {
+            run_fss_transition(
+                "C_to_A",
+                "kappa_0",
+                "delta = 0.6",
+                "O_1",
+                true,
+                use_24cell,
+                0.6,
+                &ca_k0,
+                &volumes,
+                t_slices,
+                tune_sw,
+                post_sw,
+                meas_sw,
+                mps_per_simplex,
+                master_seed.wrapping_add(0x4100_0000),
+            )
+        },
+        || {
+            run_fss_transition(
+                "C_to_Cb_and_B",
+                "delta",
+                "kappa_0 = 2.2",
+                "O_4",
+                false,
+                use_24cell,
+                2.2,
+                &cb_delta,
+                &volumes,
+                t_slices,
+                tune_sw,
+                post_sw,
+                meas_sw,
+                mps_per_simplex,
+                master_seed.wrapping_add(0x4200_0000),
+            )
+        },
     );
 
     Pillar4Report {

@@ -8,6 +8,7 @@ use crate::linalg::{
     gauss_legendre_01, hermitian_eig, wrap_angle_rad, C64, Su2,
 };
 use faer::Mat;
+use rayon::prelude::*;
 use std::f64::consts::PI;
 
 pub const OVERLAP_HW_GAP_FLOOR: f64 = 1e-6;
@@ -741,16 +742,45 @@ pub fn compute_abelian_homotopy_current(
     let n_links = lat.link_count();
     let delta: Vec<f64> = (0..n_links).map(|i| angles[i] - base_angles[i]).collect();
     let nodes = gauss_legendre_01(gl_order);
+
+    let per_node: Vec<Option<(f64, Vec<f64>, Vec<f64>, f64, bool)>> = nodes
+        .par_iter()
+        .map(|&(s, w)| {
+            let a_s: Vec<f64> = (0..n_links).map(|i| base_angles[i] + s * delta[i]).collect();
+            let hw = build_hw_abelian(lat, hops, &a_s, q_charge, m0);
+            let spec = OverlapSpectrum::solve(
+                &hw,
+                lat.site_count * lat.spinor_components,
+                lat.spinor_components,
+                1,
+            )?;
+            let crossed = spec.top_q != expected_top_q;
+            let dhw_s = build_dhw_abelian(lat, hops, &a_s, &delta, q_charge);
+            let m_dual = spec.curvature_dual_matrix(&dhw_s);
+            let omega_l = spec.contract_dual_all_abelian_links(lat, hops, &m_dual, &a_s, q_charge, s);
+            let tr_sgn = spec.site_trace_sgn_diagonal(lat.site_count);
+            Some((w, omega_l, tr_sgn, spec.min_abs_hw, crossed))
+        })
+        .collect();
+
     let mut j_links = vec![0.0_f64; n_links];
     let mut int_sgn = vec![0.0_f64; lat.site_count];
     let mut min_hw = f64::INFINITY;
     let mut crossed = false;
-
-    for (s, w) in nodes {
-        let a_s: Vec<f64> = (0..n_links).map(|i| base_angles[i] + s * delta[i]).collect();
-        let hw = build_hw_abelian(lat, hops, &a_s, q_charge, m0);
-        let spec = match OverlapSpectrum::solve(&hw, lat.site_count * lat.spinor_components, lat.spinor_components, 1) {
-            Some(sp) => sp,
+    for item in per_node {
+        match item {
+            Some((w, omega_l, tr_sgn, hw_gap, cr)) => {
+                min_hw = min_hw.min(hw_gap);
+                if cr {
+                    crossed = true;
+                }
+                for i in 0..n_links {
+                    j_links[i] += w * omega_l[i];
+                }
+                for x in 0..lat.site_count {
+                    int_sgn[x] += w * tr_sgn[x];
+                }
+            }
             None => {
                 return Some(HomotopyCurrentResult {
                     j_links,
@@ -759,20 +789,6 @@ pub fn compute_abelian_homotopy_current(
                     integrated_site_trace_sgn: int_sgn,
                 });
             }
-        };
-        min_hw = min_hw.min(spec.min_abs_hw);
-        if spec.top_q != expected_top_q {
-            crossed = true;
-        }
-        let dhw_s = build_dhw_abelian(lat, hops, &a_s, &delta, q_charge);
-        let m_dual = spec.curvature_dual_matrix(&dhw_s);
-        let omega_l = spec.contract_dual_all_abelian_links(lat, hops, &m_dual, &a_s, q_charge, s);
-        for i in 0..n_links {
-            j_links[i] += w * omega_l[i];
-        }
-        let tr_sgn = spec.site_trace_sgn_diagonal(lat.site_count);
-        for x in 0..lat.site_count {
-            int_sgn[x] += w * tr_sgn[x];
         }
     }
 
@@ -811,28 +827,67 @@ pub fn compute_electroweak_homotopy_current(
     let n_links = lat.link_count();
     let d_u1: Vec<f64> = (0..n_links).map(|i| u1_angles[i] - base_u1[i]).collect();
     let nodes = gauss_legendre_01(gl_order);
+
+    // Evaluate all Gauss-Legendre nodes in parallel, collecting in deterministic index order before sequential summation!
+    let per_node: Vec<Option<(f64, Vec<f64>, Vec<[f64; 3]>, Vec<f64>, f64, bool)>> = nodes
+        .par_iter()
+        .map(|&(s, w)| {
+            let a_s: Vec<f64> = (0..n_links).map(|i| base_u1[i] + s * d_u1[i]).collect();
+            let mut u_s = Vec::with_capacity(n_links);
+            let mut du_ds = Vec::with_capacity(n_links);
+            for i in 0..n_links {
+                let v = su2_log_vecs[i];
+                let vs = [s * v[0], s * v[1], s * v[2]];
+                let exp_vs = Su2::from_exp(vs);
+                let q_s = base_su2[i].mul(exp_vs).normalized();
+                let dq_s = base_su2[i].mul(Su2::dexp_tangent(vs, v));
+                u_s.push(q_s);
+                du_ds.push(dq_s);
+            }
+            let hw = build_hw_su2_u1(lat, hops, &u_s, &a_s, q_y, m0);
+            let spec = OverlapSpectrum::solve(&hw, lat.site_count * 8, 4, 2)?;
+            let crossed = spec.top_q != expected_top_q;
+            let dhw_s = build_dhw_su2_u1(lat, hops, &u_s, &du_ds, &a_s, &d_u1, q_y);
+            let m_dual = spec.curvature_dual_matrix(&dhw_s);
+            let (ju, js) = contract_dual_electroweak_with_base(
+                lat,
+                hops,
+                &spec,
+                &m_dual,
+                base_su2,
+                &u_s,
+                su2_log_vecs,
+                &a_s,
+                q_y,
+                s,
+            );
+            let d_s = spec.site_trace_sgn_diagonal(lat.site_count);
+            Some((w, ju, js, d_s, spec.min_abs_hw, crossed))
+        })
+        .collect();
+
     let mut j_u1 = vec![0.0_f64; n_links];
     let mut j_su2 = vec![[0.0_f64; 3]; n_links];
     let mut int_sgn = vec![0.0_f64; lat.site_count];
     let mut min_hw = f64::INFINITY;
     let mut crossed = false;
-
-    for (s, w) in nodes {
-        let a_s: Vec<f64> = (0..n_links).map(|i| base_u1[i] + s * d_u1[i]).collect();
-        let mut u_s = Vec::with_capacity(n_links);
-        let mut du_ds = Vec::with_capacity(n_links);
-        for i in 0..n_links {
-            let v = su2_log_vecs[i];
-            let vs = [s * v[0], s * v[1], s * v[2]];
-            let exp_vs = Su2::from_exp(vs);
-            let q_s = base_su2[i].mul(exp_vs).normalized();
-            let dq_s = base_su2[i].mul(Su2::dexp_tangent(vs, v));
-            u_s.push(q_s);
-            du_ds.push(dq_s);
-        }
-        let hw = build_hw_su2_u1(lat, hops, &u_s, &a_s, q_y, m0);
-        let spec = match OverlapSpectrum::solve(&hw, lat.site_count * 8, 4, 2) {
-            Some(sp) => sp,
+    for item in per_node {
+        match item {
+            Some((w, ju, js, d_s, hw_gap, cr)) => {
+                min_hw = min_hw.min(hw_gap);
+                if cr {
+                    crossed = true;
+                }
+                for i in 0..n_links {
+                    j_u1[i] += w * ju[i];
+                    for a in 0..3 {
+                        j_su2[i][a] += w * js[i][a];
+                    }
+                }
+                for x in 0..lat.site_count {
+                    int_sgn[x] += w * d_s[x];
+                }
+            }
             None => {
                 return ElectroweakHomotopyResult {
                     j_u1_links: j_u1,
@@ -842,34 +897,6 @@ pub fn compute_electroweak_homotopy_current(
                     sector_crossing: true,
                 };
             }
-        };
-        min_hw = min_hw.min(spec.min_abs_hw);
-        if spec.top_q != expected_top_q {
-            crossed = true;
-        }
-        let dhw_s = build_dhw_su2_u1(lat, hops, &u_s, &du_ds, &a_s, &d_u1, q_y);
-        let m_dual = spec.curvature_dual_matrix(&dhw_s);
-        let (ju, js) = contract_dual_electroweak_with_base(
-            lat,
-            hops,
-            &spec,
-            &m_dual,
-            base_su2,
-            &u_s,
-            su2_log_vecs,
-            &a_s,
-            q_y,
-            s,
-        );
-        for i in 0..n_links {
-            j_u1[i] += w * ju[i];
-            for a in 0..3 {
-                j_su2[i][a] += w * js[i][a];
-            }
-        }
-        let d_s = spec.site_trace_sgn_diagonal(lat.site_count);
-        for x in 0..lat.site_count {
-            int_sgn[x] += w * d_s[x];
         }
     }
     ElectroweakHomotopyResult {
@@ -1039,22 +1066,17 @@ pub struct ChiralPolarBlock {
     pub phase: f64,
 }
 
-/// Evaluate polar-projected left-handed chiral determinant block `M = W_0^dag D_ov V_pol` (`Q = 0`).
-pub fn eval_abelian_polar_block(
-    lat: &GaugeLattice,
-    hops: &SpinHopBlocks,
+/// Evaluate polar-projected left-handed chiral determinant block `M = W_0^dag D_ov V_pol` (`Q = 0`)
+/// directly from an already-computed `OverlapSpectrum`.
+pub fn eval_polar_block_from_spectrum(
+    spec: &OverlapSpectrum,
     frames: &ReferenceFrames,
-    u1_angles: &[f64],
-    q_charge: f64,
 ) -> Option<ChiralPolarBlock> {
-    let hw = build_hw_abelian(lat, hops, u1_angles, q_charge, OVERLAP_MASS_M0);
-    let sd = lat.spinor_components;
-    let n = frames.n_dim;
-    let m = frames.m_dim;
-    let spec = OverlapSpectrum::solve(&hw, n, sd, 1)?;
     if spec.top_q != 0 {
         return None;
     }
+    let n = frames.n_dim;
+    let m = frames.m_dim;
     let p = spec.projector_p();
     let (_, dov) = spec.sgn_and_dov();
     let p_v0 = cmat_mul(&p, n, n, &frames.v0, m);
@@ -1078,6 +1100,20 @@ pub fn eval_abelian_polar_block(
     let m_ov = cmat_mul(&cmat_mul(&frames.w0_dag, m, n, &dov, n), m, n, &v_frame, m);
     let (_, phase) = complex_lu_det(&m_ov, m)?;
     Some(ChiralPolarBlock { v_frame, phase })
+}
+
+/// Evaluate polar-projected left-handed chiral determinant block `M = W_0^dag D_ov V_pol` (`Q = 0`).
+pub fn eval_abelian_polar_block(
+    lat: &GaugeLattice,
+    hops: &SpinHopBlocks,
+    frames: &ReferenceFrames,
+    u1_angles: &[f64],
+    q_charge: f64,
+) -> Option<ChiralPolarBlock> {
+    let hw = build_hw_abelian(lat, hops, u1_angles, q_charge, OVERLAP_MASS_M0);
+    let sd = lat.spinor_components;
+    let spec = OverlapSpectrum::solve(&hw, frames.n_dim, sd, 1)?;
+    eval_polar_block_from_spectrum(&spec, frames)
 }
 
 /// Evaluate discrete Bargmann parallel-transport phase `arg det(V_a^dag V_b)` between two `n x m` frames.

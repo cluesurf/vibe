@@ -29,7 +29,15 @@ import Mathlib.Tactic.Ring
 Scope: Four custom-axiom-free Lean `4.35.0` public headline theorems establishing the exact
 finite-dimensional algebraic, differential-homotopy, lattice-isotropy, spectral-bandwidth,
 topological-sector, and non-Abelian obstruction identities for 4D `D_4` vs `Z^4` chiral lattice
-gauge theory:
+gauge theory.
+
+Does not prove: Existence or non-existence of an infinite-volume (`L -> infinity`) or continuum
+(`a -> 0+`) local non-Abelian chiral lattice gauge measure across all rough gauge orbits, an
+analytic admissibility bound guaranteeing spectral gap positivity of the 4D `D_4` overlap kernel
+on arbitrary rough Monte Carlo ensembles, or non-perturbative locality decay constants of the
+homotopy current in infinite volume.
+
+Summary of the four public headline theorems:
 (1) Projector tangent identities (`P dP P = 0`, `(1 - P) dP (1 - P) = 0`), exact gauge-curvature
     commutator identity `projectorCurvatureForm P (gaugeTangent alpha P) dP = Tr(alpha dP)`, exact
     projector curvature 2-form antisymmetry and closedness (algebraic Bianchi identity `d Omega = 0`
@@ -72,15 +80,9 @@ gauge theory:
     eliminates non-Abelian gauge-orbit curvature (`-2 != 0`) nor prevents `U(1)_Y` pseudoreality
     breaking and nonzero mixed cubic trace (`4 y != 0`).
 
-Does not prove: Existence or non-existence of an infinite-volume (`L -> infinity`) or continuum
-(`a -> 0+`) local non-Abelian chiral lattice gauge measure across all rough gauge orbits, an
-analytic admissibility bound guaranteeing spectral gap positivity of the 4D `D_4` overlap kernel
-on arbitrary rough Monte Carlo ensembles, or non-perturbative locality decay constants of the
-homotopy current in infinite volume.
-
 Four public headline theorems:
 1. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_projector_curvature_gauge_identity_and_anomaly_cancellation`
-2. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance`
+2. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_wf4_isotropy_bandwidth_and_onsite_diagonal_shift`
 3. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction`
 4. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_constructive_nonvacuity_and_scope_boundary`
 -/
@@ -445,7 +447,7 @@ theorem thm_cd4gm_projector_curvature_gauge_identity_and_anomaly_cancellation :
     rw [hFirst, hSecond, add_zero]
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-/-! ## Section 2: `W(F_4)` Rank-4 Isotropy, Bandwidth Compression, and On-Site Diagonal Dominance -/
+/-! ## Section 2: `W(F_4)` Rank-4 Isotropy, Bandwidth Compression, and On-Site Diagonal Shift -/
 
 private def axisDeltaZ (μ ν : Fin 4) : ℤ :=
   if μ = ν then 1 else 0
@@ -505,9 +507,10 @@ noncomputable def d4BandwidthTerm (p : Fin 4 → ℝ) : ℝ :=
 noncomputable def z4BandwidthTerm (p : Fin 4 → ℝ) : ℝ :=
   (1 / 2 : ℝ) * ∑ i : Fin 8, (1 - Real.cos (∑ μ : Fin 4, z4Vec i μ * p μ))
 
-/-- On-site diagonal dominance shift `W_0 r - M` of the kernel `H = gamma_5 (D - M)` at on-site
-    weight `W_0`, lifting parameter `r`, and negative mass `M`. -/
-def diagDominance (w0 r m : ℝ) : ℝ :=
+/-- On-site diagonal shift `W_0 r_W - m_0` of the kernel `H = gamma_5 (D - m_0)` at on-site
+    weight `W_0`, lifting parameter `r_W`, and negative mass `m_0` (strictly the on-site diagonal
+    shift, not an off-diagonal hopping-norm ratio). -/
+def onSiteDiagonalShift (w0 r m : ℝ) : ℝ :=
   w0 * r - m
 
 private theorem axisDeltaZ_cast (μ ν : Fin 4) : (axisDeltaZ μ ν : ℝ) = axisDeltaR μ ν := by
@@ -688,7 +691,7 @@ private theorem z4BandwidthTerm_closed_form (p : Fin 4 → ℝ) :
   norm_num [Real.cos_neg]
   ring
 
-/-- **Headline Theorem 2 (`W(F_4)` Rank-4 Isotropy, Bandwidth Compression, and On-Site Diagonal Dominance):**
+/-- **Headline Theorem 2 (`W(F_4)` Rank-4 Isotropy, Bandwidth Compression, and On-Site Diagonal Shift):**
     1. Exact rank-2 isotropy: `sum d4Vec i mu * d4Vec i nu = 12 delta_{mu nu}` on `D_4` vs
        `2 delta_{mu nu}` on `Z^4`.
     2. Exact `W(F_4)` spherical 5-design rank-4 isotropy on `D_4`:
@@ -696,12 +699,16 @@ private theorem z4BandwidthTerm_closed_form (p : Fin 4 → ℝ) :
        exact `O(4)` quartic polynomial contraction `sum (d_i . v)^4 = 12 (sum v_mu^2)^2`, and
        exact `12 : 4 = 3 : 1` isotropic ratio contrasted with `Z^4` (`2 : 0`, violating `3 : 1`).
     3. Exact Brillouin-zone bandwidth bounds and attainment: `0 <= W_{D_4}(p) <= 8/3` (attained at
-       `(0, 0, pi, pi)`, doubler threshold `2` at `(pi, 0, 0, 0)`), `0 <= W_{Z^4}(p) <= 8`
-       (attained at `(pi, pi, pi, pi)`, doubler threshold `2` at `(pi, 0, 0, 0)`), bandwidth
-       compression ratio `8 / (8/3) = 3`, and doubler-band compression `(8 - 2) / (8/3 - 2) = 9`.
+       `(0, 0, pi, pi)`, doubler value `2` at `(pi, 0, 0, 0)` with nontrivial `{0, pi}^4` corner
+       floor `>= 2`), `0 <= W_{Z^4}(p) <= 8` (attained at `(pi, pi, pi, pi)`, doubler value `2` at
+       `(pi, 0, 0, 0)` with nonzero `{0, pi}^4` corner floor `>= 2`), bandwidth compression ratio
+       `8 / (8/3) = 3`, and upper-band compression above the doubler value `2`:
+       `(8 - 2) / (8/3 - 2) = 9`.
     4. Exact on-site Brillouin-zone center values `W_{D_4}(pi/2, ...) = 2`, `W_{Z^4}(pi/2, ...) = 4`,
-       and on-site diagonal-dominance ratio `(2 * 1 - 1) / (4 * 1 - 1) = 1 / 3`. -/
-theorem thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance :
+       and exact on-site diagonal shift ratio `(2 r_W - m_0) / (4 r_W - m_0) = 1 / 3` at
+       `(r_W, m_0) = (1, 1)` (the on-site diagonal shift ratio, not an off-diagonal hopping-norm
+       ratio). -/
+theorem thm_cd4gm_wf4_isotropy_bandwidth_and_onsite_diagonal_shift :
     (∀ μ ν : Fin 4, (∑ i : Fin 24, d4Vec i μ * d4Vec i ν) = 12 * axisDeltaR μ ν) ∧
     (∀ μ ν : Fin 4, (∑ i : Fin 8, z4Vec i μ * z4Vec i ν) = 2 * axisDeltaR μ ν) ∧
     (∀ μ ν ρ σ : Fin 4,
@@ -721,16 +728,20 @@ theorem thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance :
     ((∀ p : Fin 4 → ℝ, 0 ≤ d4BandwidthTerm p ∧ d4BandwidthTerm p ≤ (8 / 3 : ℝ)) ∧
      d4BandwidthTerm ![0, 0, Real.pi, Real.pi] = (8 / 3 : ℝ) ∧
      d4BandwidthTerm ![Real.pi, 0, 0, 0] = 2 ∧
+     (∀ b : Fin 4 → Bool, (∃ μ ν : Fin 4, b μ ≠ b ν) →
+       2 ≤ d4BandwidthTerm (fun μ => if b μ then Real.pi else 0)) ∧
      (∀ p : Fin 4 → ℝ, 0 ≤ z4BandwidthTerm p ∧ z4BandwidthTerm p ≤ 8) ∧
      z4BandwidthTerm ![Real.pi, Real.pi, Real.pi, Real.pi] = 8 ∧
      z4BandwidthTerm ![Real.pi, 0, 0, 0] = 2 ∧
+     (∀ b : Fin 4 → Bool, (∃ μ : Fin 4, b μ = true) →
+       2 ≤ z4BandwidthTerm (fun μ => if b μ then Real.pi else 0)) ∧
      (8 : ℝ) / (8 / 3 : ℝ) = 3 ∧
      ((8 / 3 : ℝ) - 2 = (2 / 3 : ℝ) ∧ (8 : ℝ) - 2 = 6 ∧ (6 : ℝ) / (2 / 3 : ℝ) = 9)) ∧
     (d4BandwidthTerm ![Real.pi / 2, Real.pi / 2, Real.pi / 2, Real.pi / 2] = 2 ∧
      z4BandwidthTerm ![Real.pi / 2, Real.pi / 2, Real.pi / 2, Real.pi / 2] = 4 ∧
-     diagDominance 2 1 1 = 1 ∧
-     diagDominance 4 1 1 = 3 ∧
-     diagDominance 2 1 1 / diagDominance 4 1 1 = (1 / 3 : ℝ)) := by
+     onSiteDiagonalShift 2 1 1 = 1 ∧
+     onSiteDiagonalShift 4 1 1 = 3 ∧
+     onSiteDiagonalShift 2 1 1 / onSiteDiagonalShift 4 1 1 = (1 / 3 : ℝ)) := by
   refine ⟨d4Vec_moment2, z4Vec_moment2, d4Vec_moment4, d4Vec_quartic_isotropic, ?_, ?_, ?_⟩
   · have hD4_0000 : (∑ i : Fin 24, d4Vec i 0 ^ 4) = 12 := by
       have h := d4Vec_moment4 0 0 0 0
@@ -758,7 +769,7 @@ theorem thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance :
     refine ⟨hD4_0000, hD4_0011, ?_, hZ4_0000, hZ4_0011, ?_⟩
     · rw [hD4_0000, hD4_0011]; norm_num
     · rw [hZ4_0000, hZ4_0011]; norm_num
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, by norm_num, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by norm_num, by norm_num, by norm_num, by norm_num⟩
     · intro p
       constructor
       · unfold d4BandwidthTerm
@@ -784,6 +795,17 @@ theorem thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance :
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
         Real.cos_zero, Real.cos_pi]
       norm_num
+    · intro b hb
+      rw [d4BandwidthTerm_closed_form]
+      have hNotConst : ¬ (b 0 = b 1 ∧ b 1 = b 2 ∧ b 2 = b 3) := by
+        rintro ⟨h01, h12, h23⟩
+        rcases hb with ⟨μ, ν, hne⟩
+        fin_cases μ <;> fin_cases ν <;> simp_all
+      cases h0 : b 0 <;> cases h1 : b 1 <;> cases h2 : b 2 <;> cases h3 : b 3
+      all_goals
+        simp only [h0, h1, h2, h3, Bool.false_eq_true, ↓reduceIte, Real.cos_zero,
+          Real.cos_pi] at hNotConst ⊢
+        first | exact False.elim (hNotConst ⟨trivial, trivial, trivial⟩) | norm_num
     · intro p
       rw [z4BandwidthTerm_closed_form]
       constructor <;>
@@ -797,6 +819,17 @@ theorem thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance :
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
         Real.cos_zero, Real.cos_pi]
       norm_num
+    · intro b hb
+      rw [z4BandwidthTerm_closed_form]
+      have hNotAllFalse : ¬ (b 0 = false ∧ b 1 = false ∧ b 2 = false ∧ b 3 = false) := by
+        rintro ⟨h0, h1, h2, h3⟩
+        rcases hb with ⟨μ, htrue⟩
+        fin_cases μ <;> simp_all
+      cases h0 : b 0 <;> cases h1 : b 1 <;> cases h2 : b 2 <;> cases h3 : b 3
+      all_goals
+        simp only [h0, h1, h2, h3, Bool.false_eq_true, ↓reduceIte, Real.cos_zero,
+          Real.cos_pi] at hNotAllFalse ⊢
+        first | exact False.elim (hNotAllFalse ⟨trivial, trivial, trivial, trivial⟩) | norm_num
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · rw [d4BandwidthTerm_closed_form]
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Real.cos_pi_div_two]
@@ -804,9 +837,9 @@ theorem thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance :
     · rw [z4BandwidthTerm_closed_form]
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Real.cos_pi_div_two]
       norm_num
-    · unfold diagDominance; norm_num
-    · unfold diagDominance; norm_num
-    · unfold diagDominance; norm_num
+    · unfold onSiteDiagonalShift; norm_num
+    · unfold onSiteDiagonalShift; norm_num
+    · unfold onSiteDiagonalShift; norm_num
 
 /-! ## Section 3: Nonzero-Sector Rank Shift, `SU(2)` Pseudoreality, and Non-Abelian Obstructions -/
 
@@ -850,6 +883,29 @@ private theorem trace_mul_curve_hasDerivAt {n : ℕ}
   refine HasDerivAt.fun_sum fun j _ => ?_
   exact (hP j i).const_mul (α i j)
 
+private theorem projector_curve_tangent_from_idempotent {n : ℕ}
+    (P : ℝ → Matrix (Fin n) (Fin n) ℂ)
+    (dP : Matrix (Fin n) (Fin n) ℂ)
+    (s0 : ℝ)
+    (hP_idem : ∀ s : ℝ, P s * P s = P s)
+    (hDeriv : ∀ i j : Fin n, HasDerivAt (fun s => P s i j) (dP i j) s0) :
+    P s0 * dP + dP * P s0 = dP := by
+  ext i j
+  have hFunEq : (fun s => ∑ k : Fin n, P s i k * P s k j) = (fun s => P s i j) := by
+    funext s
+    have hEntry := congrFun (congrFun (hP_idem s) i) j
+    simpa only [Matrix.mul_apply] using hEntry
+  have hProdDeriv :
+      HasDerivAt (fun s => ∑ k : Fin n, P s i k * P s k j)
+        (∑ k : Fin n, (dP i k * P s0 k j + P s0 i k * dP k j)) s0 := by
+    refine HasDerivAt.fun_sum fun k _ => ?_
+    exact (hDeriv i k).mul (hDeriv k j)
+  rw [hFunEq] at hProdDeriv
+  have hEq := hProdDeriv.unique (hDeriv i j)
+  simp only [Matrix.add_apply, Matrix.mul_apply]
+  rw [Finset.sum_add_distrib, add_comm] at hEq
+  exact hEq
+
 private theorem gaugeTangent_is_projector_tangent {n : ℕ} (P β : Matrix (Fin n) (Fin n) ℂ)
     (hP : P * P = P) :
     P * gaugeTangent β P + gaugeTangent β P * P = gaugeTangent β P := by
@@ -860,9 +916,9 @@ private theorem gaugeTangent_is_projector_tangent {n : ℕ} (P β : Matrix (Fin 
     ← Matrix.mul_assoc P β P]
   abel
 
-private theorem berryForm_gauge_orbit_cocycle {n : ℕ} (P α β : Matrix (Fin n) (Fin n) ℂ)
+private theorem projectorCurvatureForm_gauge_orbit_cocycle {n : ℕ} (P α β : Matrix (Fin n) (Fin n) ℂ)
     (hP : P * P = P) :
-    berryForm P (gaugeTangent α P) (gaugeTangent β P) =
+    projectorCurvatureForm P (gaugeTangent α P) (gaugeTangent β P) =
       Complex.I * Matrix.trace ((α * β - β * α) * P) := by
   have hdP := gaugeTangent_is_projector_tangent P β hP
   rw [projector_gauge_curvature_identity P (gaugeTangent β P) α hP hdP]
@@ -878,23 +934,26 @@ private theorem berryForm_gauge_orbit_cocycle {n : ℕ} (P α β : Matrix (Fin n
   rw [← Matrix.mul_assoc α β P, hCyc]
 
 /-- **Headline Theorem 3 (Nonzero-Sector Rank Shift, `SU(2)` Pseudoreality vs Hypercharge Breaking,
-    and Non-Abelian Gauge-Orbit Obstruction):**
+    and Non-Abelian Obstruction):**
     1. For any involution `gh5` (`gh5^2 = 1`), `chiralProjL gh5` and `chiralProjR gh5` are
        orthogonal complementary projectors with `Tr(P_L) - Tr(P_R) = Tr(gh5)`; in sector
        `Tr(gh5) = 2 Q`, the chiral ranks shift asymmetrically to `n/2 + Q` and `n/2 - Q`.
-    2. Pure `SU(2)` generators satisfy `su2Gen a ^ 2 = 1`, exact `W_8` pseudoreality
+    2. Pure `SU(2)` generators satisfy `su2Gen a ^ 2 = 1`, exact `SU(2)` pseudoreality
        `sigma_2 sigma_a^T sigma_2 = -sigma_a`, and vanishing symmetric cubic anomaly trace
        `symCubicTrace (su2Gen a) (su2Gen b) (su2Gen c) = 0` for all `a, b, c : Fin 3`, whereas
        adding nonzero hypercharge `y I` breaks pseudoreality (`sigma_2 (y I)^T sigma_2 = +(y I) != -(y I)`)
        and yields nonzero mixed `SU(2)_L^2 U(1)_Y` trace `4 y delta_{ab}`.
-    3. Along any differentiable 1-parameter projector curve `P(s)` (`P(s_0)^2 = P(s_0)`), the
-       Abelian current component `j_alpha(s) = -Tr(alpha P(s))` satisfies
-       `d_s j_alpha(s_0) + berryForm (P s_0) (gaugeTangent alpha (P s_0)) dP = 0` (exact Abelian
-       gauge invariance `delta_alpha j_eta = 0`), while an anomaly mismatch `A_alpha` produces
-       exact gauge-variation drift `delta_alpha j_eta = d_eta A_alpha`.
-    4. Exact non-Abelian gauge-orbit curvature `berryForm P (gaugeTangent alpha P) (gaugeTangent beta P) = i Tr([alpha, beta] P)` vanishes identically whenever `[alpha, beta] = 0` (Abelian orbits)
-       and is strictly nonzero (`-2 != 0`) on `SU(2)` generators `sigma_1, sigma_2` with chiral
-       projector `diag(1, 0)`. -/
+    3. Along any differentiable 1-parameter projector curve `P(s)` satisfying `∀ s, P s * P s = P s`
+       and `HasDerivAt` at `s0`, the tangent identity `P s0 * dP + dP * P s0 = dP` follows by
+       differentiating `P(s)^2 = P(s)`, the Abelian current `j_alpha(s) = -Tr(alpha P(s))` satisfies
+       `d_s j_alpha(s0) + projectorCurvatureForm (P s0) (gaugeTangent alpha (P s0)) dP = 0`, and
+       adding any differentiable anomaly curve `A : R -> C` with `HasDerivAt A dA s0` produces
+       `HasDerivAt (fun s => -Tr(alpha P(s)) + A s) (-Tr(alpha dP) + dA) s0` and exact drift
+       `deriv (fun s => -Tr(alpha P(s)) + A s) s0 + projectorCurvatureForm (P s0) (gaugeTangent alpha (P s0)) dP = dA`.
+    4. Exact non-Abelian gauge-orbit curvature
+       `projectorCurvatureForm P (gaugeTangent alpha P) (gaugeTangent beta P) = i Tr([alpha, beta] P)`
+       vanishes identically whenever `[alpha, beta] = 0` (Abelian orbits) and is strictly nonzero
+       (`-2 != 0`) on `SU(2)` generators `sigma_1, sigma_2` with chiral projector `diag(1, 0)`. -/
 theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
     (∀ (n : ℕ) (gh5 : Matrix (Fin n) (Fin n) ℂ),
       gh5 * gh5 = 1 →
@@ -919,21 +978,23 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
          -(y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) ∧
        symCubicTrace (su2Gen 0) (su2Gen 0) (y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) ≠ 0)) ∧
     (∀ (n : ℕ) (α : Matrix (Fin n) (Fin n) ℂ) (P : ℝ → Matrix (Fin n) (Fin n) ℂ)
-      (dP : Matrix (Fin n) (Fin n) ℂ) (s0 : ℝ) (dA : ℂ),
-      P s0 * P s0 = P s0 →
-      P s0 * dP + dP * P s0 = dP →
+      (dP : Matrix (Fin n) (Fin n) ℂ) (A : ℝ → ℂ) (dA : ℂ) (s0 : ℝ),
+      (∀ s : ℝ, P s * P s = P s) →
       (∀ i j : Fin n, HasDerivAt (fun s => P s i j) (dP i j) s0) →
+      HasDerivAt A dA s0 →
+      P s0 * dP + dP * P s0 = dP ∧
       HasDerivAt (fun s => -Matrix.trace (α * P s)) (-Matrix.trace (α * dP)) s0 ∧
       deriv (fun s => -Matrix.trace (α * P s)) s0 +
-        berryForm (P s0) (gaugeTangent α (P s0)) dP = 0 ∧
-      (deriv (fun s => -Matrix.trace (α * P s)) s0 + dA) +
-        berryForm (P s0) (gaugeTangent α (P s0)) dP = dA) ∧
+        projectorCurvatureForm (P s0) (gaugeTangent α (P s0)) dP = 0 ∧
+      HasDerivAt (fun s => -Matrix.trace (α * P s) + A s) (-Matrix.trace (α * dP) + dA) s0 ∧
+      deriv (fun s => -Matrix.trace (α * P s) + A s) s0 +
+        projectorCurvatureForm (P s0) (gaugeTangent α (P s0)) dP = dA) ∧
     ((∀ (n : ℕ) (P α β : Matrix (Fin n) (Fin n) ℂ),
       P * P = P →
-      berryForm P (gaugeTangent α P) (gaugeTangent β P) =
+      projectorCurvatureForm P (gaugeTangent α P) (gaugeTangent β P) =
         Complex.I * Matrix.trace ((α * β - β * α) * P) ∧
-      (α * β = β * α → berryForm P (gaugeTangent α P) (gaugeTangent β P) = 0)) ∧
-     berryForm (!![(1 : ℂ), 0; 0, 0])
+      (α * β = β * α → projectorCurvatureForm P (gaugeTangent α P) (gaugeTangent β P) = 0)) ∧
+     projectorCurvatureForm (!![(1 : ℂ), 0; 0, 0])
        (gaugeTangent (su2Gen 0) !![(1 : ℂ), 0; 0, 0])
        (gaugeTangent (su2Gen 1) !![(1 : ℂ), 0; 0, 0]) = -2) := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -1064,16 +1125,21 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
           ring
         rw [hMix]
         exact mul_ne_zero (by norm_num) hy
-  · intro n α P dP s0 dA hP0 hdP0 hDeriv
+  · intro n α P dP A dA s0 hP_idem hDeriv hA
+    have hP0 : P s0 * P s0 = P s0 := hP_idem s0
+    have hdP0 : P s0 * dP + dP * P s0 = dP :=
+      projector_curve_tangent_from_idempotent P dP s0 hP_idem hDeriv
     have hD := trace_mul_curve_hasDerivAt α P dP s0 hDeriv
-    have hBerry := projector_gauge_curvature_identity (P s0) dP α hP0 hdP0
-    refine ⟨hD, ?_, ?_⟩
-    · rw [hD.deriv, hBerry, neg_add_cancel]
-    · rw [hD.deriv, hBerry]
+    have hDA : HasDerivAt (fun s => -Matrix.trace (α * P s) + A s)
+        (-Matrix.trace (α * dP) + dA) s0 := hD.add hA
+    have hCurv := projector_gauge_curvature_identity (P s0) dP α hP0 hdP0
+    refine ⟨hdP0, hD, ?_, hDA, ?_⟩
+    · rw [hD.deriv, hCurv, neg_add_cancel]
+    · rw [hDA.deriv, hCurv]
       ring
   · constructor
     · intro n P α β hP
-      have hCoc := berryForm_gauge_orbit_cocycle P α β hP
+      have hCoc := projectorCurvatureForm_gauge_orbit_cocycle P α β hP
       refine ⟨hCoc, ?_⟩
       intro hComm
       rw [hCoc, hComm, sub_self, Matrix.zero_mul, Matrix.trace_zero, mul_zero]
@@ -1081,12 +1147,12 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
           !![1, 0; 0, 0] := by
         ext i j
         fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-      rw [berryForm_gauge_orbit_cocycle !![(1 : ℂ), 0; 0, 0] (su2Gen 0) (su2Gen 1) hPsq]
+      rw [projectorCurvatureForm_gauge_orbit_cocycle !![(1 : ℂ), 0; 0, 0] (su2Gen 0) (su2Gen 1) hPsq]
       simp [su2Gen, Matrix.trace, Fin.sum_univ_two]
       rw [mul_add, Complex.I_mul_I]
       norm_num
 
-/-! ## Section 4: Constructive Non-Vacuity Witnesses and Infinite-Volume Scope Boundary -/
+/-! ## Section 4: Constructive Non-Vacuity Witnesses and Non-Abelian / Hypercharge Separation -/
 
 /-- Explicit `2 x 2` Hermitian projector witness `diag(1, 0)`. -/
 def witnessProj : Matrix (Fin 2) (Fin 2) ℂ :=
@@ -1109,60 +1175,33 @@ def witnessTangent2 : Matrix (Fin 2) (Fin 2) ℂ :=
 def witnessChiralOp : Matrix (Fin 4) (Fin 4) ℂ :=
   !![1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, -1]
 
-/-- Candidate mathematical model separating finite-volume algebraic/homotopy integrability from
-    infinite-volume local non-Abelian chiral gauge measure construction. -/
-structure ChiralMeasureScope where
-  finiteVolIntegrabilityDefect : ℝ
-  finiteVolGaugeVariationDefect : ℝ
-  infiniteVolLocalNonAbelianExists : Prop
-
-/-- Predicate asserting exact finite-volume algebraic integrability (`d j - Omega = 0`) and
-    gauge-variation cancellation (`delta_alpha j_eta = 0`). -/
-def SatisfiesFiniteVolChiralMeasure (M : ChiralMeasureScope) : Prop :=
-  M.finiteVolIntegrabilityDefect = 0 ∧ M.finiteVolGaugeVariationDefect = 0
-
-/-- Positive scope witness satisfying finite-volume algebraic measure identities where an
-    infinite-volume local non-Abelian measure exists. -/
-def witnessLocalMeasureExists : ChiralMeasureScope :=
-  { finiteVolIntegrabilityDefect := 0
-    finiteVolGaugeVariationDefect := 0
-    infiniteVolLocalNonAbelianExists := True }
-
-/-- Countermodel scope witness satisfying identical finite-volume algebraic measure identities
-    while infinite-volume local non-Abelian construction fails. -/
-def witnessLocalMeasureObstructed : ChiralMeasureScope :=
-  { finiteVolIntegrabilityDefect := 0
-    finiteVolGaugeVariationDefect := 0
-    infiniteVolLocalNonAbelianExists := False }
-
-/-- Negative witness failing the finite-volume algebraic measure predicate (anomalous drift). -/
-def witnessFiniteVolAnomalous : ChiralMeasureScope :=
-  { finiteVolIntegrabilityDefect := 2
-    finiteVolGaugeVariationDefect := 1
-    infiniteVolLocalNonAbelianExists := False }
-
-/-- **Headline Theorem 4 (Constructive Non-Vacuity Witnesses and Scope Boundary):**
+/-- **Headline Theorem 4 (Constructive Non-Vacuity Witnesses and Non-Abelian / Hypercharge Separation):**
     1. Explicit `n = 2` non-vacuity witness (`P = diag(1, 0)`, Hermitian `alpha = sigma_1`,
        Hermitian off-diagonal tangents `dP_1 = sigma_1`, `dP_2 = sigma_2`) satisfying `P^2 = P`,
-       `P dP_k + dP_k P = dP_k`, `berryForm P dP_1 dP_2 = -2 != 0`, `Tr(alpha dP_1) = 2 != 0`,
-       and `berryForm P (gaugeTangent alpha P) dP_1 = 2 != 0`.
+       `P dP_k + dP_k P = dP_k`, `projectorCurvatureForm P dP_1 dP_2 = -2 != 0`,
+       `Tr(alpha dP_1) = 2 != 0`, and
+       `projectorCurvatureForm P (gaugeTangent alpha P) dP_1 = 2 != 0`.
     2. Explicit `Q = +1` chiral involution witness (`witnessChiralOp^2 = 1`, `Tr = 2`,
-       `Tr(P_L) = 3`, `Tr(P_R) = 1`, `Tr(P_L) - Tr(P_R) = 2`).
+       `Tr(P_L) = 3`, `Tr(P_R) = 1`).
     3. Explicit `D_4` vs `Z^4` rank-4 isotropy ratio witnesses (`12 / 4 = 3` vs `2` and `0`).
-    4. Constructive scope-boundary separation: `SatisfiesFiniteVolChiralMeasure` distinguishes
-       anomalous from anomaly-free finite-volume models while neither logically implying nor
-       refuting infinite-volume local non-Abelian chiral measure existence. -/
+    4. Constructive non-Abelian and `U(1)_Y` separation on the concrete `n = 2` projector system
+       (`P = diag(1, 0)`, `alpha = sigma_1`, `beta = sigma_2`, `dP_1 = sigma_1`, `dP_2 = sigma_2`,
+       `y != 0`): all finite-volume projector, gauge-curvature, and pure-`SU(2)` pseudoreality /
+       cubic-anomaly identities hold simultaneously while non-Abelian gauge-orbit curvature equals
+       `-2 != 0` and any `U(1)_Y` hypercharge `y != 0` breaks `SU(2)` pseudoreality and produces
+       nonzero mixed cubic trace `4 y != 0`, proving that Abelian/pseudoreal algebraic closure
+       alone neither eliminates non-Abelian orbit curvature nor prevents mixed hypercharge breaking. -/
 theorem thm_cd4gm_constructive_nonvacuity_and_scope_boundary :
     (witnessProjᴴ = witnessProj ∧ witnessProj * witnessProj = witnessProj ∧
      witnessGenᴴ = witnessGen ∧ witnessTangent1ᴴ = witnessTangent1 ∧
      witnessTangent2ᴴ = witnessTangent2 ∧
      witnessProj * witnessTangent1 + witnessTangent1 * witnessProj = witnessTangent1 ∧
      witnessProj * witnessTangent2 + witnessTangent2 * witnessProj = witnessTangent2 ∧
-     berryForm witnessProj witnessTangent1 witnessTangent2 = -2 ∧
-     berryForm witnessProj witnessTangent1 witnessTangent2 ≠ 0 ∧
+     projectorCurvatureForm witnessProj witnessTangent1 witnessTangent2 = -2 ∧
+     projectorCurvatureForm witnessProj witnessTangent1 witnessTangent2 ≠ 0 ∧
      Matrix.trace (witnessGen * witnessTangent1) = 2 ∧
      Matrix.trace (witnessGen * witnessTangent1) ≠ 0 ∧
-     berryForm witnessProj (gaugeTangent witnessGen witnessProj) witnessTangent1 = 2) ∧
+     projectorCurvatureForm witnessProj (gaugeTangent witnessGen witnessProj) witnessTangent1 = 2) ∧
     (witnessChiralOp * witnessChiralOp = 1 ∧
      Matrix.trace witnessChiralOp = 2 ∧
      Matrix.trace (chiralProjL witnessChiralOp) = 3 ∧
@@ -1170,35 +1209,57 @@ theorem thm_cd4gm_constructive_nonvacuity_and_scope_boundary :
     ((∑ i : Fin 24, d4Vec i 0 ^ 4) / (∑ i : Fin 24, d4Vec i 0 ^ 2 * d4Vec i 1 ^ 2) = 3 ∧
      (∑ i : Fin 8, z4Vec i 0 ^ 4) = 2 ∧
      (∑ i : Fin 8, z4Vec i 0 ^ 2 * z4Vec i 1 ^ 2) = 0) ∧
-    ((SatisfiesFiniteVolChiralMeasure witnessLocalMeasureExists ∧
-      witnessLocalMeasureExists.infiniteVolLocalNonAbelianExists) ∧
-     (SatisfiesFiniteVolChiralMeasure witnessLocalMeasureObstructed ∧
-      ¬ witnessLocalMeasureObstructed.infiniteVolLocalNonAbelianExists) ∧
-     ¬ SatisfiesFiniteVolChiralMeasure witnessFiniteVolAnomalous ∧
-     (¬ ∀ M : ChiralMeasureScope,
-       SatisfiesFiniteVolChiralMeasure M → M.infiniteVolLocalNonAbelianExists) ∧
-     (¬ ∀ M : ChiralMeasureScope,
-       SatisfiesFiniteVolChiralMeasure M → ¬ M.infiniteVolLocalNonAbelianExists)) := by
+    ((witnessProj * witnessProj = witnessProj ∧
+      witnessProj * witnessTangent1 + witnessTangent1 * witnessProj = witnessTangent1 ∧
+      witnessProj * witnessTangent2 + witnessTangent2 * witnessProj = witnessTangent2 ∧
+      projectorCurvatureForm witnessProj (gaugeTangent (su2Gen 0) witnessProj) witnessTangent1 =
+        Matrix.trace (su2Gen 0 * witnessTangent1) ∧
+      projectorCurvatureForm witnessProj
+        (gaugeTangent (su2Gen 0) witnessProj)
+        (gaugeTangent (su2Gen 0) witnessProj) = 0 ∧
+      projectorCurvatureForm witnessProj
+        (gaugeTangent (su2Gen 0) witnessProj)
+        (gaugeTangent (su2Gen 1) witnessProj) = -2 ∧
+      projectorCurvatureForm witnessProj
+        (gaugeTangent (su2Gen 0) witnessProj)
+        (gaugeTangent (su2Gen 1) witnessProj) ≠ 0 ∧
+      (∀ a : Fin 3, su2Gen 1 * (su2Gen a)ᵀ * su2Gen 1 = -(su2Gen a)) ∧
+      (∀ a b c : Fin 3, symCubicTrace (su2Gen a) (su2Gen b) (su2Gen c) = 0) ∧
+      (∀ y : ℂ, y ≠ 0 →
+        su2Gen 1 * (y • (1 : Matrix (Fin 2) (Fin 2) ℂ))ᵀ * su2Gen 1 ≠
+          -(y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) ∧
+        symCubicTrace (su2Gen 0) (su2Gen 0) (y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) = 4 * y ∧
+        symCubicTrace (su2Gen 0) (su2Gen 0) (y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) ≠ 0)) ∧
+     ¬ (∀ (P α β dP : Matrix (Fin 2) (Fin 2) ℂ),
+       P * P = P →
+       P * dP + dP * P = dP →
+       projectorCurvatureForm P (gaugeTangent α P) dP = Matrix.trace (α * dP) →
+       projectorCurvatureForm P (gaugeTangent α P) (gaugeTangent β P) = 0) ∧
+     ¬ (∀ (Y : Matrix (Fin 2) (Fin 2) ℂ),
+       (∀ a : Fin 3, su2Gen 1 * (su2Gen a)ᵀ * su2Gen 1 = -(su2Gen a)) →
+       (∀ a b c : Fin 3, symCubicTrace (su2Gen a) (su2Gen b) (su2Gen c) = 0) →
+       (su2Gen 1 * Yᵀ * su2Gen 1 = -Y ∧ symCubicTrace (su2Gen 0) (su2Gen 0) Y = 0))) := by
+  have hPsq : witnessProj * witnessProj = witnessProj := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, Matrix.mul_apply, Fin.sum_univ_two]
+  have hT1 : witnessProj * witnessTangent1 + witnessTangent1 * witnessProj = witnessTangent1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, witnessTangent1]
+  have hT2 : witnessProj * witnessTangent2 + witnessTangent2 * witnessProj = witnessTangent2 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, witnessTangent2]
   refine ⟨?_, ?_, ?_, ?_⟩
-  · have hPsq : witnessProj * witnessProj = witnessProj := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, Matrix.mul_apply, Fin.sum_univ_two]
-    have hT1 : witnessProj * witnessTangent1 + witnessTangent1 * witnessProj = witnessTangent1 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, witnessTangent1]
-    have hT2 : witnessProj * witnessTangent2 + witnessTangent2 * witnessProj = witnessTangent2 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, witnessTangent2]
-    have hBerry12 : berryForm witnessProj witnessTangent1 witnessTangent2 = -2 := by
-      simp [berryForm, witnessProj, witnessTangent1, witnessTangent2, Matrix.trace, Fin.sum_univ_two]
+  · have hCurv12 : projectorCurvatureForm witnessProj witnessTangent1 witnessTangent2 = -2 := by
+      simp [projectorCurvatureForm, witnessProj, witnessTangent1, witnessTangent2, Matrix.trace,
+        Fin.sum_univ_two]
       rw [mul_add, Complex.I_mul_I]
       norm_num
     have hTrGen : Matrix.trace (witnessGen * witnessTangent1) = 2 := by
       simp [witnessGen, witnessTangent1, Matrix.trace, Fin.sum_univ_two]
       norm_num
-    refine ⟨?_, hPsq, ?_, ?_, ?_, hT1, hT2, hBerry12, ?_, hTrGen, ?_, ?_⟩
+    refine ⟨?_, hPsq, ?_, ?_, ?_, hT1, hT2, hCurv12, ?_, hTrGen, ?_, ?_⟩
     · ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, Matrix.conjTranspose_apply]
     · ext i j; fin_cases i <;> fin_cases j <;> simp [witnessGen, Matrix.conjTranspose_apply]
     · ext i j; fin_cases i <;> fin_cases j <;> simp [witnessTangent1, Matrix.conjTranspose_apply]
     · ext i j; fin_cases i <;> fin_cases j <;> simp [witnessTangent2, Matrix.conjTranspose_apply]
-    · rw [hBerry12]; norm_num
+    · rw [hCurv12]; norm_num
     · rw [hTrGen]; norm_num
     · rw [projector_gauge_curvature_identity witnessProj witnessTangent1 witnessGen hPsq hT1, hTrGen]
   · have hSq : witnessChiralOp * witnessChiralOp = 1 := by
@@ -1240,17 +1301,52 @@ theorem thm_cd4gm_constructive_nonvacuity_and_scope_boundary :
     refine ⟨?_, hZ4_0000, hZ4_0011⟩
     rw [hD4_0000, hD4_0011]
     norm_num
-  · have hEx : SatisfiesFiniteVolChiralMeasure witnessLocalMeasureExists := ⟨rfl, rfl⟩
-    have hOb : SatisfiesFiniteVolChiralMeasure witnessLocalMeasureObstructed := ⟨rfl, rfl⟩
-    have hFail : ¬ SatisfiesFiniteVolChiralMeasure witnessFiniteVolAnomalous := by
-      intro h
-      have h0 : (2 : ℝ) = 0 := h.1
-      norm_num at h0
-    refine ⟨⟨hEx, trivial⟩, ⟨hOb, fun h => h⟩, hFail, ?_, ?_⟩
+  · have hGaugeId :
+        projectorCurvatureForm witnessProj (gaugeTangent (su2Gen 0) witnessProj) witnessTangent1 =
+          Matrix.trace (su2Gen 0 * witnessTangent1) :=
+      projector_gauge_curvature_identity witnessProj witnessTangent1 (su2Gen 0) hPsq hT1
+    have hAbelianZero :
+        projectorCurvatureForm witnessProj
+          (gaugeTangent (su2Gen 0) witnessProj)
+          (gaugeTangent (su2Gen 0) witnessProj) = 0 := by
+      unfold projectorCurvatureForm
+      rw [sub_self, Matrix.mul_zero, Matrix.trace_zero, mul_zero]
+    have hOrbitCurv :
+        projectorCurvatureForm witnessProj
+          (gaugeTangent (su2Gen 0) witnessProj)
+          (gaugeTangent (su2Gen 1) witnessProj) = -2 := by
+      rw [projectorCurvatureForm_gauge_orbit_cocycle witnessProj (su2Gen 0) (su2Gen 1) hPsq]
+      simp [witnessProj, su2Gen, Matrix.trace, Fin.sum_univ_two]
+      rw [mul_add, Complex.I_mul_I]
+      norm_num
+    have hOrbitNe :
+        projectorCurvatureForm witnessProj
+          (gaugeTangent (su2Gen 0) witnessProj)
+          (gaugeTangent (su2Gen 1) witnessProj) ≠ 0 := by
+      rw [hOrbitCurv]
+      norm_num
+    have hSu2Pseudo : ∀ a : Fin 3, su2Gen 1 * (su2Gen a)ᵀ * su2Gen 1 = -(su2Gen a) :=
+      fun a => (thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction.2.1.1 a).2
+    have hSu2Cubic : ∀ a b c : Fin 3, symCubicTrace (su2Gen a) (su2Gen b) (su2Gen c) = 0 :=
+      thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction.2.1.2.1
+    have hHyper : ∀ y : ℂ, y ≠ 0 →
+        su2Gen 1 * (y • (1 : Matrix (Fin 2) (Fin 2) ℂ))ᵀ * su2Gen 1 ≠
+          -(y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) ∧
+        symCubicTrace (su2Gen 0) (su2Gen 0) (y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) = 4 * y ∧
+        symCubicTrace (su2Gen 0) (su2Gen 0) (y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) ≠ 0 := by
+      intro y hy
+      have hBreak := thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction.2.1.2.2.2 y hy
+      have hMix := thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction.2.1.2.2.1 y 0 0
+      simp only [↓reduceIte] at hMix
+      exact ⟨hBreak.2.1, hMix, hBreak.2.2⟩
+    refine ⟨⟨hPsq, hT1, hT2, hGaugeId, hAbelianZero, hOrbitCurv, hOrbitNe,
+      hSu2Pseudo, hSu2Cubic, hHyper⟩, ?_, ?_⟩
     · intro hAll
-      exact hAll witnessLocalMeasureObstructed hOb
+      have hZero := hAll witnessProj (su2Gen 0) (su2Gen 1) witnessTangent1 hPsq hT1 hGaugeId
+      exact hOrbitNe hZero
     · intro hAll
-      exact (hAll witnessLocalMeasureExists hEx) trivial
+      have hOne := hAll ((1 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)) hSu2Pseudo hSu2Cubic
+      exact (hHyper 1 one_ne_zero).2.2 hOne.2
 
 end ChiralD4GaugeMeasureCohomology
 end Vibe

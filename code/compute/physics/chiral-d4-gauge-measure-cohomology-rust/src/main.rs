@@ -88,9 +88,19 @@ fn main() {
     let is_smoke = args.is_smoke();
     let mode_label = if is_smoke { "smoke" } else { "full" };
 
+    let t1 = Instant::now();
     let pillar_1 = run_pillar_1(is_smoke);
+    let e1 = t1.elapsed().as_secs_f64();
+    let t2 = Instant::now();
     let pillar_2 = run_pillar_2(is_smoke);
+    let e2 = t2.elapsed().as_secs_f64();
+    let t3 = Instant::now();
     let pillar_3 = run_pillar_3(is_smoke);
+    let e3 = t3.elapsed().as_secs_f64();
+    eprintln!(
+        "[chiral-d4-gauge-measure-cohomology-rust] timings: p1={:.2}s p2={:.2}s p3={:.2}s",
+        e1, e2, e3
+    );
 
     let report = LaboratoryReport {
         crate_name: "chiral-d4-gauge-measure-cohomology-rust".to_string(),
@@ -631,5 +641,26 @@ mod tests {
         let (ph, hw) = crate::pillar_electroweak::eval_pi4_complex_holonomy_pub(&lat, &hops, &g_hopf, &zero, 1.0, 1.8, 6);
         assert!(hw > 0.01);
         assert!((ph.cos() + 1.0).abs() < 1e-10 && ph.sin().abs() < 1e-10, "Expected -1 at g1=0, got phase={ph:.6}");
+    }
+
+    #[test]
+    fn test_20_wf4_axis_vs_face_o4_vs_o2_scaling_and_triality_zero() {
+        let lat_d4 = GaugeLattice::from_d4_isotropic(3);
+        let lat_z4 = GaugeLattice::from_z4([3, 3, 3, 3]);
+        let hops_d4 = SpinHopBlocks::build(&lat_d4);
+        let hops_z4 = SpinHopBlocks::build(&lat_z4);
+        let res = crate::pillar_abelian::run_wf4_isotropy_scaling(&lat_d4, &hops_d4, &lat_z4, &hops_z4);
+        assert!(res.tensor_audit.exact_rank4_isotropic);
+        assert!(res.d4_triality_axis_vs_diag_max_err < 1e-13);
+        assert!(
+            res.d4_dispersion_loglog_slope > 3.7 && res.d4_dispersion_loglog_slope < 4.3,
+            "D4 dispersion anisotropy slope should be ~4.0, got {:.4}",
+            res.d4_dispersion_loglog_slope
+        );
+        assert!(
+            res.z4_dispersion_loglog_slope > 1.8 && res.z4_dispersion_loglog_slope < 2.2,
+            "Z4 dispersion anisotropy slope should be ~2.0, got {:.4}",
+            res.z4_dispersion_loglog_slope
+        );
     }
 }

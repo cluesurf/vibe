@@ -15,9 +15,10 @@ use crate::linalg::{
 };
 use crate::overlap::{
     build_constant_flux_u1, build_dhw_abelian, build_hw_abelian, compute_abelian_homotopy_current,
-    eval_abelian_polar_block, frame_overlap_phase, OverlapSpectrum, ReferenceFrames, SpinHopBlocks,
+    eval_abelian_polar_block, eval_polar_block_from_spectrum, frame_overlap_phase, OverlapSpectrum,
+    ReferenceFrames, SpinHopBlocks,
 };
-use base::d4::d4_pos_roots_12;
+use base::d4::d4_pos_roots_12 as d4_pos_vectors_12;
 use base::rng::DetRng;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -138,11 +139,13 @@ pub struct AdmissibleToHaarRow {
 #[derive(Clone, Debug, Serialize)]
 pub struct IsotropyWavevectorRow {
     pub momentum_norm: f64,
-    pub d4_dispersion_relative_anisotropy: f64,
-    pub z4_dispersion_relative_anisotropy: f64,
-    pub d4_projector_curvature_relative_anisotropy: f64,
-    pub z4_projector_curvature_relative_anisotropy: f64,
-    pub anisotropy_suppression_z4_over_d4: f64,
+    pub d4_axis_vs_face_dispersion_rel_anisotropy: f64,
+    pub z4_axis_vs_face_dispersion_rel_anisotropy: f64,
+    pub d4_axis_vs_face_curvature_rel_anisotropy: f64,
+    pub z4_axis_vs_face_curvature_rel_anisotropy: f64,
+    pub d4_axis_vs_diag_triality_exact_err: f64,
+    pub z4_axis_vs_diag_dispersion_rel_anisotropy: f64,
+    pub axis_vs_face_suppression_z4_over_d4: f64,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -153,6 +156,7 @@ pub struct Wf4IsotropyScalingResult {
     pub z4_dispersion_loglog_slope: f64,
     pub d4_curvature_loglog_slope: f64,
     pub z4_curvature_loglog_slope: f64,
+    pub d4_triality_axis_vs_diag_max_err: f64,
     pub real_space_v81_d4_sm16_anomaly_rms: f64,
     pub real_space_v81_z4_sm16_anomaly_rms: f64,
     pub real_space_v81_anomaly_ratio_z4_over_d4: f64,
@@ -368,7 +372,7 @@ fn evaluate_multiplet_gauge_orbits(
             let raw_delta = wrap_angle_rad(blk1.phase - blk0.phase);
 
             // Discrete Bargmann frame Berry integral along the orbit tau = 0..n_steps:
-            let n_steps = 8usize;
+            let n_steps = if lat.spacetime_dimension == 2 { 8usize } else { 4usize };
             let mut prev_v = blk0.v_frame.clone();
             let mut berry_int = 0.0_f64;
             for step in 1..=n_steps {
@@ -517,19 +521,20 @@ fn evaluate_multiplet_gauge_orbits(
 }
 
 /// Measure the exact `W(F_4)` `O(a^4)` vs `Z^4` `O(a^2)` rotational-breaking anisotropy in
-/// 4D momentum-space overlap dispersion and chiral projector curvature, plus real-space `V = 81`
-/// `SM 16_L` local anomaly density comparison.
-fn run_wf4_isotropy_scaling(
+/// 4D momentum-space overlap dispersion and chiral projector curvature (comparing `n_axis = (1,0,0,0)`
+/// against `n_face = (1/sqrt(2), 1/sqrt(2), 0, 0)` where `D_4` rank-4 isotropy cancels `O(p^2)` leaving
+/// pure `O(p^4)`, PLUS exact `W(F_4)` triality `n_axis` vs `n_diag = (1/2,1/2,1/2,1/2)` vanishing to `1e-14`),
+/// and real-space `V = 81` `SM 16_L` local anomaly density comparison.
+pub fn run_wf4_isotropy_scaling(
     lat_d4_81: &GaugeLattice,
     hops_d4_81: &SpinHopBlocks,
     lat_z4_81: &GaugeLattice,
     hops_z4_81: &SpinHopBlocks,
 ) -> Wf4IsotropyScalingResult {
     let tensor_audit = audit_wf4_rank4_isotropy();
-    let d4_pos = d4_pos_roots_12();
+    let d4_pos = d4_pos_vectors_12();
     let g4 = dirac_gammas_4d();
 
-    // Exact 4x4 Hermitian Wilson-Dirac kernel H_W(k) at arbitrary continuum momentum k in R^4:
     let hw_momentum_d4 = |k: [f64; 4]| -> [C64; 16] {
         let mut mass = 2.0 * WILSON_PARAMETER_R - OVERLAP_MASS_M0;
         let mut s_vec = [0.0_f64; 4];
@@ -579,15 +584,11 @@ fn run_wf4_isotropy_scaling(
         hw
     };
 
-    // Exact overlap eigenvalue norm |lambda(D_ov(k))| and chiral projector curvature norm ||[d_perp P, d_para P]||_F
-    // for a momentum vector k = p * n_hat with an orthonormal tangent plane (n_hat, t_hat):
     let eval_k_observables = |hw_fn: &dyn Fn([f64; 4]) -> [C64; 16], p: f64, n_hat: [f64; 4], t_hat: [f64; 4]| -> (f64, f64) {
         let k = [p * n_hat[0], p * n_hat[1], p * n_hat[2], p * n_hat[3]];
         let hw0 = hw_fn(k);
         let spec0 = OverlapSpectrum::solve(&hw0, 4, 4, 1).unwrap();
-        // Exact dispersion: omega^2(k) = min |lambda(H_W(k))|^2 = mass(k)^2 + |S(k)|^2
         let disp_sq = spec0.min_abs_hw * spec0.min_abs_hw;
-        // Exact projector Berry-curvature / gradient norm along (n_hat, t_hat):
         let h = 1e-5;
         let kn_p = [k[0] + h * n_hat[0], k[1] + h * n_hat[1], k[2] + h * n_hat[2], k[3] + h * n_hat[3]];
         let kn_m = [k[0] - h * n_hat[0], k[1] - h * n_hat[1], k[2] - h * n_hat[2], k[3] - h * n_hat[3]];
@@ -603,30 +604,42 @@ fn run_wf4_isotropy_scaling(
         (disp_sq, cmat_frob_norm(&comm))
     };
 
+    let s2 = std::f64::consts::FRAC_1_SQRT_2;
     let n_axis = [1.0, 0.0, 0.0, 0.0];
     let t_axis = [0.0, 1.0, 0.0, 0.0];
+    // n_face = (1/sqrt(2), 1/sqrt(2), 0, 0) lies in a distinct W(F_4) orbit from n_axis:
+    // rank-2 and rank-4 moments match identically (exact W(F_4) 5-design), rank-6 breaks at O(p^6) -> rel O(p^4)!
+    let n_face = [s2, s2, 0.0, 0.0];
+    let t_face = [s2, -s2, 0.0, 0.0];
+    // n_diag = (1/2, 1/2, 1/2, 1/2) lies in the exact W(F_4) triality orbit of n_axis -> 0 to all orders on D_4!
     let n_diag = [0.5, 0.5, 0.5, 0.5];
     let t_diag = [0.5, -0.5, 0.5, -0.5];
 
-    let momenta = [0.08_f64, 0.16, 0.32, 0.64];
+    let momenta = [0.15_f64, 0.30, 0.45, 0.60];
     let mut rows = Vec::with_capacity(momenta.len());
     let mut log_p = Vec::new();
     let mut log_d4_disp = Vec::new();
     let mut log_z4_disp = Vec::new();
     let mut log_d4_curv = Vec::new();
     let mut log_z4_curv = Vec::new();
+    let mut triality_max_err = 0.0_f64;
 
     for &p in &momenta {
         let (d4_da, d4_ca) = eval_k_observables(&hw_momentum_d4, p, n_axis, t_axis);
-        let (d4_dd, d4_cd) = eval_k_observables(&hw_momentum_d4, p, n_diag, t_diag);
+        let (d4_df, d4_cf) = eval_k_observables(&hw_momentum_d4, p, n_face, t_face);
+        let (d4_dd, _) = eval_k_observables(&hw_momentum_d4, p, n_diag, t_diag);
         let (z4_da, z4_ca) = eval_k_observables(&hw_momentum_z4, p, n_axis, t_axis);
-        let (z4_dd, z4_cd) = eval_k_observables(&hw_momentum_z4, p, n_diag, t_diag);
+        let (z4_df, z4_cf) = eval_k_observables(&hw_momentum_z4, p, n_face, t_face);
+        let (z4_dd, _) = eval_k_observables(&hw_momentum_z4, p, n_diag, t_diag);
 
-        let d4_disp_rel = (d4_da - d4_dd).abs() / (p * p);
-        let z4_disp_rel = (z4_da - z4_dd).abs() / (p * p);
-        let d4_curv_rel = (d4_ca - d4_cd).abs() / d4_ca.max(1e-12);
-        let z4_curv_rel = (z4_ca - z4_cd).abs() / z4_ca.max(1e-12);
-        let supp = z4_curv_rel / d4_curv_rel.max(1e-16);
+        let d4_disp_rel = (d4_da - d4_df).abs() / (p * p);
+        let z4_disp_rel = (z4_da - z4_df).abs() / (p * p);
+        let d4_curv_rel = (d4_ca - d4_cf).abs() / d4_ca.max(1e-12);
+        let z4_curv_rel = (z4_ca - z4_cf).abs() / z4_ca.max(1e-12);
+        let d4_tri = (d4_da - d4_dd).abs();
+        let z4_diag_rel = (z4_da - z4_dd).abs() / (p * p);
+        triality_max_err = triality_max_err.max(d4_tri);
+        let supp = z4_disp_rel / d4_disp_rel.max(1e-16);
 
         log_p.push(p.ln());
         log_d4_disp.push(d4_disp_rel.max(1e-16).ln());
@@ -636,11 +649,13 @@ fn run_wf4_isotropy_scaling(
 
         rows.push(IsotropyWavevectorRow {
             momentum_norm: p,
-            d4_dispersion_relative_anisotropy: d4_disp_rel,
-            z4_dispersion_relative_anisotropy: z4_disp_rel,
-            d4_projector_curvature_relative_anisotropy: d4_curv_rel,
-            z4_projector_curvature_relative_anisotropy: z4_curv_rel,
-            anisotropy_suppression_z4_over_d4: supp,
+            d4_axis_vs_face_dispersion_rel_anisotropy: d4_disp_rel,
+            z4_axis_vs_face_dispersion_rel_anisotropy: z4_disp_rel,
+            d4_axis_vs_face_curvature_rel_anisotropy: d4_curv_rel,
+            z4_axis_vs_face_curvature_rel_anisotropy: z4_curv_rel,
+            d4_axis_vs_diag_triality_exact_err: d4_tri,
+            z4_axis_vs_diag_dispersion_rel_anisotropy: z4_diag_rel,
+            axis_vs_face_suppression_z4_over_d4: supp,
         });
     }
 
@@ -681,6 +696,7 @@ fn run_wf4_isotropy_scaling(
         z4_dispersion_loglog_slope: z4_disp_slope,
         d4_curvature_loglog_slope: d4_curv_slope,
         z4_curvature_loglog_slope: z4_curv_slope,
+        d4_triality_axis_vs_diag_max_err: triality_max_err,
         real_space_v81_d4_sm16_anomaly_rms: d4_rms,
         real_space_v81_z4_sm16_anomaly_rms: z4_rms,
         real_space_v81_anomaly_ratio_z4_over_d4: z4_rms / d4_rms.max(1e-16),
@@ -823,7 +839,8 @@ pub fn run_pillar_1(is_smoke: bool) -> Pillar1AbelianResult {
         ]
     };
     let n_samples = if is_smoke { 2usize } else { 8usize };
-    let metro_sweeps = if is_smoke { 32usize } else { 55usize };
+    let sweep_gl = if is_smoke { 6usize } else { 8usize };
+    let metro_sweeps = if is_smoke { 28usize } else { 55usize };
 
     let eval_lattice_point = |lat: &GaugeLattice,
                               hops: &SpinHopBlocks,
@@ -874,7 +891,7 @@ pub fn run_pillar_1(is_smoke: bool) -> Pillar1AbelianResult {
                         &ang_fix,
                         sp.charge,
                         OVERLAP_MASS_M0,
-                        8,
+                        sweep_gl,
                         0,
                     )
                     .expect("homotopy eval");
@@ -894,23 +911,23 @@ pub fn run_pillar_1(is_smoke: bool) -> Pillar1AbelianResult {
                         let diag = spec_end.site_trace_sgn_diagonal(lat.site_count);
                         let pt_q: f64 = -0.5 * sp.charge * diag.iter().zip(alpha.iter()).map(|(d, a)| d * a).sum::<f64>();
                         pt_tot += sp.signed_multiplicity * pt_q;
+                        if raw_ok {
+                            if let (Some(b0), Some(b1)) = (
+                                eval_polar_block_from_spectrum(&spec_end, frames),
+                                eval_abelian_polar_block(lat, hops, frames, &ang_g, sp.charge),
+                            ) {
+                                raw_sm16 += sp.signed_multiplicity * b0.phase;
+                                raw_orb_sm16 += sp.signed_multiplicity * wrap_angle_rad(b1.phase - b0.phase);
+                            } else {
+                                raw_ok = false;
+                            }
+                        }
                     } else {
                         any_crossing = true;
+                        raw_ok = false;
                     }
                     for x in 0..lat.site_count {
                         int_a_site[x] += -0.5 * sp.signed_multiplicity * sp.charge * hom.integrated_site_trace_sgn[x];
-                    }
-
-                    if raw_ok {
-                        if let (Some(b0), Some(b1)) = (
-                            eval_abelian_polar_block(lat, hops, frames, &ang_fix, sp.charge),
-                            eval_abelian_polar_block(lat, hops, frames, &ang_g, sp.charge),
-                        ) {
-                            raw_sm16 += sp.signed_multiplicity * b0.phase;
-                            raw_orb_sm16 += sp.signed_multiplicity * wrap_angle_rad(b1.phase - b0.phase);
-                        } else {
-                            raw_ok = false;
-                        }
                     }
                 }
 
@@ -967,7 +984,7 @@ pub fn run_pillar_1(is_smoke: bool) -> Pillar1AbelianResult {
     };
 
     let sweep_rows: Vec<AdmissibleToHaarRow> = eps_schedule
-        .iter()
+        .par_iter()
         .enumerate()
         .map(|(idx, &(label, eps_d4, eps_z4))| {
             let s_d4 = 0xD481_0000_u64.wrapping_add((idx as u64).wrapping_mul(100_003));

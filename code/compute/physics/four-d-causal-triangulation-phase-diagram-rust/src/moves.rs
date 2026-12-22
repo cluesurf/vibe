@@ -147,25 +147,25 @@ pub struct MoveAcceptanceRates {
     pub m44: f64,
 }
 
-/// Equal-pair cumulative move-selection schedule weighted toward `(4,6)/(6,4)` (the sole
-/// move changing `N_41 - 6 N_0`, which has the lowest geometric acceptance):
-/// `(2,8): 0.05, (8,2): 0.05, (4,6): 0.30, (6,4): 0.30, (2,4): 0.10, (4,2): 0.10, (3,3): 0.06, (4,4): 0.04`.
+/// Equal-pair cumulative move-selection schedule strongly weighted toward `(4,6)/(6,4)` (the sole
+/// move changing `N_41 - 6 N_0`, which has the lowest geometric acceptance and cheapest rejection):
+/// `(2,8): 0.025, (8,2): 0.025, (4,6): 0.38, (6,4): 0.38, (2,4): 0.07, (4,2): 0.07, (3,3): 0.03, (4,4): 0.02`.
 #[inline]
 pub fn sample_move_kind(rng: &mut DetRng) -> MoveKind {
     let u = rng.next_f64();
-    if u < 0.05 {
+    if u < 0.025 {
         MoveKind::M28
-    } else if u < 0.10 {
+    } else if u < 0.050 {
         MoveKind::M82
-    } else if u < 0.40 {
+    } else if u < 0.430 {
         MoveKind::M46
-    } else if u < 0.70 {
+    } else if u < 0.810 {
         MoveKind::M64
-    } else if u < 0.80 {
+    } else if u < 0.880 {
         MoveKind::M24
-    } else if u < 0.90 {
+    } else if u < 0.950 {
         MoveKind::M42
-    } else if u < 0.96 {
+    } else if u < 0.980 {
         MoveKind::M33
     } else {
         MoveKind::M44
@@ -401,9 +401,6 @@ pub fn inspect_m64_on(
     let (ei, ej) = SPATIAL_EDGE_PAIRS[pair_idx];
     let d = s0.verts[ei];
     let e = s0.verts[ej];
-    if tri.edge_deg.get(&sorted2(d, e)) != Some(&6) {
-        return None;
-    }
     let p = s0.verts[4];
 
     // Remaining two spatial vertices {a, b} in s0.
@@ -419,10 +416,13 @@ pub fn inspect_m64_on(
     let a = s0.verts[a_slot];
     let b = s0.verts[rem[1]];
 
-    // Step 1: cross face opposite `a` -> s1 shares {d, e, b; p}, has 4th spatial vert `c`.
+    // Fast O(1) neighbor reject before touching edge_deg hash map.
     let s1_id = s0.nbrs[a_slot];
     let s1 = &tri.simplices[s1_id as usize];
     if s1.kind != SimplexKind::S41 || s1.t_base != t || s1.verts[4] != p {
+        return None;
+    }
+    if tri.edge_deg.get(&sorted2(d, e)) != Some(&6) {
         return None;
     }
     let b_slot_in_s1 = s1.verts[0..4].iter().position(|&v| v == b)?;
@@ -709,9 +709,6 @@ pub fn inspect_m44_on(
     let (ei, ej) = SPATIAL_EDGE_PAIRS[pair_idx];
     let d = s0.verts[ei];
     let e = s0.verts[ej];
-    if tri.edge_deg.get(&sorted2(d, e)) != Some(&8) {
-        return None;
-    }
 
     let mut rem = [0usize; 2];
     let mut r = 0;
@@ -724,10 +721,13 @@ pub fn inspect_m44_on(
     let a = s0.verts[rem[0]];
     let b = s0.verts[rem[1]];
 
-    // Walk 4 S41 simplices around (d, e, p): s0=(d,e,a,b), s1=(d,e,b,c), s2=(d,e,c,f), s3=(d,e,f,a).
+    // Fast O(1) neighbor reject before touching edge_deg hash map.
     let s1_id = s0.nbrs[rem[0]];
     let s1 = &tri.simplices[s1_id as usize];
     if s1.kind != SimplexKind::S41 || s1.t_base != t || s1.verts[4] != p {
+        return None;
+    }
+    if tri.edge_deg.get(&sorted2(d, e)) != Some(&8) {
         return None;
     }
     let b_slot_s1 = s1.verts[0..4].iter().position(|&v| v == b)?;
@@ -1096,9 +1096,9 @@ pub fn thermalize_and_tune_kappa4(
     stats
 }
 
-/// Exact small-system Boltzmann detailed-balance cross-check report.
+/// Exact small-system partition-sum detailed-balance cross-check report.
 #[derive(Clone, Debug, Serialize)]
-pub struct BoltzmannCheckResult {
+pub struct PartitionSumCheckResult {
     pub channel: String,
     pub num_excited_states: usize,
     pub exact_mean: f64,
@@ -1108,14 +1108,14 @@ pub struct BoltzmannCheckResult {
     pub passed: bool,
 }
 
-/// Runs exact Boltzmann partition-sum enumeration cross-checks on all three volume-changing
+/// Runs exact partition-sum enumeration cross-checks on all three volume-changing
 /// move channels `(2,8)/(8,2)`, `(4,6)/(6,4)`, and `(2,4)/(4,2)` using the UNMODIFIED
 /// `attempt_move()` engine on the minimal 16-cell `S^3 x S^1` (`T=3`) seed.
-pub fn run_exact_boltzmann_checks(
+pub fn run_exact_partition_sum_checks(
     seed_tri: &Triangulation4D,
     mc_steps_per_channel: usize,
     seed_u64: u64,
-) -> Vec<BoltzmannCheckResult> {
+) -> Vec<PartitionSumCheckResult> {
     let mut results = Vec::with_capacity(3);
     let n_blocks = 20usize;
     let block_len = (mc_steps_per_channel / n_blocks).max(500);
@@ -1173,7 +1173,7 @@ pub fn run_exact_boltzmann_checks(
             / ((n_blocks - 1) as f64);
         let mc_se = (var / (n_blocks as f64)).sqrt().max(1e-12);
         let z_score = (mc_mean - exact_mean).abs() / mc_se;
-        results.push(BoltzmannCheckResult {
+        results.push(PartitionSumCheckResult {
             channel: "m28_m82_n0".to_string(),
             num_excited_states: n_exc,
             exact_mean,
@@ -1262,7 +1262,7 @@ pub fn run_exact_boltzmann_checks(
             / ((n_blocks - 1) as f64);
         let mc_se = (var / (n_blocks as f64)).sqrt().max(1e-12);
         let z_score = (mc_mean - exact_mean).abs() / mc_se;
-        results.push(BoltzmannCheckResult {
+        results.push(PartitionSumCheckResult {
             channel: "m46_m64_n41".to_string(),
             num_excited_states: n_exc,
             exact_mean,
@@ -1345,7 +1345,7 @@ pub fn run_exact_boltzmann_checks(
             / ((n_blocks - 1) as f64);
         let mc_se = (var / (n_blocks as f64)).sqrt().max(1e-12);
         let z_score = (mc_mean - exact_mean).abs() / mc_se;
-        results.push(BoltzmannCheckResult {
+        results.push(PartitionSumCheckResult {
             channel: "m24_m42_n32".to_string(),
             num_excited_states: n_exc,
             exact_mean,

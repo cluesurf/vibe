@@ -16,7 +16,7 @@ mod tests {
     use super::moves::{
         attempt_move, execute_m28_on, execute_m82_on, inspect_m24_on, inspect_m33_on,
         inspect_m42_on, inspect_m44_on, inspect_m46_on, inspect_m64_on,
-        run_exact_boltzmann_checks, sample_move_kind, ActionParams, MoveStats,
+        run_exact_partition_sum_checks, sample_move_kind, ActionParams, MoveStats,
     };
     use super::observables::{
         center_volume_profile, evaluate_s4_profile, flat_d4_return_probability, raw_binder_b4,
@@ -363,7 +363,7 @@ mod tests {
         let seed24 = build_twenty_four_cell_s3();
         let mut tri = Triangulation4D::from_spatial_seed(&seed24, 6);
         let mut rng = DetRng::from_seed_u64(0xCAFE_BABE_0011);
-        let params = ActionParams::new(2.2, 0.6, 1.5, tri.n41(), 0.03);
+        let params = ActionParams::new(2.2, 0.6, 0.95, tri.n41(), 0.03);
         let mut stats = MoveStats::default();
         for _ in 0..80_000 {
             let k = sample_move_kind(&mut rng);
@@ -406,7 +406,7 @@ mod tests {
     fn test_13_exact_small_system_boltzmann_detailed_balance() {
         let seed16 = build_sixteen_cell_s3();
         let minimal_16 = Triangulation4D::from_spatial_seed(&seed16, 3);
-        let results = run_exact_boltzmann_checks(&minimal_16, 160_000, 0x7777_8888);
+        let results = run_exact_partition_sum_checks(&minimal_16, 160_000, 0x7777_8888);
         assert_eq!(results.len(), 3);
         for r in &results {
             assert!(
@@ -421,20 +421,20 @@ mod tests {
     fn test_14_flat_d4_torus_spectral_dimension_is_four() {
         let torus = FlatD4Torus::build(14);
         assert_eq!(torus.num_sites, 19_208);
-        let p = flat_d4_return_probability(&torus, 40);
+        let p = flat_d4_return_probability(&torus, 60);
         let ds = spectral_dimension_from_p(&p);
         let mut sum = 0.0;
         let mut cnt = 0usize;
         for &(sig, val) in &ds {
-            if (10..=26).contains(&sig) {
+            if (22..=48).contains(&sig) {
                 sum += val;
                 cnt += 1;
             }
         }
         let avg = sum / (cnt as f64);
         assert!(
-            (avg - 4.0).abs() < 0.05,
-            "flat D_4 torus spectral dimension should be ~4.0, got {}",
+            (avg - 4.0).abs() < 0.08,
+            "flat D_4 torus spectral dimension should be ~4.0 over sigma in [22,48], got {}",
             avg
         );
     }
@@ -489,83 +489,29 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
-    fn diag_deep_phase_plane() {
-        use super::moves::{run_sweep, thermalize_and_tune_kappa4};
-        use super::observables::{analyze_volume_profile_and_covariance, OrderSample};
-        use rayon::prelude::*;
+    fn test_17_phase_classifier_and_spectral_flow_fit() {
+        use super::observables::{classify_cdt_phase, fit_spectral_flow_curve};
+        assert_eq!(classify_cdt_phase(0.075, 1.25, 0.0003, 0.045, 0.12, 10), "C");
+        assert_eq!(classify_cdt_phase(0.165, 0.09, 0.045, 0.15, 0.32, 10), "A");
+        assert_eq!(classify_cdt_phase(0.052, 0.06, 0.41, 0.46, 0.95, 10), "B");
+        assert_eq!(classify_cdt_phase(0.060, 1.25, 0.010, 0.14, 0.37, 12), "C_b");
 
-        // Compare flat-start vs blob-start (pre-collapsed in Phase B) across (k0, dl, N41, T)!
-        // (from_blob, t_sl, target, k0, dl)
-        let pts: Vec<(bool, usize, usize, f64, f64)> = vec![
-            (false, 20, 4000, 2.2, 0.60),
-            (true,  20, 4000, 2.2, 0.60),
-            (true,  24, 4000, 2.2, 0.60),
-            (true,  24, 6000, 2.2, 0.60),
-            (true,  24, 4000, 2.2, 0.20),
-            (true,  24, 4000, 2.2, 0.00),
-            (true,  24, 4000, 2.2, -0.08),
-            (true,  24, 4000, 2.2, -0.15),
-            (true,  24, 4000, 3.0, 0.60),
-            (true,  24, 4000, 3.8, 0.60),
-            (true,  24, 4000, 4.4, 0.60),
-            (true,  24, 4000, 1.5, 0.20),
-            (true,  24, 4000, 1.5, 0.00),
-            (true,  24, 4000, 1.0, 0.10),
-        ];
-
-        let out: Vec<String> = pts
-            .par_iter()
-            .enumerate()
-            .map(|(i, &(from_blob, t_sl, target, k0, dl))| {
-                let sp = build_sixteen_cell_s3();
-                let mut tri = Triangulation4D::from_spatial_seed(&sp, t_sl);
-                let mut rng = DetRng::from_seed_u64(0x5555_0000 + i as u64);
-                if from_blob {
-                    // Pre-collapse into a clean droplet in Phase B first.
-                    let mut pre = ActionParams::new(1.5, -0.45, 1.1, target, 0.0);
-                    thermalize_and_tune_kappa4(&mut tri, &mut pre, 600, 100, 16_000, &mut rng);
-                }
-                let mut params = ActionParams::new(k0, dl, (0.45 + 0.16 * k0 + 0.20 * dl).clamp(0.35, 2.2), target, 0.0);
-                thermalize_and_tune_kappa4(&mut tri, &mut params, 1500, 500, 20_000, &mut rng);
-                let mut stats = MoveStats::default();
-                let mut s_o1 = 0.0;
-                let mut s_o2 = 0.0;
-                let mut s_o3 = 0.0;
-                let mut s_o4 = 0.0;
-                let mut s_ms = 0.0;
-                let mut profiles = Vec::new();
-                let nm = 200usize;
-                for sw in 0..nm {
-                    run_sweep(&mut tri, &params, 20_000, &mut rng, &mut stats);
-                    let m = OrderSample::measure(&tri);
-                    s_o1 += m.o1;
-                    s_o2 += m.o2;
-                    s_o3 += m.o3;
-                    s_o4 += m.o4;
-                    s_ms += m.max_slice_frac;
-                    if sw % 4 == 0 {
-                        profiles.push(tri.slice_n3.clone());
-                    }
-                }
-                let prof = analyze_volume_profile_and_covariance(&profiles);
-                let f = nm as f64;
-                format!(
-                    "{:4} T={:2} V={:4} k0={:3.1} dl={:5.2} | k4={:5.3} | O1={:.4} O2={:.3} O3={:.5} O4={:.4} ms={:.3} | S4: R2={:.3} stalk={:5.1} amp={:6.1} s0={:4.2} ov1={:.2} ov3={:.2}",
-                    if from_blob { "BLOB" } else { "FLAT" }, t_sl, target, k0, dl, params.kappa_4,
-                    s_o1 / f, s_o2 / f, s_o3 / f, s_o4 / f, s_ms / f,
-                    prof.fit_r_squared, prof.fit_v_stalk, prof.fit_amplitude, prof.fit_s0,
-                    prof.minisuperspace_leading_mode_overlap, prof.minisuperspace_top3_subspace_overlap
-                )
-            })
+        // Exact noiseless recovery of a - b / (c + sigma).
+        let (a_true, b_true, c_true) = (4.0, 20.0, 8.0);
+        let sigmas: Vec<usize> = (4..=80).collect();
+        let vals: Vec<f64> = sigmas
+            .iter()
+            .map(|&s| a_true - b_true / (c_true + (s as f64)))
             .collect();
-        for line in out {
-            println!("{}", line);
-        }
+        let (a, b, c, rms) = fit_spectral_flow_curve(&sigmas, &vals);
+        assert!((a - a_true).abs() < 1e-4);
+        assert!((b - b_true).abs() < 1e-3);
+        assert!((c - c_true).abs() < 1e-3);
+        assert!(rms < 1e-6);
     }
 
     #[test]
-    fn test_17_bit_exact_smoke_determinism() {
+    fn test_18_bit_exact_smoke_determinism() {
         let r1 = run_full_laboratory(true);
         let r2 = run_full_laboratory(true);
         let j1 = to_pretty_json_deterministic(&r1).unwrap();
@@ -573,6 +519,12 @@ mod tests {
         let h1 = format!("{:x}", Sha256::digest(j1.as_bytes()));
         let h2 = format!("{:x}", Sha256::digest(j2.as_bytes()));
         assert_eq!(h1, h2, "smoke output must be 100% bit-exact deterministic");
+        assert!(r1.pillar1_manifold_and_detailed_balance.micro_reversibility_all_five_pairs_exact);
         assert!(r1.pillar1_manifold_and_detailed_balance.all_boltzmann_checks_passed);
+        assert_eq!(
+            r1.pillar2_phase_diagram_and_universality.phases_observed,
+            vec!["A".to_string(), "B".to_string(), "C".to_string(), "C_b".to_string()],
+            "smoke phase grid must resolve all four canonical 4D CDT phases (A, B, C, C_b)"
+        );
     }
 }

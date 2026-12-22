@@ -11,6 +11,7 @@ use crate::overlap::{
     OverlapSpectrum, SpinHopBlocks,
 };
 use base::rng::DetRng;
+use rayon::prelude::*;
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
@@ -91,10 +92,10 @@ pub fn build_oriented_u1_flux(
     );
 }
 
-fn bpst_search_grid(lat: &GaugeLattice) -> (&'static [[f64; 4]], &'static [(f64, f64)]) {
+fn bpst_search_grid(lat: &GaugeLattice, _is_smoke: bool) -> (&'static [[f64; 4]], &'static [(f64, f64)]) {
     if lat.lattice_family == "D4" {
         (
-            &[[0.25, 0.25, 0.25, 0.25], [0.5, 0.5, 0.5, 0.5]],
+            &[[0.5, 0.5, 0.5, 0.5], [0.25, 0.25, 0.25, 0.25]],
             &[(1.15, 2.20), (1.35, 2.45), (1.55, 2.75), (1.80, 3.00)],
         )
     } else {
@@ -107,32 +108,53 @@ fn bpst_search_grid(lat: &GaugeLattice) -> (&'static [[f64; 4]], &'static [(f64,
 
 /// Find the optimal smooth conformal quaternionic Hopf BPST instanton on a 4D lattice (`Ind(D_ov) = +1`)
 /// at overlap mass `m0`, also checking the opposite orientation gives `Ind(D_ov) = -1`.
+#[cfg(test)]
 pub fn build_oriented_bpst_instanton(
     lat: &GaugeLattice,
     hops: &SpinHopBlocks,
     m0: f64,
 ) -> (Vec<Su2>, OverlapSpectrum, i32) {
-    let (centers, candidates) = bpst_search_grid(lat);
+    build_oriented_bpst_instanton_mode(lat, hops, m0, true)
+}
+
+fn build_oriented_bpst_instanton_mode(
+    lat: &GaugeLattice,
+    hops: &SpinHopBlocks,
+    m0: f64,
+    is_smoke: bool,
+) -> (Vec<Su2>, OverlapSpectrum, i32) {
+    let (centers, candidates) = bpst_search_grid(lat, is_smoke);
     let n = lat.site_count * 8;
     let zero_u1 = vec![0.0_f64; lat.link_count()];
-    let mut best: Option<(Vec<Su2>, OverlapSpectrum, [f64; 4], f64, f64, bool)> = None;
+    let mut jobs: Vec<([f64; 4], f64, f64, bool)> = Vec::new();
     for &center in centers {
         for &(rho, r_cut) in candidates {
             for &anti in &[false, true] {
-                let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
-                let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, m0);
-                if let Some(spec) = OverlapSpectrum::solve(&hw, n, 4, 2) {
-                    if spec.top_q == 1 {
-                        let take = match &best {
-                            None => true,
-                            Some((_, prev, _, _, _, _)) => spec.min_abs_hw > prev.min_abs_hw,
-                        };
-                        if take {
-                            best = Some((links, spec, center, rho, r_cut, anti));
-                        }
-                    }
-                }
+                jobs.push((center, rho, r_cut, anti));
             }
+        }
+    }
+    let solved: Vec<Option<(Vec<Su2>, OverlapSpectrum, [f64; 4], f64, f64, bool)>> = jobs
+        .par_iter()
+        .map(|&(center, rho, r_cut, anti)| {
+            let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
+            let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, m0);
+            let spec = OverlapSpectrum::solve(&hw, n, 4, 2)?;
+            if spec.top_q == 1 {
+                Some((links, spec, center, rho, r_cut, anti))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let mut best: Option<(Vec<Su2>, OverlapSpectrum, [f64; 4], f64, f64, bool)> = None;
+    for cand in solved.into_iter().flatten() {
+        let take = match &best {
+            None => true,
+            Some((_, prev, _, _, _, _)) => cand.1.min_abs_hw > prev.min_abs_hw,
+        };
+        if take {
+            best = Some(cand);
         }
     }
     let (links, spec, center, rho, r_cut, anti) = best.unwrap_or_else(|| {
@@ -146,25 +168,29 @@ pub fn build_oriented_bpst_instanton(
     (links, spec, opp_q)
 }
 
-fn max_resolved_bpst_q_at_m0(lat: &GaugeLattice, hops: &SpinHopBlocks, m0: f64) -> i32 {
-    let (centers, candidates) = bpst_search_grid(lat);
+fn max_resolved_bpst_q_at_m0(lat: &GaugeLattice, hops: &SpinHopBlocks, m0: f64, is_smoke: bool) -> i32 {
+    let (centers, candidates) = bpst_search_grid(lat, is_smoke);
     let n = lat.site_count * 8;
     let zero_u1 = vec![0.0_f64; lat.link_count()];
-    let mut best_q = 0i32;
+    let mut jobs: Vec<([f64; 4], f64, f64, bool)> = Vec::new();
     for &center in centers {
         for &(rho, r_cut) in candidates {
             for &anti in &[false, true] {
-                let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
-                let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, m0);
-                if let Some(spec) = OverlapSpectrum::solve(&hw, n, 4, 2) {
-                    if spec.top_q.abs() > best_q {
-                        best_q = spec.top_q.abs();
-                    }
-                }
+                jobs.push((center, rho, r_cut, anti));
             }
         }
     }
-    best_q
+    let qs: Vec<i32> = jobs
+        .par_iter()
+        .map(|&(center, rho, r_cut, anti)| {
+            let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
+            let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, m0);
+            OverlapSpectrum::solve(&hw, n, 4, 2)
+                .map(|s| s.top_q.abs())
+                .unwrap_or(0)
+        })
+        .collect();
+    qs.into_iter().max().unwrap_or(0)
 }
 
 fn audit_u1_sector(
@@ -285,7 +311,7 @@ fn audit_bpst_sector(
     seed: u64,
     is_smoke: bool,
 ) -> Su2BpstSectorAudit {
-    let (u0_su2, spec0, opp_q) = build_oriented_bpst_instanton(lat, hops, m0);
+    let (u0_su2, spec0, opp_q) = build_oriented_bpst_instanton_mode(lat, hops, m0, is_smoke);
     let (gw_err, _, _) = spec0.verify_gw_and_projector();
     let n_links = lat.link_count();
     let n_dbl = lat.site_count * 8;
@@ -337,17 +363,18 @@ fn audit_bpst_sector(
     let a2p: Vec<f64> = (0..n_links).map(|i| u1_pert[i] + h * eta2_u1[i]).collect();
     let a2m: Vec<f64> = (0..n_links).map(|i| u1_pert[i] - h * eta2_u1[i]).collect();
 
+    let int_gl = if is_smoke { 6usize } else { 8usize };
     let ((j1p, j1m), (j2p, j2m)) = rayon::join(
         || {
             rayon::join(
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1p, 1.0, m0, 8, 1),
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1m, 1.0, m0, 8, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1p, 1.0, m0, int_gl, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1m, 1.0, m0, int_gl, 1),
             )
         },
         || {
             rayon::join(
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2p, 1.0, m0, 8, 1),
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2m, 1.0, m0, 8, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2p, 1.0, m0, int_gl, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2m, 1.0, m0, int_gl, 1),
             )
         },
     );
@@ -376,7 +403,7 @@ fn audit_bpst_sector(
         .map(|_| 0.06 * (2.0 * rng.next_f64() - 1.0))
         .collect();
     let eta_alpha = lat.u1_gauge_tangent(&alpha_inhom);
-    let gl_order = if is_smoke { 8 } else { 12 };
+    let gl_order = if is_smoke { 6usize } else { 12usize };
 
     // Evaluate doublet species (q_L: 6Y=+1, l_L: 6Y=-3) and singlet species (-4, +2, +6) along homotopy from (u0_su2, 0):
     let eval_doublet_u1_orbit = |qy: f64| -> (f64, Vec<f64>, Vec<f64>, f64, bool, i32) {
@@ -479,19 +506,26 @@ fn audit_bpst_sector(
         // Constant global U(1)_Y rotation alpha(x) = 0.25 -> eta_alpha = 0, so j_tot = 0 and orbit defect = 0.25 * global_sum!
         let const_defect = (0.25 * global_sum).abs();
         let pt_inhom: f64 = a_end_site.iter().zip(alpha_inhom.iter()).map(|(a, b)| a * b).sum();
-        let hom_inhom = wrap_angle_rad(pt_inhom - j_tot).abs();
-        (global_sum, const_defect, hom_inhom, a_int_site)
+        let hom_inhom_signed = wrap_angle_rad(pt_inhom - j_tot);
+        (global_sum, const_defect, hom_inhom_signed, a_int_site)
     };
 
-    let (sm16_sum, sm16_const, sm16_hom, sm16_int_site) = combine(true, true);
-    let (_, _, sm15_hom, _) = combine(true, false);
-    let (a14_sum, a14_const, a14_hom, _) = combine(false, true);
+    let (sm16_sum, sm16_const, sm16_hom_signed, sm16_int_site) = combine(true, true);
+    let sm16_hom = sm16_hom_signed.abs();
+    let (_, _, sm15_hom_signed, _) = combine(true, false);
+    let sm15_hom = sm15_hom_signed.abs();
+    let (a14_sum, a14_const, a14_hom_signed, _) = combine(false, true);
+    let a14_hom = a14_hom_signed.abs();
 
     // Exact sector-relative local cohomology counterterm inside Q = +1 for SM 16_L:
-    let (sm16_coh, sm16_hodge_res) = if let Some((k_link, res)) = lat.solve_hodge_cohomology_current(&sm16_int_site) {
-        let dk: f64 = k_link.iter().zip(eta_alpha.iter()).map(|(a, b)| a * b).sum();
-        let int_dot: f64 = sm16_int_site.iter().zip(alpha_inhom.iter()).map(|(a, b)| a * b).sum();
-        (Some(wrap_angle_rad(int_dot - dk).abs()), Some(res))
+    // Directly subtracts delta K from the actual homotopy orbit defect (pt_inhom - j_tot).
+    let (sm16_coh, sm16_hodge_res) = if sm16_sum.abs() < 1e-9 {
+        if let Some((k_link, res)) = lat.solve_hodge_cohomology_current(&sm16_int_site) {
+            let dk: f64 = k_link.iter().zip(eta_alpha.iter()).map(|(a, b)| a * b).sum();
+            (Some(wrap_angle_rad(sm16_hom_signed - dk).abs()), Some(res))
+        } else {
+            (None, None)
+        }
     } else {
         (None, None)
     };
@@ -516,7 +550,8 @@ fn audit_bpst_sector(
         lo = hi;
         hi *= 1.5;
     }
-    for _ in 0..12 {
+    let bisect_steps = if is_smoke { 7usize } else { 12usize };
+    for _ in 0..bisect_steps {
         let mid = 0.5 * (lo + hi);
         if in_q1(mid) {
             lo = mid;
@@ -586,8 +621,8 @@ pub fn run_pillar_2(is_smoke: bool) -> Pillar2SectorsResult {
     let hops_d4_81 = SpinHopBlocks::build(&lat_d4_81);
     let hops_z4_81 = SpinHopBlocks::build(&lat_z4_81);
     let (m0_1_d4_q, m0_1_z4_q) = rayon::join(
-        || max_resolved_bpst_q_at_m0(&lat_d4_81, &hops_d4_81, OVERLAP_MASS_M0),
-        || max_resolved_bpst_q_at_m0(&lat_z4_81, &hops_z4_81, OVERLAP_MASS_M0),
+        || max_resolved_bpst_q_at_m0(&lat_d4_81, &hops_d4_81, OVERLAP_MASS_M0, is_smoke),
+        || max_resolved_bpst_q_at_m0(&lat_z4_81, &hops_z4_81, OVERLAP_MASS_M0, is_smoke),
     );
     let (bpst_d4, bpst_z4) = rayon::join(
         || audit_bpst_sector(&lat_d4_81, &hops_d4_81, BPST_MASS_M0, 0xB957_0D40, is_smoke),

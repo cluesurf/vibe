@@ -491,9 +491,14 @@ pub fn complex_qr_det(a: &[C64], n: usize) -> Option<(f64, f64)> {
     Some((log_abs, wrap_angle_rad(phase)))
 }
 
-/// Standard Gauss-Legendre nodes and weights mapped to `[0, 1]` for order `8` or `12`.
+/// Standard Gauss-Legendre nodes and weights mapped to `[0, 1]` for order `6`, `8`, or `12`.
 pub fn gauss_legendre_01(order: usize) -> Vec<(f64, f64)> {
     let pairs_pos: &[(f64, f64)] = match order {
+        6 => &[
+            (0.238_619_186_083_196_9, 0.467_913_934_572_691_05),
+            (0.661_209_386_466_264_5, 0.360_761_573_048_138_6),
+            (0.932_469_514_203_152, 0.171_324_492_379_170_35),
+        ],
         8 => &[
             (0.183_434_642_495_649_8, 0.362_683_783_378_362),
             (0.525_532_409_916_329, 0.313_706_645_877_887_3),

@@ -400,7 +400,7 @@ fn run_nonabelian_obstruction(
     );
 
     let eps_list = [0.0_f64, 0.05, 0.10, 0.20, 0.40];
-    let gl_order = if is_smoke { 8 } else { 12 };
+    let gl_order = if is_smoke { 6usize } else { 12usize };
     let rows: Vec<NonAbelianEpsilonRow> = eps_list
         .par_iter()
         .map(|&eps| {
@@ -472,6 +472,7 @@ fn measure_abelian_locality_profile(
     hops: &SpinHopBlocks,
     eps_adm: f64,
     seed: u64,
+    is_smoke: bool,
 ) -> SpatialLocalityProfile {
     let mut rng = DetRng::from_seed_u64(seed);
     let (angles_raw, _, _, _) = lat.sample_admissible_u1_metropolis(eps_adm, 6.0, 35, &mut rng);
@@ -486,13 +487,14 @@ fn measure_abelian_locality_profile(
     ang_m[probe_link] -= h;
     let mut eta0 = vec![0.0_f64; n_links];
     eta0[probe_link] = 1.0;
+    let loc_gl = if is_smoke { 6usize } else { 8usize };
 
     // Sum SM 16_L species in parallel:
     let species_profiles: Vec<(Vec<f64>, Vec<f64>)> = MULTIPLET_4D_SM16
         .par_iter()
         .map(|sp| {
-            let jp = compute_abelian_homotopy_current(lat, hops, &zero, &ang_p, sp.charge, OVERLAP_MASS_M0, 8, 0).unwrap();
-            let jm = compute_abelian_homotopy_current(lat, hops, &zero, &ang_m, sp.charge, OVERLAP_MASS_M0, 8, 0).unwrap();
+            let jp = compute_abelian_homotopy_current(lat, hops, &zero, &ang_p, sp.charge, OVERLAP_MASS_M0, loc_gl, 0).unwrap();
+            let jm = compute_abelian_homotopy_current(lat, hops, &zero, &ang_m, sp.charge, OVERLAP_MASS_M0, loc_gl, 0).unwrap();
             let hw = build_hw_abelian(lat, hops, &angles, sp.charge, OVERLAP_MASS_M0);
             let spec = OverlapSpectrum::solve(&hw, lat.site_count * 4, 4, 1).unwrap();
             let dhw0 = build_dhw_abelian(lat, hops, &angles, &eta0, sp.charge);
@@ -518,8 +520,12 @@ fn measure_abelian_locality_profile(
         }
     }
 
-    // Direct central-FD spot check on 2 distant links y to verify exact shortcut accuracy:
-    let check_links = [lat.dirs_per_site.min(n_links - 1), (n_links / 2).min(n_links - 1)];
+    // Direct central-FD spot check on distant link(s) to verify exact shortcut accuracy:
+    let check_links: Vec<usize> = if is_smoke {
+        vec![(n_links / 2).min(n_links - 1)]
+    } else {
+        vec![lat.dirs_per_site.min(n_links - 1), (n_links / 2).min(n_links - 1)]
+    };
     let mut max_rel_err = 0.0_f64;
     for &yl in &check_links {
         let mut yp = angles.clone();
@@ -529,8 +535,8 @@ fn measure_abelian_locality_profile(
         let fd_val: f64 = MULTIPLET_4D_SM16
             .par_iter()
             .map(|sp| {
-                let jp = compute_abelian_homotopy_current(lat, hops, &zero, &yp, sp.charge, OVERLAP_MASS_M0, 8, 0).unwrap();
-                let jm = compute_abelian_homotopy_current(lat, hops, &zero, &ym, sp.charge, OVERLAP_MASS_M0, 8, 0).unwrap();
+                let jp = compute_abelian_homotopy_current(lat, hops, &zero, &yp, sp.charge, OVERLAP_MASS_M0, loc_gl, 0).unwrap();
+                let jm = compute_abelian_homotopy_current(lat, hops, &zero, &ym, sp.charge, OVERLAP_MASS_M0, loc_gl, 0).unwrap();
                 sp.signed_multiplicity * (jp.j_links[probe_link] - jm.j_links[probe_link]) * (0.5 / h)
             })
             .sum();
@@ -794,7 +800,7 @@ fn run_pi4_complex_deformation(is_smoke: bool) -> Pi4ComplexDeformationResult {
     let (u1_unit, _, _, _) = lat.sample_admissible_u1_metropolis(0.45, 6.0, 30, &mut rng);
 
     let m0_witten = 1.8_f64;
-    let m_steps = if is_smoke { 6usize } else { 10usize };
+    let m_steps = if is_smoke { 4usize } else { 10usize };
     let g1_values = [0.0_f64, 0.05, 0.15, 0.30];
 
     let mut rows = Vec::with_capacity(g1_values.len());
@@ -871,8 +877,8 @@ pub fn run_pillar_3(is_smoke: bool) -> Pillar3ElectroweakResult {
     let ((loc_ab_d4, loc_ab_z4), (loc_ew_d4, loc_ew_z4)) = rayon::join(
         || {
             rayon::join(
-                || measure_abelian_locality_profile("Abelian SM 16_L on D_4/(3 D_4)", &lat_d4_81, &hops_d4_81, 0.22, 0x10C0_0D41),
-                || measure_abelian_locality_profile("Abelian SM 16_L on Z^4/(3 Z^4)", &lat_z4_81, &hops_z4_81, 0.25, 0x10C0_05A1),
+                || measure_abelian_locality_profile("Abelian SM 16_L on D_4/(3 D_4)", &lat_d4_81, &hops_d4_81, 0.22, 0x10C0_0D41, is_smoke),
+                || measure_abelian_locality_profile("Abelian SM 16_L on Z^4/(3 Z^4)", &lat_z4_81, &hops_z4_81, 0.25, 0x10C0_05A1, is_smoke),
             )
         },
         || {

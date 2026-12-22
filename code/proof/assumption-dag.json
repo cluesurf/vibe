@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 442,
-  "leanModuleCount": 356,
-  "theoremCount": 2291,
+  "moduleCount": 444,
+  "leanModuleCount": 358,
+  "theoremCount": 2299,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 273,
+    "frontier_boundary": 275,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1235,
+    "frontier_boundary": 1243,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -86,6 +86,7 @@
     "Vibe.ChainedHyperbolicAssociativeMemory",
     "Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary",
     "Vibe.Chiral4DContinuumExtrapolationAndNonAbelianMeasure",
+    "Vibe.ChiralD4GaugeMeasureCohomology",
     "Vibe.ChiralGaugeGoltermanShamirSMG",
     "Vibe.ChiralGaugeSMG4D",
     "Vibe.ChiralGaugeSMGAndNonPertLorentz",
@@ -241,6 +242,7 @@
     "Vibe.FoliationFreeQCAAndRealDataFrontiers",
     "Vibe.FormalNPointD4OSAndPureIntervalSU3",
     "Vibe.FoundationalKernelClosure",
+    "Vibe.FourDCausalTriangulationPhaseDiagram",
     "Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG",
     "Vibe.FractionalChernAnyonsGamowAndSpectralRadius",
     "Vibe.FreeWillArchitectures3434",
@@ -1690,6 +1692,22 @@
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
       "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.ChiralD4GaugeMeasureCohomology",
+      "file": "Vibe/ChiralD4GaugeMeasureCohomology.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 4,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -5725,6 +5743,22 @@
         "Vibe.Tone",
         "Vibe.Uniqueness4D"
       ]
+    },
+    {
+      "module": "Vibe.FourDCausalTriangulationPhaseDiagram",
+      "file": "Vibe/FourDCausalTriangulationPhaseDiagram.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG",
