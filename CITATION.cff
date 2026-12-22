@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: "Vibe Theory (@cluesurf/vibe)"
 message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
 type: software
-version: "2.38.0"
+version: "2.40.0"
 date-released: "2026-12-21"
 license: MIT
 repository-code: "https://github.com/cluesurf/vibe"
@@ -292,3 +292,19 @@ references:
     year: 2026
     doi: "10.5281/zenodo.25477819"
     url: "https://zenodo.org/records/25477819"
+  - type: article
+    title: "Nonperturbative Bootstrap and Code Boundaries on the Four-Dimensional D4 Lattice"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25512532"
+    url: "https://zenodo.org/records/25512532"
+  - type: article
+    title: "Nonperturbative Interacting Dynamics on the Four-Dimensional D4 Lattice"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25512538"
+    url: "https://zenodo.org/records/25512538"
