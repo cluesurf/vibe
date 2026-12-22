@@ -857,9 +857,9 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
-- _Nonperturbative Interacting Dynamics on the Four-Dimensional `D₄`
-  Lattice_
-  ([source](text/0055-nonperturbative-interacting-dynamics-on-d4/)).
+- [_Nonperturbative Interacting Dynamics on the Four-Dimensional `D₄` Lattice_](https://zenodo.org/records/25512538)
+  ([source](text/0055-nonperturbative-interacting-dynamics-on-d4/),
+  [PDF](text/0055-nonperturbative-interacting-dynamics-on-d4/paper.pdf)).
   Assumption-free semidefinite Makeenko-Migdal local-plaquette Schur
   variance contraction across the 4D `D₄` `SU(2)` and `SU(3)` crossover
   (full `23`-var `SU(2)` and `14`-var `SU(3)` rational `LDLᵀ` dual
@@ -888,9 +888,9 @@ via `pnpm check:paper-dag`:
   `SU(5)` orbifold unification (`τ_p` clearing Super-K, `k_d = 11` `O(1)`
   texture scan cutting GJ RMS `2.40×` to `0.1981 dex` with flat held-out
   `0.5903 dex`).
-- _Nonperturbative Bootstrap and Code Boundaries on the Four-Dimensional
-  `D₄` Lattice_
-  ([source](text/0054-nonperturbative-bootstrap-and-code-boundaries-on-d4/)).
+- [_Nonperturbative Bootstrap and Code Boundaries on the Four-Dimensional `D₄` Lattice_](https://zenodo.org/records/25512532)
+  ([source](text/0054-nonperturbative-bootstrap-and-code-boundaries-on-d4/),
+  [PDF](text/0054-nonperturbative-bootstrap-and-code-boundaries-on-d4/paper.pdf)).
   Fixed-clock `D₃,₁ ⊂ L₄,₂` gauge-covariant dynamics (`288`-dim `U_†`,
   `96`-dim non-static `2T` quantum-link `U_dyn`, `4,116`-dim 3D `SU(2)`
   light-cone walk, `128`-site 1D 2-body scattering, single-spinor `2T`
@@ -911,8 +911,7 @@ via `pnpm check:paper-dag`:
   `N = 128 → 256` `SU(2)_L`-gauged `Spin(7)` SMG scaling, and native 4D
   `D₄` massless Neuberger overlap (`3.00×` doubler compression and
   candid rough-Haar `U(1)_Y` suppression refutation).
-- _Finite-Cutoff Boundaries on the Five-Dimensional Hyperbolic
-  Orthoplex Honeycomb_
+- [_Finite-Cutoff Boundaries on the Five-Dimensional Hyperbolic Orthoplex Honeycomb_](https://zenodo.org/records/25477819)
   ([source](text/0053-finite-cutoff-boundaries-on-hyperbolic-orthoplex-honeycomb/),
   [PDF](text/0053-finite-cutoff-boundaries-on-hyperbolic-orthoplex-honeycomb/paper.pdf)).
   Native 4D `D₄` tetrahedral blocking versus dynamical 5D
@@ -932,8 +931,7 @@ via `pnpm check:paper-dag`:
   heterogeneity bounds, sub-`M₅` minimal non-universal UV-brane matching
   versus 5D `(-,+)` `8.32 TeV` `X, Y` KK proton-decay falsification, and
   the discrete-to-continuous flavor precision Pareto frontier.
-- _Nonperturbative Closure Tests on the Five-Dimensional Hyperbolic
-  Orthoplex Honeycomb_
+- [_Nonperturbative Closure Tests on the Five-Dimensional Hyperbolic Orthoplex Honeycomb_](https://zenodo.org/records/25466275)
   ([source](text/0052-nonperturbative-closure-tests-on-hyperbolic-orthoplex-honeycomb/)).
   Super-critical `b > φ²` branching hyperbolic radial gauge complexes,
   frustrated `β_rotor < 0` plus direct `14`-quartet `Spin(7)`
