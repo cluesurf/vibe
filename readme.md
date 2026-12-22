@@ -860,6 +860,107 @@ Standalone mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
+- _Non-Perturbative Phase Structure and Finite-Size Scaling in
+  Four-Dimensional 24-Cell Causal Dynamical Triangulations_
+  ([source](text/0061-four-d-causal-triangulation-phase-diagram/),
+  [PDF](text/0061-four-d-causal-triangulation-phase-diagram/paper.pdf)).
+  Exact six-equation causal simplicial closure on `S³ × S¹` (`χ₄ = 0`
+  versus `χ₄ = 2` on `∂Δ⁵ ≅ S⁴`), algebraic reduction of the nine-count
+  Regge gravitational action to the three-coupling CDT action, and
+  bordered Cayley-Menger determinants fixing the joint positive-volume
+  Wick threshold at `α > 7/12`, paired with triangulated 24-cell
+  (`(24, 120, 192, 96)`) and 16-cell (`(8, 24, 32, 16)`) causal prism
+  seeds and five foliation-preserving local CDT Pachner move pairs
+  satisfying exact canonical micro-reversibility (`5/5`), zero drift
+  over `250,000` mixed moves, and exact small-system Boltzmann
+  partition-sum cross-checks (`|z| = 0.37, 0.34, 0.67` over `400,000`
+  steps). A `56`-point 24-cell `(κ₀, Δ)` phase scan (`T = 12`,
+  `V = 3,600`, `56/56` audits passing) resolves all four canonical
+  phases (`A`, `B`, `C`, and `C_b` at `(2.2, -0.32)` with
+  `O₄ = 0.1776 ± 0.0815`, `O₂ = 0.665 ± 0.237`, `f_max = 0.493`), an
+  unweighted hinge-variance stability probe
+  (`λ_{R²} ∈ {0, 0.02, 0.05}`) preserves Phase `C` under a monotonic
+  `κ₄` shift (`0.9659 → 0.8359 → 0.6828`), and the 24-cell versus
+  16-cell vertex-density gap (`0.0624` versus `0.0755`) is diagnosed
+  exactly through initial topological excess `N₄₁ − 6 N₀ = +48 T`
+  versus `−16 T` relaxing solely via the low-acceptance (`~0.49%`)
+  `(4,6)/(6,4)` move channel. Live dynamical lazy dual-graph spectral
+  dimension (`σ = 2..280`) flows smoothly in Phase `C` (`V = 8,000`,
+  `2.200(9) → 3.158(24)`, peak `3.258` at `σ = 170`, fit `a = 3.726`)
+  and Phase `C_b` (`2.253 → 2.858`, peak `3.225`), stalls in Phase `B`
+  (`2.338`), and drops to `1.447` (`a = 1.384`) in Phase `A` against
+  the static flat `D₄` four-torus control (recovering from single-step
+  startup `2.29` at `σ = 2` to `4.06` by `σ = 4` and holding `4.078`
+  over `[22, 48]`), alongside centered Phase `C` volume profile fits
+  (`T = 16`, `V = 8,000`, `768` consecutive sweeps after an `833`-sweep
+  Phase-`B` pre-droplet warmup, `R² = 0.652`, `v_stalk = 224.38`,
+  secondary shoulder `276.5`, leading-mode overlap `0.132`, top-3
+  overlap `0.258` versus `T = 10` smoke `R² = 0.840`, exposing slow
+  stalk relaxation) and five-volume finite-size scaling
+  (`V = 2,400..16,000`: both `C–A` and `C–C_b–B` remain finite-volume
+  inconclusive because `C–A` stays inside Phase `C` for `V ≤ 6,400` and
+  hits opposite-end extrema `κ₀ = 6.80` vs `3.80` at `V = 16,000`,
+  while `C–C_b–B` shows flat `χ_max` across `V = 4,000..16,000` with
+  `4/5` boundary peaks and deep-Phase-`B` `χ_max` decoupled from the
+  `11×` `B/C_b → C` `B₄` minimum), backed by four custom-axiom-free
+  Lean `4.35.0` theorems (`60/60` live Refuto perturbation kills,
+  `18/18` Rust unit tests, `4,354` independent verifier assertions,
+  `20/20` target-gate-guarded payload mutants, explicitly keeping
+  global ergodicity, continuum UV fixed-point existence, asymptotic
+  `d_s → 2/4` RG flow, and spin-2 graviton scattering open).
+- _Chiral Gauge Measure Cohomology and Non-Abelian Obstructions on the
+  Four-Dimensional `D₄` Lattice_
+  ([source](text/0060-chiral-d4-gauge-measure-cohomology/),
+  [PDF](text/0060-chiral-d4-gauge-measure-cohomology/paper.pdf)).
+  Explicit chiral fermion measure currents, nonlocal finite-torus
+  discrete Hodge-Poisson orbit counterterms (gated on `Q = 0` by the
+  analytic `Q = +1` anomaly sum and distinct from infinite-volume local
+  cochains), nonzero topological sectors, and non-Abelian gauge-orbit
+  obstructions comparing strictly simple matched-site-count `D₄/(3 D₄)`
+  against hypercubic `ℤ⁴/(3 ℤ⁴)` (`V = 81` sites, zero self-loops, zero
+  two-cycles, ambient Dirac-metric 4-volume `2V` versus `V`) alongside
+  2D `ℤ²` (`4 × 4`). Exact `W(F₄)` spherical 5-design isotropy
+  (`12 : 4 = 3 : 1` rank-4 tensor ratio), threefold Wilson
+  Brillouin-zone bandwidth compression (`8/3` versus `8`, ninefold
+  above the doubler floor), and `1/3` on-site diagonal shift ratio
+  shift dispersion anisotropy from `O(a²)` (`slope 1.981`) to `O(a⁴)`
+  (`slope 3.957`, `801.9×` suppression at `p = 0.15` with exact
+  axis-diagonal triality `≤ 6.67 × 10⁻¹⁶`) and cut real-space `V = 81`
+  `SM 16_L` anomaly RMS by `2.62×`. Across flux-matched
+  admissible-to-rough-Haar ensembles (`ε_{D₄} = (√3/2) ε_{ℤ⁴}`), `D₄`
+  suppresses Landau-gauge polar `SM 16_L` determinant phase RMS
+  `14.7×–53.6×` (and raw gauge-orbit variation `1.53×–3.25×` across
+  `ε_{ℤ⁴} ∈ [0.30, 1.80]`, with `0.54×` at `0.10`), preserves a wider
+  spectral gap up to near-criticality (`0.5494` versus `0.3583` at
+  `ε_{ℤ⁴} = 1.80`), and maintains a `106,058×` tighter fixed-order
+  `GL₈` radial-homotopy quadrature stability margin (`2.33 × 10⁻¹⁴`
+  versus `2.47 × 10⁻⁹`) before reversing cleanly on uncontrolled rough
+  Haar links (`min |H_W| = 0.2566` versus `0.3962`). Inside nonzero
+  topological sectors, `D₄` resolves constant-flux `U(1)` `Q = +1, +2`
+  on `V = 32` (versus `V = 64, 128` on `ℤ⁴`) and conformal quaternionic
+  Hopf `SU(2)` instantons `Q = +1` at canonical `m₀ = 1.0` across the
+  tested stereographic pullback grid (`8` `D₄` versus `5` fixed-`r_cut`
+  `ℤ⁴` candidates), widens the matched `m₀ = 1.5` spectral gap `1.64×`
+  (single-ray per-link perturbation distance `2.39×` under unit-RMS
+  link normalization), and cancels `Q = +1` `SM 16_L` torus Hodge
+  variation to `6.66 × 10⁻¹⁵`. In non-Abelian `SU(2)_L × U(1)_Y`,
+  turning on hypercharge breaks exact `W₈` real structure
+  (`≤ 6.94 × 10⁻¹⁸` at `ε = 0`) and exposes a strictly nonzero
+  finite-`a` orbit obstruction scaling as `O(ε³)` on `SM 16_L` (`slope
+  2.9995`) versus `O(ε¹)` (`1.0000`) on anomalous `14`-Weyl (on single
+  `V = 32` two-cycle-bearing non-flux-matched backgrounds), direct
+  spatial locality retains `10.3%–47.7%` far-shell finite-volume tails,
+  and the bare `D₄` Hopf-suspension `π₄(SU(2))` parallel-transport
+  holonomy (`-1` single doublet, `+1` `SM 4`-doublet at `g₁ = 0`)
+  drifts off `ℤ₂` at `O(g₁³)` (`3.0219`, `9,076×` smaller for SM
+  4-doublet relative to a single doublet on `D₄` at `g₁ = 0.30`) versus
+  `O(g₁¹)` (`1.0000`) because no measure current is subtracted, backed
+  by four custom-axiom-free Lean `4.35.0` theorems (`45/45` live Refuto
+  kills, `20/20` Rust unit tests, `3,353` independent verifier
+  assertions, `20/20` target-gate-guarded payload mutants, keeping
+  analytic `D₄` admissibility thresholds, infinite-volume local
+  cochains, and the non-Abelian local chiral measure problem explicitly
+  open).
 - _Single-Slab Purity Contraction and Quotient Curvature Obstructions in
   Non-Abelian Lattice Yang-Mills Theory_
   ([source](text/0059-yang-mills-3d-crossover-mass-gap/),

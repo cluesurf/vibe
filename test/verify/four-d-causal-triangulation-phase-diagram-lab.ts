@@ -2086,8 +2086,8 @@ async function main(): Promise<void> {
     'code/compute/physics/four-d-causal-triangulation-phase-diagram-rust',
   )
   const smokePath = resolve(crateDir, 'data/results-smoke.json')
-  const fullPath = process.env.CDT4D_M3_FULL_PATH
-    ? resolve(process.env.CDT4D_M3_FULL_PATH)
+  const fullPath = process.env.CDT4D_FULL_JSON_PATH
+    ? resolve(process.env.CDT4D_FULL_JSON_PATH)
     : resolve(crateDir, 'data/results-full.json')
   const leanPath = resolve(REPO_ROOT, 'code/proof/Vibe/FourDCausalTriangulationPhaseDiagram.lean')
 
@@ -2103,8 +2103,17 @@ async function main(): Promise<void> {
 
   const indepChecks = runIndependentMathAudit()
 
-  const smokeData = JSON.parse(readFileSync(smokePath, 'utf8')) as PhaseDiagramPayload
-  const fullData = JSON.parse(readFileSync(fullPath, 'utf8')) as PhaseDiagramPayload
+  const smokeRaw = readFileSync(smokePath, 'utf8')
+  const fullRaw = readFileSync(fullPath, 'utf8')
+  if (!/"master_seed"\s*:\s*2649045668219592742\b/.test(smokeRaw)) {
+    throw new Error('gate_master_seed_exact_u64: smoke payload raw JSON master_seed mismatch')
+  }
+  if (!/"master_seed"\s*:\s*2649045668219592742\b/.test(fullRaw)) {
+    throw new Error('gate_master_seed_exact_u64: full payload raw JSON master_seed mismatch')
+  }
+
+  const smokeData = JSON.parse(smokeRaw) as PhaseDiagramPayload
+  const fullData = JSON.parse(fullRaw) as PhaseDiagramPayload
 
   const smokeChecks = validatePayload(smokeData, false)
   const fullChecks = validatePayload(fullData, true)

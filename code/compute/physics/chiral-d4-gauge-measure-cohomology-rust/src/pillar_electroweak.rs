@@ -532,14 +532,15 @@ fn measure_abelian_locality_profile(
         let mut ym = angles.clone();
         yp[yl] += h;
         ym[yl] -= h;
-        let fd_val: f64 = MULTIPLET_4D_SM16
+        let fd_terms: Vec<f64> = MULTIPLET_4D_SM16
             .par_iter()
             .map(|sp| {
                 let jp = compute_abelian_homotopy_current(lat, hops, &zero, &yp, sp.charge, OVERLAP_MASS_M0, loc_gl, 0).unwrap();
                 let jm = compute_abelian_homotopy_current(lat, hops, &zero, &ym, sp.charge, OVERLAP_MASS_M0, loc_gl, 0).unwrap();
                 sp.signed_multiplicity * (jp.j_links[probe_link] - jm.j_links[probe_link]) * (0.5 / h)
             })
-            .sum();
+            .collect();
+        let fd_val: f64 = fd_terms.into_iter().sum();
         let rel = (fd_val - total_dj[yl]).abs() / fd_val.abs().max(1e-10);
         max_rel_err = max_rel_err.max(rel);
     }
@@ -609,14 +610,15 @@ fn measure_electroweak_locality_profile(
     let mut ym = u1_angles.clone();
     yp[yl] += h;
     ym[yl] -= h;
-    let fd_val: f64 = doublet_specs
+    let fd_terms: Vec<f64> = doublet_specs
         .par_iter()
         .map(|&(qy, mult)| {
             let jp = compute_electroweak_homotopy_current(lat, hops, &id_su2, &x_vecs, &zero_u1, &yp, qy, OVERLAP_MASS_M0, 8, 0);
             let jm = compute_electroweak_homotopy_current(lat, hops, &id_su2, &x_vecs, &zero_u1, &ym, qy, OVERLAP_MASS_M0, 8, 0);
             mult * (jp.j_u1_links[probe_link] - jm.j_u1_links[probe_link]) * (0.5 / h)
         })
-        .sum();
+        .collect();
+    let fd_val: f64 = fd_terms.into_iter().sum();
     let rel_err = (fd_val - total_dj[yl]).abs() / fd_val.abs().max(1e-10);
 
     summarize_locality_shells(label, lat, &total_dj, &total_om, rel_err)

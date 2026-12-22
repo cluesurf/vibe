@@ -5,7 +5,7 @@
 //
 // Zero Math.random(), zero wall-clock timestamps on stdout (bit-identical across runs).
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, runMutantSuite, type MutantCase } from '../../code/verify/mutant'
@@ -1817,14 +1817,20 @@ function assertTargetGateRejected(
 async function main(): Promise<void> {
   const crateDir = resolve(REPO_ROOT, 'code/compute/physics/chiral-d4-gauge-measure-cohomology-rust')
   const smokePath = resolve(crateDir, 'data/results-smoke.json')
-  const fullPath = process.env.CHIRAL_M3_FULL_PATH
-    ? resolve(process.env.CHIRAL_M3_FULL_PATH)
+  const fullPath = process.env.CHIRAL_FULL_JSON_PATH
+    ? resolve(process.env.CHIRAL_FULL_JSON_PATH)
     : resolve(crateDir, 'data/results-full.json')
   const leanPath = resolve(REPO_ROOT, 'code/proof/Vibe/ChiralD4GaugeMeasureCohomology.lean')
 
-  if (!existsSync(smokePath)) throw new Error(`Missing ${smokePath}`)
-  if (!existsSync(fullPath)) throw new Error(`Missing ${fullPath}`)
-  if (!existsSync(leanPath)) throw new Error(`Missing ${leanPath}`)
+  if (!existsSync(smokePath) || !statSync(smokePath).isFile()) {
+    throw new Error(`Missing smoke payload file: ${smokePath}`)
+  }
+  if (!existsSync(fullPath) || !statSync(fullPath).isFile()) {
+    throw new Error(`Missing full payload file: ${fullPath}`)
+  }
+  if (!existsSync(leanPath) || !statSync(leanPath).isFile()) {
+    throw new Error(`Missing Lean formalization file: ${leanPath}`)
+  }
 
   const geom = runIndependentAlgebraAndGeometryAudit()
 

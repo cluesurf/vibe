@@ -57,9 +57,13 @@ fn main() {
     let out_path = if let Some(ref p) = args.out {
         PathBuf::from(p)
     } else if is_smoke {
-        PathBuf::from("data/results-smoke.json")
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("data")
+            .join("results-smoke.json")
     } else {
-        PathBuf::from("data/results-full.json")
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("data")
+            .join("results-full.json")
     };
 
     if let Some(parent) = out_path.parent() {

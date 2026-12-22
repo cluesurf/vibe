@@ -979,8 +979,9 @@ pub fn analyze_volume_profile_and_covariance(
         }
     }
 
-    // Build discrete minisuperspace quadratic kinetic operator K_{tt'} around mean_profile:
-    // S_kin = c_1 * sum_t (v(t+1) - v(t))^2 / (v(t+1) + v(t)) = (1/2) * c_1 * dv^T K dv
+    // Build discrete minisuperspace pure kinetic-numerator quadratic operator K_{tt'} around mean_profile:
+    // S_kin = Gamma * sum_t (v(t+1) - v(t))^2 / (v(t+1) + v(t)) = (1/2) * Gamma * dv^T K dv,
+    // with Gamma = 1 / (2 c_1) in the continuous action convention S_kin = int dt (dv/dt)^2 / (4 c_1 v),
     // => K_{t, t+1} = -2 / (v_bar(t) + v_bar(t+1)), K_{t,t} = -K_{t,t+1} - K_{t-1,t}.
     let mut k_op = DMatrix::<f64>::zeros(t, t);
     for i in 0..t {
@@ -1066,8 +1067,8 @@ pub fn analyze_volume_profile_and_covariance(
         0.0
     };
 
-    // Effective inverse-variance kinetic stiffness c_1 in S_kin = (1/2) c_1 dv^T K dv:
-    // since C_proj ~ (1 / c_1) * K_proj^+, we obtain c_1 = 1 / (lambda_max(C_proj) * lambda_min(K_proj)).
+    // Effective inverse-variance kinetic stiffness Gamma = 1 / (2 c_1) in S_kin = (1/2) Gamma dv^T K dv:
+    // since C_proj ~ (1 / Gamma) * K_proj^+, we obtain Gamma = 1 / (lambda_max(C_proj) * lambda_min(K_proj)).
     let effective_kinetic_stiffness_gamma = if !k_modes.is_empty() && !cov_modes.is_empty() {
         let denom = cov_modes[0].0 * k_modes[0].0;
         if denom > 1e-18 {

@@ -1,0 +1,61 @@
+\section{Formal Verification}
+\label{sec:formal-verification}
+
+The six-equation causal simplicial closure identities, nine-to-three gravitational action collapse, exact $6 \times 6$ bordered Cayley--Menger volume threshold, five-move invariance and lattice generation, asymmetric finite-state Metropolis--Hastings detailed balance, $S^4$ minisuperspace saddle and normalization integrals, certified 24-cell and 16-cell prism lifts, and bimodal-versus-unimodal fourth-order cumulant dichotomy of Sections~\ref{sec:simplicial-dynamics}--\ref{sec:spectral-scaling} are formalized without custom axioms in Lean~4.35.0~\cite{pollard2026repo} using only the standard kernel axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}), audited by live definition-perturbation testing~\cite{he2026refuto} alongside compiled Rust unit tests and an independent mutation-tested numerical verifier.
+
+\subsection{Non-Vacuity}
+\label{subsec:non-vacuity}
+
+Formalized statements about simplicial complexes, Markov chains, or statistical cumulants can compile cleanly while holding vacuously on empty hypothesis sets or collapsing under trivial redefinitions. Moreover, interpreting finite-volume Monte Carlo dips $B_4 < 2/3$ requires formal certainty that unimodal finite-variance fluctuations can themselves dip below $2/3$. To certify constructive non-vacuity and encode that exact scope boundary in the kernel, we pair Theorems~\ref{thm:cdt-closure-volume}, \ref{thm:cdt-moves-balance}, \ref{thm:cdt-s4-minisuperspace}, and~\ref{thm:cdt-cumulant-dichotomy} (and Proposition~\ref{prop:cdt-prism-seeds}) with Theorem~\ref{thm:cdt-nonvacuity-scope}.
+
+\needspace{5\baselineskip}
+\begin{theorem}[Non-Vacuity and Scope Separation]
+\label{thm:cdt-nonvacuity-scope}
+The hypotheses and threshold separations of Theorems~\ref{thm:cdt-closure-volume} and~\ref{thm:cdt-cumulant-dichotomy} and Proposition~\ref{prop:cdt-prism-seeds} are realized by explicit rational witnesses, and unimodal Gaussian fluctuations can dip strictly below $2/3$ at finite variance:
+\begin{enumerate}
+  \item Wick threshold separation: at $\alpha = 1$, $V_{41}^2(1) = V_{32}^2(1) = 5/9216 > 0$, whereas at $\alpha = 1/2$, $V_{41}^2(1/2) = 1/9216 > 0$ while $V_{32}^2(1/2) = -1/9216 < 0$.
+  \item Topological closure negation: $\partial\Delta^5$ fails the six four-dimensional closure identities~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1}, and the tetrahedron boundary $S^2$ tuple $(4, 6, 4, 0)$ fails closed-$S^3$ spatial closure.
+  \item Concrete bimodal coexistence witness: for $(\mu_1, \mu_2) = (1, 2)$, the optimal dip weight is $p_* = 4/5$, giving $B_4(1, 2, 4/5) = 23/48 < 2/3$ and peak variance $\Var(1, 2, 1/2) = 1/4$.
+  \item Finite-variance unimodal separation: $B_4^{\mathrm{Gauss}}(1, 0) = 2/3$, whereas at nonzero width $\sigma = 1/2$, $B_4^{\mathrm{Gauss}}(1, 1/2) = 32/75 < 2/3$. Thus a single finite-volume reading $B_4 < 2/3$ does not logically imply bimodal coexistence without multi-volume scaling.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct rational evaluation of Eq.~\eqref{eq:cdt-volumes-exact} at $\alpha = 1$ and $\alpha = 1/2$ verifies Part~(1). Part~(2) follows from Theorem~\ref{thm:cdt-closure-volume}(1) ($\chi_4(\partial\Delta^5) = 2 \neq 0$) and Proposition~\ref{prop:cdt-prism-seeds}(1) ($F = 4 \neq 0 = 2 T_{\mathrm{sp}}$). Direct arithmetic in Eqs.~\eqref{eq:cdt-bimodal-min}--\eqref{eq:cdt-unimodal-bound} yields $p_* = 4/5$, $B_4 = 23/48 < 2/3$, $\Var = 1/4$, $B_4^{\mathrm{Gauss}}(1, 0) = 2/3$, and $B_4^{\mathrm{Gauss}}(1, 1/2) = 32/75 < 2/3$. All four parts are checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Perturbation Auditing}
+\label{subsec:auditing}
+
+Live definition-perturbation auditing~\cite{he2026refuto} systematically injected constant, zero-shift, and proposition-collapse mutations across every local definition in the Lean~4 module, requiring at least one of the four public headline theorems to fail compilation. All $60/60$ live probes were killed with zero survivors, zero malformed probes, zero static vacuity errors, zero compiler warnings, and zero external-kernel portability findings.
+
+On the computational side, the compiled pure-Rust suite (zero \code{unsafe} blocks, zero warnings) passes $18/18$ deterministic unit tests covering 24-cell and 16-cell $S^3$ vertex links, causal prism gluing and Dehn--Sommerville closure, exact canonical micro-reversibility across all five move pairs, an $80{,}000$-move mixed chain activating all eight move directions with zero drift, incremental curvature-squared updates, exact three-channel Boltzmann partition sums, flat $D_4$ torus diffusion, the $\cos^3$ integral and profile centering, the exact bimodal Binder formula, phase classification and AJL fit recovery, and bit-exact SHA-256 smoke determinism. An independent verification harness recomputes vertex links, $6 \times 6$ Cayley--Menger determinants, exact Fourier-space flat $D_4$ return probabilities, projected minisuperspace kinetic eigenmodes, and scaling fits from scratch, passing $4{,}354$ deterministic assertions across smoke and full payloads while killing $20/20$ strictly target-gate-guarded payload mutants.
+
+\begin{table}[tb]
+\centering
+\caption{Consolidated theorem-to-evidence ledger separating closed algebraic, finite-volume, and formally audited results from the remaining open problems of non-perturbative four-dimensional quantum gravity.}
+\label{tab:synthesis}
+\scriptsize
+\renewcommand{\arraystretch}{0.99}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.10cm}>{\raggedright\arraybackslash}p{7.60cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Sector & Closed Result & Remaining Open Problem \\
+\midrule
+Simplicial Dynamics (Thms.~\ref{thm:cdt-closure-volume}, \ref{thm:cdt-moves-balance}, Prop.~\ref{prop:cdt-prism-seeds}) & Lean-proved six-equation closure, $\chi_4 = 0$ vs.\ $\chi(\partial\Delta^5) = 2$, 9-to-3 Regge collapse, exact $6 \times 6$ Cayley--Menger $\alpha > 7/12$, certified 24-cell and 16-cell prism lifts, $N_{41} - 6 N_0$ invariant, asymmetric detailed balance, $5/5$ canonical restores, $250\text{k}$ zero-drift audit, $3/3$ Boltzmann checks ($|z| \le 0.67$) & Proof of global ergodicity and irreducibility of the five local Pachner move pairs on all isomorphism classes of four-dimensional causal triangulations \\
+Phase Diagram (Sec.~\ref{sec:phase-diagram}) & Full $56$-point 24-cell $(\kappa_0, \Delta)$ scan ($56/56$ manifold audits) resolving all four phases ($40$ in $C$, $9$ in $B$, $1$ in $C_b$, $6$ in $A$), boundary hysteresis checks, 24-cell vs.\ 16-cell relaxation traced to $\Delta(N_{41} - 6 N_0) = 64 T$, and Phase~$C$ survival under $\lambda_{R^2} \le 0.05$ via monotonic $\kappa_4$ shift ($0.966 \to 0.683$) & Full infinite-sweep equilibration between 24-cell and 16-cell seeds and multi-coupling higher-derivative renormalization flows across the full phase diagram \\
+Spectral Scaling (Thms.~\ref{thm:cdt-s4-minisuperspace}, \ref{thm:cdt-cumulant-dichotomy}) & Lean-proved $S^4$ $\cos^3$ Euler--Lagrange saddle and normalization plus bimodal vs.\ unimodal $B_4$ dichotomy. Live lazy $d_s(\sigma)$ across all four phases ($C$: $2.20 \to 3.16$, peak $3.26$, $a = 3.73$, and $A$: $1.45 \approx 4/3$) vs.\ flat $D_4$ ($4.08$). $T = 16$ Phase~$C$ profile ($R^2 = 0.652$, stalk $224.4$). Five-volume FSS ($V = 2.4\text{k}$--$16\text{k}$) giving $C$--$A$ continuous ($B_4 \to 0.6669$) and $C$--$C_b$--$B$ sharp $O_4$ jump ($B_4$ dips to $0.509, 0.648$, inconclusive) & Continuum UV fixed-point existence as $V \to \infty$, full droplet collapse on $T \ge 16$ 24-cell seeds, dense reweighted critical exponents on $C$--$C_b$ and $C_b$--$B$ at $V \ge 40\text{k}$, and spin-2 graviton scattering \\
+Scope \& Auditing (Thm.~\ref{thm:cdt-nonvacuity-scope}) & Constructive Wick, closure, bimodal, and finite-variance unimodal witnesses in Lean~4, with $60/60$ live perturbation kills, $18/18$ Rust tests, $4{,}354$ independent assertions, and $20/20$ payload mutants & Non-perturbative continuum reconstruction of four-dimensional Lorentzian quantum gravity with Einstein--Hilbert IR limit \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Open Problems}
+\label{subsec:open-problems}
+
+Table~\ref{tab:synthesis} isolates four clear walls that remain open beyond this study. First, while Theorem~\ref{thm:cdt-moves-balance} proves closure preservation and detailed balance for all five move pairs, global ergodicity of local Pachner moves on four-dimensional triangulations with spatial topology $S^3$ remains unproved, and our 24-cell versus 16-cell relaxation gap ($O_1 = 0.0624$ versus $0.0755$) together with the thick $T = 16$ stalk ($224.4$, $R^2 = 0.652$) shows that local $(4,6)/(6,4)$ and $(8,2)$ bottlenecks persist on high-coordination seeds. Second, lifting the Phase~$C$ infrared spectral dimension from $d_s^{\mathrm{peak}} = 3.26$ ($a = 3.73$) cleanly onto $4.0$ without finite-volume rollover requires larger four-volumes ($V \ge 80{,}000$). Third, settling the asymptotic order and critical exponents of the $C$--$A$, $C$--$C_b$, and $C_b$--$B$ transitions on 24-cell seeds requires adaptive multi-histogram reweighting pinned tightly to the drifting couplings $\kappa_0^c(V)$ and $\Delta_c(V)$~\cite{ambjorn2017bif,ambjorn2020cb}. Fourth, even a confirmed second-order lattice transition does not by itself construct a continuum ultraviolet fixed point, recover massless spin-$2$ graviton scattering, or prove continuum diffeomorphism invariance and unitarity.
+
+Taken together, these formal proofs and converged deterministic simulations provide a transparent, auditable baseline for four-dimensional 24-cell CDT: exact algebraic closure, verified detailed balance, four-phase resolution, Phase~$C$ stability under curvature-squared deformation, dynamical spectral dimension flow separated from a flat $D_4$ four-torus control, and honest multi-volume scaling diagnostics keeping finite-volume relaxation barriers strictly separate from proved continuum physics.
+
+\needspace{7\baselineskip}
+\section*{Acknowledgments}
+The author thanks Claude~Opus~5.5 (Anthropic) for earlier exploratory modeling, experiments, and initial proofs, and Gemini~4~Neon (Google DeepMind) for iterative assistance in Lean~4 proof formalization, deterministic Rust implementation, adversarial verification auditing, and manuscript revision. All theorems, numerical outputs, and scope boundaries were independently verified by compiled deterministic binaries and the Lean~4.35.0 proof kernel with Mathlib, and the author takes full responsibility for all claims and any remaining errors.

@@ -1,7 +1,7 @@
-\section{Abelian Measure and Isotropy}
+\section{Abelian Measure}
 \label{sec:abelian-measure}
 
-Constructing a chiral fermion integration measure on the lattice starts from the spectral decomposition of the Hermitian Wilson--Dirac kernel $H_W = \gamma_5(D_W - m_0)$ and the geometry of the spectral projector manifold~\cite{neuberger1998,luscher1999}. On an admissible gauge field where $H_W$ retains a nonzero spectral gap, Neuberger's overlap operator $D_{\mathrm{ov}}$ obeys the exact Ginsparg--Wilson identity and induces chiral projectors that depend smoothly on the link variables. In this section we establish the exact projector-curvature identities, prove the $W(F_4)$ rank-$4$ isotropy and threefold bandwidth compression of the four-dimensional $D_4$ kernel, and compare local Hodge cohomology and admissible-to-rough-Haar ensembles head-to-head against hypercubic $\mathbb{Z}^4$ on strictly simple matched-volume tori.
+Constructing a chiral fermion integration measure on the lattice starts from the spectral decomposition of the Hermitian Wilson--Dirac kernel $H_W = \gamma_5(D_W - m_0)$ and the geometry of the spectral projector manifold~\cite{neuberger1998,luscher1999}. On an admissible gauge field where $H_W$ retains a nonzero spectral gap, Neuberger's overlap operator $D_{\mathrm{ov}}$ obeys the exact Ginsparg--Wilson identity and induces chiral projectors that depend smoothly on the link variables. Exact projector-curvature algebra, $W(F_4)$ rank-$4$ isotropy, and threefold Wilson bandwidth compression govern the head-to-head comparison of four-dimensional $D_4$ against hypercubic $\mathbb{Z}^4$ across discrete torus Hodge projections and flux-matched admissible-to-rough-Haar ensembles at matched site count ($V = 81$).
 
 \subsection{Overlap Homotopy Current}
 \label{subsec:homotopy-current}
@@ -15,14 +15,31 @@ P_+ \;=\; \frac{1}{2}(I + S),
 \qquad
 P_- \;=\; \frac{1}{2}(I - S),
 \end{equation}
-satisfying the exact Ginsparg--Wilson relation $D_{\mathrm{ov}} + D_{\mathrm{ov}}^\dagger = D_{\mathrm{ov}}^\dagger D_{\mathrm{ov}}$ and $\gamma_5 D_{\mathrm{ov}} + D_{\mathrm{ov}}\hat{\gamma}_5 = 0$ for the modified chirality involution $\hat{\gamma}_5 = -S$~\cite{ginsparg1982,luscher1998}. For a Weyl fermion projected onto $P = P_+$, choosing an orthonormal basis $V(U)$ of $\operatorname{im} P(U)$ defines a chiral determinant phase whose gauge-field variation requires L{\"u}scher's measure current $j_\eta(U)$~\cite{luscher1999}. Along any tangent direction $\delta$ on gauge-field space, the projector $P$ satisfies $P^2 = P$ and $P\,\delta P + (\delta P)\,P = \delta P$. Defining the projector Berry curvature $2$-form and infinitesimal gauge tangent for a Hermitian site generator $\alpha$,
+which obey the exact Ginsparg--Wilson relation and modified chiral symmetry with $\hat{\gamma}_5 = -S$~\cite{ginsparg1982,luscher1998}:
+\[
+D_{\mathrm{ov}} + D_{\mathrm{ov}}^\dagger \;=\; D_{\mathrm{ov}}^\dagger D_{\mathrm{ov}},
+\qquad
+\gamma_5 D_{\mathrm{ov}} + D_{\mathrm{ov}}\hat{\gamma}_5 \;=\; 0.
+\]
+For a Weyl fermion projected onto $P = P_+$, choosing an orthonormal basis $V(U)$ of $\operatorname{im} P(U)$ defines a chiral determinant phase whose gauge-field variation requires L{\"u}scher's measure current $j_\eta(U)$~\cite{luscher1999}. Along any tangent direction $\delta$ on gauge-field space, the projector $P$ satisfies
+\[
+P^2 \;=\; P,
+\qquad
+P\,\delta P + (\delta P)\,P \;=\; \delta P.
+\]
+Defining the projector Berry curvature $2$-form and infinitesimal gauge tangent for a Hermitian site generator $\alpha$,
 \begin{equation}
 \label{eq:cd-curvature}
 \Omega(P;\, X, Y) \;=\; i \Tr\bigl(P (X Y - Y X)\bigr),
 \qquad
 \delta_\alpha P \;=\; i(\alpha P - P\alpha),
 \end{equation}
-yields the two structural conditions that any consistent measure current must meet: integrability $\delta_{\eta_1} j_{\eta_2} - \delta_{\eta_2} j_{\eta_1} = \Omega(P;\, \delta_{\eta_1} P,\, \delta_{\eta_2} P)$ and gauge covariance $j_{\delta_\alpha U} = A_\alpha(U) = -\tfrac{1}{2}\Tr(\alpha S)$.
+yields the two structural conditions that any consistent measure current must satisfy, namely integrability and gauge covariance:
+\[
+\delta_{\eta_1} j_{\eta_2} - \delta_{\eta_2} j_{\eta_1} \;=\; \Omega\bigl(P;\, \delta_{\eta_1} P,\, \delta_{\eta_2} P\bigr),
+\qquad
+j_{\delta_\alpha U} \;=\; A_\alpha(U) \;=\; -\frac{1}{2}\Tr(\alpha S).
+\]
 
 Numerically, we evaluate $\delta P$ without finite-difference truncation error via the exact Daleckii--Krein Fr{\'e}chet derivative~\cite{bhatia1997} in the eigenbasis $H_W = V_+ \Lambda_+ V_+^\dagger + V_- \Lambda_- V_-^\dagger$, where $V_\pm$ span positive and negative eigenspaces of $H_W$:
 \begin{align}
@@ -50,8 +67,24 @@ Let $\Omega$ and $\delta_\alpha P$ be given by Eq.~\eqref{eq:cd-curvature} for f
 \begin{enumerate}
   \item Whenever $P^2 = P$ and $P\, dP + dP\, P = dP$, the off-diagonal sandwiches vanish ($P\, dP\, P = 0$ and $(I - P)\, dP\, (I - P) = 0$) and the gauge-curvature commutator obeys $\Omega(P;\, \delta_\alpha P,\, dP) = \Tr(\alpha\, dP)$.
   \item $\Omega(P;\, X, Y)$ is antisymmetric ($\Omega(P;\, X, Y) = -\Omega(P;\, Y, X)$, $\Omega(P;\, X, X) = 0$) and closed: for any projector tangents $P_t, P_u, P_v$ and symmetric mixed partials $P_{tu}, P_{tv}, P_{uv}$, the cyclic Bianchi sum $d\Omega = 0$ vanishes identically.
-  \item For every monomial degree $(p, q) \in \mathbb{N}^2$ and $(u, v) \in \mathbb{R}^2$, the radial homotopy $1$-form $j_1^{\mathrm{hom}}(u, v) = -u^p v^{q+1} / (p + q + 2)$ and $j_2^{\mathrm{hom}}(u, v) = u^{p+1} v^q / (p + q + 2)$ obeys $\partial_u j_2^{\mathrm{hom}} - \partial_v j_1^{\mathrm{hom}} = u^p v^q$.
-  \item Anomaly sums cancel identically for the two-dimensional $3$--$4$--$5$--$0$ model ($3^2 + 4^2 - 5^2 - 0^2 = 0$, $\sum q_f^2 = 50$) and the four-dimensional Standard Model $16_L$ generation in integer $6Y$ units ($\sum 6Y = 0$, $\sum (6Y)^3 = 0$, $\sum_{\mathrm{SU}(2)} 6Y = 0$, $\sum_{\mathrm{SU}(3)} 6Y = 0$), whereas anomalous controls fail explicitly: $3$--$4$--$4$--$0$ gives $9$, $15_L$ (missing $e_R^c$) gives $\sum 6Y = -6$ and $\sum (6Y)^3 = -216$, $14$-Weyl (missing $L_L$) gives $\sum (6Y)^3 = 54$ and $\sum_{\mathrm{SU}(2)} 6Y = 6$, and $13$-Weyl (missing $u_R^c$) gives $\sum_{\mathrm{SU}(3)} 6Y = 12$.
+  \item For every monomial degree $(p, q) \in \mathbb{N}^2$ and $(u, v) \in \mathbb{R}^2$, the radial homotopy $1$-form
+  \[
+  j_1^{\mathrm{hom}}(u, v) \;=\; -\frac{u^p v^{q+1}}{p + q + 2},
+  \qquad
+  j_2^{\mathrm{hom}}(u, v) \;=\; \frac{u^{p+1} v^q}{p + q + 2}
+  \]
+  satisfies the exact exterior derivative identity $\partial_u j_2^{\mathrm{hom}} - \partial_v j_1^{\mathrm{hom}} = u^p v^q$.
+  \item Anomaly sums cancel identically for the two-dimensional $3$--$4$--$5$--$0$ model ($3^2 + 4^2 - 5^2 - 0^2 = 0$, $\sum q_f^2 = 50$) and the four-dimensional Standard Model $16_L$ generation in integer $6Y$ units,
+  \[
+  \sum 6Y \;=\; 0,
+  \qquad
+  \sum (6Y)^3 \;=\; 0,
+  \qquad
+  \sum_{\mathrm{SU}(2)} 6Y \;=\; 0,
+  \qquad
+  \sum_{\mathrm{SU}(3)} 6Y \;=\; 0,
+  \]
+  whereas anomalous controls fail explicitly: $3$--$4$--$4$--$0$ yields $9$, $15_L$ (missing $e_R^c$) yields $\sum 6Y = -6$ and $\sum (6Y)^3 = -216$, $14$-Weyl (missing $L_L$) yields $\sum (6Y)^3 = 54$ and $\sum_{\mathrm{SU}(2)} 6Y = 6$, and $13$-Weyl (missing $u_R^c$) yields $\sum_{\mathrm{SU}(3)} 6Y = 12$.
 \end{enumerate}
 \end{theorem}
 
@@ -59,7 +92,7 @@ Let $\Omega$ and $\delta_\alpha P$ be given by Eq.~\eqref{eq:cd-curvature} for f
 Multiplying $P\, dP + dP\, P = dP$ on the left by $P$ and using $P^2 = P$ gives $P\, dP\, P = 0$, whence $(I - P)\, dP\, (I - P) = 0$. Expanding $\Omega(P;\, \delta_\alpha P,\, dP)$ and cycling traces removes every $P\, dP\, P$ term, leaving $\Tr(\alpha(P\, dP + dP\, P)) = \Tr(\alpha\, dP)$. For Part~(2), every tangent satisfies $X = P X Q + Q X P$ with $Q = I - P$, so any triple product $X Y Z$ has only $P \cdots Q$ and $Q \cdots P$ blocks whose traces vanish by cyclicity, while the six second-derivative terms cancel in antisymmetric pairs. Part~(3) follows by direct differentiation of monomials, and Part~(4) by exact integer summation. All four parts are checked in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-\subsection{Rotational Isotropy and Bandwidth}
+\subsection{Rotational Isotropy}
 \label{subsec:wf4-isotropy}
 
 On four-dimensional $D_4$, the $24$ nearest-neighbor lattice vectors $\{e_i\}_{i=1}^{24} = \{\pm \hat{e}_\mu \pm \hat{e}_\nu : 0 \le \mu < \nu \le 3\}$ carry Euclidean length $\sqrt{2}$ and form the vertex set of the regular $24$-cell, invariant under the $1{,}152$-element Weyl group $W(F_4)$~\cite{celmaster1982,conway1999}. On hypercubic $\mathbb{Z}^4$, the eight nearest-neighbor vectors $\{z_i\}_{i=1}^{8} = \{\pm \hat{e}_\mu\}$ break continuous $O(4)$ symmetry already at fourth order:
@@ -82,43 +115,58 @@ Setting $r_W = 1$ yields the on-site diagonal shift $W_0 r_W - m_0$ in $H_W = \g
 \label{thm:cd-wf4-bandwidth}
 Let $\{e_i\}_{i=1}^{24}$ and $\{z_i\}_{i=1}^{8}$ denote the nearest-neighbor stencils of $D_4$ and $\mathbb{Z}^4$, with dispersion terms Eq.~\eqref{eq:cd-bandwidth}.
 \begin{enumerate}
-  \item Exact rank-$2$ and rank-$4$ $W(F_4)$ spherical $5$-design isotropy holds on $D_4$ via Eq.~\eqref{eq:cd-wf4-tensors}, yielding the exact $O(4)$-invariant quartic contraction $\sum_{i=1}^{24}(e_i \cdot v)^4 = 12(\sum_\mu v_\mu^2)^2$ for all $v \in \mathbb{R}^4$ and the isotropic ratio $12 : 4 = 3 : 1$, whereas $\mathbb{Z}^4$ satisfies $\sum_{i=1}^{8} z_{i,0}^4 = 2$ and $\sum_{i=1}^{8} z_{i,0}^2 z_{i,1}^2 = 0$ (anisotropy error $2/3$).
+  \item Exact rank-$2$ and rank-$4$ $W(F_4)$ spherical $5$-design isotropy holds on $D_4$ via Eq.~\eqref{eq:cd-wf4-tensors}, yielding for all $v \in \mathbb{R}^4$ the exact $O(4)$-invariant quartic contraction and contrasting $\mathbb{Z}^4$ axial moments
+  \[
+  \sum_{i=1}^{24}(e_i \cdot v)^4 \;=\; 12\Bigl(\sum_{\mu=0}^{3} v_\mu^2\Bigr)^2,
+  \qquad
+  \sum_{i=1}^{8} z_{i,0}^4 \;=\; 2,
+  \qquad
+  \sum_{i=1}^{8} z_{i,0}^2 z_{i,1}^2 \;=\; 0,
+  \]
+  which realize the exact isotropic ratio $12 : 4 = 3 : 1$ on $D_4$ against vanishing off-diagonal coupling on $\mathbb{Z}^4$.
   \item Across all $p \in \mathbb{R}^4$, the Brillouin-zone bandwidths satisfy $0 \le W_{D_4}(p) \le 8/3$ (attained at $(0, 0, \pi, \pi)$, doubler value $2$ at $(\pi, 0, 0, 0)$ with nontrivial $\{0, \pi\}^4$ corner floor $\ge 2$) and $0 \le W_{\mathbb{Z}^4}(p) \le 8$ (attained at $(\pi, \pi, \pi, \pi)$, nonzero corner floor $\ge 2$), giving a threefold total bandwidth compression ($8 / (8/3) = 3$) and a ninefold upper-band compression above the doubler floor ($(8 - 2)/(8/3 - 2) = 9$).
   \item At the Brillouin-zone center $p = (\pi/2, \pi/2, \pi/2, \pi/2)$, $W_{D_4} = 2$ and $W_{\mathbb{Z}^4} = 4$, giving the exact on-site diagonal shift ratio $(2 r_W - m_0)/(4 r_W - m_0) = 1/3$ at $(r_W, m_0) = (1, 1)$.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Part~(1) follows by direct summation over the $24$ vectors $\pm\hat{e}_\mu \pm\hat{e}_\nu$ and expanding $(\sum_\mu e_{i,\mu} v_\mu)^4$. For Part~(2), setting $c_\mu = \cos p_\mu \in [-1, 1]$, the identity $2\sum_{\mu < \nu} c_\mu c_\nu = (\sum_\mu c_\mu)^2 - \sum_\mu c_\mu^2 \ge -4$ proves $6 - \sum_{\mu < \nu} c_\mu c_\nu \le 8$, so $W_{D_4}(p) \le 8/3$, attained when two $c_\mu$ equal $+1$ and two equal $-1$. Checking all $16$ corners $\{0, \pi\}^4$ gives $W_{D_4} \ge 2$ on all $14$ nontrivial corners (note $(\pi, \pi, \pi, \pi)$ is dual-lattice equivalent to $0$ on $D_4$). Part~(3) follows by evaluating $\cos(\pi/2) = 0$. Every claim is formally proved in Lean~4~\cite{pollard2026repo}.
+Part~(1) follows by direct summation over the $24$ vectors $\pm\hat{e}_\mu \pm\hat{e}_\nu$ and expanding $(\sum_\mu e_{i,\mu} v_\mu)^4$. For Part~(2), setting $c_\mu = \cos p_\mu \in [-1, 1]$, the elementary identity
+\[
+2\sum_{0 \le \mu < \nu \le 3} c_\mu c_\nu \;=\; \Bigl(\sum_{\mu=0}^{3} c_\mu\Bigr)^2 - \sum_{\mu=0}^{3} c_\mu^2 \;\ge\; -4
+\]
+proves $6 - \sum_{\mu < \nu} c_\mu c_\nu \le 8$, so $W_{D_4}(p) \le 8/3$, attained when two $c_\mu$ equal $+1$ and two equal $-1$. Checking all $16$ corners $\{0, \pi\}^4$ gives $W_{D_4} \ge 2$ on all $14$ nontrivial corners (note $(\pi, \pi, \pi, \pi)$ is dual-lattice equivalent to $0$ on $D_4$). Part~(3) follows by evaluating $\cos(\pi/2) = 0$. Every claim inside Theorem~\ref{thm:cd-wf4-bandwidth} is formally proved in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Notice two physical consequences of Theorem~\ref{thm:cd-wf4-bandwidth}. First, compressing the upper Wilson band above the doubler floor by $9\times$ ($[2, 8/3]$ versus $[2, 8]$) clusters the heavy doubler modes tightly near $m_0 = 1$, widening the overlap spectral gap on smooth and topologically nontrivial gauge backgrounds. Second, the $1/3$ ratio in Part~(3) is strictly the on-site diagonal shift ratio of $H_W = \gamma_5(D_W - m_0)$ rather than an off-diagonal hopping-norm ratio, which matters directly when uncontrolled Haar link noise overwhelms the diagonal mass term.
+Notice three direct consequences of Theorem~\ref{thm:cd-wf4-bandwidth}. First, comparing the $\mathbb{Z}^4$ rank-$4$ moment tensor against the diagonal-matched $O(4)$-isotropic tensor with identical diagonal entry $2$ (whose mixed $\mu = \nu \neq \rho = \sigma$ entry equals $2/3$) gives a direct tensor anisotropy residual of $2/3$ on $\mathbb{Z}^4$ against $0$ on $D_4$. Second, compressing the upper Wilson band above the doubler floor by $9\times$ ($[2, 8/3]$ versus $[2, 8]$) clusters the heavy doubler modes tightly near $m_0 = 1$, widening the overlap spectral gap on smooth and topologically nontrivial gauge backgrounds. Third, the $1/3$ ratio in Part~(3) is strictly the on-site diagonal shift ratio of $H_W = \gamma_5(D_W - m_0)$ rather than an off-diagonal hopping-norm ratio, which matters directly when uncontrolled Haar link noise overwhelms the diagonal mass term.
 
-\subsection{Local Hodge Cohomology}
+\subsection{Torus Hodge Projection}
 \label{subsec:hodge-cohomology}
 
-To isolate genuine gauge-measure physics from graph-collision artifacts on small boxes, we construct strictly simple matched-volume four-dimensional quotient tori at $V = 81$ sites: $D_4 / (3 D_4)$ ($24$ distinct nearest neighbors per site, $972$ undirected links, $2{,}592$ triangular plaquettes of relative area $\sqrt{3}/2$, zero self-loops, zero two-cycles, girth $3$) and $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ ($8$ distinct neighbors per site, $324$ undirected links, $486$ square plaquettes of area $1$, zero self-loops, zero two-cycles, shortest cycle $3$), alongside two-dimensional $\mathbb{Z}^2$ ($4 \times 4$, $V = 16$, $\dim = 32$).
+To isolate genuine gauge-measure physics from graph-collision artifacts on small boxes, we construct strictly simple four-dimensional quotient tori at matched site count ($V = 81$ sites, corresponding to ambient Dirac-metric four-volume $2V = 162$ on $D_4$ versus $V = 81$ on $\mathbb{Z}^4$ under continuum normalization since $\det(D_4) = 2$ and $\det(\mathbb{Z}^4) = 1$): $D_4 / (3 D_4)$ ($24$ distinct nearest neighbors per site, $972$ undirected links, $2{,}592$ triangular plaquettes of relative area $\sqrt{3}/2$, zero self-loops, zero two-cycles, girth $3$) and $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ ($8$ distinct neighbors per site, $324$ undirected links, $486$ square plaquettes of area $1$, zero self-loops, zero two-cycles, shortest cycle $3$), alongside two-dimensional $\mathbb{Z}^2$ ($4 \times 4$, $V = 16$, $\dim = 32$).
 
-For any anomaly-free Abelian multiplet, the homotopy gauge-orbit residual $\bar{A}(x) = \int_0^1 ds\, A(x; U_s)$ in Eq.~\eqref{eq:cd-homotopy} has vanishing global zero mode $\sum_x \bar{A}(x) = 0$ because the integrated topological density cancels across species. Solving the discrete torus graph Poisson equation
-\begin{equation}
+For any Abelian multiplet, the homotopy gauge-orbit residual $\bar{A}(x) = \int_0^1 ds\, A(x; U_s)$ in Eq.~\eqref{eq:cd-homotopy} is cancelled on a finite torus by solving the discrete graph Poisson equation for the scalar counterterm functional $K(U)$:
+\begin{align}
 \label{eq:cd-hodge}
-(L \phi)(x) \;=\; \sum_{d} \bigl(2\phi(x) - \phi(x + e_d) - \phi(x - e_d)\bigr) \;=\; \bar{A}(x),
+(L \phi)(x) &\;=\; \sum_{d} \bigl(2\phi(x) - \phi(x + e_d) - \phi(x - e_d)\bigr) \;=\; \bar{A}(x),
 \qquad
-k_{x,d} \;=\; \phi(x) - \phi(x + e_d),
-\end{equation}
-with zero-mean pinning and fail-closed refusal whenever the global $Q = +1$ anomaly sum is nonzero, produces an exact cohomological counterterm $k_{x,d}$ whose divergence $(d^* k)(x) = \bar{A}(x)$ cancels the residual gauge-orbit variation of $j_\eta^{\mathrm{hom}}$ to machine precision. Table~\ref{tab:base-identities} reports the complete dual-method base identity audit and single-background gauge-orbit comparison across two and four dimensions.
+k_{x,d} \;=\; \phi(x) - \phi(x + e_d), \\
+K(U) &\;=\; \int_0^1 ds \sum_{l} A_l \bigl(d L^{-1} A(U_s)\bigr)_l,
+\qquad
+j_\eta^{\mathrm{coh}}(U) \;=\; j_\eta^{\mathrm{hom}}(U) + \delta_\eta K(U), \nonumber
+\end{align}
+where $A_l$ denotes the link gauge potential and $A(U_s)$ the site anomaly density along the radial path. Because $\delta K$ is an exact $1$-form on gauge-field space $\mathcal{U}$, its exterior derivative $d_{\mathcal{U}}(\delta K) = 0$ vanishes identically and preserves exact integrability $d_{\mathcal{U}} j^{\mathrm{coh}} = \Omega$. Along any Abelian gauge orbit $\eta = d\alpha$, the covariant anomaly density $A(U_s)$ is gauge-invariant ($\delta_\alpha A(U_s) = 0$), so $\delta_{\delta_\alpha U} K(U)$ collapses to $\sum_l k_l (d\alpha)_l = \sum_x \alpha(x) \bar{A}(x)$ and cancels $A_\alpha(U) - j_{\delta_\alpha U}^{\mathrm{hom}}(U)$ to machine precision. Inverting the torus graph Laplacian $L^{-1}$ is, however, globally nonlocal (decaying only as $O(|x - y|^{-2})$ in four dimensions) and is strictly distinct from L{\"u}scher's exponentially local lattice Poincar{\'e} lemma, which remains open on $D_4$. Moreover, inside the $Q = 0$ sector, $\sum_x A_f(x; U_s) = -q_f Q_f = 0$ holds identically per species even for anomalous multiplets. Accordingly, the fail-closed refusal of anomalous $3$--$4$--$4$--$0$, SM $15_L$, and single-Weyl controls in Table~\ref{tab:base-identities} is enforced by the analytic $Q = +1$ global anomaly-cancellation gate ($\sum \chi_f q_f^2$ in two dimensions or $\sum \chi_f q_f^3$ in four dimensions), whereas the live numerical torus zero-mode obstruction activates directly inside $Q = +1$ (Section~\ref{sec:nonzero-sectors}).
 
 \begin{table}[tb]
 \centering
-\caption{Base dual-method overlap identity audits and Abelian gauge-orbit variations across two-dimensional $\mathbb{Z}^2$ ($4 \times 4$, $\dim = 32$) and strictly simple four-dimensional $D_4 / (3 D_4)$ and $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ ($V = 81$, $\dim = 324$, admissible Metropolis backgrounds at $\varepsilon = 0.28$ in 2D and $\varepsilon = 0.20$ in 4D, Landau gauge). Anomalous controls fail closed in the Hodge solver (dashes)~\cite{pollard2026repo}.}
+\caption{Base dual-method overlap identity audits and Abelian gauge-orbit variations across two-dimensional $\mathbb{Z}^2$ ($4 \times 4$, $\dim = 32$) and strictly simple four-dimensional $D_4 / (3 D_4)$ and $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ at matched site count ($V = 81$, $\dim = 324$, admissible Metropolis backgrounds at $\varepsilon = 0.28$ in 2D and $\varepsilon = 0.20$ in 4D, Landau gauge). Anomalous controls are refused by the analytic $Q = +1$ anomaly-cancellation gate (dashes)~\cite{pollard2026repo}.}
 \label{tab:base-identities}
 \scriptsize
 \renewcommand{\arraystretch}{1.01}
-\setlength{\tabcolsep}{2.1pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\setlength{\tabcolsep}{1.9pt}
+\begin{tabular}{@{}lrr@{\hspace{5pt}}rr@{\hspace{5pt}}rr@{}}
 \toprule
 Audit Quantity & \multicolumn{2}{c}{2D $\mathbb{Z}^2$ ($4 \times 4$)} & \multicolumn{2}{c}{4D $D_4 / (3 D_4)$} & \multicolumn{2}{c}{4D $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$} \\
-\midrule
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
 Ginsparg--Wilson / $P^2 - P$ & $2.64 \times 10^{-14}$ & $6.60 \times 10^{-15}$ & $1.20 \times 10^{-13}$ & $2.95 \times 10^{-14}$ & $1.18 \times 10^{-13}$ & $2.87 \times 10^{-14}$ \\
 Polar--Eig $\sgn$ / LU--QR $\arg\det$ & $1.50 \times 10^{-14}$ & $1.42 \times 10^{-14}$ & $1.16 \times 10^{-13}$ & $6.39 \times 10^{-14}$ & $6.84 \times 10^{-14}$ & $1.07 \times 10^{-13}$ \\
 Daleckii--Krein FD / $\mathrm{GL}_{12}$--$\mathrm{GL}_8$ & $2.96 \times 10^{-10}$ & $1.39 \times 10^{-17}$ & $4.20 \times 10^{-10}$ & $3.59 \times 10^{-18}$ & $4.28 \times 10^{-10}$ & $1.37 \times 10^{-17}$ \\
@@ -128,12 +176,12 @@ Anom.-free ($3$--$4$--$5$--$0$/$16_L$) Raw & \multicolumn{2}{r}{$7.03 \times 10^
 Anom.-free Homotopy / Cohomology & $1.20 \times 10^{-5}$ & $4.44 \times 10^{-16}$ & $7.94 \times 10^{-9}$ & $1.78 \times 10^{-15}$ & $5.12 \times 10^{-8}$ & $4.44 \times 10^{-16}$ \\
 Hodge Poisson Residual ($L\phi = \bar{A}$) & \multicolumn{2}{r}{$4.08 \times 10^{-16}$} & \multicolumn{2}{r}{$2.81 \times 10^{-16}$} & \multicolumn{2}{r}{$1.15 \times 10^{-15}$} \\
 Anom.\ ($3$--$4$--$4$--$0$/$15_L$) Hom./Coh. & $2.68 \times 10^{-3}$ & --- & $9.83 \times 10^{-6}$ & --- & $1.79 \times 10^{-5}$ & --- \\
-Single Weyl ($q=3$/$6Y=6$) Hom./$Q=1$ & $2.68 \times 10^{-3}$ & $-9$ & $9.82 \times 10^{-6}$ & $-216$ & $1.79 \times 10^{-5}$ & $-216$ \\
+Single Weyl ($q = 3$, $6Y = 6$) Hom./$Q = 1$ & $2.68 \times 10^{-3}$ & $-9$ & $9.82 \times 10^{-6}$ & $-216$ & $1.79 \times 10^{-5}$ & $-216$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Every identity in Table~\ref{tab:base-identities} holds to double-precision or central-difference accuracy: Ginsparg--Wilson errors stay below $1.21 \times 10^{-13}$, Frobenius-scaled polar matrix-sign iteration matches direct Hermitian eigendecomposition to $\le 1.16 \times 10^{-13}$, Householder QR matches partial-pivoting LU determinant phases to $\le 1.07 \times 10^{-13}$, Daleckii--Krein projector derivatives match central finite differences to $\le 4.29 \times 10^{-10}$, $12$-point and $8$-point Gauss--Legendre homotopy currents agree to $\le 1.39 \times 10^{-17}$, and exact integrability holds to $\le 2.01 \times 10^{-10}$. Adding the discrete Hodge counterterm collapses the anomaly-free orbit variation to $\le 1.78 \times 10^{-15}$ in both two and four dimensions, while the anomalous $3$--$4$--$4$--$0$, SM $15_L$, and single-Weyl negative controls carry nonzero $Q = 1$ zero modes ($-9$ and $\pm 216$), refuse Hodge subtraction, and retain orbit variations more than two orders of magnitude larger.
+Every identity in Table~\ref{tab:base-identities} holds to double-precision or central-difference accuracy: Ginsparg--Wilson errors stay below $1.21 \times 10^{-13}$, Frobenius-scaled polar matrix-sign iteration matches direct Hermitian eigendecomposition to $\le 1.16 \times 10^{-13}$, Householder QR matches partial-pivoting LU determinant phases to $\le 1.07 \times 10^{-13}$, Daleckii--Krein projector derivatives match central finite differences to $\le 4.29 \times 10^{-10}$, $12$-point and $8$-point Gauss--Legendre homotopy currents agree to $\le 1.39 \times 10^{-17}$, and exact integrability holds to $\le 2.01 \times 10^{-10}$. Adding the nonlocal torus Hodge counterterm collapses the anomaly-free orbit variation to $\le 1.78 \times 10^{-15}$ in both two and four dimensions, whereas the anomalous $3$--$4$--$4$--$0$, SM $15_L$, and single-Weyl negative controls fail the analytic $Q = +1$ global anomaly gate ($-9$ and $\pm 216$), refuse Hodge subtraction, and retain homotopy orbit variations more than two orders of magnitude larger.
 
 To compare $D_4$ and $\mathbb{Z}^4$ across the full roughness spectrum without plaquette-area bias, we match physical flux density via $\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$ across six admissible and near-critical walls $\varepsilon_{\mathbb{Z}^4} \in \{0.10, 0.30, 0.60, 0.80, 1.40, 1.80\}$ ($8$ Landau-gauge Metropolis ensembles per lattice at maximum hypercharge $q = 6$) plus an uncontrolled rough-Haar negative control ($\varepsilon = \infty$, $\max|1 - U_p| \approx 2.00$). Table~\ref{tab:admissible-sweep} and Figure~\ref{fig:abelian-isotropy}(a) present the converged sweep.
 
@@ -146,7 +194,7 @@ To compare $D_4$ and $\mathbb{Z}^4$ across the full roughness spectrum without p
     height=4.05cm,
     ymode=log,
     xlabel={Flux-matched threshold $\varepsilon_{\mathbb{Z}^4}$},
-    ylabel={SM $16_L$ RMS residual},
+    ylabel={SM $16_L$ RMS (rad)},
     title={(a) Admissible-to-Haar sweep ($V = 81$)},
     title style={font=\footnotesize\bfseries, yshift=-3pt},
     label style={font=\footnotesize},
@@ -169,7 +217,7 @@ To compare $D_4$ and $\mathbb{Z}^4$ across the full roughness spectrum without p
     (6, 4.002e-4)
     (7, 2.282e-2)
 };
-\addlegendentry{$D_4$ raw polar}
+\addlegendentry{$D_4$ raw phase}
 \addplot[twPink, dashed, thick, mark=diamond*, mark size=1.6pt] coordinates {
     (1, 5.053e-9)
     (2, 2.011e-6)
@@ -179,7 +227,7 @@ To compare $D_4$ and $\mathbb{Z}^4$ across the full roughness spectrum without p
     (6, 1.135e-2)
     (7, 1.350e-2)
 };
-\addlegendentry{$\mathbb{Z}^4$ raw polar}
+\addlegendentry{$\mathbb{Z}^4$ raw phase}
 \addplot[twEmerald, thick, mark=square*, mark size=1.4pt] coordinates {
     (1, 3.400e-15)
     (2, 1.961e-15)
@@ -189,7 +237,7 @@ To compare $D_4$ and $\mathbb{Z}^4$ across the full roughness spectrum without p
     (6, 2.332e-14)
     (7, 1.390e-2)
 };
-\addlegendentry{$D_4$ cohomology}
+\addlegendentry{$D_4$ Hodge orbit}
 \addplot[twViolet, dotted, very thick, mark=triangle*, mark size=1.6pt] coordinates {
     (1, 1.923e-15)
     (2, 2.329e-15)
@@ -199,9 +247,9 @@ To compare $D_4$ and $\mathbb{Z}^4$ across the full roughness spectrum without p
     (6, 2.473e-9)
     (7, 2.839e-3)
 };
-\addlegendentry{$\mathbb{Z}^4$ cohomology}
+\addlegendentry{$\mathbb{Z}^4$ Hodge orbit}
 \draw[<->, twEmerald, semithick] (axis cs:6.0,4.5e-14) -- (axis cs:6.0,1.4e-9);
-\node[twEmerald, font=\tiny, anchor=east, align=right, inner sep=1pt] at (axis cs:5.80,8.0e-10) {$1.06\times 10^5\times$};
+\node[twEmerald, font=\tiny, anchor=east, align=right, inner sep=1pt] at (axis cs:5.85,2.4e-8) {$\mathrm{GL}_8$: $1.06\times 10^5\times$};
 \end{axis}
 
 \begin{axis}[
@@ -259,20 +307,20 @@ To compare $D_4$ and $\mathbb{Z}^4$ across the full roughness spectrum without p
 \node[twEmerald, font=\tiny, anchor=west, align=left, inner sep=1pt] at (axis cs:0.158,9.0e-4) {$801.9\times$};
 \end{axis}
 \end{tikzpicture}
-\caption{Abelian gauge-measure stability and $W(F_4)$ rotational isotropy on $D_4$ versus $\mathbb{Z}^4$. (a) Flux-matched admissible-to-rough-Haar sweep on strictly simple $V = 81$ tori ($8$ ensembles per lattice): $D_4$ suppresses raw polar Standard Model $16_L$ phases by $14.7\times$ to $53.6\times$ and preserves near-critical cohomology accuracy by $1.06 \times 10^5\times$ at $\varepsilon_{\mathbb{Z}^4} = 1.80$, before reversing on uncontrolled rough Haar links. (b) Axis-versus-face momentum-space dispersion and chiral projector curvature anisotropy: $D_4$ scales as $O(a^4)$ (slope $3.957$) versus $O(a^2)$ ($1.981$) on $\mathbb{Z}^4$, reaching $801.9\times$ suppression at $p = 0.15$~\cite{pollard2026repo}.}
+\caption{Abelian gauge-measure stability and $W(F_4)$ rotational isotropy on $D_4$ versus $\mathbb{Z}^4$. (a) Flux-matched admissible-to-rough-Haar sweep at matched site count ($V = 81$, $8$ ensembles per lattice), contrasting Landau-gauge raw polar phase $|\Phi_{\mathrm{raw}}(U)|_{\mathrm{RMS}}$ (independent of $\alpha$, $14.7\times$--$53.6\times$ smaller on $D_4$) against fixed-order $\mathrm{GL}_8$ Hodge-corrected gauge-orbit residual $|\Delta_\alpha \Phi_{\mathrm{coh}}|_{\mathrm{RMS}}$ ($\propto |\alpha| \sim 0.05$, showing a $1.06 \times 10^5\times$ $\mathrm{GL}_8$ quadrature stability margin at $\varepsilon_{\mathbb{Z}^4} = 1.80$ before reversing on rough Haar links). (b) Axis-versus-face momentum-space dispersion and chiral projector curvature anisotropy: $D_4$ scales as $O(a^4)$ (slope $3.957$) versus $O(a^2)$ ($1.981$) on $\mathbb{Z}^4$, reaching $801.9\times$ suppression at $p = 0.15$~\cite{pollard2026repo}.}
 \label{fig:abelian-isotropy}
 \end{figure}
 
 \begin{table}[tb]
 \centering
-\caption{Flux-matched ($\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$) admissible-to-rough-Haar sweep for Standard Model $16_L$ on strictly simple $V = 81$ tori ($D_4 / (3 D_4)$ versus $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$, $8$ ensembles per lattice, $\mathrm{GL}_8$ homotopy, $0$ topology crossings). Ratios report $\mathbb{Z}^4 / D_4$ suppression (values below $1$ at rough Haar mark reversal)~\cite{pollard2026repo}.}
+\caption{Flux-matched ($\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$) admissible-to-rough-Haar sweep for Standard Model $16_L$ on strictly simple tori at matched site count ($V = 81$, $8$ ensembles per lattice, $0$ crossings at sampled $\mathrm{GL}_8$ nodes). Phase columns report Landau-gauge raw polar phase RMS $|\Phi_{\mathrm{raw}}(U)|_{\mathrm{RMS}}$ (independent of $\alpha$), whereas $\mathrm{GL}_8$ columns report fixed-order $\mathrm{GL}_8$ Hodge-corrected orbit residuals $|\Delta_\alpha \Phi_{\mathrm{coh}}|_{\mathrm{RMS}}$ ($\propto |\alpha| \sim 0.05$). Ratios give $\mathbb{Z}^4 / D_4$ (below $1$ at rough Haar marks reversal)~\cite{pollard2026repo}.}
 \label{tab:admissible-sweep}
 \scriptsize
 \renewcommand{\arraystretch}{1.01}
-\setlength{\tabcolsep}{1.9pt}
+\setlength{\tabcolsep}{2.4pt}
 \begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
-Regime & $\varepsilon_{D_4}$ & $D_4$ Raw & $\mathbb{Z}^4$ Raw & Raw $\frac{\mathbb{Z}^4}{D_4}$ & $D_4$ Coh. & $\mathbb{Z}^4$ Coh. & Coh.\ $\frac{\mathbb{Z}^4}{D_4}$ & $\min|H_W|_{D_4}$ & $\min|H_W|_{\mathbb{Z}^4}$ \\
+Regime & $\varepsilon_{D_4}$ & $D_4$ Phase & $\mathbb{Z}^4$ Phase & Ratio & $D_4$ $\mathrm{GL}_8$ & $\mathbb{Z}^4$ $\mathrm{GL}_8$ & Ratio & Gap $D_4$ & Gap $\mathbb{Z}^4$ \\
 \midrule
 $\varepsilon_{\mathbb{Z}^4} = 0.10$ & $0.087$ & $3.44 \times 10^{-10}$ & $5.05 \times 10^{-9}$ & $14.7\times$ & $3.40 \times 10^{-15}$ & $1.92 \times 10^{-15}$ & $0.6\times$ & $0.9910$ & $0.9800$ \\
 $\varepsilon_{\mathbb{Z}^4} = 0.30$ & $0.260$ & $6.95 \times 10^{-8}$ & $2.01 \times 10^{-6}$ & $28.9\times$ & $1.96 \times 10^{-15}$ & $2.33 \times 10^{-15}$ & $1.2\times$ & $0.9619$ & $0.9536$ \\
@@ -285,6 +333,6 @@ Rough Haar ($\infty$) & --- & $2.28 \times 10^{-2}$ & $1.35 \times 10^{-2}$ & $0
 \end{tabular}
 \end{table}
 
-Two sharp trends stand out in Table~\ref{tab:admissible-sweep}. Throughout the admissible and near-critical regimes ($\varepsilon_{\mathbb{Z}^4} \in [0.10, 1.80]$), $D_4$ maintains a strictly larger spectral gap ($\min|H_W| = 0.5494$ versus $0.3583$ at $\varepsilon_{\mathbb{Z}^4} = 1.80$), suppresses the raw polar-frame SM $16_L$ phase RMS by $14.7\times$ at $\varepsilon_{\mathbb{Z}^4} = 0.10$ and $28.4\times$--$53.6\times$ across $\varepsilon_{\mathbb{Z}^4} \in [0.30, 1.80]$, and lowers the homotopy orbit residual by $1.59\times$--$4.07\times$. In the near-critical regime, the wider spectral gap prevents the $\mathrm{GL}_8$ radial homotopy quadrature from degrading: at $\varepsilon_{\mathbb{Z}^4} = 1.40$, the $D_4$ cohomology orbit residual remains $9.68 \times 10^{-16}$ against $4.02 \times 10^{-13}$ on $\mathbb{Z}^4$ ($415\times$), widening at $\varepsilon_{\mathbb{Z}^4} = 1.80$ to $2.33 \times 10^{-14}$ against $2.47 \times 10^{-9}$ ($106{,}058\times$). On the uncontrolled rough-Haar negative control, however, the advantage flips cleanly: random phase interference across $D_4$'s $24$ neighbors combined with its smaller on-site shift ($2 r_W - m_0 = 1$ versus $3$) shrinks $\min|H_W|$ to $0.2566$ (versus $0.3962$ on $\mathbb{Z}^4$) and breaks smooth $\mathrm{GL}_8$ cohomology on both lattices ($1.39 \times 10^{-2}$ versus $2.84 \times 10^{-3}$). Thus $D_4$ extends the smooth admissible plateau dramatically, yet an explicit plaquette admissibility bound remains essential.
+Two sharp trends stand out in Table~\ref{tab:admissible-sweep}. Throughout the admissible and near-critical regimes ($\varepsilon_{\mathbb{Z}^4} \in [0.10, 1.80]$), $D_4$ maintains a strictly larger spectral gap ($\min|H_W| = 0.5494$ versus $0.3583$ at $\varepsilon_{\mathbb{Z}^4} = 1.80$), suppresses the Landau-gauge raw polar-frame determinant phase RMS $|\Phi_{\mathrm{raw}}(U)|_{\mathrm{RMS}}$ (independent of gauge parameter $\alpha$) by $14.7\times$ at $\varepsilon_{\mathbb{Z}^4} = 0.10$ and $28.4\times$--$53.6\times$ across $\varepsilon_{\mathbb{Z}^4} \in [0.30, 1.80]$, and lowers the homotopy orbit residual by $1.59\times$--$4.07\times$. Measuring the raw polar-frame gauge-orbit variation $|\Delta_\alpha \Phi_{\mathrm{raw}}|_{\mathrm{RMS}}$ ($\propto |\alpha| \sim 0.05$) directly separates gauge-orbit response from Landau-gauge phase amplitude: at $\varepsilon_{\mathbb{Z}^4} = 0.10$, $D_4$ is $1.87\times$ larger ($6.286 \times 10^{-8}$ versus $3.365 \times 10^{-8}$, ratio $\mathbb{Z}^4 / D_4 = 0.54\times$), across $\varepsilon_{\mathbb{Z}^4} \in \{0.30, 0.60, 0.80, 1.40, 1.80\}$ $D_4$ reduces $|\Delta_\alpha \Phi_{\mathrm{raw}}|_{\mathrm{RMS}}$ by $1.53\times$ ($2.555 \times 10^{-7}$ versus $3.902 \times 10^{-7}$), $3.25\times$ ($1.517 \times 10^{-6}$ versus $4.934 \times 10^{-6}$), $2.31\times$ ($6.067 \times 10^{-6}$ versus $1.402 \times 10^{-5}$), $3.03\times$ ($3.635 \times 10^{-5}$ versus $1.101 \times 10^{-4}$), and $3.01\times$ ($1.362 \times 10^{-4}$ versus $4.100 \times 10^{-4}$), and on rough Haar links the ratio reverses to $0.28\times$ ($3.618 \times 10^{-3}$ versus $1.026 \times 10^{-3}$). Because the exact analytic Hodge-corrected orbit difference vanishes identically on every gapped configuration, the near-critical ratios at $\varepsilon_{\mathbb{Z}^4} = 1.40$ ($9.68 \times 10^{-16}$ versus $4.02 \times 10^{-13}$, $415\times$) and $\varepsilon_{\mathbb{Z}^4} = 1.80$ ($2.33 \times 10^{-14}$ versus $2.47 \times 10^{-9}$, $106{,}058\times$) measure strictly a fixed-order $\mathrm{GL}_8$ radial-homotopy quadrature stability margin driven by $D_4$'s wider spectral gap rather than a five-order-of-magnitude physical cohomology improvement. On the uncontrolled rough-Haar negative control, the advantage flips cleanly: random phase interference across $D_4$'s $24$ neighbors combined with its smaller on-site shift ($2 r_W - m_0 = 1$ versus $3$) shrinks $\min|H_W|$ to $0.2566$ (versus $0.3962$ on $\mathbb{Z}^4$) and degrades smooth $\mathrm{GL}_8$ quadrature on both lattices ($1.39 \times 10^{-2}$ versus $2.84 \times 10^{-3}$). Thus $D_4$ extends the smooth admissible plateau substantially, yet an explicit plaquette admissibility bound remains essential.
 
 Figure~\ref{fig:abelian-isotropy}(b) confirms the momentum-space mechanism behind these smooth-field gains. Comparing wavevectors along the coordinate axis $\hat{n}_{\mathrm{ax}} = (1, 0, 0, 0)$ and the distinct $W(F_4)$ orbit face diagonal $\hat{n}_{\mathrm{face}} = (1/\sqrt{2}, 1/\sqrt{2}, 0, 0)$ across $p \in \{0.15, 0.30, 0.45, 0.60\}$, the relative overlap dispersion anisotropy scales with log-log slope $3.957$ ($O(a^4)$) on $D_4$ versus $1.981$ ($O(a^2)$) on $\mathbb{Z}^4$, yielding suppression factors of $801.9\times$ ($p = 0.15$), $201.9\times$ ($p = 0.30$), $90.8\times$ ($p = 0.45$), and $51.9\times$ ($p = 0.60$). Along the body diagonal $\hat{n}_{\mathrm{diag}} = (\tfrac{1}{2}, \tfrac{1}{2}, \tfrac{1}{2}, \tfrac{1}{2})$, which lies in the exact $W(F_4)$ triality orbit of $\hat{n}_{\mathrm{ax}}$, $D_4$ anisotropy vanishes identically to $\le 6.67 \times 10^{-16}$ (against $4.21 \times 10^{-3}$ to $6.65 \times 10^{-2}$ on $\mathbb{Z}^4$). Chiral projector curvature anisotropy (measured by the Frobenius norm of the Berry commutator $[\partial_n P, \partial_t P]$) likewise stays $18.5\times$--$28.8\times$ smaller on $D_4$ ($6.84 \times 10^{-6}$ versus $1.26 \times 10^{-4}$ at $p = 0.15$, slopes $3.672$ versus $3.968$). Finally, on real-space flux-matched $V = 81$ SM $16_L$ backgrounds ($\varepsilon_{\mathbb{Z}^4} = 0.25$), the site-local covariant anomaly density RMS drops from $1.31 \times 10^{-6}$ on $\mathbb{Z}^4$ to $4.99 \times 10^{-7}$ on $D_4$ ($2.62\times$ suppression).
