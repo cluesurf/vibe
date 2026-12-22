@@ -3915,7 +3915,35 @@ private def manifest_DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology : List Unit
   checkHeadline (@Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_hardware_and_rs1_phenomenology_scope_boundary)
 ]
 
-/-- Complete `2,271`-theorem manifest aggregator summing ALL `407` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.DynamicalExcisionAndBackreactingRingdown` (3 headline theorems). -/
+private def manifest_DynamicalExcisionAndBackreactingRingdown : List Unit := [
+  checkHeadline (@Vibe.DynamicalExcisionAndBackreactingRingdown.thm_debr_trapped_interior_outflow_and_sbp_energy_monotonicity),
+  checkHeadline (@Vibe.DynamicalExcisionAndBackreactingRingdown.thm_debr_misner_sharp_horizon_monotonicity_and_bondi_balance),
+  checkHeadline (@Vibe.DynamicalExcisionAndBackreactingRingdown.thm_debr_spherical_birkhoff_and_3p1d_quantum_scope_boundary)
+]
+
+/-- `Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks` (3 headline theorems). -/
+private def manifest_MassiveCausalPropagatorAndHigherSpin2TLinks : List Unit := [
+  checkHeadline (@Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks.thm_mcph_massive_johnston_order_invariance_bphz_and_optical_unitarity),
+  checkHeadline (@Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks.thm_mcph_thirty_dim_j_le_3_2_peter_weyl_sum_rule_and_casimir_ratios),
+  checkHeadline (@Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks.thm_mcph_finite_causal_set_and_truncated_j_scope_boundary)
+]
+
+/-- `Vibe.CustodialSO5RS1AndNeutralLZPCompletion` (3 headline theorems). -/
+private def manifest_CustodialSO5RS1AndNeutralLZPCompletion : List Unit := [
+  checkHeadline (@Vibe.CustodialSO5RS1AndNeutralLZPCompletion.thm_csrn_custodial_plr_and_positive_1loop_delta_t_ellipse_lowering),
+  checkHeadline (@Vibe.CustodialSO5RS1AndNeutralLZPCompletion.thm_csrn_neutral_lzp_ordering_z3b_dirac_rigidity_and_su5_hyperplane),
+  checkHeadline (@Vibe.CustodialSO5RS1AndNeutralLZPCompletion.thm_csrn_5d_eft_cutoff_and_flavor_alignment_scope_boundary)
+]
+
+/-- `Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships` (3 headline theorems). -/
+private def manifest_TwoSliceD4TransferPositivityAndRefutoFlagships : List Unit := [
+  checkHeadline (@Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_even_lag_transfer_positivity_and_monotone_two_step_mass),
+  checkHeadline (@Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_d4_k4_slab_single_step_indefiniteness_witness),
+  checkHeadline (@Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_finite_slice_and_continuum_scope_boundary)
+]
+
+/-- Complete `2,283`-theorem manifest aggregator summing ALL `411` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4323,4 +4351,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ZeroMomentumGlueballSDPAndLargeVolumeOverlap.length +
   manifest_HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.length +
   manifest_Renormalized4DCausalScatteringAndUnitary2TLinks.length +
-  manifest_DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.length
+  manifest_DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.length +
+  manifest_DynamicalExcisionAndBackreactingRingdown.length +
+  manifest_MassiveCausalPropagatorAndHigherSpin2TLinks.length +
+  manifest_CustodialSO5RS1AndNeutralLZPCompletion.length +
+  manifest_TwoSliceD4TransferPositivityAndRefutoFlagships.length

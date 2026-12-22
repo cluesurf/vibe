@@ -18,52 +18,31 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Two-Slice `D_4` Transfer-Matrix Positivity (`H^(1)` vs `H_even`) and Flagship Refuto Audit
 
-Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems pairing with the compiled
-pure-stdlib Rust and TypeScript verification suite
-(`code/compute/physics/twoslice-d4-transfer-positivity-rust/` and
-`test/verify/twoslice-d4-transfer-positivity-lab.ts`) and the flagship Refuto audit preset in
-`task/check-lean-refuto.ts`:
-(1) Unconditional even-lag transfer-matrix positivity from `T_2 = T^dag T >= 0`: proves for ANY
-    finite spectral decomposition with non-negative weights `w_k >= 0` and arbitrary real
-    single-step eigenvalues `lambda_k in R` (including strictly negative `lambda_k < 0`) that
-    the paired even-lag correlator `G(2m) = sum_k w_k (lambda_k^2)^m` satisfies BOTH `3 x 3`
-    `H_even^(0)(G(0)..G(8)) >= 0` AND shifted `2 x 2` `H_even^(1)(G(2), G(4), G(6)) >= 0`,
-    exhibits an explicit `lambda < 0` counterexample where single-step `H^(1)` fails PSD while
-    `H_even^(0)` and `H_even^(1)` remain PSD, proves monotone two-step effective mass
-    `m_eff^(2)(2) <= m_eff^(2)(0)`, and verifies non-vacuous Lean-kernel rational `LDL^T` dual
-    SDP certificates over the decoupled 4-block even-lag primal feasibility set (`c0Hi - g_0`,
-    `3 x 3 H_even^(0)` enforced in primal, `2 x 2 H_even^(1)` enforced in primal, `2 x 2 tau=2`
-    Schur contraction) using genuinely certified decoupled lower floors `vG <= v_0pp_floor / 256`
-    proving `g_2 <= r_2 * g_0` (`r_2 < 1`: `9999202/10^7`, `9999934/10^7`, `9999956/10^7`)
-    across `beta in {1/2, 1, 2}` (while the tighter coupled 27-variable `SU(2)` bounds
-    `9999025/10^7`, `9999859/10^7`, `9999956/10^7` are certified in the companion Rust and
-    TypeScript `BigInt` `LDL^T` verifier);
-(2) Constructive exact `D_4` single-step transfer-matrix spectral sign theorem: enters the exact
-    `8 x 8` integer gauge-invariant transfer kernel `k4SingleStepKernelHalf` of the simple-edge
-    `K_4`/`Q_3` quotient of the minimal periodic `L_s = 2` `D_4` `Z_2` temporal slab with
-    unwrapped equilateral `D_4` root-triangles at positive coupling `t = tanh(beta) = +1/2`
-    (`beta = atanh(1/2) > 0`), derived from the 4,096-term `Z_2` Boltzmann sum independently
-    computed and cross-verified bit-for-bit in Rust and TypeScript `BigInt` (not enumerated over
-    all 4,096 terms inside the Lean kernel), proves exact symmetry, exhibits the explicit
-    `k_1 = pi` transverse-flux witness `v = e_3 - e_4` with strictly negative quadratic form
-    `v^T K v = -4,147,200 < 0`, proves the exact Sylvester congruence bridge
-    `w^T (D K D) w = -4,147,200 < 0` for EVERY strictly positive diagonal spatial Boltzmann
-    weight `D = diag(d)` (`w_i = v_i / d_i`), contrasts it with the positive `k = 0` symmetric
-    partner `u = e_3 + e_4` (`u^T K u = +82,949,508 > 0`), and proves unconditional PSD of the
-    squared two-slice operator `K^T K >= 0` for every vector `v : Fin 8 -> R`;
-(3) Honest constructive finite-slice and continuum scope-boundary theorem proving (a) an
-    explicit reflection-positive power-law even-lag correlator `C_pl_even(m) = (1 + 2m)^(-4)`
-    with `m_eff^(2)(0) = 2 log 3 > 0` yet `inf_m m_eff^(2)(m) = 0`, (b) `N_sp -> infinity`
-    thermodynamic vanishing of the finite-slice Cauchy-Schwarz contraction margin
-    `1 - v_0 / (2 N_sp c_0) -> 1`, and (c) universal `A^T A >= 0` two-slice Gram positivity for
-    any finite real single-step matrix `A` without assuming half-plane reflection positivity.
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems pairing with
+`code/compute/physics/twoslice-d4-transfer-positivity-rust/`,
+`test/verify/twoslice-d4-transfer-positivity-lab.ts`, and `task/check-lean-refuto.ts`:
+(1) Unconditional even-lag `T_2 = T^dag T >= 0` positivity: proves for any `w_k >= 0` and real
+    `lambda_k` (including `lambda_k < 0`) that `G(2m)` satisfies both `3 x 3 H_even^(0) >= 0` and
+    shifted `2 x 2 H_even^(1) >= 0`, gives a `lambda < 0` counterexample where single-step `H^(1)`
+    fails PSD, proves monotone `m_eff^(2)(2) <= m_eff^(2)(0)`, and certifies non-vacuous decoupled
+    4-block rational `LDL^T` dual bounds (`H_even^(0)` and `H_even^(1)` enforced in primal,
+    certified decoupled `vG <= v_0pp_floor / 256` -> `r_2 <= 9999202/10^7, 9999934/10^7,
+    9999956/10^7` at `beta in {1/2, 1, 2}`; tighter coupled 27-var `SU(2)` bounds are certified in
+    Rust/TS `BigInt`);
+(2) Constructive `D_4` single-step indefiniteness: enters the exact `8 x 8` integer kernel
+    `k4SingleStepKernelHalf` of the simple-edge `K_4`/`Q_3` quotient of the `L_s = 2` `D_4` `Z_2`
+    slab at `t = tanh(beta) = +1/2` (from the 4,096-term Boltzmann sum independently verified
+    bit-for-bit in Rust/TS `BigInt`, not enumerated in Lean), proves symmetry, `v^T K v = -4,147,200 < 0`
+    for `v = e_3 - e_4`, Sylvester congruence `w^T (D K D) w = -4,147,200 < 0` for all `d > 0`,
+    `u^T K u = +82,949,508 > 0` for `u = e_3 + e_4`, and unconditional `K^T K >= 0`;
+(3) Finite-slice and continuum scope boundaries: gapless reflection-positive `C_pl_even(m) = (1+2m)^(-4)`,
+    `N_sp -> infinity` margin vanishing `1 - v_0 / (2 N_sp c_0) -> 1`, and universal `A^T A >= 0`.
 
 Does not prove: The Clay Millennium 4D continuum infinite-volume Yang-Mills mass gap
 (`lim_{tau->inf, V->inf, a->0+} m_eff(tau)/a > 0`), in-kernel Lean enumeration of the 4,096-term
-`Z_2` Boltzmann sum that produces `k4SingleStepKernelHalf` (which is independently recomputed
-bit-for-bit in Rust and TypeScript `BigInt`), general arbitrary-volume `L_s` positivity of the
-single-step zero-momentum sector `T_shift|_{k=0}` for non-Abelian `SU(2)`/`SU(3)` on `D_4`, or
-absence of static documentation errors on legacy Lean modules audited by Refuto.
+`Z_2` Boltzmann sum producing `k4SingleStepKernelHalf` (independently recomputed bit-for-bit in
+Rust/TS `BigInt`), general arbitrary-volume `L_s` positivity of `T_shift|_{k=0}` for non-Abelian
+`SU(2)`/`SU(3)` on `D_4`, or absence of static documentation errors on legacy Refuto modules.
 
 Headline theorems:
 1. `Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_even_lag_transfer_positivity_and_monotone_two_step_mass`

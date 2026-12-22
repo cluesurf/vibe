@@ -1,5 +1,3 @@
-[workspace]
-
 [package]
 name = "custodial-so5-rs1-neutral-lzp-rust"
 version = "0.1.0"
