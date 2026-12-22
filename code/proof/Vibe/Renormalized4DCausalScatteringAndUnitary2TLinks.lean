@@ -518,7 +518,9 @@ private theorem d1_unitarity_and_full_2t_relations :
       simp [matQi, Matrix.mul_apply, Fin.sum_univ_two]
   · ext i j; fin_cases i <;> fin_cases j <;>
       (simp [matH2T, Matrix.mul_apply, Fin.sum_univ_two];
-       try (ring_nf; simp [Complex.I_sq]; ring))
+       ring_nf;
+       simp only [Complex.I_sq, show Complex.I ^ 3 = -Complex.I by rw [pow_succ, Complex.I_sq]; ring];
+       ring)
 
 private theorem cgFusion4_unitary_and_full_2t_intertwining :
     cgFusion4ᴴ * cgFusion4 = 1 ∧
@@ -776,7 +778,6 @@ private theorem peterWeylSumOp_jhalf_entry_eq (ml mr : Fin 2) :
       simp [link14W, Matrix.of_apply, hIdxNe0, hIdxLt5, hrNe0, hrNotGe5]
     simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]
     simp [hMidZero]
-    ring
   rw [peterWeylSumOp_diag]
   simp only [hInner]
   have hZeroEntry : ∀ α β : Fin 2,
@@ -794,12 +795,10 @@ private theorem peterWeylSumOp_jhalf_entry_eq (ml mr : Fin 2) :
       dsimp at hv
       omega
     have hkGe5 : 5 ≤ (⟨5 + k.val, by omega⟩ : Fin 14).val := by dsimp; omega
-    have hkDiv : ((⟨5 + k.val, by omega⟩ : Fin 14).val - 5) / 3 = k.val / 3 := by dsimp; omega
-    have hkMod : ((⟨5 + k.val, by omega⟩ : Fin 14).val - 5) % 3 = k.val % 3 := by dsimp; omega
-    simp [link14W, Matrix.of_apply, hIdxNe0, hIdxLt5, hIdxDiv, hIdxMod, hkNe0, hkGe5, hkDiv, hkMod]
+    simp [link14W, Matrix.of_apply, hIdxNe0, hIdxLt5, hIdxDiv, hIdxMod, hkNe0, hkGe5]
   simp only [hZeroEntry, hHighEntry]
   fin_cases ml <;> fin_cases mr <;>
-    (simp [Fin.sum_univ_two, Fin.sum_univ_succ, Fin.sum_univ_zero, eps2Nat, cgHalfHalfToOne, hcj2, hcj23];
+    (simp [Fin.sum_univ_succ, eps2Nat, cgHalfHalfToOne, hcj2, hcj23];
      ring_nf;
      try simp only [show invSqrt2C ^ 2 = (1 / 2 : ℂ) by rw [sq, hsq2],
        show invSqrt2C ^ 4 = (1 / 4 : ℂ) by

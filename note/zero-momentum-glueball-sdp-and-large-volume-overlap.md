@@ -36,14 +36,14 @@ On `D_4 [8, 4, 4, 4]`, `0` triangles straddle `x_0 = 0` or `x_0 = T/2 = 4`, each
 
 ### 2.1 Crossover Sweep (`SU(2)` 27-Variable and `SU(3)` 18-Variable Coupled Hankel SDPs vs Live MC)
 
-All `8/8` couplings for both `SU(2)` (`400` measurements/branch) and `SU(3)` (`180` measurements/branch) satisfy `100%` MC containment inside the certified zero-momentum SDP brackets (`all_mc_inside_certified_brackets = true`), all `32/32` live MC `3 x 3` `H^(0)` Hankel matrices are PSD within `3` jackknife standard errors (`all_mc_h0_hankel_psd_within_2se = true`), and `m_eff(tau)` is monotone wherever resolved (`all_mc_m_eff_monotone_where_resolved = true`).
+All `8/8` couplings for both `SU(2)` (`400` measurements/branch) and `SU(3)` (`180` measurements/branch) satisfy `100%` MC containment inside the certified zero-momentum SDP brackets (`all_mc_inside_certified_brackets = true`), all `32/32` live MC `3 x 3` `H^(0)` Hankel matrices are PSD within `3` jackknife standard errors (`all_mc_h0_hankel_psd_within_3se = true`), and `m_eff(tau)` is monotone wherever resolved (`all_mc_m_eff_monotone_where_resolved = true`).
 
 #### SU(2) Zero-Momentum `0++` Crossover Table (`N_sp = 256`)
 
 | `beta` | SDP `u_P` Bracket | MC `u_P` | SDP `C_0^{hi}` | SDP `v_{0++}` Floor | SDP `r_{0++}` Upper | MC Raw `G(0)` | MC Raw `r_1` | MC Smeared `m_eff(0)` | MC Smeared `m_eff(1)` | Smeared `min eig(H^(0))` | Broken-Shift `min eig(H^(0))` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `0.5` | `[0.0619, 1.0000]` | `0.1295 +- 0.0003` | `0.4008` | `1.871e-2` | `0.9999088` | `0.2623 +- 0.0030` | `0.0122` | noise | noise | `+2.82e-4` | `-1.13e-1` |
-| `1.0` | `[0.0846, 0.8209]` | `0.2980 +- 0.0004` | `0.4914` | `9.481e-4` | `0.9999962` | `0.2640 +- 0.0038` | `0.0157` | `5.381` | noise | `-2.42e-3` | `-9.72e-2` |
+| `1.0` | `[0.0846, 0.8209]` | `0.2980 +- 0.0004` | `0.4914` | `9.481e-4` | `0.9999962` | `0.2640 +- 0.0038` | `0.0157` | `5.381` | `-1.413` | `-2.42e-3` | `-9.72e-2` |
 | `1.5` | `[0.1045, 0.8784]` | `0.5965 +- 0.0004` | `0.5538` | `2.476e-3` | `0.9999913` | `0.1648 +- 0.0028` | `0.0299` | `2.419 +- 0.171` | `2.303` | `-4.97e-4` | `-1.29e-2` |
 | `2.0` | `[0.2015, 0.9080]` | `0.7167 +- 0.0003` | `0.5996` | `1.586e-3` | `0.9999948` | `0.0803 +- 0.0019` | `0.0246` | `2.574 +- 0.128` | `1.683` | `-7.68e-5` | `-2.58e-3` |
 | `3.0` | `[0.3826, 0.9383]` | `0.8186 +- 0.0001` | `0.6407` | `9.161e-4` | `0.9999972` | `0.0344 +- 0.0005` | `0.0036` | `2.966 +- 0.337` | `0.993` | `-4.57e-6` | `-6.18e-4` |
@@ -64,6 +64,8 @@ All `8/8` couplings for both `SU(2)` (`400` measurements/branch) and `SU(3)` (`1
 | `5.0` | `[0.1304, 0.9454]` | `0.6907 +- 0.0002` | `0.6945` | `4.71e-7` | `0.99999999867` | `0.0376` | `3.366` | `-1.28e-3` |
 | `6.0` | `[0.2235, 0.9887]` | `0.7493 +- 0.0002` | `0.6912` | `7.17e-7` | `0.99999999798` | `0.0249` | `3.130` | `-5.93e-4` |
 
+*Table note:* `noise` marks entries where `G_{0++}(tau) <= 0` or `G_{0++}(tau + 1) <= 0` (JSON `null`), so `ln(G_{0++}(tau) / G_{0++}(tau + 1))` is undefined. `SU(2)` `m_eff(0)` displays `+- SE` whenever jackknife SE is resolved (`beta = 1.0` has `SE = null` because a leave-one-out block crosses zero). `SU(2)` `m_eff(1)` (including noise-dominated negative `beta = 1.0` `-1.413`, `SE = null`) and `SU(3)` `m_eff(0)` omit `+- SE` in the summary tables for compactness; full jackknife SEs are recorded in `results-full.json` (with `SE = null` only at `SU(2)` `beta in {1.0, 5.0}` `m_eff(1)`).
+
 ### 2.2 Direct `BigRational` `LDL^T` Dual Certificates and Negative Controls
 
 Across the three anchor couplings `beta in {0.5, 1.0, 2.0}`, all `15/15` exported `BigRational` `LDL^T` certificates (containing the active `3 x 3` `zero_mom_h0_hankel_3x3` block) pass bit-exact TypeScript `BigInt` re-verification (`G04`, minimum pivot `1.00e-7`):
@@ -77,9 +79,9 @@ Across the three anchor couplings `beta in {0.5, 1.0, 2.0}`, all `15/15` exporte
 
 ### 3.1 Dual-Method Overlap Identities (`324 x 324` Complex Space)
 
-- `D_4 / (3 D_4)` (`V_lat = 81`, singlet dim `324`): free GW residual `7.57e-14`, interacting `|6Y| = 6` GW residual `9.27e-14`, `gamma_hat_5^2 - I` residual `6.84e-14`, chiral projector residual `3.66e-14`, independent Higham polar iteration vs `faer` Hermitian eigendecomposition `sign(H_W)` difference `1.04e-13`, LU vs QR log-det difference `5.68e-14`, LU vs QR phase difference `6.61e-13`.
-- `Z^4 / (3 Z^4)` (`V_lat = 81`, singlet dim `324`): free GW residual `7.61e-14`, interacting GW residual `9.11e-14`.
-- `D_4 / (2 D_4)` (`V_lat = 16`, dual-method reference): GW residual `3.03e-14`, polar vs eigendecomposition `sign(H_W)` difference `1.78e-14`.
+- `D_4 / (3 D_4)` (`V_lat = 81`, singlet dim `324`): free GW residual `7.57e-14` (free `gamma_hat_5^2 - I` residual `6.84e-14`, free chiral projector residual `3.66e-14`), interacting `|6Y| = 6` GW residual `9.27e-14` (interacting `gamma_hat_5^2 - I` residual `8.22e-14`, interacting chiral projector residual `4.42e-14`), independent Higham polar iteration vs `faer` Hermitian eigendecomposition `sign(H_W)` difference `1.04e-13`, LU vs QR log-det difference `5.68e-14`, LU vs QR phase difference `6.61e-13`.
+- `Z^4 / (3 Z^4)` (`V_lat = 81`, singlet dim `324`): free GW residual `7.61e-14`, interacting `|6Y| = 6` GW residual `9.11e-14`.
+- `D_4 / (2 D_4)` (`V_lat = 16`, dual-method reference): interacting `|6Y| = 6` GW residual `3.03e-14`, polar vs eigendecomposition `sign(H_W)` difference `1.78e-14`.
 
 ### 3.2 Direct Comparison: `V_lat = 32` (with `2`-Cycles) vs `V_lat = 81` (Strictly `2`-Cycle-Free)
 
@@ -99,7 +101,7 @@ Across the three anchor couplings `beta in {0.5, 1.0, 2.0}`, all `15/15` exporte
 | `eps_adm` | `D_4` `rms(F/A)` | `Z^4` `rms(F/A)` | `D_4` `gap` | `D_4 / Z^4` `SM 16_L` RMS | `D_4 / Z^4` Luescher GV | `D_4` GV `14_L/16_L` | `Z^4` GV `14_L/16_L` | `D_4 / Z^4` Berry |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `0.05` | `0.0274` | `0.0256` | `0.996` | `0.047x` | `2.37x` | `46.3x` | `37.4x` | `0.069x` |
-| `0.10` | `0.0547` | `0.0507` | `0.990` | `0.032x` | `1.20x` | `47.7x` | `93.2x` | `0.341x` |
+| `0.10` | `0.0547` | `0.0507` | `0.990` | `0.032x` | `1.19x` | `47.7x` | `93.2x` | `0.341x` |
 | `0.20` | `0.1099` | `0.0997` | `0.975` | `0.091x` | `0.28x` | `74.3x` | `30.0x` | `0.107x` |
 | `0.40` | `0.2196` | `0.2009` | `0.933` | `0.109x` | `0.72x` | `58.4x` | `34.3x` | `0.115x` |
 | `0.80` | `0.4474` | `0.4198` | `0.822` | `0.054x` | `2.37x` | `33.6x` | `37.2x` | `0.095x` |
@@ -116,15 +118,15 @@ Across the three anchor couplings `beta in {0.5, 1.0, 2.0}`, all `15/15` exporte
 
 **Quantitative Volume-Scaling Verdict:**
 
-1. **The `21x` to `25.7x` weak-flux Luescher GV penalty on `V_lat = 32` was a small-torus `2`-cycle wrapping artifact compounded by plaquette-area mismatch.** On `V_lat = 32`, `Z^4 [4, 2, 2, 2]` has `96` parallel-edge `2`-cycle collisions along its three `L = 2` axes, breaking `Z^4`'s `14_L / 16_L` GV anomaly suppression (`0.8x`) while suppressing `Z^4` GV magnitude artificially (`D_4 / Z^4 = 21.07x` at `eps = 0.05`). Moving to strictly-simple `2`-cycle-free `V_lat = 81` reduces the raw matched-`eps` ratio by `8.89x` (`21.07x -> 2.37x`) while restoring `Z^4` `14_L / 16_L` suppression (`0.8x -> 37.4x`). Matching continuum field strength (`Area(D_4) = sqrt(3)/2` vs `Area(Z^4) = 1`) eliminates the remaining factor completely: at `0.05_flux` and `0.10_flux`, `D_4` has **smaller** Luescher GV curvature than `Z^4` (`0.73x` and `0.62x`), `45x` to `330x` smaller `SM 16_L` phase RMS (`0.022x`, `0.003x`), and `19x` to `67x` smaller curved Berry holonomy (`0.015x`, `0.053x`).
-2. **Genuine non-perturbative rough-orbit boundary persists at `V_lat = 81`.** On unconstrained `rough_Haar`, `D_4` remains worse than `Z^4` (`2.31x` phase RMS, `2.01x` GV, `3.31x` Berry) and anomaly suppression collapses on both lattices (`1.6x` on `D_4`, `0.8x` on `Z^4`). Vector-like controls `(+6, -6)` vanish to machine precision (`<= 2.26e-12`) across all ensembles.
+1. **The `21x` to `25.7x` weak-flux Luescher GV penalty on `V_lat = 32` was a small-torus `2`-cycle wrapping artifact compounded by plaquette-area mismatch.** On `V_lat = 32`, `Z^4 [4, 2, 2, 2]` has `96` parallel-edge `2`-cycle collisions along its three `L = 2` axes, breaking `Z^4`'s `14_L / 16_L` GV anomaly suppression (`0.8x`) while suppressing `Z^4` GV magnitude artificially (`D_4 / Z^4 = 21.07x` at `eps = 0.05`). Moving to strictly-simple `2`-cycle-free `V_lat = 81` reduces the raw matched-`eps` ratio by `8.89x` (`21.07x -> 2.37x`) while restoring `Z^4` `14_L / 16_L` suppression (`0.8x -> 37.4x`). Across all four matched-flux thresholds (`Area(D_4) = sqrt(3)/2` vs `Area(Z^4) = 1`, `n_loops = 3` loops per row), the `D_4 / Z^4` Luescher GV ratios are `0.73x` (`0.05_flux`), `0.62x` (`0.10_flux`), `4.10x` (`0.20_flux`), and `0.77x` (`0.40_flux`), meaning the `21x` small-torus `2`-cycle artifact collapses to `O(1)` parity within small-sample loop scatter (`0.62x` to `4.10x`), while `SM 16_L` phase RMS (`0.003x` to `0.085x`) and curved Berry holonomy (`0.015x` to `0.069x`) stay `12x` to `330x` smaller on `D_4` across all four flux levels.
+2. **Genuine non-perturbative rough-orbit boundary persists at `V_lat = 81`.** On unconstrained `rough_Haar`, `D_4` remains worse than `Z^4` (`2.31x` phase RMS, `2.01x` GV, `3.31x` Berry) and anomaly suppression collapses on both lattices (`1.6x` on `D_4`, `0.8x` on `Z^4`). Vector-like controls `(+6, -6)` vanish to machine precision (`<= 2.27e-12`) across all ensembles.
 
 ## 4. Lean 4.35.0 Formalization
 
-[`code/proof/Vibe/ZeroMomentumGlueballSDPAndLargeVolumeOverlap.lean`](../code/proof/Vibe/ZeroMomentumGlueballSDPAndLargeVolumeOverlap.lean) compiles cleanly under Lean `4.35.0` with `0` errors, `0` warnings, `0` `sorry`, `0` custom axioms, `0` `native_decide`, and `0` external-kernel portability findings (`check-lean-hygiene.ts --strict-portability`):
+[`code/proof/Vibe/ZeroMomentumGlueballSDPAndLargeVolumeOverlap.lean`](../code/proof/Vibe/ZeroMomentumGlueballSDPAndLargeVolumeOverlap.lean) compiles cleanly under Lean `4.35.0` with `0` errors, `0` warnings, `0` `sorry`, `0` custom axioms, `0` `native_decide`, `0` external-kernel portability findings (`check-lean-hygiene.ts --strict-portability`), and `2/2` Refuto definition-perturbation probes killed (`0` survived, `0` malformed via `check-lean-refuto.ts`):
 
 1. **`thm_zmglo_zero_momentum_hankel_rp_and_matching_sdp_dual`**: Proves `0` `D_4` triangles straddle `x_0 = t`, proves `3 x 3` `H^(0)` and `2 x 2` shifted `H^(1)` Hankel monotonicity (`m_eff(3) <= m_eff(2) <= m_eff(1) <= m_eff(0)`), and constructs non-vacuous Lean-kernel rational `LDL^T` dual certificates over the coupled `1 x 1` (`g_0 <= c0Hi`) + `3 x 3` (`H^(0) >= 0`) + `2 x 2` (`tau = 1, 2`) Schur SDP proving `g_1, g_2 <= r_cert * g_0` (`r_cert < 1`) at `beta in {1/2, 1, 2}` (`99991/100000`, `9999963/10000000`, `999995/1000000`).
-2. **`thm_zmglo_simple_2cycle_free_d4_quotient_and_u1y_admissibility`**: Proves in the Lean kernel that `D_4 / (3 D_4)` (`V_lat = 81`) and `Z^4 / (3 Z^4)` (`V_lat = 81`) have `0` self-loops and `0` `2`-cycles while `D_4 / (2 D_4)` and `Z^4 / (2 Z^4)` exhibit `2`-cycle collisions, paired with exact `SM 16_L` vs `14_L` anomaly cancellation and the `D_4` admissibility spectral-gap bound.
+2. **`thm_zmglo_simple_2cycle_free_d4_quotient_and_u1y_admissibility`**: Proves in the Lean kernel that `D_4 / (3 D_4)` (`V_lat = 81`) and `Z^4 / (3 Z^4)` (`V_lat = 81`) have `0` self-loops and `0` `2`-cycles while `D_4 / (2 D_4)` (including the exact `D_4` half-sum parity condition) and `Z^4 / (2 Z^4)` exhibit `2`-cycle collisions, paired with exact `SM 16_L` vs `14_L` anomaly cancellation and the `D_4` admissibility spectral-gap bound.
 3. **`thm_zmglo_scope_boundary_continuum_gap_and_rough_chiral`**: Constructively proves (a) the reflection-positive power-law countermodel `C_pl(t) = (1 + t)^{-4}` satisfies exact `3 x 3` `H^(0)` and `2 x 2` `H^(1)` Hankel PSD at every `t : N` with `m_eff(0) = 4 ln 2 > 0` while `inf_t m_eff(t) = 0`, (b) finite-volume Cauchy-Schwarz zero-momentum contraction `1 - v_0 / (2 N_sp c_0)` vanishes as `N_sp -> infinity`, and (c) the `D_4` admissibility bound collapses at `eps = 2`.
 
 ## 5. Verbatim Verification Output
@@ -133,7 +135,7 @@ Running `test/verify/zero-momentum-glueball-sdp-and-large-volume-overlap-lab.ts`
 
 ```text
 === zero-momentum-glueball-sdp-and-large-volume-overlap-lab verifier ===
-[PASS] G01 Smoke & full JSON provenance and parameter disclosure: smoke(4 betas) + full(8 betas, 6 V=32 + 6 V=81 + 4 V=81 matched-flux rows), Landau-fixed, k_continuous=0, k_discrete=0
+[PASS] G01 Smoke & full JSON provenance and parameter disclosure: smoke(4 betas, 1 cert, 2 V=81 rows) + full(8 betas, 6 V=32 + 6 V=81 + 4 V=81 matched-flux rows), Landau-fixed, k_continuous=0, k_discrete=0
 [PASS] G02 Independent TS D4 H_0 zero-straddling, V=81 2-cycle-free quotient, and anomaly cross-check: 0 straddling triangles on H_0, I_0 matching=16/256 (0 shared 4D tris), D4/(3D4) V=81 0 self-loops & 0 2-cycles (24 distinct nbrs) vs V=32 (352 2-cycles), SM16=(0,0) vs 14L=(-6,-216)
 [PASS] G03 Part 1 zero-momentum 0++ MC Hankel PSD, SDP brackets, and broken-RP controls: 8/8 SU(2)+SU(3) MC inside zero-mom SDP brackets, all H^(0) PSD within 3 SE, m_eff monotone where resolved, SU(2) beta=1.5 smeared m_eff(0)=2.419, all broken-shift & staggered controls rejected
 [PASS] G04 Independent TS BigInt rational LDL^T verification of all zero-momentum 0++ Hankel SDP dual certs: 15/15 full 27-var SU(2) (r1, r2, C0_hi, s_sp_lo) & 18-var SU(3) (C0_hi + Schur) zero-mom 3x3 Hankel LDL^T certs bit-exact verified in TS BigInt (min pivot=1.00e-7)

@@ -99,6 +99,7 @@ interface BphzDensityRow {
   readonly mean_t_ren_abs: number
   readonly rms_t_ren_abs: number
   readonly rel_rms_t_ren_abs: number
+  readonly mean_s_bare_minus_1: number
   readonly mean_s_ren_minus_1: number
   readonly max_optical_err_s: number
   readonly max_unitarity_err_s: number
@@ -154,8 +155,12 @@ interface Part1BphzCausalScatteringAudit {
   readonly kir16_mean_drift_fraction: number
   readonly mat_bare_mean_drift_fraction: number
   readonly mat_bphz_mean_drift_fraction: number
+  readonly b_bare_mean_drift_fraction: number
+  readonly b_ren_mean_drift_fraction: number
   readonly single_ch_t_bare_drift_fraction: number
   readonly single_ch_t_ren_drift_fraction: number
+  readonly single_ch_s_bare_drift_fraction: number
+  readonly single_ch_s_ren_drift_fraction: number
   readonly dir_bare_drift_fraction: number
   readonly dir_bphz_drift_fraction: number
   readonly rms_slope_kir16: number
@@ -223,11 +228,20 @@ interface Part2Unitary2TLinksAudit {
   readonly tjunction_unprojected_dim: number
   readonly tjunction_init_2t_gauss_max_err: number
   readonly tjunction_init_ckr_gauss_max_err: number
+  readonly tjunction_step1_2t_gauss_max_err: number
+  readonly tjunction_step1_j1_link_weight: number
   readonly spin_color_locked_fermion_exchange_re: number
   readonly spin_color_locked_fermion_exchange_im: number
   readonly spin_color_locked_state_err: number
   readonly boson_untwisted_control_exchange_re: number
+  readonly boson_j1_unprojected_dim: number
+  readonly boson_j1_init_2t_gauss_max_err: number
+  readonly boson_j1_step1_2t_gauss_max_err: number
+  readonly boson_j1_init_j1_link_weight: number
+  readonly boson_j1_step1_j1_link_weight: number
   readonly boson_j1_triplet_control_exchange_re: number
+  readonly boson_j1_triplet_control_exchange_im: number
+  readonly boson_j1_triplet_state_err: number
   readonly spinor_2pi_center_phase: number
   readonly triplet_j1_2pi_center_phase: number
   readonly single_plaquette_38416_dual_err: number
@@ -440,6 +454,8 @@ function tsContinuumBphzCheck(
   readonly bBareRe: number
   readonly bRenRe: number
   readonly bRenIm: number
+  readonly tAbs: number
+  readonly sMinus1Abs: number
   readonly analyticReErr: number
   readonly opticalErr: number
   readonly unitarityErr: number
@@ -495,6 +511,8 @@ function tsContinuumBphzCheck(
     bBareRe,
     bRenRe,
     bRenIm: rho,
+    tAbs: Math.sqrt(cNormSq(t)),
+    sMinus1Abs: Math.sqrt(cNormSq(cSub(sMat, cx(1, 0)))),
     analyticReErr: Math.abs(bRenRe - exactRe),
     opticalErr: Math.abs(t.im - rho * cNormSq(t)),
     unitarityErr: Math.abs(cNormSq(sMat) - 1),
@@ -669,6 +687,7 @@ function tsCausalSet4DBphzBoostCheck(): {
 function tsCkrAndCgFusionCheck(corruptM0Factor = 1.0, flipCkrSign = false): {
   readonly ckrErr: number
   readonly bosErr: number
+  readonly bosVsNegErr: number
   readonly cgUnitErr: number
   readonly cgIntertwineErr: number
 } {
@@ -689,8 +708,11 @@ function tsCkrAndCgFusionCheck(corruptM0Factor = 1.0, flipCkrSign = false): {
     cMatMul(u2, cMatMul(u3, cMatMul(u1, cMatMul(u2, cMatMul(u3, u1)))))
   const eye8 = cMatEye(8)
   const negEye8 = eye8.map((r) => r.map((z) => cx(-z.re, -z.im)))
-  const ckrErr = cMatFrob(cMatSub(eval6(buildOps(true)), negEye8))
-  const bosErr = cMatFrob(cMatSub(eval6(buildOps(false)), eye8))
+  const ckrMat = eval6(buildOps(true))
+  const bosMat = eval6(buildOps(false))
+  const ckrErr = cMatFrob(cMatSub(ckrMat, negEye8))
+  const bosErr = cMatFrob(cMatSub(bosMat, eye8))
+  const bosVsNegErr = cMatFrob(cMatSub(bosMat, negEye8))
 
   // 4x4 unitary CG fusion block V_{1/2} (x) V_{1/2} -> V_0 (+) V_1
   const s = Math.SQRT1_2
@@ -728,7 +750,338 @@ function tsCkrAndCgFusionCheck(corruptM0Factor = 1.0, flipCkrSign = false): {
     }
   }
   const cgIntertwineErr = cMatFrob(cMatSub(cMatMul(cg, kron), cMatMul(blk, cg)))
-  return { ckrErr, bosErr, cgUnitErr, cgIntertwineErr }
+  return { ckrErr, bosErr, bosVsNegErr, cgUnitErr, cgIntertwineErr }
+}
+
+/// Live TS 4D fixed-clock D_{3,1} lattice boost-shift control (for mutant M4).
+function tsFixedClockBoostShift(): {
+  readonly nRest: number
+  readonly nBoost: number
+  readonly relBShift: number
+  readonly relTShift: number
+} {
+  const eta = 0.55
+  const ch = Math.cosh(eta)
+  const sh = Math.sinh(eta)
+  const s3 = 1 / Math.sqrt(3)
+  const ux = s3
+  const uy = s3
+  const uz = s3
+  const makeBoost = (sign: number): number[][] => {
+    const s = sign * sh
+    return [
+      [ch, s * ux, s * uy, s * uz],
+      [s * ux, 1 + (ch - 1) * ux * ux, (ch - 1) * ux * uy, (ch - 1) * ux * uz],
+      [s * uy, (ch - 1) * uy * ux, 1 + (ch - 1) * uy * uy, (ch - 1) * uy * uz],
+      [s * uz, (ch - 1) * uz * ux, (ch - 1) * uz * uy, 1 + (ch - 1) * uz * uz],
+    ]
+  }
+  const lam = makeBoost(1)
+  const lamInv = makeBoost(-1)
+  const applyMat = (m: readonly number[][], v: readonly [number, number, number, number]): [number, number, number, number] => [
+    m[0]![0]! * v[0] + m[0]![1]! * v[1] + m[0]![2]! * v[2] + m[0]![3]! * v[3],
+    m[1]![0]! * v[0] + m[1]![1]! * v[1] + m[1]![2]! * v[2] + m[1]![3]! * v[3],
+    m[2]![0]! * v[0] + m[2]![1]! * v[1] + m[2]![2]! * v[2] + m[2]![3]! * v[3],
+    m[3]![0]! * v[0] + m[3]![1]! * v[1] + m[3]![2]! * v[2] + m[3]![3]! * v[3],
+  ]
+  const applyL = (v: readonly [number, number, number, number]) => applyMat(lam, v)
+  const applyLInv = (v: readonly [number, number, number, number]) => applyMat(lamInv, v)
+  const a = 0.22
+  interface LatSite {
+    readonly pt: [number, number, number, number]
+    readonly ic: [number, number, number, number]
+  }
+  const buildD31 = (boost: boolean): LatSite[] => {
+    const sites: LatSite[] = []
+    const bound = Math.ceil(1.1 / a)
+    for (let it = -bound; it <= bound; it += 1) {
+      for (let ix = -bound; ix <= bound; ix += 1) {
+        for (let iy = -bound; iy <= bound; iy += 1) {
+          for (let iz = -bound; iz <= bound; iz += 1) {
+            if (((it + ix + iy + iz) & 1) !== 0) continue
+            const p: [number, number, number, number] = [it * a, ix * a, iy * a, iz * a]
+            const q = boost ? applyLInv(p) : p
+            const r = Math.hypot(q[1], q[2], q[3])
+            if (Math.abs(q[0]) + r < 0.5) sites.push({ pt: p, ic: [it, ix, iy, iz] })
+          }
+        }
+      }
+    }
+    sites.sort((u, v) => u.ic[0] - v.ic[0] || u.ic[1] - v.ic[1] || u.ic[2] - v.ic[2] || u.ic[3] - v.ic[3])
+    return sites
+  }
+  const evalLattice = (sites: readonly LatSite[], pVec: readonly [number, number, number, number]) => {
+    const n = sites.length
+    const lMat: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+    for (let i = 0; i < n; i += 1) {
+      for (let j = i + 1; j < n; j += 1) {
+        if (sites[j]!.ic[0] - sites[i]!.ic[0] !== 1) continue
+        const manh =
+          Math.abs(sites[j]!.ic[1] - sites[i]!.ic[1]) +
+          Math.abs(sites[j]!.ic[2] - sites[i]!.ic[2]) +
+          Math.abs(sites[j]!.ic[3] - sites[i]!.ic[3])
+        if (manh === 1) lMat[i]![j] = 1
+      }
+    }
+    const rho = 0.5 / (a * a * a * a)
+    const aScale = Math.sqrt(rho) / (2 * Math.PI * Math.sqrt(6))
+    const kr: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+    for (let j = 0; j < n; j += 1) {
+      for (let i = j - 1; i >= 0; i -= 1) {
+        let sum = 0
+        for (let k = i + 1; k <= j; k += 1) {
+          if (lMat[i]![k] === 1) sum += kr[k]![j]!
+        }
+        kr[i]![j] = aScale * lMat[i]![j]! - (2.25 * aScale / rho) * sum
+      }
+    }
+    const delta: number[][] = Array.from({ length: n }, (_, i) =>
+      Array.from({ length: n }, (_, j) => kr[i]![j]! - kr[j]![i]!),
+    )
+    const d2: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+    for (let i = 0; i < n; i += 1) {
+      for (let k = 0; k < n; k += 1) {
+        const dik = delta[i]![k]!
+        if (dik === 0) continue
+        for (let j = 0; j < n; j += 1) d2[i]![j] += dik * delta[k]![j]!
+      }
+    }
+    const hMat: number[][] = d2.map((row) => row.map((v) => -v))
+    const eig = realSymmetricJacobi(hMat)
+    const a1: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+    for (let k = 0; k < n; k += 1) {
+      const lamK = eig.values[k]!
+      if (lamK <= 1e-13) continue
+      const rt = 0.5 * Math.sqrt(lamK)
+      for (let i = 0; i < n; i += 1) {
+        const uik = eig.vectors[i]![k]! * rt
+        for (let j = 0; j < n; j += 1) a1[i]![j] += uik * eig.vectors[j]![k]!
+      }
+    }
+    const phases = sites.map((s) => -pVec[0] * s.pt[0] + pVec[1] * s.pt[1] + pVec[2] * s.pt[2] + pVec[3] * s.pt[3])
+    let bS = 0
+    let b0 = 0
+    let rhoS = 0
+    for (let i = 0; i < n; i += 1) {
+      for (let j = 0; j < n; j += 1) {
+        const cd = Math.cos(phases[i]! - phases[j]!)
+        const kb = ((kr[i]![j]! + kr[j]![i]!) * a1[i]![j]!) / rho
+        const ab = (a1[i]![j]! * a1[i]![j]! - 0.25 * delta[i]![j]! * delta[i]![j]!) / rho
+        bS += cd * kb
+        b0 += kb
+        rhoS += cd * ab
+      }
+    }
+    const bRen = (bS - b0) / n
+    const rhoEff = rhoS / n
+    const gR = 40.0
+    const t = cDiv(cx(gR, 0), cx(1 - gR * bRen, -gR * rhoEff))
+    return { bRen, tAbs: Math.sqrt(cNormSq(t)) }
+  }
+  const restPts = buildD31(false)
+  const boostPts = buildD31(true)
+  const pRest: [number, number, number, number] = [Math.sqrt(12), 0, 0, 0]
+  const r0 = evalLattice(restPts, pRest)
+  const r1 = evalLattice(boostPts, applyL(pRest))
+  return {
+    nRest: restPts.length,
+    nBoost: boostPts.length,
+    relBShift: Math.abs(r1.bRen - r0.bRen) / Math.max(Math.abs(r0.bRen), 1e-12),
+    relTShift: Math.abs(r1.tAbs - r0.tAbs) / Math.max(Math.abs(r0.tAbs), 1e-12),
+  }
+}
+
+/// Live TS 14x14 Peter-Weyl link operator W^{a, b} audit (for mutants M5 and M9).
+function tsLink14WAudit(scaleUp1: number, zeroJ1: boolean): {
+  readonly avgJ1FusionWeight: number
+  readonly sumRuleJhalf: number
+  readonly expiUnitarityErr: number
+} {
+  const cg = (mTot: number, a: number, m: number): number => {
+    if (mTot === 0 && a === 0 && m === 0) return 1
+    if (mTot === 1 && a === 0 && m === 1) return Math.SQRT1_2
+    if (mTot === 1 && a === 1 && m === 0) return Math.SQRT1_2
+    if (mTot === 2 && a === 1 && m === 1) return 1
+    return 0
+  }
+  const eps = (a: number, b: number): number => (a === 0 && b === 1 ? 1 : a === 1 && b === 0 ? -1 : 0)
+  const buildW = (a: number, b: number): CMat => {
+    const m = cMatZero(14)
+    const invS2 = Math.SQRT1_2
+    const s23 = Math.sqrt(2 / 3)
+    m[1 + 2 * a + b]![0] = cx(invS2, 0)
+    m[0]![1 + 2 * (1 - a) + (1 - b)] = cx(invS2 * eps(a, 1 - a) * eps(b, 1 - b), 0)
+    if (!zeroJ1) {
+      for (let ml = 0; ml < 2; ml += 1) {
+        for (let mr = 0; mr < 2; mr += 1) {
+          const col = 1 + 2 * ml + mr
+          for (let bl = 0; bl < 3; bl += 1) {
+            const cl = cg(bl, a, ml)
+            if (cl === 0) continue
+            for (let br = 0; br < 3; br += 1) {
+              const cr = cg(br, b, mr)
+              if (cr === 0) continue
+              m[5 + 3 * bl + br]![col] = cx(scaleUp1 * s23 * cl * cr, 0)
+            }
+          }
+        }
+      }
+      const sgn = (a === 0 ? 1 : -1) * (b === 0 ? 1 : -1)
+      for (let bl = 0; bl < 3; bl += 1) {
+        for (let br = 0; br < 3; br += 1) {
+          const col = 5 + 3 * bl + br
+          for (let mlp = 0; mlp < 2; mlp += 1) {
+            const cl = cg(bl, 1 - a, mlp)
+            if (cl === 0) continue
+            for (let mrp = 0; mrp < 2; mrp += 1) {
+              const cr = cg(br, 1 - b, mrp)
+              if (cr === 0) continue
+              m[1 + 2 * mlp + mrp]![col] = cx(sgn * s23 * cl * cr, 0)
+            }
+          }
+        }
+      }
+    }
+    return m
+  }
+  const ws: CMat[][] = [
+    [buildW(0, 0), buildW(0, 1)],
+    [buildW(1, 0), buildW(1, 1)],
+  ]
+  let tot0 = 0
+  let tot1 = 0
+  for (let a = 0; a < 2; a += 1) {
+    for (let b = 0; b < 2; b += 1) {
+      for (let c = 0; c < 2; c += 1) {
+        for (let d = 0; d < 2; d += 1) {
+          const p = cMatMul(ws[c]![d]!, ws[a]![b]!)
+          tot0 += cNormSq(p[0]![0]!)
+          for (let r = 5; r < 14; r += 1) tot1 += cNormSq(p[r]![0]!)
+        }
+      }
+    }
+  }
+  const avgJ1FusionWeight = tot1 / (tot0 + tot1)
+  let sumRuleJhalf = 0
+  for (let a = 0; a < 2; a += 1) {
+    for (let b = 0; b < 2; b += 1) {
+      const wdw = cMatMul(cMatDag(ws[a]![b]!), ws[a]![b]!)
+      sumRuleJhalf += wdw[1]![1]!.re
+    }
+  }
+  // Test exp(i * 0.65 * H_link) where H_link = W^{0,0} + W^{1,1} (Hermitian iff scaleUp1 = 1.0!)
+  // Because (W^{0,0})^dag = W^{1,1} by exact pseudoreality only when j=1/2 <-> j=1 amplitudes match!
+  const hLink = cMatZero(14)
+  for (let r = 0; r < 14; r += 1) {
+    for (let c = 0; c < 14; c += 1) {
+      hLink[r]![c] = cAdd(ws[0]![0]![r]![c]!, ws[1]![1]![r]![c]!)
+    }
+  }
+  // Compute U = exp(i * 0.65 * hLink) via 20-term Taylor series
+  let uMat = cMatEye(14)
+  let term = cMatEye(14)
+  for (let k = 1; k <= 20; k += 1) {
+    const prod = cMatMul(term, hLink)
+    const fac = cx(0, 0.65 / k)
+    term = prod.map((row) => row.map((z) => cMul(z, fac)))
+    for (let r = 0; r < 14; r += 1) {
+      for (let c = 0; c < 14; c += 1) {
+        uMat[r]![c] = cAdd(uMat[r]![c]!, term[r]![c]!)
+      }
+    }
+  }
+  const expiUnitarityErr = cMatFrob(cMatSub(cMatMul(cMatDag(uMat), uMat), cMatEye(14)))
+  return { avgJ1FusionWeight, sumRuleJhalf, expiUnitarityErr }
+}
+
+/// Live TS 2-link effective spin-channel string-breaking diagonalization (for mutant M10).
+function tsTwoLinkStringBreaking(allowDynamical: boolean): {
+  readonly v2: number
+  readonly midFlux: number
+  readonly nq: number
+} {
+  const casimir = (tj: number): number => (tj === 0 ? 0 : tj === 1 ? 0.75 : 2.0)
+  const triOk = (a: number, b: number, c: number): boolean =>
+    (a + b + c) % 2 === 0 && a + b >= c && a + c >= b && b + c >= a
+  const fuseOk = (a: number, b: number, c: number, d: number): boolean => {
+    if ((a + b + c + d) % 2 !== 0) return false
+    for (let k = 0; k <= 4; k += 1) {
+      if (triOk(a, b, k) && triOk(c, d, k)) return true
+    }
+    return false
+  }
+  const solve = (rSep: number) => {
+    const ext = [0, 0, 0]
+    if (rSep > 0) {
+      ext[0] = 1
+      ext[rSep] = 1
+    }
+    const basis: [number, number, number, number, number][] = []
+    const map = new Map<string, number>()
+    const maskLim = allowDynamical ? 8 : 1
+    for (let j0 = 0; j0 <= 2; j0 += 1) {
+      for (let j1 = 0; j1 <= 2; j1 += 1) {
+        for (let m = 0; m < maskLim; m += 1) {
+          const n0 = m & 1
+          const n1 = (m >> 1) & 1
+          const n2 = (m >> 2) & 1
+          if (
+            fuseOk(0, j0, ext[0]!, n0) &&
+            fuseOk(j0, j1, ext[1]!, n1) &&
+            fuseOk(j1, 0, ext[2]!, n2)
+          ) {
+            const st: [number, number, number, number, number] = [j0, j1, n0, n1, n2]
+            map.set(st.join(','), basis.length)
+            basis.push(st)
+          }
+        }
+      }
+    }
+    const dim = basis.length
+    const h: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
+    const gE2 = 2.0
+    const mQ = 0.9
+    const gH = allowDynamical ? 0.3 : 0.0
+    for (let col = 0; col < dim; col += 1) {
+      const [j0, j1, n0, n1, n2] = basis[col]!
+      h[col]![col] = gE2 * (casimir(j0) + casimir(j1)) + mQ * (n0 + n1 + n2)
+      const links = [j0, j1]
+      const ns = [n0, n1, n2]
+      for (let e = 0; e < 2; e += 1) {
+        const ns2 = [...ns]
+        ns2[e] = ns2[e]! ^ 1
+        ns2[e + 1] = ns2[e + 1]! ^ 1
+        for (const d of [-1, 1]) {
+          const nw = links[e]! + d
+          if (nw < 0 || nw > 2) continue
+          const l2 = [...links]
+          l2[e] = nw
+          const key = `${l2[0]},${l2[1]},${ns2[0]},${ns2[1]},${ns2[2]}`
+          const row = map.get(key)
+          if (row !== undefined) {
+            const wAmp = links[e] === 0 || nw === 0 ? Math.SQRT1_2 : Math.sqrt(2 / 3)
+            h[row]![col] -= gH * wAmp
+          }
+        }
+      }
+    }
+    const eig = realSymmetricJacobi(h)
+    let bestK = 0
+    for (let k = 1; k < dim; k += 1) {
+      if (eig.values[k]! < eig.values[bestK]!) bestK = k
+    }
+    let midFlux = 0
+    let nq = 0
+    for (let i = 0; i < dim; i += 1) {
+      const p = eig.vectors[i]![bestK]! * eig.vectors[i]![bestK]!
+      midFlux += p * casimir(basis[i]![1]!)
+      nq += p * (basis[i]![2]! + basis[i]![3]! + basis[i]![4]!)
+    }
+    return { e0: eig.values[bestK]!, midFlux, nq }
+  }
+  const vac = solve(0)
+  const sep = solve(2)
+  return { v2: sep.e0 - vac.e0, midFlux: sep.midFlux, nq: sep.nq }
 }
 
 // =================================================================================================
@@ -810,11 +1163,20 @@ function auditRustReport(report: FullReport, isFull: boolean): void {
   assert(p2.tjunction_unprojected_dim === 1_843_968, `${tag}: T-junction unprojected dim must be 1,843,968`)
   assert(p2.tjunction_init_2t_gauss_max_err <= 1e-13, `${tag}: T-junction init 2T Gauss`)
   assert(p2.tjunction_init_ckr_gauss_max_err <= 1e-14, `${tag}: T-junction init CKR Gauss`)
+  assert(p2.tjunction_step1_2t_gauss_max_err <= 1e-13, `${tag}: T-junction step1 2T Gauss`)
+  assert(Number.isFinite(p2.tjunction_step1_j1_link_weight) && p2.tjunction_step1_j1_link_weight >= 0, `${tag}: T-junction step1 j=1 link weight`)
   assertClose(p2.spin_color_locked_fermion_exchange_re, -1.0, 1e-12, `${tag} spin-color CKR exchange Re`)
   assertClose(p2.spin_color_locked_fermion_exchange_im, 0.0, 1e-12, `${tag} spin-color CKR exchange Im`)
   assert(p2.spin_color_locked_state_err <= 1e-12, `${tag}: T-junction braid state err`)
   assertClose(p2.boson_untwisted_control_exchange_re, 1.0, 1e-12, `${tag} boson untwisted control`)
-  assertClose(p2.boson_j1_triplet_control_exchange_re, 1.0, 1e-12, `${tag} boson j=1 control`)
+  assert(p2.boson_j1_unprojected_dim === 148_176, `${tag}: independent j=1 boson T-junction dim must be 148,176`)
+  assert(p2.boson_j1_init_2t_gauss_max_err <= 1e-13, `${tag}: j=1 boson init 2T Gauss`)
+  assert(p2.boson_j1_step1_2t_gauss_max_err <= 1e-13, `${tag}: j=1 boson step1 2T Gauss`)
+  assertClose(p2.boson_j1_init_j1_link_weight, 1.0, 1e-13, `${tag} j=1 boson init link weight`)
+  assertClose(p2.boson_j1_step1_j1_link_weight, 1.0, 1e-13, `${tag} j=1 boson step1 link weight`)
+  assertClose(p2.boson_j1_triplet_control_exchange_re, 1.0, 1e-12, `${tag} boson j=1 control Re`)
+  assertClose(p2.boson_j1_triplet_control_exchange_im, 0.0, 1e-12, `${tag} boson j=1 control Im`)
+  assert(p2.boson_j1_triplet_state_err <= 1e-12, `${tag}: j=1 boson braid state err`)
   assertClose(p2.spinor_2pi_center_phase, -1.0, 1e-14, `${tag} spinor 2pi center`)
   assertClose(p2.triplet_j1_2pi_center_phase, 1.0, 1e-14, `${tag} triplet j=1 2pi center`)
 
@@ -876,9 +1238,11 @@ async function main(): Promise<void> {
     )
   }
   console.log(
-    `  Drifts (128->1024): kIR16=${fmtFix(100 * p1.kir16_mean_drift_fraction, 1)}%, ` +
+    `  Drifts (128->1024, matched g_R=${p1.renormalized_coupling_g_r}): kIR16=${fmtFix(100 * p1.kir16_mean_drift_fraction, 1)}%, ` +
       `mat_bare=${fmtFix(100 * p1.mat_bare_mean_drift_fraction, 1)}%, mat_bphz=${fmtFix(100 * p1.mat_bphz_mean_drift_fraction, 1)}%, ` +
+      `B_bare=${fmtFix(100 * p1.b_bare_mean_drift_fraction, 1)}%, B_ren=${fmtFix(100 * p1.b_ren_mean_drift_fraction, 1)}%, ` +
       `T_bare=${fmtFix(100 * p1.single_ch_t_bare_drift_fraction, 1)}%, T_ren=${fmtFix(100 * p1.single_ch_t_ren_drift_fraction, 1)}%, ` +
+      `|S_bare-1|=${fmtFix(100 * p1.single_ch_s_bare_drift_fraction, 1)}%, |S_ren-1|=${fmtFix(100 * p1.single_ch_s_ren_drift_fraction, 1)}%, ` +
       `dir_bare=${fmtFix(100 * p1.dir_bare_drift_fraction, 1)}%, dir_bphz=${fmtFix(100 * p1.dir_bphz_drift_fraction, 1)}%`,
   )
   console.log(
@@ -910,8 +1274,13 @@ async function main(): Promise<void> {
   )
   console.log(
     `  Spin-color 3D T-junction(1843968): init_2T=${fmtExp(p2.tjunction_init_2t_gauss_max_err)}, init_CKR=${fmtExp(p2.tjunction_init_ckr_gauss_max_err)}, ` +
-      `exch=${fmtFix(p2.spin_color_locked_fermion_exchange_re, 12)}, bos=${fmtFix(p2.boson_untwisted_control_exchange_re, 12)}, ` +
-      `j1_bos=${fmtFix(p2.boson_j1_triplet_control_exchange_re, 12)}, 2pi=(1/2:${fmtFix(p2.spinor_2pi_center_phase, 1)}, 1:${fmtFix(p2.triplet_j1_2pi_center_phase, 1)})`,
+      `step1_2T=${fmtExp(p2.tjunction_step1_2t_gauss_max_err)}, step1_j1_w=${fmtFix(p2.tjunction_step1_j1_link_weight, 4)}, ` +
+      `exch=${fmtFix(p2.spin_color_locked_fermion_exchange_re, 12)}, bos=${fmtFix(p2.boson_untwisted_control_exchange_re, 12)}`,
+  )
+  console.log(
+    `  Independent j=1 2-boson 3D T-junction(${p2.boson_j1_unprojected_dim}): init_2T=${fmtExp(p2.boson_j1_init_2t_gauss_max_err)}, ` +
+      `step1_2T=${fmtExp(p2.boson_j1_step1_2t_gauss_max_err)}, j1_w=(${fmtFix(p2.boson_j1_init_j1_link_weight, 4)},${fmtFix(p2.boson_j1_step1_j1_link_weight, 4)}), ` +
+      `exch=${fmtFix(p2.boson_j1_triplet_control_exchange_re, 12)}, state_err=${fmtExp(p2.boson_j1_triplet_state_err)}, 2pi=(1/2:${fmtFix(p2.spinor_2pi_center_phase, 1)}, 1:${fmtFix(p2.triplet_j1_2pi_center_phase, 1)})`,
   )
   console.log(
     `  Casimir 8/3 (dual_38416=${fmtExp(p2.single_plaquette_38416_dual_err)}, gB0_ratio=${fmtFix(p2.analytic_gb0_casimir_ratio, 8)}):`,
@@ -947,6 +1316,11 @@ async function main(): Promise<void> {
   assert(tsAlg.ckrErr < 1e-14 && tsAlg.bosErr < 1e-14, `TS CKR/boson 6-step err`)
   assert(tsAlg.cgUnitErr < 1e-14 && tsAlg.cgIntertwineErr < 1e-14, `TS 4x4 CG fusion unitarity/intertwining`)
 
+  const tsLink14 = tsLink14WAudit(1.0, false)
+  assertClose(tsLink14.avgJ1FusionWeight, 0.75, 1e-13, `TS 14x14 W fusion j=1 weight`)
+  assertClose(tsLink14.sumRuleJhalf, 2.0, 1e-13, `TS 14x14 W sum rule j=1/2`)
+  assert(tsLink14.expiUnitarityErr < 1e-12, `TS 14x14 W exp(i g H) unitarity ${tsLink14.expiUnitarityErr}`)
+
   console.log('[PASS] GATE-2: Independent Dual-Method TypeScript Cross-Checks')
   console.log(
     `  TS cont BPHZ err@320=${fmtExp(tsCont320.analyticReErr)}, opt=${fmtExp(tsCont320.opticalErr)}, unit=${fmtExp(tsCont320.unitarityErr)}`,
@@ -955,7 +1329,7 @@ async function main(): Promise<void> {
     `  TS 4D CS(N=20) boost: dC=${tsCs.causalDiff}, dL=${tsCs.linkDiff}, dB_ren=${fmtExp(tsCs.bRenDrift)}, dT_ren=${fmtExp(tsCs.tRenDrift)}, min_eig=${fmtExp(tsCs.minEigA)}`,
   )
   console.log(
-    `  TS CKR/CG: ckr_err=${fmtExp(tsAlg.ckrErr)}, bos_err=${fmtExp(tsAlg.bosErr)}, cg_unit=${fmtExp(tsAlg.cgUnitErr)}, cg_2T=${fmtExp(tsAlg.cgIntertwineErr)}`,
+    `  TS CKR/CG/14-dim W: ckr_err=${fmtExp(tsAlg.ckrErr)}, bos_err=${fmtExp(tsAlg.bosErr)}, cg_unit=${fmtExp(tsAlg.cgUnitErr)}, cg_2T=${fmtExp(tsAlg.cgIntertwineErr)}, w_j1=${fmtFix(tsLink14.avgJ1FusionWeight, 4)}, w_unit=${fmtExp(tsLink14.expiUnitarityErr)}`,
   )
   console.log('')
 
@@ -993,7 +1367,7 @@ async function main(): Promise<void> {
     assert(!re.test(strippedLean), `Lean module contains banned token: ${label}`)
   }
 
-  const tempPrefixRe = /\b(?:round16|track16|frontier16|r16)\b/i
+  const tempPrefixRe = /\b(?:round|track|frontier)[\s_-]*\d+\b|\br16\b/i
   const filesToScan = [LEAN_MODULE_PATH, RUST_SRC_PATH]
   if (existsSync(NOTE_PATH)) filesToScan.push(NOTE_PATH)
   for (const fp of filesToScan) {
@@ -1005,7 +1379,7 @@ async function main(): Promise<void> {
   )
   console.log('')
 
-  // GATE 4: Live Perturbed-Computation Negative-Control Mutant Suite (10/10 killed)
+  // GATE 4: Live Perturbed-Computation Negative-Control Mutant Suite (10/10 killed, every mutant runs live TS)
   const mutants: readonly MutantCase[] = [
     {
       id: 'M1',
@@ -1031,26 +1405,38 @@ async function main(): Promise<void> {
     {
       id: 'M3',
       name: 'free-g0-control-has-zero-scattering',
-      description: 'Setting g_R=0 gives T_ren=0 and S_ren=1, failing nontrivial scattering check',
+      description: 'Live TS and Rust g_R=0 controls yield T_ren=0 and S_ren=1, failing nontrivial scattering',
       run: () => {
-        assertNumericMutantRejected(p1.free_control_t_ren_abs, 1.0, 0.5, 'M3-free-t')
-        assertNumericMutantRejected(p1.free_control_s_minus_1_abs, 0.5, 0.25, 'M3-free-s')
+        const freeTs = tsContinuumBphzCheck(12.0, 1.5, 0.0, 320.0, false)
+        assert(
+          Number.isFinite(freeTs.tAbs) && Number.isFinite(freeTs.sMinus1Abs),
+          `M3-ts-free must produce finite numbers, got tAbs=${freeTs.tAbs}, sMinus1Abs=${freeTs.sMinus1Abs}`,
+        )
+        assertNumericMutantRejected(freeTs.tAbs, 1.0, 0.5, 'M3-ts-free-t')
+        assertNumericMutantRejected(freeTs.sMinus1Abs, 0.5, 0.25, 'M3-ts-free-s')
+        assertNumericMutantRejected(p1.free_control_t_ren_abs, 1.0, 0.5, 'M3-rust-free-t')
+        assertNumericMutantRejected(p1.free_control_s_minus_1_abs, 0.5, 0.25, 'M3-rust-free-s')
       },
     },
     {
       id: 'M4',
       name: 'fixed-clock-d31-lattice-breaks-boost-invariance',
-      description: 'Fixed-clock 4D D_{3,1} lattice suffers preferred-frame shift under Lambda_111 boost',
+      description: 'Live TS and Rust 4D D_{3,1} fixed-clock lattices suffer preferred-frame shift under Lambda_111',
       run: () => {
-        const shift = Math.max(p1.fixed_clock_control.relative_sigma_shift, p1.fixed_clock_control.relative_t_shift)
-        assertNumericMutantRejected(shift, 0, 0.05, 'M4-fixed-clock-shift')
+        const tsFc = tsFixedClockBoostShift()
+        const tsShift = Math.max(tsFc.relBShift, tsFc.relTShift)
+        assertNumericMutantRejected(tsShift, 0, 0.05, 'M4-ts-fixed-clock-shift')
+        const rustShift = Math.max(p1.fixed_clock_control.relative_sigma_shift, p1.fixed_clock_control.relative_t_shift)
+        assertNumericMutantRejected(rustShift, 0, 0.05, 'M4-rust-fixed-clock-shift')
       },
     },
     {
       id: 'M5',
       name: 'broken-asymmetric-cg-breaks-2t-link-unitarity',
-      description: 'Scaling 1/2->1 CG amplitude asymmetrically by 1.25 breaks U_hop^dag U_hop = I',
+      description: 'Live TS 14x14 W and Rust 224-dim edge asymmetric CG scaling (1.25) break exp(i g H) unitarity',
       run: () => {
+        const badW = tsLink14WAudit(1.25, false)
+        assertNumericMutantRejected(badW.expiUnitarityErr, 0, 1e-4, 'M5-ts-14dim-asym-unit')
         assertNumericMutantRejected(p2.broken_cg_asymmetric_unitarity_violation, 0, 1e-4, 'M5-rust-asym-unit')
       },
     },
@@ -1068,10 +1454,12 @@ async function main(): Promise<void> {
     {
       id: 'M7',
       name: 'boson-control-lacks-fermionic-exchange-sign',
-      description: 'Removing Z_2 CKR flux attachment flips 3D T-junction exchange from -1 to +1',
+      description: 'Live TS untwisted 6-step algebra and Rust untwisted + independent j=1 triplet braids give +1, not -1',
       run: () => {
-        assertNumericMutantRejected(p2.boson_untwisted_control_exchange_re, -1.0, 1e-6, 'M7-boson-untwisted')
-        assertNumericMutantRejected(p2.boson_j1_triplet_control_exchange_re, -1.0, 1e-6, 'M7-boson-j1')
+        const tsBos = tsCkrAndCgFusionCheck(1.0, false)
+        assertNumericMutantRejected(tsBos.bosVsNegErr, 0, 1e-6, 'M7-ts-boson-vs-minus-eye')
+        assertNumericMutantRejected(p2.boson_untwisted_control_exchange_re, -1.0, 1e-6, 'M7-rust-boson-untwisted')
+        assertNumericMutantRejected(p2.boson_j1_triplet_control_exchange_re, -1.0, 1e-6, 'M7-rust-boson-j1')
       },
     },
     {
@@ -1086,20 +1474,25 @@ async function main(): Promise<void> {
     {
       id: 'M9',
       name: 'j1-triplet-sector-cannot-be-zeroed-out',
-      description: 'Truncating back to j<=1/2 (zeroing j=1) fails the 3/4 triplet fusion weight and dynamical j=1 population gates',
+      description: 'Live TS 14x14 W with j=1 rows zeroed drops fusion weight 0.75->0 and j=1/2 sum rule 2.0->0.5',
       run: () => {
-        assertNumericMutantRejected(0.0, p2.fusion_avg_j1_triplet_weight, 0.1, 'M9-zero-j1-fusion')
-        assertNumericMutantRejected(0.0, p2.hinge_dynamical_j1_population_from_vac, 0.005, 'M9-zero-j1-hinge')
+        const truncW = tsLink14WAudit(1.0, true)
+        assertNumericMutantRejected(truncW.avgJ1FusionWeight, p2.fusion_avg_j1_triplet_weight, 0.1, 'M9-ts-zero-j1-fusion')
+        assertNumericMutantRejected(truncW.sumRuleJhalf, p2.sum_rule_jhalf_val, 0.1, 'M9-ts-zero-j1-sumrule')
       },
     },
     {
       id: 'M10',
       name: 'quenched-chain-lacks-dynamical-string-breaking',
-      description: 'Quenched static-source chain at R=4 stays confining (V=6.0, flux=0.75) instead of screening',
+      description: 'Live TS 2-link and Rust 4-link quenched chains remain confining instead of dynamical screening',
       run: () => {
+        const tsQuenched = tsTwoLinkStringBreaking(false)
+        const tsDyn = tsTwoLinkStringBreaking(true)
+        assertMutantRejected(() => tsQuenched.midFlux < 0.25, 'M10-ts-quenched-mid-flux')
+        assertNumericMutantRejected(tsQuenched.v2, tsDyn.v2, 0.5, 'M10-ts-quenched-vs-dyn')
         const sb4 = p2.string_breaking_rows[3]!
-        assertMutantRejected(() => sb4.quenched_mid_flux < 0.25, 'M10-quenched-mid-flux')
-        assertNumericMutantRejected(sb4.quenched_v, sb4.dynamical_v, 1.0, 'M10-quenched-vs-dyn')
+        assertMutantRejected(() => sb4.quenched_mid_flux < 0.25, 'M10-rust-quenched-mid-flux')
+        assertNumericMutantRejected(sb4.quenched_v, sb4.dynamical_v, 1.0, 'M10-rust-quenched-vs-dyn')
       },
     },
   ]

@@ -4768,28 +4768,49 @@ fn rs1_kaon_r4_profile_factor_analytic(c1: f64, c2: f64) -> f64 {
     (3.0 - c1 - c2) / (p1 * p2 * p12)
 }
 
-/// Independent composite 16-point Gauss-Legendre numerical check of `R_4(c_1, c_2)` on `(0, 1]^2`
-/// via smooth exponential substitution `x = e^{-y}` (`y in [0, 42 / p]`), removing fractional-power
-/// derivative singularities at `x = 0`.
-fn rs1_kaon_r4_profile_factor_gl16(
+/// Independent genuine 2D tensor-product composite Gauss-Legendre numerical check of `R_4(c_1, c_2)`
+/// directly integrating `u^{-2 c_1} v^{-2 c_2} (min(u, v)^2 / 2)` over `(u, v) in (0, 1]^2` without
+/// algebraic pre-factoring. Splitting at the diagonal `u = v` in smooth log-warped coordinates
+/// `y_1 = -ln(u), y_2 = -ln(v) in [0, inf)`:
+/// - Triangle A (`0 < u < v <= 1`, `y_2 = s * y_1`, `s in [0, 1]`):
+///   `int_0^inf dy_1 int_0^1 ds (0.5 * y_1) * exp((2 c_1 - 3) y_1 + (2 c_2 - 1) s y_1)`
+/// - Triangle B (`0 < v < u <= 1`, `y_1 = s * y_2`, `s in [0, 1]`):
+///   `int_0^inf dy_2 int_0^1 ds (0.5 * y_2) * exp((2 c_1 - 1) s y_2 + (2 c_2 - 3) y_2)`
+fn rs1_kaon_r4_profile_factor_2d_gl16(
     gl_nodes: &[f64; 16],
     gl_weights: &[f64; 16],
     c1: f64,
     c2: f64,
 ) -> f64 {
-    let gl_exp_int = |p: f64| -> f64 {
-        let y_max = 42.0 / p;
-        let n_panels = 4usize;
-        let dy = y_max / (n_panels as f64);
+    let integrate_triangle = |alpha_outer: f64, alpha_inner: f64, min_decay_rate: f64| -> f64 {
+        let y_max = 45.0 / min_decay_rate;
+        let n_y_panels = 6usize;
+        let n_s_panels = 2usize;
+        let dy = y_max / (n_y_panels as f64);
+        let ds = 1.0 / (n_s_panels as f64);
         let mut acc = 0.0;
-        for panel in 0..n_panels {
-            let a = (panel as f64) * dy;
-            let b = a + dy;
-            let half = 0.5 * (b - a);
-            let mid = 0.5 * (a + b);
-            for i in 0..16 {
-                let y = mid + half * gl_nodes[i];
-                acc += half * gl_weights[i] * (-p * y).exp();
+        for py in 0..n_y_panels {
+            let ya = (py as f64) * dy;
+            let yb = ya + dy;
+            let hy = 0.5 * (yb - ya);
+            let my = 0.5 * (ya + yb);
+            for iy in 0..16 {
+                let y = my + hy * gl_nodes[iy];
+                let wy = hy * gl_weights[iy];
+                let mut inner_acc = 0.0;
+                for ps in 0..n_s_panels {
+                    let sa = (ps as f64) * ds;
+                    let sb = sa + ds;
+                    let hs = 0.5 * (sb - sa);
+                    let ms = 0.5 * (sa + sb);
+                    for is in 0..16 {
+                        let s = ms + hs * gl_nodes[is];
+                        let ws = hs * gl_weights[is];
+                        let exponent = alpha_outer * y + alpha_inner * s * y;
+                        inner_acc += ws * 0.5 * y * exponent.exp();
+                    }
+                }
+                acc += wy * inner_acc;
             }
         }
         acc
@@ -4797,7 +4818,9 @@ fn rs1_kaon_r4_profile_factor_gl16(
     let p1 = 3.0 - 2.0 * c1;
     let p2 = 3.0 - 2.0 * c2;
     let p12 = 4.0 - 2.0 * c1 - 2.0 * c2;
-    gl_exp_int(p12) * 0.5 * (gl_exp_int(p1) + gl_exp_int(p2))
+    let tri_a = integrate_triangle(2.0 * c1 - 3.0, 2.0 * c2 - 1.0, p1.min(p12));
+    let tri_b = integrate_triangle(2.0 * c2 - 3.0, 2.0 * c1 - 1.0, p2.min(p12));
+    tri_a + tri_b
 }
 
 /// Exact Bessel function `J_nu(x)` via convergent power series for small/moderate `x <= 12`.
@@ -4932,7 +4955,7 @@ struct Rs1PhenomenologyAuditReport {
     dual_method_zbbl_integral_max_rel_err: f64,
     dual_method_r4_integral_max_rel_err: f64,
     utfit_im_c4k_bound_tev_inv2: f64,
-    min_m_kk_bare_t_alone_95cl_tev: f64,
+    min_m_kk_bare_st_95cl_tev: f64,
     min_m_kk_custodial_s_alone_95cl_tev: f64,
     min_m_kk_custodial_st_tree_95cl_tev: f64,
     min_m_kk_zbbl_bare_c0_tev: f64,
@@ -4970,11 +4993,11 @@ fn eval_rs1_mkk_point(
     let dchi2_cust_tree = ewpt_st_delta_chi2(s_rs1_tree, t_custodial_tree);
     let dchi2_cust_1loop = ewpt_st_delta_chi2(s_rs1_tree, 0.05);
 
-    // 2. Z -> b_L bbar_L non-universal shift (bare vs P_LR custodial = 0)
+    // 2. Z -> b_L bbar_L non-universal shift (bare negative shift vs P_LR custodial = 0)
     let i_c7_24 = rs1_nonuniversal_zbbl_integral_analytic(7.0 / 24.0, l_warp, eps);
     let i_c0 = rs1_nonuniversal_zbbl_integral_analytic(0.0, l_warp, eps);
-    let dgbl_bare_c7_24 = (mz_tev * mz_tev / m_kk2) * i_c7_24;
-    let dgbl_bare_c0 = (mz_tev * mz_tev / m_kk2) * i_c0;
+    let dgbl_bare_c7_24 = -(mz_tev * mz_tev / m_kk2) * i_c7_24;
+    let dgbl_bare_c0 = -(mz_tev * mz_tev / m_kk2) * i_c0;
     let dgbl_cust = 0.0;
 
     // 3. Minimal RS1 Kaon Mixing eps_K (tree-level KK-gluon Q_4 Wilson coefficient)
@@ -5021,8 +5044,8 @@ fn eval_rs1_mkk_point(
     let pass_bare_st = dchi2_bare <= CHI2_95_2DOF;
     let pass_cust_tree_st = dchi2_cust_tree <= CHI2_95_2DOF;
     let pass_cust_1loop_st = dchi2_cust_1loop <= CHI2_95_2DOF;
-    let pass_zbbl_c7_24 = dgbl_bare_c7_24 <= LEP_DELTA_GBL_95_BOUND;
-    let pass_zbbl_c0 = dgbl_bare_c0 <= LEP_DELTA_GBL_95_BOUND;
+    let pass_zbbl_c7_24 = dgbl_bare_c7_24.abs() <= LEP_DELTA_GBL_95_BOUND;
+    let pass_zbbl_c0 = dgbl_bare_c0.abs() <= LEP_DELTA_GBL_95_BOUND;
     let pass_epsk_y3 = ratio_y3 <= 1.0;
     let pass_epsk_y1 = ratio_y1 <= 1.0;
     let pass_epsk_p11 = ratio_p11 <= 1.0;
@@ -5098,14 +5121,14 @@ fn run_rs1_phenomenology_audit(
     let mut max_rel_r4 = 0.0f64;
     for &(c1, c2) in &[(14.0 / 24.0, 15.0 / 24.0), (0.5, 0.5), (0.25, 0.625)] {
         let a = rs1_kaon_r4_profile_factor_analytic(c1, c2);
-        let g = rs1_kaon_r4_profile_factor_gl16(gl_nodes, gl_weights, c1, c2);
+        let g = rs1_kaon_r4_profile_factor_2d_gl16(gl_nodes, gl_weights, c1, c2);
         let re = (a - g).abs() / a.abs().max(1e-15);
         if re > max_rel_r4 {
             max_rel_r4 = re;
         }
     }
     assert!(max_rel_zbbl < 1e-11, "Analytic vs GL16 Z->bb mismatch: {max_rel_zbbl}");
-    assert!(max_rel_r4 < 1e-11, "Analytic vs GL16 R_4 mismatch: {max_rel_r4}");
+    assert!(max_rel_r4 < 1e-11, "Analytic vs 2D GL16 R_4 mismatch: {max_rel_r4}");
 
     let scan_grid: Vec<(&str, f64)> = vec![
         ("L5_34_baseline_3p46TeV", m_kk_34_tev),
@@ -5208,7 +5231,7 @@ fn run_rs1_phenomenology_audit(
             base_pt.m_kk_gluon_pp_tev, base_pt.m_kk_graviton_tev, base_pt.nda_5d_lambda_over_k_su5
         ),
         format!(
-            "FALSIFIED at M_KK=3.46 TeV: Bare non-custodial RS1 fails PDG 2024 EWPT catastrophically (T_bare = {:.3}, Delta chi^2 = {:.1} >> 5.99; requires M_KK >= {:.2} TeV) and bare Z->b_L bbar_L fails for c_Q3 = 0 (delta g_bL/g_bL = {:.2e} > 2.5e-3).",
+            "FALSIFIED at M_KK=3.46 TeV: Bare non-custodial RS1 fails PDG 2024 EWPT catastrophically (T_bare = {:.3}, Delta chi^2 = {:.1} >> 5.99; requires M_KK >= {:.2} TeV) and bare Z->b_L bbar_L fails for c_Q3 = 0 (delta g_bL/g_bL = {:.2e}, |delta g_bL/g_bL| > 2.5e-3).",
             base_pt.t_bare_tree, base_pt.delta_chi2_bare_st, min_mkk_bare_t, base_pt.delta_gbl_over_gbl_bare_c0
         ),
         format!(
@@ -5232,7 +5255,7 @@ fn run_rs1_phenomenology_audit(
         dual_method_zbbl_integral_max_rel_err: max_rel_zbbl,
         dual_method_r4_integral_max_rel_err: max_rel_r4,
         utfit_im_c4k_bound_tev_inv2: UTFIT_IM_C4K_BOUND_TEV_INV2,
-        min_m_kk_bare_t_alone_95cl_tev: min_mkk_bare_t,
+        min_m_kk_bare_st_95cl_tev: min_mkk_bare_t,
         min_m_kk_custodial_s_alone_95cl_tev: min_mkk_cust_s_alone,
         min_m_kk_custodial_st_tree_95cl_tev: min_mkk_cust_st_tree,
         min_m_kk_zbbl_bare_c0_tev: min_mkk_zbbl_bare_c0,
@@ -5334,11 +5357,13 @@ fn main() {
     for code in &hw_codes {
         let (rep, xs, zs) = compile_code_dual_aod(code);
         eprintln!(
-            "DUAL-AOD {:39} | single={:3} batches -> dual={:2} slots ({:.2}x) | crossings=0 bystanders=0 coll=0",
+            "DUAL-AOD {:39} | single={:3} batches -> dual={:2} slots ({:.2}x) | crossings=0 bystanders=0 endpoint_coll=0 midflight={} min_clear={:.2}um",
             code.id,
             rep.single_aod_total_batches,
             rep.dual_aod_total_slots,
             rep.dual_vs_single_slot_ratio,
+            rep.total_midflight_collisions_verified,
+            rep.min_inter_aod_clearance_um,
         );
         part1b_compilations.push(rep);
         compiled_scheds.push((xs, zs));
@@ -5408,14 +5433,14 @@ fn main() {
     // Part 2: Quantitative RS1 Z_3^B Bulk-Split SU(5) Phenomenology Audit
     let part2_rs1 = run_rs1_phenomenology_audit(&gl_nodes, &gl_weights);
     eprintln!(
-        "RS1 @ M_KK={:.3} TeV | S={:.4} T_bare={:.3} (dChi2={:.1}) | epsK(Y=3)={:.2}x | m_g1={:.2} TeV | M_KK_min(bare T)={:.2} TeV, M_KK_min(epsK Y=3)={:.2} TeV, LZP={:.2} TeV",
+        "RS1 @ M_KK={:.3} TeV | S={:.4} T_bare={:.3} (dChi2={:.1}) | epsK(Y=3)={:.2}x | m_g1={:.2} TeV | M_KK_min(bare ST)={:.2} TeV, M_KK_min(epsK Y=3)={:.2} TeV, LZP={:.2} TeV",
         part2_rs1.baseline_m_kk_tev,
         part2_rs1.scan_points[0].s_rs1_tree,
         part2_rs1.scan_points[0].t_bare_tree,
         part2_rs1.scan_points[0].delta_chi2_bare_st,
         part2_rs1.scan_points[0].ratio_epsk_anarchic_y3_to_bound,
         part2_rs1.scan_points[0].m_kk_gluon_pp_tev,
-        part2_rs1.min_m_kk_bare_t_alone_95cl_tev,
+        part2_rs1.min_m_kk_bare_st_95cl_tev,
         part2_rs1.min_m_kk_epsk_anarchic_y3_tev,
         part2_rs1.scan_points[0].lightest_z3b_exotic_mass_tev,
     );
@@ -5520,12 +5545,16 @@ mod tests {
         assert_eq!(rep.total_crossings_verified, 0);
         assert_eq!(rep.total_bystander_pickups_verified, 0);
         assert_eq!(rep.total_inter_aod_collisions_verified, 0);
+        assert_eq!(rep.total_midflight_collisions_verified, 0);
+        assert!(rep.min_inter_aod_clearance_um >= 2.0 - 1e-9);
         let neg = run_dual_aod_negative_controls(&rep);
         assert!(neg.all_negative_controls_caught);
         assert!(neg.injected_intra_crossing_detected > 0);
         assert!(neg.injected_bystander_pickup_detected > 0);
         assert!(neg.injected_inter_aod_src_collision_detected > 0);
         assert!(neg.injected_inter_aod_dst_collision_detected > 0);
+        assert!(neg.injected_midflight_headon_collision_detected > 0);
+        assert!(neg.injected_midflight_headon_min_clearance_um < 1e-9);
     }
 
     #[test]
@@ -5542,6 +5571,8 @@ mod tests {
         assert_eq!(rep.total_crossings_verified, 0);
         assert_eq!(rep.total_bystander_pickups_verified, 0);
         assert_eq!(rep.total_inter_aod_collisions_verified, 0);
+        assert_eq!(rep.total_midflight_collisions_verified, 0);
+        assert!(rep.min_inter_aod_clearance_um >= 2.0 - 1e-9);
         for (&sb, &ds) in rep
             .per_layer_single_batches_x
             .iter()
@@ -5563,7 +5594,11 @@ mod tests {
         assert!(!pt.passes_bare_st_95cl);
         assert!(pt.passes_custodial_1loop_st_95cl);
         assert_eq!(pt.delta_gbl_over_gbl_custodial_plr, 0.0);
-        assert!(pt.delta_gbl_over_gbl_bare_c0 > LEP_DELTA_GBL_95_BOUND);
+        assert!(pt.delta_gbl_over_gbl_bare_c0 < -LEP_DELTA_GBL_95_BOUND);
+        assert!(
+            pt.delta_gbl_over_gbl_bare_c7_24 < 0.0
+                && pt.delta_gbl_over_gbl_bare_c7_24.abs() < LEP_DELTA_GBL_95_BOUND
+        );
         assert!(pt.passes_lhc_kk_gluon_5p5_tev);
     }
 

@@ -533,7 +533,8 @@ private theorem nonlinear_slice_hasDerivAt (t : ℝ) :
         and exact `4 pi` Cauchy contour cancellation versus nonzero principal-branch jump. -/
 theorem thm_hercd_curved_multivertex_regge_fp_invariance_and_multisheet_cover :
     ((∀ {n : ℕ} (J₁ J₂ : Matrix (Fin n) (Fin n) ℝ),
-        J₁.det ≠ 0 → (J₂ * J₁⁻¹).det = J₂.det / J₁.det) ∧
+        J₁.det ≠ 0 →
+          (J₂ * J₁⁻¹).det = J₂.det / J₁.det ∧ (J₂ * J₁⁻¹).det * J₁.det = J₂.det) ∧
       (∀ a b c05 : ℝ, c05 ≠ 0 →
         coupledTwoVertexJac a b c05 0 1 ≠ 0 ∧
         coupledTwoVertexJac a b c05 1 0 ≠ 0 ∧
@@ -565,8 +566,12 @@ theorem thm_hercd_curved_multivertex_regge_fp_invariance_and_multisheet_cover :
       principalCutJump r ≠ 0) := by
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
   · intro n J₁ J₂ hDet1
-    rw [Matrix.det_mul, Matrix.det_nonsing_inv, div_eq_mul_inv]
-    simp
+    have hDiv : (J₂ * J₁⁻¹).det = J₂.det / J₁.det := by
+      rw [Matrix.det_mul, Matrix.det_nonsing_inv, div_eq_mul_inv]
+      simp
+    refine ⟨hDiv, ?_⟩
+    rw [hDiv]
+    exact div_mul_cancel₀ J₂.det hDet1
   · intro a b c05 hc
     refine ⟨?_, ?_, ?_, ?_⟩
     · unfold coupledTwoVertexJac
@@ -579,9 +584,7 @@ theorem thm_hercd_curved_multivertex_regge_fp_invariance_and_multisheet_cover :
       ring
     · rw [Matrix.det_fin_two]
       unfold coupledTwoVertexJac
-      simp
-      have hc2 : 0 < c05 ^ 2 := sq_pos_of_ne_zero hc
-      linarith
+      simp [hc]
   · intro F_num f_num F_den f_den φ J a b hFn hFd hφ hCn hCd hCφ hCJ
     rw [fp_change_of_variables_ftc F_num f_num φ J a b hFn hφ hCn hCφ hCJ,
       fp_change_of_variables_ftc F_den f_den φ J a b hFd hφ hCd hCφ hCJ]
@@ -704,12 +707,11 @@ def benchmarkGradSigma (cCas αW φ σ : ℝ) : ℝ :=
 
 /-- Exact coupled `2 x 2` bare Hessian of `warpedCasimirPotential` at `(phi = 16, sigma = 1)`,
     proven below via `HasDerivAt` of all three second partial derivatives:
-    - `H_11 = d^2 V / dphi^2 = 15291 / (25600 * 16^4)`? Checked exactly:
-      `4 * U_up + 36 * B - (16 + 32/16 + 20/256) / 16^4 = (748/400 + 7956/400 - 18 - 5/64) / 16^4 = 11783 / (3200 * 16^4) = 11783 / 209715200`
+    - `H_11 = d^2 V / dphi^2 = (4 * U_up + 36 * B) - (18 + 5/64) / 16^4 = 5891 / (1600 * 16^4) = 5891 / 104857600`
     - `H_12 = d^2 V / (dphi dsigma) = -alpha_W / 16^4 = -1 / 262144 != 0`
     - `H_22 = d^2 V / dsigma^2 = 5 - 3 = 2`. -/
 def benchmarkBareHessian : Matrix (Fin 2) (Fin 2) ℝ :=
-  ![ ![11783 / 209715200, -1 / 262144],
+  ![ ![5891 / 104857600, -1 / 262144],
      ![-1 / 262144, 2] ]
 
 /-- Non-circular rank-2 PSD KK-Hessian Schur-complement matrix `S_kk` with nonzero off-diagonal
@@ -783,10 +785,11 @@ private theorem benchmark_dphi_hasDerivAt (Λuv Uup B cCas αW φ : ℝ) (hφ : 
       congr 1
       ring
     have hT : ((1 / 4 : ℝ) / (1 : ℝ) ^ 4 - (1 / 2 : ℝ) / (1 : ℝ) ^ 2 + (1 / 4 : ℝ)) = 0 := by norm_num
-    rw [hT, sub_self, mul_zero, zero_mul, add_zero, mul_one, div_eq_mul_inv]
+    rw [hT]
+    simp only [sub_self, mul_zero, zero_mul, add_zero, mul_one, div_eq_mul_inv]
     calc
       Λuv + Uup * Real.exp (-2 * (x - 16)) +
-          Real.exp (-4 * (x - 16)) * (B * Real.exp (-2 * (x - 16)) + 0 - cCas * (x ^ 4)⁻¹) =
+          Real.exp (-4 * (x - 16)) * (B * Real.exp (-2 * (x - 16)) - cCas * (x ^ 4)⁻¹) =
           Λuv + Uup * Real.exp (-2 * (x - 16)) +
             B * (Real.exp (-4 * (x - 16)) * Real.exp (-2 * (x - 16))) -
             cCas * (Real.exp (-4 * (x - 16)) * (x ^ 4)⁻¹) := by ring
@@ -859,18 +862,9 @@ private theorem benchmark_d2phi_hasDerivAt :
   rw [hFunEq]
   have hFull := ((hE2.const_mul (-2 * (187 / 26214400 : ℝ))).sub
     (hE6.const_mul (6 * (221 / 26214400 : ℝ)))).add (hE4.mul hTerm)
-  have hVal :
-      -2 * (187 / 26214400 : ℝ) * (Real.exp (-2 * ((16 : ℝ) - 16)) * (-2)) -
-        6 * (221 / 26214400 : ℝ) * (Real.exp (-6 * ((16 : ℝ) - 16)) * (-6)) +
-        (Real.exp (-4 * ((16 : ℝ) - 16)) * (-4) * (4 * ((16 : ℝ) ^ 4)⁻¹ + 4 * ((16 : ℝ) ^ 5)⁻¹) +
-          Real.exp (-4 * ((16 : ℝ) - 16)) *
-            (4 * (-(4 * (16 : ℝ) ^ 3) / ((16 : ℝ) ^ 4) ^ 2) +
-              4 * (-(5 * (16 : ℝ) ^ 4) / ((16 : ℝ) ^ 5) ^ 2))) =
-      (![![(11783 / 209715200 : ℝ), -1 / 262144], ![-1 / 262144, 2]] : Matrix (Fin 2) (Fin 2) ℝ) 0 0 := by
-    simp only [Matrix.cons_val_zero]
-    norm_num
-  rw [hVal] at hFull
-  exact hFull
+  convert hFull using 1
+  simp only [Pi.add_apply, Matrix.cons_val_zero]
+  norm_num
 
 private theorem benchmark_dsigma_hasDerivAt (Λuv Uup B cCas αW φ σ : ℝ) (hσ : σ ≠ 0) :
     HasDerivAt
@@ -939,7 +933,7 @@ private theorem benchmark_d2sigma_hasDerivAt :
   have hFull := hInv5.neg.add hInv3
   have hVal :
       -(-(5 * (1 : ℝ) ^ 4) / ((1 : ℝ) ^ 5) ^ 2) + -(3 * (1 : ℝ) ^ 2) / ((1 : ℝ) ^ 3) ^ 2 =
-      (![![(11783 / 209715200 : ℝ), -1 / 262144], ![-1 / 262144, 2]] : Matrix (Fin 2) (Fin 2) ℝ) 1 1 := by
+      (![![(5891 / 104857600 : ℝ), -1 / 262144], ![-1 / 262144, 2]] : Matrix (Fin 2) (Fin 2) ℝ) 1 1 := by
     simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one]
     norm_num
   rw [hVal] at hFull
@@ -968,16 +962,9 @@ private theorem benchmark_dmixed_hasDerivAt :
   have hInv4 : HasDerivAt (fun x : ℝ => (x ^ 4)⁻¹) (-(4 * (16 : ℝ) ^ 3) / ((16 : ℝ) ^ 4) ^ 2) 16 :=
     hP4.inv (by norm_num)
   have hFull := (hE4.mul (hSub.mul hInv4)).const_mul (-(1 / 4 : ℝ))
-  have hVal :
-      -(1 / 4 : ℝ) *
-        (Real.exp (-4 * ((16 : ℝ) - 16)) * (-4) * (((16 : ℝ) - 16) * ((16 : ℝ) ^ 4)⁻¹) +
-          Real.exp (-4 * ((16 : ℝ) - 16)) *
-            (1 * ((16 : ℝ) ^ 4)⁻¹ + ((16 : ℝ) - 16) * (-(4 * (16 : ℝ) ^ 3) / ((16 : ℝ) ^ 4) ^ 2))) =
-      (![![(11783 / 209715200 : ℝ), -1 / 262144], ![-1 / 262144, 2]] : Matrix (Fin 2) (Fin 2) ℝ) 0 1 := by
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    norm_num
-  rw [hVal] at hFull
-  exact hFull
+  convert hFull using 1
+  simp only [Pi.mul_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  norm_num
 
 /-- Headline Theorem 3: Two-tiered near-cancellation plus negative 5D bulk Casimir de Sitter
     uplift, exact second-derivative `HasDerivAt` link to the coupled `2 x 2` Hessian (with
@@ -1026,18 +1013,23 @@ theorem thm_hercd_casimir_desitter_uplift_and_warp_constraint_stability :
       norm_num
   · intro δ hGe hLe
     have h00 : 0 < benchmarkRelaxedHessian δ 0 0 := by
-      unfold benchmarkRelaxedHessian benchmarkBareHessian benchmarkKkRelaxMatrix
-      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.cons_val_zero]
+      unfold benchmarkRelaxedHessian
+      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+      unfold benchmarkBareHessian benchmarkKkRelaxMatrix
+      simp only [Matrix.cons_val_zero]
       nlinarith
     have hDet : 0 < (benchmarkRelaxedHessian δ).det := by
       rw [Matrix.det_fin_two]
-      unfold benchmarkRelaxedHessian benchmarkBareHessian benchmarkKkRelaxMatrix
-      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+      unfold benchmarkRelaxedHessian
+      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+      unfold benchmarkBareHessian benchmarkKkRelaxMatrix
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
       nlinarith
     have hSym : benchmarkRelaxedHessian δ 0 1 = benchmarkRelaxedHessian δ 1 0 := by
-      unfold benchmarkRelaxedHessian benchmarkBareHessian benchmarkKkRelaxMatrix
-      simp
+      unfold benchmarkRelaxedHessian
+      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+      unfold benchmarkBareHessian benchmarkKkRelaxMatrix
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
     refine ⟨h00, hDet, fun v hv => sylvester_2x2_pos_def (benchmarkRelaxedHessian δ) hSym h00 hDet v hv⟩
   · intro φ hφ
     have hD := benchmark_dphi_hasDerivAt 0 benchmarkUup benchmarkBGW 0 benchmarkAlphaW φ hφ
@@ -1051,8 +1043,14 @@ theorem thm_hercd_casimir_desitter_uplift_and_warp_constraint_stability :
     · intro hEq
       have h0 : (![(1 : ℝ), 0] : Fin 2 → ℝ) 0 = (0 : Fin 2 → ℝ) 0 := congrFun hEq 0
       norm_num at h0
-    · unfold benchmarkRelaxedHessian benchmarkBareHessian benchmarkKkRelaxMatrix
-      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+    · have hQuad : dotProduct ![(1 : ℝ), 0] ((benchmarkRelaxedHessian δ) *ᵥ ![(1 : ℝ), 0]) =
+          benchmarkRelaxedHessian δ 0 0 := by
+        simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+      rw [hQuad]
+      unfold benchmarkRelaxedHessian
+      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+      unfold benchmarkBareHessian benchmarkKkRelaxMatrix
+      simp only [Matrix.cons_val_zero]
       nlinarith
   · intro Λ_a Λ_b hNe
     have hDa := benchmark_dphi_hasDerivAt Λ_a benchmarkUup benchmarkBGW 1 benchmarkAlphaW 16 (by norm_num)

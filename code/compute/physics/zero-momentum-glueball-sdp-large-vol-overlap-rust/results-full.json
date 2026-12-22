@@ -106,7 +106,7 @@
   "mode": "full",
   "module": "zero-momentum-glueball-sdp-large-vol-overlap",
   "part_1_zero_momentum_glueball_sdp_and_mc": {
-    "all_mc_h0_hankel_psd_within_2se": true,
+    "all_mc_h0_hankel_psd_within_3se": true,
     "all_mc_inside_certified_brackets": true,
     "all_mc_m_eff_monotone_where_resolved": true,
     "lean_certificates": [
@@ -32183,12 +32183,12 @@
               0.0037269414864802724,
               0.2623201604549594
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0015931777918967059,
               0.0034172681670104257
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 4.40265113301296,
             "m_eff_0_se": 2.4835102701141722,
             "m_eff_1": 1.1725472109353905,
@@ -32227,12 +32227,12 @@
               0.00256373912927743,
               0.11233789319958722
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.001330059920212847,
               0.00118656014434957
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": null,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -32300,12 +32300,12 @@
               0.0008221309194634336,
               0.0606031703778661
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0011628534401084138,
               0.001474812368698743
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 5.15532099150268,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -32344,12 +32344,12 @@
               0.0019702361695419185,
               0.09267930509198305
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.00014325050309057152,
               0.0024840586643501885
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 4.903999837112436,
             "m_eff_0_se": 3.5685426059530316,
             "m_eff_1": -0.5752212680854665,
@@ -32423,12 +32423,12 @@
               0.003600730168017029,
               0.26413049572654324
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.00829839188587505,
               0.004579834712549892
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 4.156183034261164,
             "m_eff_0_se": 1.2021879789703829,
             "m_eff_1": null,
@@ -32467,12 +32467,12 @@
               0.002003919870904199,
               0.09769669059035474
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.002136056819486513,
               0.00176731469006735
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 5.381343655562306,
             "m_eff_0_se": null,
             "m_eff_1": -1.412821945469628,
@@ -32540,12 +32540,12 @@
               0.0016889368436294133,
               0.06232224249839002
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0011077841737730139,
               0.0011085038404750214
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": null,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -32584,12 +32584,12 @@
               0.0020935460986702607,
               0.08648228099262306
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               0.0009141363922405613,
               0.002133927493505451
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.731363929320836,
             "m_eff_0_se": 0.9760129803140403,
             "m_eff_1": null,
@@ -32663,12 +32663,12 @@
               0.0014720185189697416,
               0.16492923279134666
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0010998307950520552,
               0.005083819612854274
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.509434020484726,
             "m_eff_0_se": 0.5114981771570533,
             "m_eff_1": null,
@@ -32707,12 +32707,12 @@
               0.0000630954719608716,
               0.014236643430881239
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               0.00015629746180715045,
               0.0012709790240414641
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.419391716873359,
             "m_eff_0_se": 0.1713459011512238,
             "m_eff_1": 2.302958220196237,
@@ -32780,12 +32780,12 @@
               0.000643430114900932,
               0.06980337089266078
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.000214716641426418,
               0.0010208627618714288
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 5.024337022238502,
             "m_eff_0_se": null,
             "m_eff_1": -0.2930562284040443,
@@ -32824,12 +32824,12 @@
               0.0008668138971163288,
               0.08489324524449263
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0021516268629203656,
               0.0011132213175954588
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": null,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -32903,12 +32903,12 @@
               0.0038373646491335765,
               0.08037570665082268
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0012440749957211576,
               0.003013304666112545
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.7050268014084713,
             "m_eff_0_se": 0.34779489640783895,
             "m_eff_1": 0.0771575972758064,
@@ -32947,12 +32947,12 @@
               0.00012425273888930645,
               0.00280631610310627
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               0.00009102722572141791,
               0.0002254870179934971
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.5738437719138068,
             "m_eff_0_se": 0.12848140307072606,
             "m_eff_1": 1.6830556233494676,
@@ -33020,12 +33020,12 @@
               0.001331884496974416,
               0.07829532324254626
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0026828096669008388,
               0.0020220717169432095
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": null,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -33064,12 +33064,12 @@
               0.0013062813769418374,
               0.08152595747041483
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0007727371410577073,
               0.0018814131864515586
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": null,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -33143,12 +33143,12 @@
               0.0008255892465595183,
               0.03439934418986816
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0009608399784306902,
               0.00035072538638854266
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 5.623978239776674,
             "m_eff_0_se": null,
             "m_eff_1": -1.3845776168638861,
@@ -33187,12 +33187,12 @@
               0.00001565692921676891,
               0.000652823342357576
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.000011508702801593171,
               0.00003696602227922352
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.9655438471670577,
             "m_eff_0_se": 0.3369022696437671,
             "m_eff_1": 0.9931132710360199,
@@ -33260,12 +33260,12 @@
               -0.0017552988326435726,
               0.10518790387578494
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               0.000040015616986979616,
               0.005666535831527884
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.024250495272738,
             "m_eff_0_se": 0.36379271188606616,
             "m_eff_1": null,
@@ -33304,12 +33304,12 @@
               0.0003483924011310561,
               0.07874800980269989
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               0.0005174657854956817,
               0.0029181983305675385
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.307696869054605,
             "m_eff_0_se": 0.48016554589502697,
             "m_eff_1": 2.238303083102079,
@@ -33383,12 +33383,12 @@
               -0.00006395158804448767,
               0.019093460856092623
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0003616503735528414,
               0.0007628395831079036
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.72118719091743,
             "m_eff_0_se": 0.5139718953245673,
             "m_eff_1": null,
@@ -33427,12 +33427,12 @@
               2.05786046315124e-7,
               0.00028045699313904317
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               7.108337968338758e-7,
               0.000014733241606005904
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.9453643506954803,
             "m_eff_0_se": 0.1455082189620807,
             "m_eff_1": null,
@@ -33500,12 +33500,12 @@
               0.00018277562736078345,
               0.06091148206364694
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               0.0003515489606992919,
               0.004305483794912217
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.654859490586129,
             "m_eff_0_se": 0.29915885109276324,
             "m_eff_1": 2.3273480064406327,
@@ -33544,12 +33544,12 @@
               0.00017026624493037307,
               0.004564866930661464
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               0.000092680309448526,
               0.00039277680402192175
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.5625289911125924,
             "m_eff_0_se": 0.23599827878476806,
             "m_eff_1": 1.2004252913922313,
@@ -33623,12 +33623,12 @@
               0.000029658749433503946,
               0.012324267906677757
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.00015778995765420857,
               0.00018899032494515606
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": null,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -33667,12 +33667,12 @@
               1.1533506074533018e-7,
               0.00016164107524070355
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -6.064316659341243e-8,
               8.878506154573412e-6
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.903278893392963,
             "m_eff_0_se": 0.18554046470918806,
             "m_eff_1": 2.6914522996201398,
@@ -33740,12 +33740,12 @@
               0.0003530862558456925,
               0.03765394691631083
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.0004040677995370532,
               0.0014034499517803535
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.5527876234568136,
             "m_eff_0_se": 0.7045737053598164,
             "m_eff_1": null,
@@ -33784,12 +33784,12 @@
               0.000020731676030862402,
               0.0013265589076645401
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               2.5046201908970887e-6,
               0.00007379220122651625
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.3664838208292593,
             "m_eff_0_se": 0.39880961851263225,
             "m_eff_1": null,
@@ -33863,12 +33863,12 @@
               0.00028381461775288776,
               0.008267254996662757
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -0.00025774732780052263,
               0.0003135855547280598
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 4.977457073245189,
             "m_eff_0_se": null,
             "m_eff_1": -1.6082754013227727,
@@ -33907,12 +33907,12 @@
               3.0592973005028835e-6,
               0.00010411444503101542
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -5.293490527001586e-8,
               7.49956723975458e-6
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 2.8324208459113236,
             "m_eff_0_se": 0.1798642495376828,
             "m_eff_1": 0.7328041753444672,
@@ -33980,12 +33980,12 @@
               0.0002356194741709207,
               0.024912386314198075
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               6.379174318602659e-6,
               0.0005903833062706138
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 5.629492426892794,
             "m_eff_0_se": null,
             "m_eff_1": null,
@@ -34024,12 +34024,12 @@
               4.6104445823664113e-7,
               0.0006205597980699809
             ],
-            "hankel_h0_psd_within_2se": true,
+            "hankel_h0_psd_within_3se": true,
             "hankel_h1_2x2_eigs": [
               -7.851495137749418e-6,
               0.000027416526415412837
             ],
-            "hankel_h1_psd_within_2se": true,
+            "hankel_h1_psd_within_3se": true,
             "m_eff_0": 3.130327487327214,
             "m_eff_0_se": 0.4982367645847402,
             "m_eff_1": null,
@@ -34069,11 +34069,13 @@
   },
   "part_2_large_vol_admissible_overlap": {
     "identity_check": {
-      "d4_v16_free_gw_err": 3.0316305429666856e-14,
+      "d4_v16_interacting_gw_err": 3.0316305429666856e-14,
       "d4_v16_polar_vs_eig_sign_err": 1.775237621924779e-14,
-      "d4_v81_chiral_err": 3.6579806523383346e-14,
+      "d4_v81_free_chiral_err": 3.6579806523383346e-14,
+      "d4_v81_free_gh5_sq_err": 6.840659722691385e-14,
       "d4_v81_free_gw_err": 7.566395991856519e-14,
-      "d4_v81_gh5_sq_err": 6.840659722691385e-14,
+      "d4_v81_interacting_chiral_err": 4.424681760886788e-14,
+      "d4_v81_interacting_gh5_sq_err": 8.222012893101318e-14,
       "d4_v81_interacting_gw_err": 9.27277899535274e-14,
       "d4_v81_lu_vs_qr_log_err": 5.684341886080802e-14,
       "d4_v81_lu_vs_qr_phase_err": 6.608047442568932e-13,
@@ -34897,7 +34899,7 @@
       "eps005_v81_d4_14l_over_16l_gv_suppression": 46.29337272534171,
       "eps005_v81_flux_matched_gv_ratio_d4_over_z4": 0.7252280716700118,
       "eps005_v81_z4_14l_over_16l_gv_suppression": 37.39206899027349,
-      "verdict_summary": "At eps_adm=0.05: V=32 (with 2-cycles) D4/Z4 Luscher GV ratio=21.07x (Z4 14L/16L supp=0.8x); strictly-simple 2-cycle-free V=81 D4/Z4 Luscher GV ratio=2.37x (0.73x matched-flux, D4 14L/16L supp=46.3x, Z4 14L/16L supp=37.4x); reduction factor=8.89x.",
+      "verdict_summary": "At eps_adm=0.05: V=32 (with 2-cycles) D4/Z4 Luscher GV ratio=21.07x (Z4 14L/16L supp=0.8x); strictly-simple 2-cycle-free V=81 D4/Z4 Luscher GV ratio=2.37x (reduction=8.89x, D4 14L/16L supp=46.3x, Z4 14L/16L supp=37.4x); V=81 matched-flux GV ratios (3 loops/row): [0.05_flux=0.73x, 0.10_flux=0.62x, 0.20_flux=4.10x, 0.40_flux=0.77x].",
       "weak_flux_penalty_was_small_torus_2cycle_artifact": true
     },
     "wilson_r": 1.0

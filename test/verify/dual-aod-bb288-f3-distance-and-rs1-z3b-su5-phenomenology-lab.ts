@@ -7,9 +7,10 @@
 // Strictly offline, strictly deterministic (zero Math.random, zero wall-clock timestamps on stdout
 // so back-to-back runs are bit-identical), fail-closed across cryptographic SHA-256 verification of
 // results-smoke.json and results-full.json, independent TS GF(2) & GF(3) matrix and stabilizer-
-// rowspace checks, 100%-layer Dual-AOD 0-crossing / 0-bystander / 0-collision audits, independent
-// Rb-87 timing cross-checks, independent RS1 EWPT/eps_K/LHC/NDA/LZP recomputation, Lean 4.35.0
-// static hygiene + leak scan, and 10 live perturbed-computation mutants via runMutantSuite.
+// rowspace checks, 100%-layer Separated-Lane Dual-AOD 0-crossing / 0-bystander / 0-collision /
+// 0-midflight-collision audits, independent Rb-87 16-pt Gauss-Legendre heating & timing cross-checks,
+// independent RS1 EWPT/eps_K/LHC/NDA/LZP recomputation, Lean 4.35.0 static hygiene + leak scan,
+// and 11 live perturbed-computation mutants via runMutantSuite.
 // =================================================================================================
 
 import { createHash } from 'node:crypto'
@@ -55,6 +56,8 @@ interface CompiledAodBatchJson {
   readonly batch_index: number
   readonly move_count: number
   readonly rms_dist_um: number
+  readonly rms_dx_um: number
+  readonly rms_dy_um: number
   readonly max_dist_um: number
   readonly crossings_verified: number
   readonly bystander_pickups_verified: number
@@ -67,6 +70,8 @@ interface CompiledDualAodSlotJson {
   readonly array1: CompiledAodBatchJson | null
   readonly src_collisions_verified: number
   readonly dst_collisions_verified: number
+  readonly midflight_collisions_verified: number
+  readonly min_inter_aod_clearance_um: number
   readonly total_crossings_verified: number
   readonly total_bystanders_verified: number
 }
@@ -80,6 +85,8 @@ interface CompiledDualLayerScheduleJson {
   readonly total_crossings: number
   readonly total_bystander_pickups: number
   readonly total_inter_aod_collisions: number
+  readonly total_midflight_collisions: number
+  readonly min_inter_aod_clearance_um: number
   readonly slots: readonly CompiledDualAodSlotJson[]
 }
 
@@ -93,6 +100,8 @@ interface DualAodCompilationJson {
   readonly girth_hx: number
   readonly girth_hz: number
   readonly grid_spacing_um: number
+  readonly dual_aod_lane_offset_pitch: number
+  readonly dual_aod_min_clearance_required_um: number
   readonly x_layers: number
   readonly z_layers: number
   readonly single_aod_x_batches: number
@@ -105,6 +114,8 @@ interface DualAodCompilationJson {
   readonly total_crossings_verified: number
   readonly total_bystander_pickups_verified: number
   readonly total_inter_aod_collisions_verified: number
+  readonly total_midflight_collisions_verified: number
+  readonly min_inter_aod_clearance_um: number
   readonly total_edges_scheduled: number
   readonly occupied_sites_xy: readonly (readonly [number, number])[]
   readonly layer_schedules: readonly CompiledDualLayerScheduleJson[]
@@ -115,6 +126,8 @@ interface DualAodNegativeControlJson {
   readonly injected_bystander_pickup_detected: number
   readonly injected_inter_aod_src_collision_detected: number
   readonly injected_inter_aod_dst_collision_detected: number
+  readonly injected_midflight_headon_collision_detected: number
+  readonly injected_midflight_headon_min_clearance_um: number
   readonly all_negative_controls_caught: boolean
 }
 
@@ -203,7 +216,7 @@ interface Rs1PhenomenologyAuditJson {
   readonly dual_method_zbbl_integral_max_rel_err: number
   readonly dual_method_r4_integral_max_rel_err: number
   readonly utfit_im_c4k_bound_tev_inv2: number
-  readonly min_m_kk_bare_t_alone_95cl_tev: number
+  readonly min_m_kk_bare_st_95cl_tev: number
   readonly min_m_kk_custodial_s_alone_95cl_tev: number
   readonly min_m_kk_custodial_st_tree_95cl_tev: number
   readonly min_m_kk_zbbl_bare_c0_tev: number
@@ -303,6 +316,74 @@ function countInterAodCollisionsTs(
     if (dstA.has(`${m[2]},${m[3]}`)) dstColl += 1
   }
   return { srcColl, dstColl }
+}
+
+function minContinuousSegmentDistancePitchTs(
+  a0: readonly [number, number],
+  a1: readonly [number, number],
+  b0: readonly [number, number],
+  b1: readonly [number, number],
+): number {
+  const rx0 = a0[0] - b0[0]
+  const ry0 = a0[1] - b0[1]
+  const vx = a1[0] - a0[0] - (b1[0] - b0[0])
+  const vy = a1[1] - a0[1] - (b1[1] - b0[1])
+  const vv = vx * vx + vy * vy
+  const sStar = vv > 1e-18 ? Math.max(0, Math.min(1, -(rx0 * vx + ry0 * vy) / vv)) : 0
+  return Math.hypot(rx0 + sStar * vx, ry0 + sStar * vy)
+}
+
+function separatedLaneSegmentsTs(
+  m: readonly [number, number, number, number],
+  delta: number,
+): readonly (readonly [readonly [number, number], readonly [number, number]])[] {
+  const [sx, sy, dx, dy] = m
+  const p0: [number, number] = [sx, sy]
+  const p1: [number, number] = [sx + delta, sy + delta]
+  const p2: [number, number] = [dx + delta, sy + delta]
+  const p3: [number, number] = [dx + delta, dy + delta]
+  const p4: [number, number] = [dx, dy]
+  return [
+    [p0, p1],
+    [p1, p2],
+    [p2, p3],
+    [p3, p4],
+  ]
+}
+
+function verifyMidflightDualAodClearanceTs(
+  a: readonly (readonly [number, number, number, number])[],
+  b: readonly (readonly [number, number, number, number])[],
+  delta0: number,
+  delta1: number,
+  pitchUm: number,
+  minClearanceUm: number,
+): { readonly midColl: number; readonly minClearUm: number } {
+  const minPitch = minClearanceUm / pitchUm - 1e-9
+  let midColl = 0
+  let minDistPitch = Number.POSITIVE_INFINITY
+  for (const m0 of a) {
+    const segs0 = separatedLaneSegmentsTs(m0, delta0)
+    for (const m1 of b) {
+      const segs1 = separatedLaneSegmentsTs(m1, delta1)
+      let pairMin = Number.POSITIVE_INFINITY
+      for (let seg = 0; seg < 4; seg += 1) {
+        const d = minContinuousSegmentDistancePitchTs(
+          segs0[seg]![0],
+          segs0[seg]![1],
+          segs1[seg]![0],
+          segs1[seg]![1],
+        )
+        if (d < pairMin) pairMin = d
+      }
+      if (pairMin < minDistPitch) minDistPitch = pairMin
+      if (pairMin < minPitch) midColl += 1
+    }
+  }
+  return {
+    midColl,
+    minClearUm: Number.isFinite(minDistPitch) ? minDistPitch * pitchUm : pitchUm,
+  }
 }
 
 function buildIbmBb288Gf2MatricesTs(): {
@@ -483,7 +564,7 @@ function countCssOrthogonalityDefectsGf2Ts(
   const rowVec = new Uint8Array(nCols)
   for (const rx of hxRows) {
     rowVec.fill(0)
-    for (const c of rx) rowVec[c] ^= 1
+    for (const c of rx) rowVec[c] = (rowVec[c] ?? 0) ^ 1
     for (const rz of hzRows) {
       let acc = 0
       for (const c of rz) acc ^= rowVec[c]!
@@ -644,24 +725,252 @@ function isOutsideGf3RowspaceTs(
   return reduce(makeRow(support)) >= 0
 }
 
-function verifyShootoutRowPhysicsTs(row: AodShootoutRowJson): number {
+const TWO_PI = 2 * Math.PI
+const HBAR_J_S = 1.054571817e-34
+const K_BOLTZMANN_J_K = 1.380649e-23
+const M_RB87_KG = 86.909180527 * 1.6605390666e-27
+const TRAP_DEPTH_KELVIN = 1.0e-3
+const NOMINAL_TRAP_FREQ_HZ = 50000
+const INITIAL_THERMAL_PHONONS = 0.15
+const RECOIL_DEPHASING_PER_PHONON = 2.5e-4
+const RYDBERG_GATE_DURATION_S = 0.5e-6
+const MID_CIRCUIT_READOUT_S = 500.0e-6
+const RESERVOIR_RELOAD_OVERHEAD_S = 150.0e-6
+
+function buildGl16Ts(): { readonly nodes: readonly number[]; readonly weights: readonly number[] } {
+  const n = 16
+  const nodes = new Array<number>(n).fill(0)
+  const weights = new Array<number>(n).fill(0)
+  const m = (n + 1) >> 1
+  for (let i = 0; i < m; i += 1) {
+    let x = Math.cos((Math.PI * (i + 0.75)) / (n + 0.5))
+    let dp = 0
+    for (let it = 0; it < 40; it += 1) {
+      let p0 = 1
+      let p1 = x
+      for (let k = 2; k <= n; k += 1) {
+        const pk = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+        p0 = p1
+        p1 = pk
+      }
+      dp = (n * (x * p1 - p0)) / (x * x - 1)
+      const dx = p1 / dp
+      x -= dx
+      if (Math.abs(dx) < 1e-15) break
+    }
+    const w = 2 / ((1 - x * x) * dp * dp)
+    nodes[i] = -x
+    nodes[n - 1 - i] = x
+    weights[i] = w
+    weights[n - 1 - i] = w
+  }
+  return { nodes, weights }
+}
+
+function minJerkHeatingAnalyticTs(distanceM: number, shuttleTimeS: number, trapFreqHz: number): number {
+  if (distanceM === 0) return 0
+  const omega = TWO_PI * trapFreqHz
+  const phi = omega * shuttleTimeS
+  let jMagSq: number
+  if (phi < 1e-3) {
+    jMagSq = (phi * phi) / 3600
+  } else {
+    const half = 0.5 * phi
+    const num = (phi * phi - 12) * Math.sin(half) + 6 * phi * Math.cos(half)
+    const jMag = (2 * num) / (phi * phi * phi * phi)
+    jMagSq = jMag * jMag
+  }
+  const coeff = (60 * distanceM) / shuttleTimeS
+  return (M_RB87_KG / (2 * HBAR_J_S * omega)) * coeff * coeff * jMagSq
+}
+
+function minJerkHeatingArrayAveragedTs(
+  glNodes: readonly number[],
+  glWeights: readonly number[],
+  distanceM: number,
+  shuttleTimeS: number,
+  trapFreqHz: number,
+): number {
+  if (distanceM === 0) return 0
+  let acc = 0
+  for (let i = 0; i < 16; i += 1) {
+    const fLocal = trapFreqHz * (1 + 0.02 * glNodes[i]!)
+    acc += 0.5 * glWeights[i]! * minJerkHeatingAnalyticTs(distanceM, shuttleTimeS, fLocal)
+  }
+  return acc
+}
+
+function heatingErrorFromPhononsTs(deltaNBar: number, trapFreqHz: number): number {
+  const nMaxBound = (K_BOLTZMANN_J_K * TRAP_DEPTH_KELVIN) / (HBAR_J_S * TWO_PI * trapFreqHz)
+  const nTotal = INITIAL_THERMAL_PHONONS + deltaNBar
+  const pDephase = -Math.expm1(-RECOIL_DEPHASING_PER_PHONON * deltaNBar)
+  const ratio = nMaxBound / nTotal
+  const pEscape = ratio > 700 ? 0 : Math.exp(-ratio)
+  return 1 - (1 - pDephase) * (1 - pEscape)
+}
+
+function recomputeAodTimingTs(
+  glNodes: readonly number[],
+  glWeights: readonly number[],
+  comp: DualAodCompilationJson,
+  dualAod: boolean,
+  hasLoss: boolean,
+  roundsPerCycle: number,
+): {
+  readonly heatingPhonons: number
+  readonly pHeat: number
+  readonly pIdle: number
+  readonly pTrans: number
+  readonly roundTimeUs: number
+  readonly cycleTimeMs: number
+  readonly clockHz: number
+} {
+  const readoutTimeS = MID_CIRCUIT_READOUT_S * (comp.modulus === 3 ? 1.5 : 1.0)
+  const reloadTimeS = hasLoss ? RESERVOIR_RELOAD_OVERHEAD_S : 0
+  const nAncTotal = Math.max(1, comp.n_atoms_dedicated - comp.n_data)
+  const pitchM = comp.grid_spacing_um * 1e-6
+  const laneShiftDistM = Math.SQRT2 * comp.dual_aod_lane_offset_pitch * pitchM
+
+  const slotsSegments: [number, number][][][] = []
+  for (const layer of comp.layer_schedules) {
+    for (const sl of layer.slots) {
+      if (dualAod) {
+        if (sl.array1) {
+          const w0 = sl.array0.move_count / nAncTotal
+          const w1 = sl.array1.move_count / nAncTotal
+          const segs: [number, number][][] = [[
+            [laneShiftDistM, w0],
+            [laneShiftDistM, w1],
+          ]]
+          const dx0 = sl.array0.rms_dx_um * 1e-6
+          const dx1 = sl.array1.rms_dx_um * 1e-6
+          if (dx0 > 0 || dx1 > 0) segs.push([[dx0, w0], [dx1, w1]])
+          const dy0 = sl.array0.rms_dy_um * 1e-6
+          const dy1 = sl.array1.rms_dy_um * 1e-6
+          if (dy0 > 0 || dy1 > 0) segs.push([[dy0, w0], [dy1, w1]])
+          segs.push([[laneShiftDistM, w0], [laneShiftDistM, w1]])
+          slotsSegments.push(segs)
+        } else {
+          slotsSegments.push([[[sl.array0.rms_dist_um * 1e-6, sl.array0.move_count / nAncTotal]]])
+        }
+      } else {
+        slotsSegments.push([[[sl.array0.rms_dist_um * 1e-6, sl.array0.move_count / nAncTotal]]])
+        if (sl.array1) {
+          slotsSegments.push([[[sl.array1.rms_dist_um * 1e-6, sl.array1.move_count / nAncTotal]]])
+        }
+      }
+    }
+  }
+
+  const invPhi = (Math.sqrt(5) - 1) / 2
+  const optSegTime = (terms: readonly [number, number][]): number => {
+    const obj = (tS: number): number => {
+      let heat = 0
+      for (const [distM, wFrac] of terms) {
+        if (distM > 0) {
+          const dn = minJerkHeatingArrayAveragedTs(glNodes, glWeights, distM, tS, NOMINAL_TRAP_FREQ_HZ)
+          heat += wFrac * RECOIL_DEPHASING_PER_PHONON * (2 * dn)
+        }
+      }
+      return heat + (2 * tS) / 1.5
+    }
+    let bestT = 120e-6
+    let bestV = Number.POSITIVE_INFINITY
+    for (let i = 0; i <= 48; i += 1) {
+      const t = 10e-6 * Math.pow(1600 / 10, i / 48)
+      const v = obj(t)
+      if (v < bestV) {
+        bestV = v
+        bestT = t
+      }
+    }
+    let lo = Math.max(bestT * 0.7, 8e-6)
+    let hi = Math.min(bestT * 1.4, 2000e-6)
+    for (let it = 0; it < 22; it += 1) {
+      const c = hi - invPhi * (hi - lo)
+      const d = lo + invPhi * (hi - lo)
+      if (obj(c) < obj(d)) hi = d
+      else lo = c
+    }
+    return 0.5 * (lo + hi)
+  }
+
+  let totalDn = 0
+  let totalShuttleS = 0
+  for (const segs of slotsSegments) {
+    let slotOneWayS = 0
+    for (const terms of segs) {
+      const tSeg = optSegTime(terms)
+      for (const [distM, wFrac] of terms) {
+        if (distM > 0) {
+          const dn = minJerkHeatingArrayAveragedTs(glNodes, glWeights, distM, tSeg, NOMINAL_TRAP_FREQ_HZ)
+          totalDn += wFrac * (2 * dn)
+        }
+      }
+      slotOneWayS += tSeg
+    }
+    totalShuttleS += 2 * slotOneWayS + RYDBERG_GATE_DURATION_S
+  }
+
+  const roundTimeS = totalShuttleS + 2 * readoutTimeS + reloadTimeS
+  const pHeat = heatingErrorFromPhononsTs(totalDn, NOMINAL_TRAP_FREQ_HZ)
+  const pIdle = -Math.expm1(-roundTimeS / 1.5)
+  const pTrans = 1 - (1 - pHeat) * (1 - pIdle)
+  const cycleTimeMs = roundsPerCycle * roundTimeS * 1e3
+  return {
+    heatingPhonons: totalDn,
+    pHeat,
+    pIdle,
+    pTrans,
+    roundTimeUs: roundTimeS * 1e6,
+    cycleTimeMs,
+    clockHz: 1000 / cycleTimeMs,
+  }
+}
+
+function verifyShootoutRowPhysicsTs(
+  glNodes: readonly number[],
+  glWeights: readonly number[],
+  comp: DualAodCompilationJson,
+  row: AodShootoutRowJson,
+): number {
   const t = row.timing
-  const expectedCycleMs = (row.rounds_per_cycle * t.round_time_us) / 1000
-  const expectedClockHz = 1000 / expectedCycleMs
-  const expectedTrans = 1 - (1 - t.p_heat_per_round) * (1 - t.p_idle_per_round)
-  const expectedIdle = -Math.expm1(-(t.round_time_us * 1e-6) / 1.5)
+  const dualAod = row.schedule_mode === 'dual_crossed_aod_separated_lanes'
+  const hasLoss = row.regime_id === 'regime3_stress_with_loss'
+  const rec = recomputeAodTimingTs(glNodes, glWeights, comp, dualAod, hasLoss, row.rounds_per_cycle)
   const p1Eff = row.is_zero_failure_bound ? row.joint_p1_one_sided_95_upper : row.joint_p1_per_cycle
   const expectedCycAt = row.k_qubit_equiv / (row.n_atoms_dedicated * p1Eff)
   const expectedTau = expectedCycAt * (t.cycle_time_ms * 1e-3)
   const relErr = (a: number, b: number): number => Math.abs(a - b) / Math.max(Math.abs(b), 1e-15)
   return Math.max(
-    relErr(t.cycle_time_ms, expectedCycleMs),
-    relErr(t.physical_clock_hz, expectedClockHz),
-    relErr(t.p_transport_per_round, expectedTrans),
-    relErr(t.p_idle_per_round, expectedIdle),
+    relErr(t.heating_phonons_per_atom_per_round, rec.heatingPhonons),
+    relErr(t.p_heat_per_round, rec.pHeat),
+    relErr(t.p_idle_per_round, rec.pIdle),
+    relErr(t.p_transport_per_round, rec.pTrans),
+    relErr(t.round_time_us, rec.roundTimeUs),
+    relErr(t.cycle_time_ms, rec.cycleTimeMs),
+    relErr(t.physical_clock_hz, rec.clockHz),
     relErr(row.cycles_per_atom_dedicated, expectedCycAt),
     relErr(row.lifetime_per_atom_dedicated_s, expectedTau),
   )
+}
+
+function rs1FermionIrProfileSqTs(c: number, eps: number): number {
+  const a = 1 - 2 * c
+  if (Math.abs(a) < 1e-10) return -1 / Math.log(eps)
+  if (a > 0) return a / (1 - Math.pow(eps, a))
+  const p = -a
+  const ep = Math.pow(eps, p)
+  return (p * ep) / (1 - ep)
+}
+
+function rs1NonUniversalZbblIntegralTs(c: number, lWarp: number, eps: number): number {
+  const fSq = rs1FermionIrProfileSqTs(c, eps)
+  const p = 3 - 2 * c
+  const epsP = Math.pow(eps, p)
+  const intU2 = (1 - epsP) / p
+  const intU2Ln = -(1 - epsP) / (p * p) - (epsP * Math.log(eps)) / p
+  return fSq * (0.5 * (lWarp - 0.5) * intU2 + 0.5 * intU2Ln)
 }
 
 function evalRs1PointTs(
@@ -673,15 +982,21 @@ function evalRs1PointTs(
   readonly tBare: number
   readonly dChi2Bare: number
   readonly dChi2CustTree: number
+  readonly deltaGbLBareC724: number
+  readonly deltaGbLBareC0: number
   readonly imC4KY3: number
   readonly mGluon: number
 } {
   const vTev = 246.22e-3
+  const mzTev = 91.188e-3
   const cos2W = 1 - 0.23129
   const m2 = mKkTev * mKkTev
+  const eps = Math.exp(-lWarp)
   const sTree = ((2 * Math.PI * vTev * vTev) / m2) * (1 - 1 / lWarp)
   const tSign = options.tSign ?? 1
   const tBare = tSign * ((Math.PI * vTev * vTev) / (2 * cos2W * m2)) * (lWarp - 1 + 1 / (2 * lWarp))
+  const deltaGbLBareC724 = -((mzTev * mzTev) / m2) * rs1NonUniversalZbblIntegralTs(7 / 24, lWarp, eps)
+  const deltaGbLBareC0 = -((mzTev * mzTev) / m2) * rs1NonUniversalZbblIntegralTs(0, lWarp, eps)
   const chi2 = (s: number, t: number): number => {
     const ds = (s - -0.01) / 0.07
     const dt = (t - 0.04) / 0.06
@@ -700,6 +1015,8 @@ function evalRs1PointTs(
     tBare,
     dChi2Bare: chi2(sTree, tBare),
     dChi2CustTree: chi2(sTree, 0),
+    deltaGbLBareC724,
+    deltaGbLBareC0,
     imC4KY3,
     mGluon: 2.454 * mKkTev,
   }
@@ -740,7 +1057,7 @@ interface GateResult {
 
 const gates: GateResult[] = []
 
-function assert(cond: boolean, msg: string): void {
+function assert(cond: boolean, msg: string): asserts cond {
   if (!cond) throw new Error(msg)
 }
 
@@ -832,47 +1149,94 @@ async function main(): Promise<void> {
     return `2TxZ8_F3 d_X=[${dF3.d_x.bnb_lb},${dF3.d_x.certified_ub}] d_Z=[${dF3.d_z.bnb_lb},${dF3.d_z.certified_ub}] (exact=${dF3.d_min_exact}) | BB288 d=[${dBb288.d_min_lb},${dBb288.d_min_ub}] | 2TxZ8_F2 d=[${dF2.d_min_lb},${dF2.d_min_ub}]`
   })
 
-  // G03: Independent TS 100%-Layer Dual-AOD Zero-Crossing, Zero-Bystander & Zero-Collision Audit
-  await runGate('G03', 'Independent TS 100%-layer Dual-AOD 0-crossing, 0-bystander & 0-collision check', () => {
+  // G03: Independent TS 100%-Layer Separated-Lane Dual-AOD Zero-Crossing, Zero-Bystander, Zero-Midflight-Collision & Edge-Coverage Audit
+  await runGate('G03', 'Independent TS 100%-layer Separated-Lane Dual-AOD clearance & edge-coverage check', () => {
     assert(payload.part1b_dual_aod_compilations.length === 5, 'Expected 5 compiled Dual-AOD codes')
+    const bb288Mat = buildIbmBb288Gf2MatricesTs()
+    const f2Mat = build2TZ8Gf2MatricesTs()
+    const f3Mat = build2TZ8Gf3MatricesTs()
+    const expectedEdgesByCode = new Map<string, number>([
+      ['ibm_bb_144_12_12_r12', 864],
+      ['ibm_bb_288_12_18_r12', bb288Mat.hxRows.reduce((a, r) => a + r.length, 0) + bb288Mat.hzRows.reduce((a, r) => a + r.length, 0)],
+      ['lifted_2t_z8_n384_k8_gf2_r12', f2Mat.hxRows.reduce((a, r) => a + r.length, 0) + f2Mat.hzRows.reduce((a, r) => a + r.length, 0)],
+      ['lifted_2t_z8_n384_k8_gf3_r12', f3Mat.hxRows.reduce((a, r) => a + r.length, 0) + f3Mat.hzRows.reduce((a, r) => a + r.length, 0)],
+      ['singleshot_4d_d2x2twist_v64_n384_k6_gf2', 3072],
+    ])
     let totalSlots = 0
     let totalMoves = 0
+    let globalMinClearUm = Number.POSITIVE_INFINITY
     for (const comp of payload.part1b_dual_aod_compilations) {
       assert(comp.total_crossings_verified === 0, `${comp.code_id} nonzero crossings`)
       assert(comp.total_bystander_pickups_verified === 0, `${comp.code_id} nonzero bystanders`)
-      assert(comp.total_inter_aod_collisions_verified === 0, `${comp.code_id} nonzero inter-AOD collisions`)
+      assert(comp.total_inter_aod_collisions_verified === 0, `${comp.code_id} nonzero inter-AOD endpoint collisions`)
+      assert(comp.total_midflight_collisions_verified === 0, `${comp.code_id} nonzero mid-flight collisions`)
+      assert(
+        comp.min_inter_aod_clearance_um + 1e-9 >= comp.dual_aod_min_clearance_required_um,
+        `${comp.code_id} min clearance ${comp.min_inter_aod_clearance_um} < ${comp.dual_aod_min_clearance_required_um}`,
+      )
       assert(comp.layer_schedules.length === comp.x_layers + comp.z_layers, `${comp.code_id} missing exported layers`)
       const occ = new Set<string>(comp.occupied_sites_xy.map(([x, y]) => `${x},${y}`))
       let codeSlots = 0
+      let codeMoves = 0
       for (const layer of comp.layer_schedules) {
         assert(layer.dual_aod_slots === Math.ceil(layer.single_aod_batches / 2), `${comp.code_id} slot count != ceil(B/2)`)
+        let layerMoves = 0
         for (const slot of layer.slots) {
           assert(countCrossedAodViolationsTs(slot.array0.moves_xy) === 0, `${comp.code_id} array0 crossing`)
           assert(countBystanderPickupsTs(slot.array0.moves_xy, occ) === 0, `${comp.code_id} array0 bystander`)
           totalMoves += slot.array0.moves_xy.length
+          codeMoves += slot.array0.moves_xy.length
+          layerMoves += slot.array0.moves_xy.length
           if (slot.array1) {
             assert(countCrossedAodViolationsTs(slot.array1.moves_xy) === 0, `${comp.code_id} array1 crossing`)
             assert(countBystanderPickupsTs(slot.array1.moves_xy, occ) === 0, `${comp.code_id} array1 bystander`)
             const { srcColl, dstColl } = countInterAodCollisionsTs(slot.array0.moves_xy, slot.array1.moves_xy)
-            assert(srcColl === 0 && dstColl === 0, `${comp.code_id} inter-AOD collision src=${srcColl} dst=${dstColl}`)
+            assert(srcColl === 0 && dstColl === 0, `${comp.code_id} inter-AOD endpoint collision src=${srcColl} dst=${dstColl}`)
+            const { midColl, minClearUm } = verifyMidflightDualAodClearanceTs(
+              slot.array0.moves_xy,
+              slot.array1.moves_xy,
+              comp.dual_aod_lane_offset_pitch,
+              -comp.dual_aod_lane_offset_pitch,
+              comp.grid_spacing_um,
+              comp.dual_aod_min_clearance_required_um,
+            )
+            assert(midColl === 0, `${comp.code_id} mid-flight collision count=${midColl}`)
+            assert(minClearUm + 1e-9 >= comp.dual_aod_min_clearance_required_um, `${comp.code_id} TS minClearUm=${minClearUm}`)
+            assert(
+              Math.abs(minClearUm - slot.min_inter_aod_clearance_um) < 1e-9,
+              `${comp.code_id} TS vs Rust clearance mismatch: ${minClearUm} vs ${slot.min_inter_aod_clearance_um}`,
+            )
+            if (minClearUm < globalMinClearUm) globalMinClearUm = minClearUm
             totalMoves += slot.array1.moves_xy.length
+            codeMoves += slot.array1.moves_xy.length
+            layerMoves += slot.array1.moves_xy.length
           }
           totalSlots += 1
           codeSlots += 1
         }
+        assert(layerMoves === layer.edge_count, `${comp.code_id} layer move count ${layerMoves} != ${layer.edge_count}`)
       }
       assert(codeSlots === comp.dual_aod_total_slots, `${comp.code_id} slot count mismatch`)
+      assert(codeMoves === comp.total_edges_scheduled, `${comp.code_id} total scheduled move count ${codeMoves} != ${comp.total_edges_scheduled}`)
+      const expEdges = expectedEdgesByCode.get(comp.code_id)!
+      assert(codeMoves === expEdges, `${comp.code_id} parity-check edge coverage ${codeMoves} != ${expEdges}`)
     }
     const bb288Comp = payload.part1b_dual_aod_compilations.find((c) => c.code_id === 'ibm_bb_288_12_18_r12')!
     const t2Comp = payload.part1b_dual_aod_compilations.find((c) => c.code_id === 'lifted_2t_z8_n384_k8_gf2_r12')!
     assert(bb288Comp.single_aod_total_batches === 24 && bb288Comp.dual_aod_total_slots === 12, 'BB288 must map 24->12')
     assert(bb288Comp.girth_hx === 6 && bb288Comp.girth_hz === 6, 'BB288 girth must be 6')
-    assert(payload.part1b_dual_aod_negative_controls.all_negative_controls_caught, 'Negative controls must all trigger')
-    return `100% layers verified: ${totalSlots} Dual-AOD slots / ${totalMoves} moves (0 crossings, 0 bystanders, 0 collisions) | BB288 24->12, 2TxZ8_GF2 ${t2Comp.single_aod_total_batches}->${t2Comp.dual_aod_total_slots}`
+    const neg = payload.part1b_dual_aod_negative_controls
+    assert(neg.all_negative_controls_caught, 'Negative controls must all trigger')
+    assert(neg.injected_midflight_headon_collision_detected > 0 && neg.injected_midflight_headon_min_clearance_um < 1e-9, 'Mid-flight head-on negative control failed')
+    return `100% layers verified: ${totalSlots} Dual-AOD slots / ${totalMoves} moves (0 crossings, 0 bystanders, 0 endpoint/midflight collisions, minClear=${globalMinClearUm.toFixed(2)}um) | BB288 24->12, 2TxZ8_GF2 ${t2Comp.single_aod_total_batches}->${t2Comp.dual_aod_total_slots}`
   })
 
-  // G04: Independent TS Rb-87 Timing, Clock & Single-vs-Dual AOD Shootout Cross-Check
-  await runGate('G04', 'Independent TS Rb-87 timing & Single-vs-Dual AOD shootout cross-check', () => {
+  // G04: Independent TS Rb-87 16-pt GL Heating, Timing & Single-vs-Dual AOD Shootout Cross-Check
+  await runGate('G04', 'Independent TS Rb-87 16-pt GL heating, timing & Single-vs-Dual AOD shootout cross-check', () => {
+    const { nodes: glNodes, weights: glWeights } = buildGl16Ts()
+    const compById = new Map<string, DualAodCompilationJson>(
+      payload.part1b_dual_aod_compilations.map((c) => [c.code_id, c]),
+    )
     const allRows = [
       ...payload.part1b_regime2_single_vs_dual_aod,
       ...payload.part1b_regime3_single_vs_dual_aod,
@@ -880,12 +1244,13 @@ async function main(): Promise<void> {
     assert(allRows.length === 20, `Expected 20 shootout rows, got ${allRows.length}`)
     let maxErr = 0
     for (const row of allRows) {
-      const err = verifyShootoutRowPhysicsTs(row)
+      const comp = compById.get(row.code_id)!
+      const err = verifyShootoutRowPhysicsTs(glNodes, glWeights, comp, row)
       if (err > maxErr) maxErr = err
     }
-    assert(maxErr < 1e-10, `TS timing cross-check max rel err ${maxErr.toExponential(2)} >= 1e-10`)
+    assert(maxErr < 1e-10, `TS heating/timing cross-check max rel err ${maxErr.toExponential(2)} >= 1e-10`)
 
-    // Verify Dual-AOD strictly speeds up physical clock and reduces p_idle on every code in Regime 3
+    // Verify Separated-Lane Dual-AOD strictly reduces slot count while honestly paying full 4-segment overhead (zero free detours)
     for (const codeId of [
       'ibm_bb_144_12_12_r12',
       'ibm_bb_288_12_18_r12',
@@ -897,26 +1262,33 @@ async function main(): Promise<void> {
         (r) => r.code_id === codeId && r.schedule_mode === 'single_crossed_aod_zero_crossing',
       )!
       const dRow = payload.part1b_regime3_single_vs_dual_aod.find(
-        (r) => r.code_id === codeId && r.schedule_mode === 'dual_crossed_aod_zero_crossing',
+        (r) => r.code_id === codeId && r.schedule_mode === 'dual_crossed_aod_separated_lanes',
       )!
-      assert(dRow.timing.physical_clock_hz > sRow.timing.physical_clock_hz, `${codeId} Dual-AOD must increase clock`)
-      assert(dRow.timing.p_idle_per_round < sRow.timing.p_idle_per_round, `${codeId} Dual-AOD must cut idle error`)
+      assert(dRow.timing.sequential_slots_per_round < sRow.timing.sequential_slots_per_round, `${codeId} Dual-AOD must cut slots`)
+      assert(dRow.timing.round_time_us > sRow.timing.round_time_us, `${codeId} 4-seg stop-and-go Dual-AOD must honestly charge corner overhead`)
     }
+    const r3Bb288S = payload.part1b_regime3_single_vs_dual_aod.find(
+      (r) => r.code_id === 'ibm_bb_288_12_18_r12' && r.schedule_mode === 'single_crossed_aod_zero_crossing',
+    )!
     const r3Bb288D = payload.part1b_regime3_single_vs_dual_aod.find(
-      (r) => r.code_id === 'ibm_bb_288_12_18_r12' && r.schedule_mode === 'dual_crossed_aod_zero_crossing',
+      (r) => r.code_id === 'ibm_bb_288_12_18_r12' && r.schedule_mode === 'dual_crossed_aod_separated_lanes',
+    )!
+    const r3T2S = payload.part1b_regime3_single_vs_dual_aod.find(
+      (r) => r.code_id === 'lifted_2t_z8_n384_k8_gf2_r12' && r.schedule_mode === 'single_crossed_aod_zero_crossing',
     )!
     const r3T2D = payload.part1b_regime3_single_vs_dual_aod.find(
-      (r) => r.code_id === 'lifted_2t_z8_n384_k8_gf2_r12' && r.schedule_mode === 'dual_crossed_aod_zero_crossing',
+      (r) => r.code_id === 'lifted_2t_z8_n384_k8_gf2_r12' && r.schedule_mode === 'dual_crossed_aod_separated_lanes',
     )!
-    return `maxRelErr=${maxErr.toExponential(2)} | R3 Dual-AOD: BB288=${r3Bb288D.joint_failures}/${r3Bb288D.shots} (${r3Bb288D.timing.physical_clock_hz.toFixed(2)}Hz) vs 2TxZ8_GF2=${r3T2D.joint_failures}/${r3T2D.shots} (${r3T2D.timing.physical_clock_hz.toFixed(2)}Hz)`
+    return `maxRelErr=${maxErr.toExponential(2)} | R3 Single/Dual: BB288=${r3Bb288S.joint_failures}/${r3Bb288S.shots}(${r3Bb288S.timing.physical_clock_hz.toFixed(2)}Hz)/${r3Bb288D.joint_failures}/${r3Bb288D.shots}(${r3Bb288D.timing.physical_clock_hz.toFixed(2)}Hz) vs 2TxZ8_GF2=${r3T2S.joint_failures}/${r3T2S.shots}(${r3T2S.timing.physical_clock_hz.toFixed(2)}Hz)/${r3T2D.joint_failures}/${r3T2D.shots}(${r3T2D.timing.physical_clock_hz.toFixed(2)}Hz)`
   })
 
   // G05: Independent TS Quantitative RS1 Z_3^B SU(5) Phenomenology Cross-Check
   await runGate('G05', 'Independent TS RS1 EWPT (S/T/ZbL), kaon eps_K, LHC, NDA & Z_3^B LZP check', () => {
     const p2 = payload.part2_rs1_z3b_su5_phenomenology
     assert(p2.dual_method_zbbl_integral_max_rel_err < 1e-11, 'Z->bb analytic vs GL16 error too high')
-    assert(p2.dual_method_r4_integral_max_rel_err < 1e-11, 'R_4 analytic vs GL16 error too high')
+    assert(p2.dual_method_r4_integral_max_rel_err < 1e-11, 'R_4 analytic vs 2D GL16 error too high')
     assert(p2.scan_points.length === 8, 'Expected 8 M_KK scan points')
+    assert(p2.min_m_kk_bare_st_95cl_tev > 5.8 && p2.min_m_kk_bare_st_95cl_tev < 5.9, 'min_m_kk_bare_st_95cl_tev out of range')
 
     let maxErr = 0
     const relErr = (a: number, b: number): number => Math.abs(a - b) / Math.max(Math.abs(b), 1e-15)
@@ -928,9 +1300,12 @@ async function main(): Promise<void> {
         relErr(pt.t_bare_tree, ts.tBare),
         relErr(pt.delta_chi2_bare_st, ts.dChi2Bare),
         relErr(pt.delta_chi2_custodial_tree_st, ts.dChi2CustTree),
+        relErr(pt.delta_gbl_over_gbl_bare_c7_24, ts.deltaGbLBareC724),
+        relErr(pt.delta_gbl_over_gbl_bare_c0, ts.deltaGbLBareC0),
         relErr(pt.im_c4k_anarchic_y3_tev_inv2, ts.imC4KY3),
         relErr(pt.m_kk_gluon_pp_tev, ts.mGluon),
       )
+      assert(pt.delta_gbl_over_gbl_bare_c7_24 < 0 && pt.delta_gbl_over_gbl_bare_c0 < 0, 'Bare delta g_bL must be negative')
       assert(pt.t_custodial_tree === 0 && pt.delta_gbl_over_gbl_custodial_plr === 0, 'Custodial tree zeros failed')
     }
     assert(maxErr < 1e-10, `RS1 TS cross-check max rel err ${maxErr.toExponential(2)} >= 1e-10`)
@@ -953,7 +1328,7 @@ async function main(): Promise<void> {
         }
       }
     }
-    return `maxRelErr=${maxErr.toExponential(2)} | @3.46TeV: S=${base.s_rs1_tree.toFixed(4)} T_bare=${base.t_bare_tree.toFixed(3)} (FAIL) | epsK(Y=3)=${base.ratio_epsk_anarchic_y3_to_bound.toFixed(2)}x (min M_KK=${p2.min_m_kk_epsk_anarchic_y3_tev.toFixed(2)}TeV) | m_g1=${base.m_kk_gluon_pp_tev.toFixed(2)}TeV (PASS)`
+    return `maxRelErr=${maxErr.toExponential(2)} | @3.46TeV: S=${base.s_rs1_tree.toFixed(4)} T_bare=${base.t_bare_tree.toFixed(3)} (FAIL) | dg_bL(c=0)=${base.delta_gbl_over_gbl_bare_c0.toExponential(2)} | epsK(Y=3)=${base.ratio_epsk_anarchic_y3_to_bound.toFixed(2)}x (min M_KK=${p2.min_m_kk_epsk_anarchic_y3_tev.toFixed(2)}TeV) | m_g1=${base.m_kk_gluon_pp_tev.toFixed(2)}TeV (PASS)`
   })
 
   // G06: Lean 4.35.0 Static Hygiene & Leak Scan
@@ -1015,8 +1390,8 @@ async function main(): Promise<void> {
     return 'Lean 4.35.0 module hygiene clean (3 public thm_dabfp_* theorems, 0 banned tokens, 0 leaks)'
   })
 
-  // G07: Live Perturbed-Computation Mutant Suite (10 Live Mutants Killed)
-  await runGate('G07', 'Live perturbed-computation mutant suite (10 mutants via runMutantSuite)', async () => {
+  // G07: Live Perturbed-Computation Mutant Suite (11 Live Mutants Killed)
+  await runGate('G07', 'Live perturbed-computation mutant suite (11 mutants via runMutantSuite)', async () => {
     const bb288Mat = buildIbmBb288Gf2MatricesTs()
     const f3Mat = build2TZ8Gf3MatricesTs()
     const bb288Comp = payload.part1b_dual_aod_compilations.find((c) => c.code_id === 'ibm_bb_288_12_18_r12')!
@@ -1142,6 +1517,18 @@ async function main(): Promise<void> {
         run: () => {
           const tampered = rawFull.replace('"grid_spacing_um": 4', '"grid_spacing_um": 5')
           assertMutantRejected(() => verifyPayloadSha256Ts(tampered, payload.payload_sha256), 'M10_PAYLOAD_SHA256_TAMPER')
+        },
+      },
+      {
+        id: 'M11_DUAL_AOD_MIDFLIGHT_HEADON',
+        name: 'Run disjoint-endpoint head-on swap (0,0)->(2,0) vs (2,0)->(0,0) with zero lane separation',
+        description: 'Continuous-time mid-flight clearance verifier catches exact s=0.5 atom collision',
+        run: () => {
+          assertMutantRejected(
+            () =>
+              verifyMidflightDualAodClearanceTs([[0, 0, 2, 0]], [[2, 0, 0, 0]], 0, 0, 4.0, 2.0).midColl === 0,
+            'M11_DUAL_AOD_MIDFLIGHT_HEADON',
+          )
         },
       },
     ]
