@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 2287,
+  "theoremCount": 2291,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 18689,
+  "definitionCount": 18713,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -16693,6 +16693,30 @@
     "Vibe.witnessSig": "adc19c336c4948f57c406ba0546af890",
     "Vibe.write5": "e2c204432e7f9473521b47d689a3bfb8",
     "Vibe.xor4": "74629f053bdb429ff4e96e5f12d317d6",
+    "Vibe.YangMills3DCrossoverMassGap.axisPurity3D_1": "ad75c09d83587a51e1a18713ac583c2c",
+    "Vibe.YangMills3DCrossoverMassGap.axisPurity3D_2": "ee64f9882be0a0597263674fdce76920",
+    "Vibe.YangMills3DCrossoverMassGap.axisPurity3D_3": "55403cbaae35cf0d1ff2aa90522732e4",
+    "Vibe.YangMills3DCrossoverMassGap.axisPurity4D_1": "3f0dc5091c67cac8799b52000b437efb",
+    "Vibe.YangMills3DCrossoverMassGap.axisPurity4D_2": "d947b12685a0622e861513f5d3f6fc25",
+    "Vibe.YangMills3DCrossoverMassGap.axisPurity4D_3": "5a689162dc97a8f58d3b58108a2487c8",
+    "Vibe.YangMills3DCrossoverMassGap.axisPurity4D_4": "cb8786c7ae3a537a1025e1c0b610ebe1",
+    "Vibe.YangMills3DCrossoverMassGap.commutatorPlaquetteEnergy": "07617001bb765633a2eb6dcdb824a20e",
+    "Vibe.YangMills3DCrossoverMassGap.gaplessCriticalDefect4D": "2d17d43018ac3eac9753f0733905b8df",
+    "Vibe.YangMills3DCrossoverMassGap.h3Geodesic": "8c2e8ef6a19c076a7675268e8a5ea6b9",
+    "Vibe.YangMills3DCrossoverMassGap.karabaliNairBareGap": "b17508bee622d4ae75149c729fa73555",
+    "Vibe.YangMills3DCrossoverMassGap.lottFiberSecondDerivativeCancel": "c76b0825e033d296cab7df462ec151b1",
+    "Vibe.YangMills3DCrossoverMassGap.lottQuotientBoost": "bfef857b811d71a8d4025c6d480e8737",
+    "Vibe.YangMills3DCrossoverMassGap.minkowskiDot": "5c261b29de8fffd63a29082359e8be81",
+    "Vibe.YangMills3DCrossoverMassGap.onHyperboloid3": "1229db7fa6f1a667aedfc745022b4596",
+    "Vibe.YangMills3DCrossoverMassGap.psiSharp": "df2adb3a2d148c1cee820d32d11e3fdb",
+    "Vibe.YangMills3DCrossoverMassGap.sharpSpectralSumBound": "606776fb0a91f44cd3f69bb4fb03c00f",
+    "Vibe.YangMills3DCrossoverMassGap.singleSlabDefect3D": "dc2085275ab5fefa8496680e71c96041",
+    "Vibe.YangMills3DCrossoverMassGap.singleSlabDefect4D": "b2104b28e11769776c577834a967516e",
+    "Vibe.YangMills3DCrossoverMassGap.spectralPurity": "36bced2f1963e2ba22530acc8f1ba0b1",
+    "Vibe.YangMills3DCrossoverMassGap.spectralSqSum": "1c8a5d10de4eba1f9f3f390d7da8cee6",
+    "Vibe.YangMills3DCrossoverMassGap.spectralSum": "2ba62eff68db354b8a570387c4e60ff2",
+    "Vibe.YangMills3DCrossoverMassGap.su2Bracket": "b33759527d6f62928de56e65efc22325",
+    "Vibe.YangMills3DCrossoverMassGap.su2Bracket.match_1": "d73b83817f23e553114329a3d7300e76",
     "Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwCert": "5971e1ae6b3531decacf63f375342f49",
     "Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwFailWitness": "d41848d85539081fd726fe4f429e7c2e",
     "Vibe.YangMillsCrossoverAndTightBalaban.ymcbDelta27TwoNormReTr": "ddc3826bdc0cab63c4a627966991d94e",
@@ -42837,6 +42861,50 @@
         "propext"
       ],
       "defBodyHash": "b51e826ca8ce584f20bef0fb89a74ff1a66c7b2224ca7e4593fb940e39934223"
+    },
+    {
+      "name": "Vibe.YangMills3DCrossoverMassGap.thm_ym3d_honest_crossover_scope_boundary",
+      "module": "Vibe.YangMills3DCrossoverMassGap",
+      "signature": "(∃ r, (∀ (j : Fin 2), 0 ≤ r j) ∧ (∀ (j : Fin 2), r j ≤ 1) ∧ Vibe.YangMills3DCrossoverMassGap.spectralPurity r < Real.log 2 ∧ (Vibe.YangMills3DCrossoverMassGap.spectralPurity fun j ↦ r j ^ 2) ≤ Vibe.YangMills3DCrossoverMassGap.psiSharp (Vibe.YangMills3DCrossoverMassGap.spectralPurity r)) ∧ (1 / 18 / (1 / 4096) > 227 ∧ 1 / 60 / (1 / 4096) > 68) ∧ (∃ u y w, Vibe.YangMills3DCrossoverMassGap.onHyperboloid3 u ∧ Vibe.YangMills3DCrossoverMassGap.onHyperboloid3 y ∧ Vibe.YangMills3DCrossoverMassGap.minkowskiDot u w = 0 ∧ Vibe.YangMills3DCrossoverMassGap.minkowskiDot w w = -1) ∧ ∀ (n : ℕ), 1 / 10 > 1 / 18 ∧ 1 / 10 > 1 / 60 ∧ 0 < Vibe.YangMills3DCrossoverMassGap.gaplessCriticalDefect4D (1 / 10) (n + 1)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "eeaac01c252e610c8d3d600c4801e18154bcd37a6717117d373e1b5f4511a616"
+    },
+    {
+      "name": "Vibe.YangMills3DCrossoverMassGap.thm_ym3d_karabali_nair_h3_geodesic_convexity_and_bare_gap",
+      "module": "Vibe.YangMills3DCrossoverMassGap",
+      "signature": "(∀ (u y w : Fin 4 → ℝ), Vibe.YangMills3DCrossoverMassGap.onHyperboloid3 u → Vibe.YangMills3DCrossoverMassGap.onHyperboloid3 y → Vibe.YangMills3DCrossoverMassGap.minkowskiDot u w = 0 → Vibe.YangMills3DCrossoverMassGap.minkowskiDot w w = -1 → ∀ (t : ℝ), HasDerivAt (fun s ↦ Vibe.YangMills3DCrossoverMassGap.minkowskiDot (Vibe.YangMills3DCrossoverMassGap.h3Geodesic u w s) y) (Real.sinh t * Vibe.YangMills3DCrossoverMassGap.minkowskiDot u y + Real.cosh t * Vibe.YangMills3DCrossoverMassGap.minkowskiDot w y) t ∧ HasDerivAt (fun s ↦ Real.sinh s * Vibe.YangMills3DCrossoverMassGap.minkowskiDot u y + Real.cosh s * Vibe.YangMills3DCrossoverMassGap.minkowskiDot w y) (Vibe.YangMills3DCrossoverMassGap.minkowskiDot (Vibe.YangMills3DCrossoverMassGap.h3Geodesic u w t) y) t ∧ 1 ≤ Vibe.YangMills3DCrossoverMassGap.minkowskiDot (Vibe.YangMills3DCrossoverMassGap.h3Geodesic u w t) y) ∧ (HasDerivAt (fun s ↦ 1 - Real.cos s) 0 Real.pi ∧ HasDerivAt (deriv fun s ↦ 1 - Real.cos s) (-1) Real.pi) ∧ ∀ (gSq : ℝ), 0 < gSq → Vibe.YangMills3DCrossoverMassGap.karabaliNairBareGap gSq 2 = gSq / Real.pi ∧ 0 < Vibe.YangMills3DCrossoverMassGap.karabaliNairBareGap gSq 2 ∧ Vibe.YangMills3DCrossoverMassGap.karabaliNairBareGap gSq 0 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "287132f0bac18db3c7e2116bc248bc208f153f1afa44d6ae05b2b06360520f6a"
+    },
+    {
+      "name": "Vibe.YangMills3DCrossoverMassGap.thm_ym3d_lott_oneill_quotient_curvature_and_paramagnetic_obstruction",
+      "module": "Vibe.YangMills3DCrossoverMassGap",
+      "signature": "(∀ (ricP k f fp fpp : ℝ), 0 ≤ k → f ≠ 0 → Vibe.YangMills3DCrossoverMassGap.lottFiberSecondDerivativeCancel ricP k f fp fpp = ricP + k * (fp / f) ^ 2 ∧ ricP ≤ Vibe.YangMills3DCrossoverMassGap.lottFiberSecondDerivativeCancel ricP k f fp fpp) ∧ (∀ {m k : ℕ} (aNorm : Fin m → ℝ) (tNorm : Fin k → ℝ), 0 ≤ Vibe.YangMills3DCrossoverMassGap.lottQuotientBoost aNorm tNorm) ∧ (∀ {m k : ℕ}, (Vibe.YangMills3DCrossoverMassGap.lottQuotientBoost (fun x ↦ 0) fun x ↦ 0) = 0) ∧ (Vibe.YangMills3DCrossoverMassGap.lottQuotientBoost ![1] ![0] = 2 ∧ Vibe.YangMills3DCrossoverMassGap.lottQuotientBoost ![0] ![1] = 1) ∧ (∃ x y, ∑ i, Vibe.YangMills3DCrossoverMassGap.su2Bracket x y i ^ 2 = 4) ∧ ∀ (theta : ℝ), 0 < theta → theta < Real.pi → HasDerivAt (Vibe.YangMills3DCrossoverMassGap.commutatorPlaquetteEnergy theta) 0 0 ∧ HasDerivAt (deriv (Vibe.YangMills3DCrossoverMassGap.commutatorPlaquetteEnergy theta)) (-4 * Real.sin theta) 0 ∧ -4 * Real.sin theta < 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "a8c95ab63324dae6d3f21f2484d0ba535f34f3a6121d0acc8df0e6fa554a54ac"
+    },
+    {
+      "name": "Vibe.YangMills3DCrossoverMassGap.thm_ym3d_sharp_single_slab_contraction",
+      "module": "Vibe.YangMills3DCrossoverMassGap",
+      "signature": "(∀ {m : ℕ} (r : Fin m → ℝ), (∀ (j : Fin m), 0 ≤ r j) → (∀ (j : Fin m), r j ≤ 1) → Vibe.YangMills3DCrossoverMassGap.spectralPurity r < Real.log 2 → (Vibe.YangMills3DCrossoverMassGap.spectralPurity fun j ↦ r j ^ 2) ≤ Vibe.YangMills3DCrossoverMassGap.psiSharp (Vibe.YangMills3DCrossoverMassGap.spectralPurity r)) ∧ (∀ (p : ℝ), 0 ≤ p → p ≤ 1 / 4 → Vibe.YangMills3DCrossoverMassGap.psiSharp p ≤ 7 / 9 * p ^ 2) ∧ (∀ (p : ℝ), 0 ≤ p → p ≤ 1 / 5 → Vibe.YangMills3DCrossoverMassGap.psiSharp p ≤ 7 / 10 * p ^ 2) ∧ (∀ (Z3 : ℕ → ℕ → ℕ → ℝ) (n0 : ℕ), (∀ (a b c : ℕ), 0 ≤ Vibe.YangMills3DCrossoverMassGap.axisPurity3D_1 Z3 a b c ∧ 0 ≤ Vibe.YangMills3DCrossoverMassGap.axisPurity3D_2 Z3 a b c ∧ 0 ≤ Vibe.YangMills3DCrossoverMassGap.axisPurity3D_3 Z3 a b c) → (∀ (a b c : ℕ), Z3 a b c = Z3 b a c ∧ Z3 a b c = Z3 a c b) → (∀ (a b c : ℕ), (Vibe.YangMills3DCrossoverMassGap.axisPurity3D_1 Z3 a b c ≤ 1 / 4 → Vibe.YangMills3DCrossoverMassGap.axisPurity3D_1 Z3 (2 * a) b c ≤ 7 / 9 * Vibe.YangMills3DCrossoverMassGap.axisPurity3D_1 Z3 a b c ^ 2) ∧ (Vibe.YangMills3DCrossoverMassGap.axisPurity3D_2 Z3 a b c ≤ 1 / 4 → Vibe.YangMills3DCrossoverMassGap.axisPurity3D_2 Z3 a (2 * b) c ≤ 7 / 9 * Vibe.YangMills3DCrossoverMassGap.axisPurity3D_2 Z3 a b c ^ 2) ∧ (Vibe.YangMills3DCrossoverMassGap.axisPurity3D_3 Z3 a b c ≤ 1 / 4 → Vibe.YangMills3DCrossoverMassGap.axisPurity3D_3 Z3 a b (2 * c) ≤ 7 / 9 * Vibe.YangMills3DCrossoverMassGap.axisPurity3D_3 Z3 a b c ^ 2)) → Vibe.YangMills3DCrossoverMassGap.singleSlabDefect3D Z3 n0 ≤ 1 / 18 → ∀ (k : ℕ), Vibe.YangMills3DCrossoverMassGap.singleSlabDefect3D Z3 (2 ^ k * n0) ≤ (7 / 8) ^ k * Vibe.YangMills3DCrossoverMassGap.singleSlabDefect3D Z3 n0 ∧ 63 / 4 * Vibe.YangMills3DCrossoverMassGap.singleSlabDefect3D Z3 (2 ^ k * n0) ≤ (7 / 8) ^ 2 ^ k) ∧ ∀ (Z4 : ℕ → ℕ → ℕ → ℕ → ℝ) (n0 : ℕ), (∀ (a b c d : ℕ), 0 ≤ Vibe.YangMills3DCrossoverMassGap.axisPurity4D_1 Z4 a b c d ∧ 0 ≤ Vibe.YangMills3DCrossoverMassGap.axisPurity4D_2 Z4 a b c d ∧ 0 ≤ Vibe.YangMills3DCrossoverMassGap.axisPurity4D_3 Z4 a b c d ∧ 0 ≤ Vibe.YangMills3DCrossoverMassGap.axisPurity4D_4 Z4 a b c d) → (∀ (a b c d : ℕ), Z4 a b c d = Z4 b a c d ∧ Z4 a b c d = Z4 a c b d ∧ Z4 a b c d = Z4 a b d c) → (∀ (a b c d : ℕ), (Vibe.YangMills3DCrossoverMassGap.axisPurity4D_1 Z4 a b c d ≤ 1 / 5 → Vibe.YangMills3DCrossoverMassGap.axisPurity4D_1 Z4 (2 * a) b c d ≤ 7 / 10 * Vibe.YangMills3DCrossoverMassGap.axisPurity4D_1 Z4 a b c d ^ 2) ∧ (Vibe.YangMills3DCrossoverMassGap.axisPurity4D_2 Z4 a b c d ≤ 1 / 5 → Vibe.YangMills3DCrossoverMassGap.axisPurity4D_2 Z4 a (2 * b) c d ≤ 7 / 10 * Vibe.YangMills3DCrossoverMassGap.axisPurity4D_2 Z4 a b c d ^ 2) ∧ (Vibe.YangMills3DCrossoverMassGap.axisPurity4D_3 Z4 a b c d ≤ 1 / 5 → Vibe.YangMills3DCrossoverMassGap.axisPurity4D_3 Z4 a b (2 * c) d ≤ 7 / 10 * Vibe.YangMills3DCrossoverMassGap.axisPurity4D_3 Z4 a b c d ^ 2) ∧ (Vibe.YangMills3DCrossoverMassGap.axisPurity4D_4 Z4 a b c d ≤ 1 / 5 → Vibe.YangMills3DCrossoverMassGap.axisPurity4D_4 Z4 a b c (2 * d) ≤ 7 / 10 * Vibe.YangMills3DCrossoverMassGap.axisPurity4D_4 Z4 a b c d ^ 2)) → Vibe.YangMills3DCrossoverMassGap.singleSlabDefect4D Z4 n0 ≤ 1 / 60 → ∀ (k : ℕ), Vibe.YangMills3DCrossoverMassGap.singleSlabDefect4D Z4 (2 ^ k * n0) ≤ (7 / 8) ^ k * Vibe.YangMills3DCrossoverMassGap.singleSlabDefect4D Z4 n0 ∧ 105 / 2 * Vibe.YangMills3DCrossoverMassGap.singleSlabDefect4D Z4 (2 ^ k * n0) ≤ (7 / 8) ^ 2 ^ k",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "ba431a2cbfcf188ace1b02e028eb45fe1dab0f9935b33eec5e46e2d5b78fcf6f"
     },
     {
       "name": "Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_detailed_balance_crossover_and_delta27_gap",

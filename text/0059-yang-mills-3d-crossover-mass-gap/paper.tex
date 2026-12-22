@@ -1,0 +1,25 @@
+\documentclass[11pt,letterpaper]{article}
+
+\input{text/package}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Three complementary mechanisms for analyzing the non-perturbative crossover regime of three-dimensional and four-dimensional $\mathrm{SU}(2)$ lattice Yang--Mills theory are investigated through analytical inequalities, compiled deterministic simulations, and custom-axiom-free Lean~4 proofs audited by live definition perturbation. First, tightening one-dimensional reflection-positivity purity squaring to its sharp spectral envelope and closing the $d$-dimensional recursion on the single-slab defect widens the numerical contraction basin nearly two orders of magnitude in four dimensions and more than three hundredfold in three dimensions relative to the prior four-dimensional hypercube threshold (with tighter rational basins certified in Lean~4). An antipodal common-random-number interface-swap estimator cancels the mean local interface energy identically, statistically clearing even the Lean-certified three-dimensional rational basin under a strict physical non-negativity bound well above the Dobrushin ceiling while separating four-dimensional $\mathrm{SU}(2)$ crossover collapse from a flat four-dimensional $\mathrm{U}(1)$ Coulomb control. Second, an exact Lott--O'Neill quotient Bakry--{\'E}mery identity cancels the indefinite Faddeev--Popov second derivative into a non-negative non-Abelian geometric boost that grows from $L = 2$ to $L = 3$ toward the three-dimensional lattice Green-function scale, yet horizontal periodic-torus paramagnetic modes break pointwise quotient convexity at weak coupling. Third, hyperbolic Karabali--Nair variables restore global geodesic convexity of a lattice Dirichlet proxy (omitting the Wess--Zumino 3-form and magnetic potential) where compact links turn concave, complementing finite-volume two-plaquette Kogut--Susskind spectra across the crossover. Explicit scope boundaries separate finite-box statistical clearances and finite-volume spectra from the open continuum mass-gap problem.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\vspace{0.2em}
+
+\input{text/01-introduction}
+\input{text/02-single-slab-contraction}
+\input{text/03-quotient-curvature}
+\input{text/04-hyperbolic-variables}
+\input{text/05-formal-verification}
+
+\bibliographystyle{plain}
+\bibliography{text/references}
+
+\end{document}

@@ -1,0 +1,322 @@
+\section{Single-Slab Contraction}
+\label{sec:single-slab}
+
+Finite-volume criteria for an infinite-volume mass gap convert an unbounded thermodynamic-limit problem into a finite-box threshold check~\cite{tomboulis1985}. Prior four-dimensional hypercube purity bounds relied on a loose one-dimensional squaring constant ($4 p^2$) and a nested hypercube iteration whose contraction threshold sat at $2^{-12} \approx 2.44 \times 10^{-4}$~\cite{pollard2026repo}. Reaching such a tiny defect numerically or analytically above the Dobrushin ceiling is impractical because statistical noise in free-energy differences grows with interface area. Tightening both the one-dimensional spectral inequality and the multidimensional doubling geometry widens the numerical contraction basin by nearly two orders of magnitude in four dimensions ($94.7\times$) and more than three hundredfold in three dimensions ($306.8\times$) relative to that prior four-dimensional hypercube threshold (with tighter rational basins certified in Lean~4), bringing the crossover regime directly within reach.
+
+\subsection{Sharp Spectral Envelope}
+\label{subsec:sharp-envelope}
+
+Let $T \succeq 0$ be a self-adjoint transfer matrix on a finite periodic spatial cross-section with unique ground eigenvalue $\lambda_0 > 0$ and excited eigenvalues $0 \le \lambda_j \le \lambda_0$ for $j = 1, \dots, m$. For continuous compact gauge groups such as $\mathrm{SU}(2)$, L{\"u}scher's strict positivity $T > 0$~\cite{luscher1977} yields a positive trace-class operator covered directly by the $m \to \infty$ limit with $p(L) \ge 0$ for every integer $L \ge 1$, including odd $L$. At temporal length $L$, let $r_j = (\lambda_j / \lambda_0)^L \in [0, 1]$, and define the excited spectral sums
+\begin{equation}
+\label{eq:ym-spectral-sums}
+S \;=\; \sum_{j=1}^{m} r_j,
+\qquad
+S_2 \;=\; \sum_{j=1}^{m} r_j^2,
+\qquad
+S_4 \;=\; \sum_{j=1}^{m} r_j^4.
+\end{equation}
+Because the periodic partition function satisfies $Z(L) = \Tr(T^L) = \lambda_0^L (1 + S)$ and $Z(2L) = \lambda_0^{2L}(1 + S_2)$, the extensive ground-state free energy cancels identically in the one-dimensional purity defect:
+\begin{equation}
+\label{eq:ym-1d-purity}
+p(L) \;=\; 2 \ln Z(L) - \ln Z(2L) \;=\; 2 \ln(1 + S) - \ln(1 + S_2).
+\end{equation}
+Non-negativity of every $r_j$ implies $0 \le S_2 \le S^2$ and $S_2 \le S$, so $\ln(1 + S) \le p(L)$. Whenever $p(L) < \ln 2$, we obtain $S < 1$ and $E = e^{p(L)} - 1 \in [0, 1)$. Substituting $S_2 \le S^2$ into Eq.~\eqref{eq:ym-1d-purity} yields
+\begin{equation}
+\label{eq:ym-quadratic-bound}
+\frac{(1 + S)^2}{1 + S^2} \;\le\; e^{p(L)} \;=\; 1 + E
+\quad\Longrightarrow\quad
+E S^2 - 2 S + E \;\ge\; 0.
+\end{equation}
+Since $S < 1$ selects the smaller root of the quadratic in Eq.~\eqref{eq:ym-quadratic-bound}, the excited spectral weight obeys the sharp upper bound
+\begin{equation}
+\label{eq:ym-smax}
+S \;\le\; S_{\max}(p) \;=\; \frac{E}{1 + \sqrt{1 - E^2}},
+\qquad
+E \;=\; e^p - 1.
+\end{equation}
+Doubling the length maps $r_j \mapsto r_j^2$, so $p(2L) = 2\ln(1 + S_2) - \ln(1 + S_4) \le 2\ln(1 + S_2) \le 2\ln(1 + S^2)$. Combining this with Eq.~\eqref{eq:ym-smax} yields the unconditional sharp one-dimensional contraction envelope
+\begin{equation}
+\label{eq:ym-psi-sharp}
+p(2L) \;\le\; \Psi\bigl(p(L)\bigr) \;=\; 2 \ln\!\bigl(1 + S_{\max}(p(L))^2\bigr) \;=\; \frac{1}{2}\, p(L)^2 + O\!\bigl(p(L)^3\bigr).
+\end{equation}
+The leading coefficient $1/2$ is eight times tighter than the coarse $4 p^2$ factor, and $\Psi(p)$ is asymptotically exact to $O(p^4)$ for a single excited mode ($m = 1$). On bounded intervals, elementary Taylor bounds certify $\Psi(p) \le (7/9) p^2$ for all $p \in [0, 1/4]$ and $\Psi(p) \le (7/10) p^2$ for all $p \in [0, 1/5]$.
+
+\subsection{Single-Slab Recursion}
+\label{subsec:slab-recursion}
+
+For an isotropic reflection-positive $d$-dimensional periodic lattice partition function $Z(L_1, \dots, L_d) > 0$, define the axis-$\mu$ purity defect
+\begin{equation}
+\label{eq:ym-axis-purity}
+p_\mu(L_1, \dots, L_d) \;=\; 2 \ln Z(L_1, \dots, L_\mu, \dots, L_d) - \ln Z(L_1, \dots, 2 L_\mu, \dots, L_d) \;\ge\; 0,
+\end{equation}
+and the isotropic single-slab purity defect at base thickness $n$:
+\begin{equation}
+\label{eq:ym-single-slab}
+C_d(n) \;=\; p_d\bigl(\underbrace{2n, \dots, 2n}_{d-1},\, n\bigr) \;=\; 2 \ln Z\bigl((2n)^{d-1}, n\bigr) - \ln Z\bigl((2n)^d\bigr).
+\end{equation}
+Unlike a nested hypercube recursion, doubling one axis at a time uses only exact algebraic identities linking orthogonal axis purities. On any two orthogonal axes (say axes $1$ and $2$ with remaining dimensions held fixed), expanding Eq.~\eqref{eq:ym-axis-purity} gives the exact identity
+\begin{equation}
+\label{eq:ym-rect-identity}
+p_2(4n, n, \dots) + 2\, p_1(2n, n, \dots) \;=\; 2\, p_2(2n, n, \dots) + p_1(2n, 2n, \dots).
+\end{equation}
+Dropping the non-negative term $2 p_1(2n, n, \dots) \ge 0$ (guaranteed by reflection positivity along axis $1$~\cite{osterwalder1978,luscher1977}) produces the subadditivity bound $p_2(4n, n, \dots) \le 2 p_2(2n, n, \dots) + p_1(2n, 2n, \dots)$. Starting from $u = C_d(n)$ and applying isotropy plus Eq.~\eqref{eq:ym-psi-sharp} sequentially across all $d$ axes generates closed nonlinear contraction maps:
+\begin{align}
+\label{eq:ym-f3-map}
+F_3(u) &\;=\; \Psi\bigl(2 y_1 + \Psi(y_1)\bigr),
+\qquad y_1 \;=\; 2 u + \Psi(u), \\
+\label{eq:ym-f4-map}
+F_4(u) &\;=\; \Psi\bigl(2 y_2 + \Psi(y_2)\bigr),
+\qquad y_2 \;=\; 2 y_1 + \Psi(y_1), \quad y_1 \;=\; 2 u + \Psi(u).
+\end{align}
+Bisecting $F_d(u) < u$ determines the numerical contraction fixed points
+\begin{equation}
+\label{eq:ym-fixed-points}
+u_*^{(3)} \;=\; 0.074894139,
+\qquad
+u_*^{(4)} \;=\; 0.023125717,
+\end{equation}
+which widen the numerical contraction basin by $94.7\times$ in matched four dimensions and $306.8\times$ in three dimensions (of which $u_*^{(3)} / u_*^{(4)} = 3.24\times$ reflects the $4\text{D} \to 3\text{D}$ dimensionality reduction) relative to the prior four-dimensional hypercube threshold $2^{-12} \approx 2.441 \times 10^{-4}$. Starting just inside each basin, six iterations (a seven-point orbit) collapse super-exponentially from $0.070$ to $4.694 \times 10^{-7}$ under $F_3$ and from $0.020$ to $4.212 \times 10^{-9}$ under $F_4$. Replacing $\Psi$ by the rational upper bounds $(7/9) p^2$ and $(7/10) p^2$ yields tighter Lean-certified rational basins ($1/18$ and $1/60$) covering every doubling scale $k \ge 0$.
+
+\needspace{5\baselineskip}
+\begin{theorem}[Sharp Single-Slab Purity Contraction]
+\label{thm:ym-contraction}
+Let $p(L)$ denote the one-dimensional transfer purity of a finite positive spectrum with $r_j \in [0, 1]$.
+\begin{enumerate}
+  \item Whenever $p(L) < \ln 2$, the doubled purity obeys $p(2L) \le \Psi(p(L))$ as defined in Eq.~\eqref{eq:ym-psi-sharp}. Moreover, $\Psi(p) \le (7/9) p^2$ for $p \in [0, 1/4]$ and $\Psi(p) \le (7/10) p^2$ for $p \in [0, 1/5]$.
+  \item For any three-dimensional isotropic reflection-positive partition function satisfying the rational $(7/9) p^2$ bound on every axis and initial defect $C_3(n_0) \le 1/18 \approx 0.05556$ ($227.6\times$ above $2^{-12}$), every doubling scale $k \ge 0$ satisfies both geometric decay $C_3(2^k n_0) \le (7/8)^k C_3(n_0)$ and double-exponential contraction
+  \begin{equation}
+  \label{eq:ym-3d-double-exp}
+  \frac{63}{4}\, C_3(2^k n_0) \;\le\; \left(\frac{7}{8}\right)^{2^k}.
+  \end{equation}
+  \item For any four-dimensional isotropic reflection-positive partition function satisfying the $(7/10) p^2$ bound and initial defect $C_4(n_0) \le 1/60 \approx 0.01667$ ($68.3\times$ above $2^{-12}$), every doubling scale $k \ge 0$ satisfies both $C_4(2^k n_0) \le (7/8)^k C_4(n_0)$ and
+  \begin{equation}
+  \label{eq:ym-4d-double-exp}
+  \frac{105}{2}\, C_4(2^k n_0) \;\le\; \left(\frac{7}{8}\right)^{2^k}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows from Eqs.~\eqref{eq:ym-quadratic-bound}--\eqref{eq:ym-psi-sharp} together with the elementary inequalities $e^p \le (1 - p/4)^{-4}$ on $[0, 1/4]$ and $\ln(1 + u) \le u$. For Part~(2), if $u = C_3(n) \le 1/18$, successive axis applications obey
+\begin{align*}
+x_1 &\;\le\; \frac{7}{9}\, u^2 \;\le\; \frac{1}{20}\, u,
+& y_1 &\;\le\; 2 u + x_1 \;\le\; \frac{41}{20}\, u, \\
+x_2 &\;\le\; \frac{7}{9}\, y_1^2 \;\le\; \frac{1}{5}\, u,
+& y_2 &\;\le\; 2 y_1 + x_2 \;\le\; \frac{43}{10}\, u \;\le\; \frac{9}{2}\, u \;\le\; \frac{1}{4}.
+\end{align*}
+Applying the third axis gives $C_3(2n) \le (7/9) y_2^2 \le (63/4) u^2 \le (7/8) u$, and multiplying by $63/4$ inductively propagates Eq.~\eqref{eq:ym-3d-double-exp}. Part~(3) follows identically in four dimensions with $y_3 \le (167/20) u \le 1/5$ and $(7/10)(167/20)^2 < 105/2$, yielding $(105/2)(1/60) = 7/8$. Every step of Parts~(1)--(3) is formally checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\needspace{5\baselineskip}
+\begin{corollary}[Uniform Spectral Mass-Gap Lower Bound]
+\label{cor:ym-uniform-gap}
+Suppose in addition to Theorem~\ref{thm:ym-contraction} that $n_0 \ge 1$ and $Z((2^{k+1} n_0)^{d-1}, L) = \Tr(T_k^L)$ for a strictly positive trace-class transfer matrix $T_k > 0$ with spectral gap $m_1(2^{k+1} n_0) = -\ln(\lambda_1(T_k) / \lambda_0(T_k))$. Then every doubling scale $k \ge 0$ satisfies $m_1(2^{k+1} n_0) > \ln(8/7) / n_0 > 0$, whence $\liminf_{k \to \infty} m_1(2^{k+1} n_0) \ge \ln(8/7) / n_0$.
+\end{corollary}
+
+\begin{proof}
+Because $C_d(2^k n_0) \le 1/18 < \ln 2$, we have $e^{-m_1(2^{k+1} n_0) \cdot 2^k n_0} \le S \le e^{C_d(2^k n_0)} - 1 \le 2 C_d(2^k n_0)$. Combining this with Eq.~\eqref{eq:ym-3d-double-exp} (or Eq.~\eqref{eq:ym-4d-double-exp} in 4D) gives $e^{-m_1(2^{k+1} n_0) \cdot 2^k n_0} \le (8/63)(7/8)^{2^k} < (7/8)^{2^k}$ (with prefactor $4/105 < 1$ in 4D), and taking logarithms yields $m_1(2^{k+1} n_0) \ge \ln(8/7) / n_0 + \ln(63/8) / (2^k n_0) > \ln(8/7) / n_0$.
+\end{proof}
+
+\subsection{Antipodal Interface Swap}
+\label{subsec:antipodal-swap}
+
+Directly integrating the free-energy difference $C_d(n_0; \beta) = \ln\!\bigl(Z((2n_0)^{d-1}, n_0)^2 / Z((2n_0)^d)\bigr)$ between two uncoupled replicas ($\lambda = 0$) and one glued double-length torus ($\lambda = 1$) across a single boundary slice suffers severe $O(\mathrm{Area})$ variance because the local interface expectation value jumps from $+O(\mathrm{Area})$ at $\lambda = 0$ to $-O(\mathrm{Area})$ at $\lambda = 1$. That mean local interface contribution cancels identically by introducing a paired antipodally twisted system.
+
+Consider two replicas of a $(2n_0)^{d-1} \times n_0$ lattice ($n_0 \ge 2$, avoiding degenerate single-link self-plaquette wrapping at $n_0 = 1$) weighted by $\exp\!\bigl(+\beta[S_{\mathrm{bulk}} + (1 - \lambda) S_{\mathrm{self}} + \lambda S_{\mathrm{cross}}]\bigr)$ for $\lambda \in [0, 1]$, where $S_{\mathrm{self}} = +\sum_{p \in \mathrm{cut}} q_0(U_p^{\mathrm{self}})$ closes each replica onto itself across the cut $t = n_0 - 1 \to 0$ and $S_{\mathrm{cross}}$ swaps replicas $0 \leftrightarrow 1$. Define system~$(0)$ with untwisted interior links and system~$(1)$ carrying an identical fixed replica swap at the interior slice $t_{\mathrm{mid}} = \lfloor n_0 / 2 \rfloor - 1$. Relabeling replicas beyond $t_{\mathrm{mid}}$ is an exact measure-preserving involution for every $n_0 \ge 2$ (both even and odd) that maps system~$(0)$ at parameter $1 - \lambda$ identically onto system~$(1)$ at parameter $\lambda$ while negating $S_{\mathrm{self}} - S_{\mathrm{cross}}$. Folding $\int_0^1 d\lambda$ onto $[0, 1/2]$ therefore gives the exact antipodal interface-swap identity
+\begin{equation}
+\label{eq:ym-antipodal}
+C_d(n_0; \beta) \;=\; \beta \int_{0}^{1/2} \Bigl(\langle S_{\mathrm{self}} - S_{\mathrm{cross}} \rangle_{\lambda}^{(0)} - \langle S_{\mathrm{self}} - S_{\mathrm{cross}} \rangle_{\lambda}^{(1)}\Bigr)\, d\lambda.
+\end{equation}
+Because systems~$(0)$ and~$(1)$ share identical local boundary couplings at every $\lambda \in [0, 1/2]$, their mean local $O(\mathrm{Area})$ interface energy cancels identically by antipodal symmetry, while driving both systems with synchronized site-level common random numbers (separated scalar and orientation sub-streams inside exact Kennedy--Pendleton $\mathrm{SU}(2)$~\cite{kennedy1985} and Best--Fisher von Mises $\mathrm{U}(1)$~\cite{best1979} heatbaths) strongly reduces sampling variance across local bulk and boundary fluctuations, isolating the exponentially suppressed correlation across the slab of minimum arc distance $\lfloor n_0 / 2 \rfloor$ (complementary arc $\lceil n_0 / 2 \rceil$).
+
+We evaluate Eq.~\eqref{eq:ym-antipodal} with exact $8$-point Gauss--Legendre quadrature on $[0, 1/2]$ ($16$ batch blocks per node, with every sweep count divisible by $16$) and cross-check against exact $12$-point Gauss--Legendre quadrature (verified to machine precision on all polynomials through degree $23$) at $n_0 = 2$ in three dimensions ($\beta = 1.50$ and crossover $\beta = 2.50$), plus an independent hot-start versus cold-start thermalization audit at $n_0 = 2, \beta = 1.80$ (cross-checks are run at $n_0 = 2$ in three dimensions rather than at $n_0 = 3$ or in four dimensions). Because reflection positivity forces $C_d^{\mathrm{true}}(n_0; \beta) \ge 0$, we enforce the physically non-negative $+3\sigma$ upper envelope
+\begin{equation}
+\label{eq:ym-base-mlb}
+u_{\mathrm{ub}}^{\mathrm{phys}} = \max(\hat{C}_d, 0) + 3\,\mathrm{SE},
+\quad
+z_{\mathrm{phys}} = \frac{u_*^{(d)} - \max(\hat{C}_d, 0)}{\mathrm{SE}},
+\quad
+m_{\mathrm{LB}}^{(2n_0)} = -\frac{1}{n_0}\ln S_{\max}(u_{\mathrm{ub}}^{\mathrm{phys}}),
+\end{equation}
+so that no negative noise fluctuation into the unphysical region $\hat{C}_d < 0$ can ever manufacture an artificial clearance (every $+3\sigma$ clearance requires $3\,\mathrm{SE} < u_*^{(d)}$ independently of $\hat{C}_d$). Whenever $u_{\mathrm{ub}}^{\mathrm{phys}} < u_*^{(d)}$, Eq.~\eqref{eq:ym-base-mlb} bounds the first excited state on the spatial cross-section $(2n_0)^{d-1}$ directly via $e^{-m_1(2n_0) n_0} \le S \le S_{\max}(u_{\mathrm{ub}}^{\mathrm{phys}})$, distinct from the asymptotic doubling-limit rate of Corollary~\ref{cor:ym-uniform-gap}. We track separately whether $u_{\mathrm{ub}}^{\mathrm{phys}}$ also clears the tighter Lean-certified rational basin $1/18 \approx 0.05556$ in three dimensions, with margin $z_{1/18} = (1/18 - \max(\hat{C}_3, 0)) / \mathrm{SE}$.
+
+To benchmark the onset of the crossover rise against strong-coupling perturbation theory, Table~\ref{tab:3d-su2} lists the leading four-sided flux-tube estimate. Each of the $\binom{d - 1}{2} (2 n_0)^{d - 1}$ spatial plaquettes ($1$ orientation in $d = 3$, $3$ in $d = 4$) supports one self-conjugate fundamental ($j = 1/2$) minimal temporal flux tube contributing $u(\beta)^{4 n_0}$ to $\ln Z((2 n_0)^{d - 1}, n_0)$ (since $\chi_{1/2}(U^\dagger) = \chi_{1/2}(U)$ and $\chi(T^2) = 0$). Because $C_d(n_0) = 2\ln Z((2 n_0)^{d - 1}, n_0) - \ln Z((2 n_0)^d) \approx 2 S$ doubles that leading contribution, we obtain
+\begin{equation}
+\label{eq:ym-tube-ref}
+C_{d}^{\mathrm{tube}}(n_0;\, \beta) \;=\; 2 \binom{d - 1}{2} (2 n_0)^{d - 1}\, u(\beta)^{4 n_0},
+\qquad
+u(\beta) \;=\; \frac{I_2(\beta)}{I_1(\beta)},
+\end{equation}
+where $I_\nu$ is the modified Bessel function and $u(\beta)$ is the fundamental $\mathrm{SU}(2)$ character ratio (at $n_0 = 2$, flat spatial-temporal torelon sheets also enter at order $u(\beta)^8$, becoming subleading $u(\beta)^{2 n_0^2}$ for $n_0 \ge 3$). At strong coupling ($\beta \le 1.5$), Eq.~\eqref{eq:ym-tube-ref} stays far below $u_*^{(3)}$ and matches the near-zero antipodal data within noise. Near crossover ($\beta \ge 2.0$), surface roughening and higher representations lift thin-slab defects ($n_0 = 2$) above the single-tube curve before thicker slabs ($n_0 = 3$) restore suppression.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=ax1,
+    width=0.44\textwidth,
+    height=3.95cm,
+    xlabel={Coupling $\beta$},
+    ylabel={Single-slab defect $C_3(n_0;\,\beta)$},
+    title={(a) 3D $\mathrm{SU}(2)$ clearance past $\beta_D$},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.3, xmax=4.15,
+    ymin=-0.10, ymax=1.08,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-28pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[draw=none, fill=twEmerald, fill opacity=0.10, forget plot] coordinates {(0.3,-0.10) (4.15,-0.10) (4.15,0.074894) (0.3,0.074894)} \closedcycle;
+\addplot[twEmerald, thick, domain=0.3:4.15] {0.074894};
+\addlegendentry{$u_*^{(3)} = 0.0749$}
+\addplot[twEmerald, dashed, semithick, domain=0.3:4.15] {0.055556};
+\addlegendentry{Lean basin $1/18$}
+\addplot[twZinc, dotted, thick] coordinates {(0.521,-0.10) (0.521,1.08)};
+\addlegendentry{Dobrushin $\beta_D = 0.521$}
+\addplot[twViolet, thick, mark=*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.50, -0.00279) +- (0, 0.00335)
+    (1.00,  0.01326) +- (0, 0.00596)
+    (1.50,  0.01428) +- (0, 0.00875)
+    (1.80,  0.03665) +- (0, 0.00973)
+    (2.00,  0.08502) +- (0, 0.01852)
+    (2.20,  0.12227) +- (0, 0.02454)
+    (2.50,  0.36936) +- (0, 0.02917)
+    (3.00,  0.96125) +- (0, 0.03352)
+};
+\addlegendentry{3D $\mathrm{SU}(2),\; n_0 = 2$}
+\addplot[twBlue, thick, mark=square*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (1.50,  0.00931) +- (0, 0.00998)
+    (2.00, -0.00414) +- (0, 0.01358)
+    (2.50, -0.01013) +- (0, 0.01634)
+    (3.00,  0.03667) +- (0, 0.03058)
+    (3.50,  0.29941) +- (0, 0.09680)
+    (4.00,  0.75212) +- (0, 0.11011)
+};
+\addlegendentry{3D $\mathrm{SU}(2),\; n_0 = 3$}
+\end{axis}
+
+\begin{axis}[
+    at={(ax1.east)},
+    anchor=west,
+    xshift=1.70cm,
+    width=0.44\textwidth,
+    height=3.95cm,
+    xlabel={Coupling $\beta$},
+    ylabel={Single-slab defect $C_4(n_0;\,\beta)$},
+    title={(b) 4D $\mathrm{SU}(2)$ vs.\ $\mathrm{U}(1)$ Coulomb},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.4, xmax=2.52,
+    ymin=-0.9, ymax=14.6,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-28pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twEmerald, dashed, semithick, domain=0.4:2.52] {0.023126};
+\addlegendentry{$u_*^{(4)} = 0.0231$}
+\addplot[twViolet, thick, mark=*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.50, -0.00472) +- (0, 0.00939)
+    (1.00,  0.01556) +- (0, 0.01884)
+    (1.30,  0.04106) +- (0, 0.03050)
+    (1.50,  0.06694) +- (0, 0.04984)
+    (1.80,  1.18999) +- (0, 0.08534)
+    (2.00,  5.49581) +- (0, 0.17608)
+    (2.20, 12.88815) +- (0, 0.18657)
+};
+\addlegendentry{4D $\mathrm{SU}(2),\; n_0 = 2$}
+\addplot[twBlue, thick, mark=square*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (1.80,  0.18418) +- (0, 0.22116)
+    (2.00, -0.32252) +- (0, 0.29643)
+    (2.20,  2.54858) +- (0, 0.36236)
+    (2.30,  7.50616) +- (0, 0.56168)
+};
+\addlegendentry{4D $\mathrm{SU}(2),\; n_0 = 3$}
+\addplot[twPink, dashed, thick, mark=diamond, mark size=1.7pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.50,  0.02475) +- (0, 0.01528)
+    (1.15, 10.59929) +- (0, 0.34547)
+    (1.50, 12.31368) +- (0, 0.51445)
+};
+\addlegendentry{4D $\mathrm{U}(1),\; n_0 = 2$}
+\addplot[twPink, thick, mark=diamond*, mark size=1.7pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (1.15, 10.00330) +- (0, 1.13266)
+    (1.50, 12.59990) +- (0, 1.57180)
+};
+\addlegendentry{4D $\mathrm{U}(1),\; n_0 = 3$}
+\draw[->, twBlue, semithick] (axis cs:2.20,12.10) -- (axis cs:2.20,3.70);
+\node[twBlue, font=\tiny, anchor=west, align=left, inner sep=1pt] at (axis cs:2.23,10.60) {$5.1\times$\\drop};
+\end{axis}
+\end{tikzpicture}
+\caption{Antipodal common-random-number interface-swap purity defects. (a) Three-dimensional $\mathrm{SU}(2)$ on $\mathbb{Z}^3$ clears $u_*^{(3)} \approx 0.0749$ under strict physical non-negativity $\max(\hat{C}_3, 0) + 3\,\mathrm{SE} < u_*^{(3)}$ at $+3.93\sigma$ to $+22.33\sigma$ across $\beta \in [0.50, 1.80]$ ($+3.93\sigma$ to $+10.34\sigma$ strictly past $\beta_D = 0.521$, up to $3.45\times \beta_D$) for $n_0 = 2$, and at $n_0 = 3$ clears $u_*^{(3)}$ at $+4.58\sigma$ to $+6.57\sigma$ and the tighter Lean rational basin $1/18$ at $+3.40\sigma$ to $+4.63\sigma$ up to $\beta = 2.50$ ($4.80\times \beta_D$). (b) Four-dimensional $\mathrm{SU}(2)$ drops $5.1\times$ at $\beta = 2.20$ when increasing $n_0 = 2 \to 3$, while the paired gapless four-dimensional $\mathrm{U}(1)$ Coulomb control stays at $433\times$--$545\times u_*^{(4)}$~\cite{pollard2026repo}.}
+\label{fig:purity-contraction}
+\end{figure}
+
+Table~\ref{tab:3d-su2} and Figure~\ref{fig:purity-contraction}(a) report the converged three-dimensional $\mathrm{SU}(2)$ measurements across $n_0 \in \{2, 3\}$. On $n_0 = 2$, $C_3(2; \beta)$ clears $u_*^{(3)}$ under the strict physical bound Eq.~\eqref{eq:ym-base-mlb} across $\beta \in [0.50, 1.80]$ ($+3.93\sigma$ to $+10.34\sigma$ strictly past $\beta_D = 0.521$, up to $3.45\times \beta_D$, with $\beta \le 1.50$ clearing even the Lean basin $1/18$). Independent $n_0 = 2$ cross-checks confirm quadrature and thermalization convergence: exact $12$-point Gauss--Legendre agrees with $8$-point within $0.74\sigma$ at $\beta = 1.50$ ($+0.02517 \pm 0.01189$) and within $0.70\sigma$ at crossover $\beta = 2.50$ ($+0.34172 \pm 0.02731$), while a hot-start run at $\beta = 1.80$ agrees with cold start within $0.11\sigma$ ($+0.03897 \pm 0.01884$). Raising thickness to $n_0 = 3$ ($96{,}000$--$160{,}000$ sweeps) collapses the super-threshold $n_0 = 2$ defects at $\beta = 2.00$ and $\beta = 2.50$ to zero within error, yielding strict physical statistical clearances of both $u_*^{(3)}$ ($+6.57\sigma$, $+5.52\sigma$, $+4.58\sigma$) and the tighter Lean rational basin $1/18$ ($z_{1/18} = +4.63\sigma$, $+4.09\sigma$, $+3.40\sigma$) up to $\beta = 2.50$ ($4.80\times \beta_D$, base-box bound $m_{\mathrm{LB}}^{(6)} = 1.228$, i.e., $m_1(6) \ge 1.227$). At $\beta = 3.00$, $\hat{C}_3$ falls from $+0.9612 \pm 0.0335$ ($n_0 = 2$) to $+0.0367 \pm 0.0306$ ($n_0 = 3$).
+
+\begin{table}[tb]
+\centering
+\caption{Converged three-dimensional $\mathbb{Z}^3$ $\mathrm{SU}(2)$ antipodal interface-swap purity defects ($u_*^{(3)} = 0.074894$, Lean rational basin $1/18 \approx 0.055556$, Dobrushin ceiling $\beta_D = 0.521$, $8$-point Gauss--Legendre on $[0, 1/2]$). Bounds $u_{\mathrm{ub}}^{\mathrm{phys}}$ and $z_{\mathrm{phys}}$ (against $u_*^{(3)}$) enforce reflection-positivity non-negativity $\max(\hat{C}_3, 0)$. Dagger ($\dagger$) marks clearances of the tighter Lean basin $1/18$ ($z_{1/18} = +4.63, +4.09, +3.40$ at $n_0 = 3$)~\cite{pollard2026repo}.}
+\label{tab:3d-su2}
+\scriptsize
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}rrrrcrrrrc@{}}
+\toprule
+$n_0$ & $\beta$ & $\beta / \beta_D$ & Sweeps & $\hat{C}_3(n_0;\,\beta)$ & $\mathrm{SE}$ & $u_{\mathrm{ub}}^{\mathrm{phys}}$ & $z_{\mathrm{phys}}$ & $m_{\mathrm{LB}}^{(2n_0)}$ & Tube $2(2n_0)^2 u^{4n_0}$ \\
+\midrule
+$2$ & $0.50$ & $0.96$ & $48{,}000$ & $-0.00279$ & $0.00335$ & $0.01006^\dagger$ & $+22.33$ & $2.644$ & $1.76 \times 10^{-6}$ \\
+$2$ & $1.00$ & $1.92$ & $48{,}000$ & $+0.01326$ & $0.00596$ & $0.03115^\dagger$ & $+10.34$ & $2.073$ & $3.55 \times 10^{-4}$ \\
+$2$ & $1.50$ & $2.88$ & $48{,}000$ & $+0.01428$ & $0.00875$ & $0.04053^\dagger$ & $+6.93$ & $1.939$ & $6.30 \times 10^{-3}$ \\
+$2$ & $1.80$ & $3.45$ & $48{,}000$ & $+0.03665$ & $0.00973$ & $0.06583$ & $+3.93$ & $1.690$ & $2.07 \times 10^{-2}$ \\
+$2$ & $2.00$ & $3.84$ & $24{,}000$ & $+0.08502$ & $0.01852$ & $0.14058$ & $-0.55$ & --- & $3.96 \times 10^{-2}$ \\
+$2$ & $2.20$ & $4.22$ & $24{,}000$ & $+0.12227$ & $0.02454$ & $0.19588$ & $-1.93$ & --- & $6.93 \times 10^{-2}$ \\
+$2$ & $2.50$ & $4.80$ & $24{,}000$ & $+0.36936$ & $0.02917$ & $0.45688$ & $-10.09$ & --- & $1.40 \times 10^{-1}$ \\
+$2$ & $3.00$ & $5.76$ & $24{,}000$ & $+0.96125$ & $0.03352$ & $1.06179$ & $-26.45$ & --- & $3.46 \times 10^{-1}$ \\
+\midrule
+$3$ & $1.50$ & $2.88$ & $96{,}000$ & $+0.00931$ & $0.00998$ & $0.03927^\dagger$ & $+6.57$ & $1.303$ & $1.99 \times 10^{-4}$ \\
+$3$ & $2.00$ & $3.84$ & $128{,}000$ & $-0.00414$ & $0.01358$ & $0.04073^\dagger$ & $+5.52$ & $1.291$ & $3.14 \times 10^{-3}$ \\
+$3$ & $2.50$ & $4.80$ & $160{,}000$ & $-0.01013$ & $0.01634$ & $0.04903^\dagger$ & $+4.58$ & $1.228$ & $2.09 \times 10^{-2}$ \\
+$3$ & $3.00$ & $5.76$ & $64{,}000$ & $+0.03667$ & $0.03058$ & $0.12842$ & $+1.25$ & --- & $8.11 \times 10^{-2}$ \\
+$3$ & $3.50$ & $6.72$ & $16{,}000$ & $+0.29941$ & $0.09680$ & $0.58981$ & $-2.32$ & --- & $2.21 \times 10^{-1}$ \\
+$3$ & $4.00$ & $7.68$ & $16{,}000$ & $+0.75212$ & $0.11011$ & $1.08244$ & $-6.15$ & --- & $4.75 \times 10^{-1}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Four-dimensional $\mathbb{Z}^4$ $\mathrm{SU}(2)$ crossover collapse versus the paired four-dimensional $\mathrm{U}(1)$ gapless Coulomb negative control ($u_*^{(4)} = 0.023126$, zero 4D $+3\sigma$ clearances)~\cite{pollard2026repo}.}
+\label{tab:4d-su2-u1}
+\scriptsize
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrrlrrrc@{}}
+\toprule
+Theory & $n_0$ & $\beta$ & Regime & Sweeps & $\hat{C}_4(n_0;\,\beta)$ & $\mathrm{SE}$ & $\hat{C}_4 / u_*^{(4)}$ \\
+\midrule
+4D $\mathrm{SU}(2)$ & $2$ & $0.50$ & strong & $32{,}000$ & $-0.00472$ & $0.00939$ & $-0.20\times$ \\
+4D $\mathrm{SU}(2)$ & $2$ & $1.00$ & strong & $32{,}000$ & $+0.01556$ & $0.01884$ & $+0.67\times$ \\
+4D $\mathrm{SU}(2)$ & $2$ & $1.30$ & intermediate & $24{,}000$ & $+0.04106$ & $0.03050$ & $+1.78\times$ \\
+4D $\mathrm{SU}(2)$ & $2$ & $1.50$ & intermediate & $16{,}000$ & $+0.06694$ & $0.04984$ & $+2.89\times$ \\
+4D $\mathrm{SU}(2)$ & $2$ & $1.80$ & crossover & $8{,}000$ & $+1.18999$ & $0.08534$ & $+51.5\times$ \\
+4D $\mathrm{SU}(2)$ & $2$ & $2.00$ & crossover & $4{,}800$ & $+5.49581$ & $0.17608$ & $+237.6\times$ \\
+4D $\mathrm{SU}(2)$ & $2$ & $2.20$ & crossover & $4{,}800$ & $+12.88815$ & $0.18657$ & $+557.3\times$ \\
+4D $\mathrm{SU}(2)$ & $3$ & $1.80$ & crossover & $3{,}200$ & $+0.18418$ & $0.22116$ & $+8.0\times$ \\
+4D $\mathrm{SU}(2)$ & $3$ & $2.00$ & crossover & $3{,}200$ & $-0.32252$ & $0.29643$ & $-13.9\times$ \\
+4D $\mathrm{SU}(2)$ & $3$ & $2.20$ & crossover & $3{,}200$ & $+2.54858$ & $0.36236$ & $+110.2\times$ \\
+4D $\mathrm{SU}(2)$ & $3$ & $2.30$ & weak & $3{,}200$ & $+7.50616$ & $0.56168$ & $+324.6\times$ \\
+\midrule
+4D $\mathrm{U}(1)$ & $2$ & $0.50$ & confined & $24{,}000$ & $+0.02475$ & $0.01528$ & $+1.07\times$ \\
+4D $\mathrm{U}(1)$ & $2$ & $1.15$ & Coulomb & $4{,}800$ & $+10.59929$ & $0.34547$ & $+458.3\times$ \\
+4D $\mathrm{U}(1)$ & $3$ & $1.15$ & Coulomb & $1{,}600$ & $+10.00330$ & $1.13266$ & $+432.6\times$ \\
+4D $\mathrm{U}(1)$ & $2$ & $1.50$ & Coulomb & $4{,}800$ & $+12.31368$ & $0.51445$ & $+532.5\times$ \\
+4D $\mathrm{U}(1)$ & $3$ & $1.50$ & Coulomb & $1{,}600$ & $+12.59990$ & $1.57180$ & $+544.8\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:4d-su2-u1} and Figure~\ref{fig:purity-contraction}(b) provide the essential physical control in four dimensions. Above the four-dimensional $\mathrm{U}(1)$ deconfining transition ($\beta_c \approx 1.01$)~\cite{guth1980,frohlich1982}, the massless photon (combining its scale-invariant $O(1)$ finite-box mode contribution with a logarithmic flat-holonomy zero-mode term) keeps the defect large at $433\times$--$545\times u_*^{(4)}$ from $n_0 = 2$ to $n_0 = 3$ at both $\beta = 1.15$ and $\beta = 1.50$. By contrast, four-dimensional $\mathrm{SU}(2)$ drops to zero within error from $n_0 = 2$ to $n_0 = 3$ at $\beta = 1.80$ ($1.19 \pm 0.09 \to 0.18 \pm 0.22$) and $\beta = 2.00$ ($5.50 \pm 0.18 \to -0.32 \pm 0.30$), and drops $5.1\times$ at the crossover peak $\beta = 2.20$ ($12.89 \pm 0.19 \to 2.55 \pm 0.36$). Explicitly, zero four-dimensional $\mathrm{SU}(2)$ rows in Table~\ref{tab:4d-su2-u1} achieve a $+3\sigma$ clearance below $u_*^{(4)}$ (at $\beta \ge 2.20$, $n_0 = 3$ sits $7.0\sigma$--$13.3\sigma$ above $u_*^{(4)}$ and requires thicker slabs $n_0 \ge 4$ rather than merely more sweeps), yet the contrasting thickness scaling confirms that the single-slab criterion separates massive crossover physics from gapless photons.

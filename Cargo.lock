@@ -4324,6 +4324,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "yang-mills-3d-crossover-mass-gap-rust"
+version = "0.1.0"
+
+[[package]]
 name = "yang-mills-crossover-balaban-rust"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,240 @@
+\section{Quotient Curvature}
+\label{sec:quotient-curvature}
+
+Because the single-slab criterion of Section~\ref{sec:single-slab} relies on Monte Carlo sampling above $\beta_D$, a natural analytical route toward deterministic mass-gap bounds is Riemannian Bakry--{\'E}mery curvature~\cite{bakry1985}. On raw link space $\mathcal{P} = \mathrm{SU}(2)^E$ equipped with the bi-invariant unit-$S^3$ metric ($\Ric_{\mathcal{P}} = 2 g$), define the bare Wilson energy $V_0(U) = -\sum_p q_0(U_p)$ ($q_0(U) = \tfrac{1}{2}\Tr U$) and potential $V(U) = \beta V_0(U)$. On three-dimensional $\mathbb{Z}^3$, every link touches four plaquettes, each contributing a per-plaquette Hessian lower bound $-4$ (giving an unconditional plaquette-sum floor $-16$ and $\beta \le 2/16 = 1/8 = 0.125$), while on even-extent periodic tori the explicit $\mathbb{Z}_2$-frustrated all-antipodal configuration $U_{x,0} = (-1)^y I$, $U_{x,1} = (-1)^z I$, $U_{x,2} = (-1)^x I$ places every plaquette at $U_p = -I$ and attains the exact horizontal Hessian eigenvalue $-12$ along the staggered mode $k = (\pi, \pi, \pi)$. Global link-space Bakry--{\'E}mery positivity ${\Ric_{\mathcal{P}}} + \Hess_{\mathcal{P}} V \succeq 0$ therefore terminates in $\beta_{\mathrm{BE}} \in [1/8, 1/6]$ ($1/6 \approx 0.167$). Quotienting out the local gauge group $\mathcal{G} = \mathrm{SU}(2)^V$ removes redundant gauge directions and introduces positive O'Neill curvature on the physical orbit space $\mathcal{B} = \mathcal{P}/\mathcal{G}$~\cite{oneill1966,singer1978}. Determining whether that positive quotient curvature survives into weak coupling requires computing the exact weighted Bakry--{\'E}mery tensor on $\mathcal{B}$ including the Faddeev--Popov orbit volume.
+
+\subsection{Lott--O'Neill Identity}
+\label{subsec:lott-oneill}
+
+At an irreducible lattice connection $U \in \mathcal{P}$, let $D : \mathfrak{g}^V \to \mathfrak{g}^E$ denote the covariant lattice exterior derivative generating infinitesimal gauge orbits, with Gram operator $G = D^\dagger D$ and horizontal subspace $\mathcal{H} = (\operatorname{im} D)^\perp$. Pushing the Haar measure forward along the Riemannian submersion $\pi : \mathcal{P} \to \mathcal{B}$ multiplies the Riemannian volume on $\mathcal{B}$ by the orbit-volume density $f = \sqrt{\detp G}$, introducing the entropic Bakry--{\'E}mery potential $\phi = -\ln f = -\tfrac{1}{2}\ln\detp G$~\cite{lott2003}.
+
+At first glance, $\Hess_{\mathcal{B}}(-\ln f)$ appears indefinite because the second derivative of a positive volume factor contains $-f'' / f + (f'/f)^2$. Combining O'Neill's submersion Ricci tensor~\cite{oneill1966} with the horizontal Hessian of $-\ln f$ reveals an exact geometric cancellation: the vertical-horizontal mixed curvature $-\sum_a K_{\mathcal{P}}(X, U_a)$ cancels the indefinite fiber-acceleration term identically, leaving the exact Lott--O'Neill quotient Bakry--{\'E}mery identity
+\begin{equation}
+\label{eq:ym-lott-oneill}
+\Ric_{\mathcal{B}}(X, X) + \Hess_{\mathcal{B}}(-\ln f)(X, X)
+\;=\;
+\Ric_{\mathcal{P}}(X, X) + 2 \|A_X\|_{\HS}^2 + \|T_X\|_{\HS}^2,
+\end{equation}
+where $A_X Y = \tfrac{1}{2}[X, Y]^{\mathcal{V}}$ is O'Neill's integrability tensor and $T_U V = (\nabla_U V)^{\mathcal{H}}$ is the second fundamental form of the gauge orbit fiber. In explicit matrix form on an orthonormal horizontal basis $\{X_a\}$, the fiber shape term evaluates analytically as
+\begin{equation}
+\label{eq:ym-tt-analytic}
+(T^* T)_{ab} \;=\; \frac{1}{4}\Tr\!\bigl(G^+ G'_a\, G^+ G'_b\bigr) \;\succeq\; 0,
+\end{equation}
+where $G^+$ is the Moore--Penrose pseudoinverse of $G$ and $G'_a = \nabla_{X_a} G$. Because both $2 A^* A$ and $T^* T$ are Gram squares, the quotient geometric boost $2 A^* A + T^* T$ is unconditionally positive semidefinite at every irreducible connection, vanishes identically for Abelian $\mathrm{U}(1)$ (verified directly on a Haar-random ($\beta = 0$) $L = 2$ $\mathrm{U}(1)$ lattice via central differences, giving $\max(2 A^* A) = 0$ and $\max(T^* T) = 8.73 \times 10^{-25}$), and is strictly positive on every tested non-Abelian $\mathrm{SU}(2)$ connection, making the total weighted quotient curvature ${\Ric_{\mathcal{B}}} + \Hess_{\mathcal{B}}(-\ln f)$ strictly exceed $\Ric_{\mathcal{P}}$.
+
+Let $H_W = \Hess_{\mathcal{H}}(V_0)$ denote the horizontal projection of the Levi-Civita Riemannian Hessian $\Hess_{\mathcal{P}}(V_0)(E_r, E_c) = \tfrac{1}{2}(E_r(E_c V_0) + E_c(E_r V_0))$ (evaluated from the exact analytical link gradient with step $h = 10^{-6}$, symmetrized for the bi-invariant connection $\nabla_{E_r} E_c = \tfrac{1}{2}[E_r, E_c]$, and unit-tested against direct geodesic polarization to $< 10^{-5}$). Define the bare and Lott--O'Neill quotient Bakry--{\'E}mery lower eigenvalues
+\begin{equation}
+\label{eq:ym-be-defs}
+B_{\mathrm{bare}} \;=\; \lambda_{\min}\!\bigl(2 I_{\mathcal{H}} + \beta H_W\bigr),
+\qquad
+B_{\mathrm{Lott}} \;=\; \lambda_{\min}\!\bigl(2 I_{\mathcal{H}} + 2 A^* A + T^* T + \beta H_W\bigr).
+\end{equation}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=ax1,
+    width=0.44\textwidth,
+    height=3.95cm,
+    xmode=log,
+    xlabel={Coupling $\beta$ (log scale)},
+    ylabel={$\lambda_{\min}(2 A^* A + T^* T)$},
+    title={(a) Quotient boost on $\mathcal{A}/\mathcal{G}$},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.21, xmax=14.5,
+    ymin=-0.12, ymax=2.15,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-34pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twEmerald, dashed, semithick, domain=0.21:14.5] {1.8069};
+\addlegendentry{Isotropic ref.\ $1.807$}
+\addplot[twZinc, dotted, thick, domain=0.21:14.5] {0.0};
+\addlegendentry{Abelian $\mathrm{U}(1)$ ($0$)}
+\addplot[twBlue, thick, mark=*, mark size=1.4pt] coordinates {
+    (0.25, 1.22026)
+    (0.50, 1.24127)
+    (1.00, 1.21470)
+    (2.00, 1.24498)
+    (4.00, 1.26129)
+    (8.00, 1.14071)
+    (12.00, 1.33263)
+};
+\addlegendentry{$L = 2$ ($H = 48$)}
+\addplot[twEmerald, thick, mark=square*, mark size=1.4pt] coordinates {
+    (0.25, 1.64859)
+    (0.50, 1.65028)
+    (1.00, 1.67878)
+    (2.00, 1.67516)
+    (4.00, 1.69416)
+    (6.00, 1.77747)
+    (8.00, 1.68297)
+    (12.00, 1.85191)
+};
+\addlegendentry{$L = 3$ ($H = 162$)}
+\end{axis}
+
+\begin{axis}[
+    at={(ax1.east)},
+    anchor=west,
+    xshift=1.75cm,
+    width=0.44\textwidth,
+    height=3.95cm,
+    xlabel={Background flux angle $\theta$ (rad)},
+    ylabel={Hessian curvature},
+    title={(b) Ambient vs.\ horizontal torus modes},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=-0.04, xmax=1.62,
+    ymin=-4.35, ymax=0.45,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-34pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twPink, thick, domain=0:1.57, samples=80] {-4 * sin(deg(x))};
+\addlegendentry{Ambient $-4\sin\theta$}
+\addplot[twViolet, only marks, mark=*, mark size=1.6pt] coordinates {
+    (0.05, -0.19992)
+    (0.10, -0.39933)
+    (0.25, -0.98962)
+    (0.50, -1.91770)
+    (1.00, -3.36588)
+    (1.50, -3.98998)
+};
+\addlegendentry{Numeric 1-plaq.}
+\addplot[twBlue, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0.04467, -0.09132)
+    (0.12249, -0.25982)
+    (0.30447, -0.69857)
+    (0.64897, -1.68187)
+};
+\addlegendentry{Horiz.\ $L = 2, 3$ torus}
+\addplot[twZinc, dotted, thick, domain=-0.04:1.62] {0.0};
+\addlegendentry{Abelian $\mathrm{U}(1)$ ($0$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Lott--O'Neill quotient Bakry--{\'E}mery curvature versus weak-coupling paramagnetic obstructions. (a) Minimum non-Abelian quotient boost $\lambda_{\min}(2 A^* A + T^* T)$ grows from $L = 2$ ($1.14$--$1.33$) to $L = 3$ ($1.65$--$1.85$), tracking the isotropic lattice Green-function scale $1.807$ while vanishing on $\mathrm{U}(1)$. (b) Exact ambient four-link commutator curvature $f''(0) = -4\sin\theta$ alongside genuinely horizontal ($D^\dagger X = 0$) negative Hessian eigenvalues on uniform-flux $L = 2, 3$ periodic tori~\cite{pollard2026repo}.}
+\label{fig:lott-oneill}
+\end{figure}
+
+We verify Eq.~\eqref{eq:ym-lott-oneill} on periodic three-dimensional $\mathrm{SU}(2)$ lattices by comparing $2 A^* A + T^* T$ directly against $-\sum_a K_{\mathcal{P}}(X, U_a) + 3 A^* A + \Hess_{\mathcal{H}}(-\tfrac{1}{2}\ln\detp G)$ evaluated by $h = 10^{-4}$ central finite differences across every pair of horizontal basis vectors on $L = 2$ ($H = 48$ on generic and perturbed connections, and holding the nonzero Gram rank fixed at $23$ on the reducible flat Abelian toron stratum $H = 49$). Table~\ref{tab:lott-oneill} and Figure~\ref{fig:lott-oneill}(a) summarize the canonical snapshots across $L = 2$ and $L = 3$ ($H = 162$, where the $O(H^2)$ finite-difference cross-check is omitted, marked by dashes) together with the reducible $\mathrm{SU}(2)$-centralizer all-antipodal diagnostic ($H = 51$, rank-$21$ pseudoinverse, outside the smooth irreducible stratum).
+
+\begin{table}[tb]
+\centering
+\caption{Exact Lott--O'Neill quotient Bakry--{\'E}mery spectra on periodic three-dimensional $\mathrm{SU}(2)$ lattices ($\Ric_{\mathcal{P}} = 2$, $\beta_{\mathrm{BE}} \in [1/8, 1/6]$, $B_{\mathrm{iso}} = 1.8069$). Dual-method checks cover all $H \times H$ entries on irreducible ($H = 48$) and fixed-rank-23 ($H = 49$) $L = 2$ lattices. Frustrated ($H = 51$) is a reducible rank-21 diagnostic~\cite{pollard2026repo}.}
+\label{tab:lott-oneill}
+\scriptsize
+\renewcommand{\arraystretch}{0.99}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Configuration & $L$ & $\beta$ & $\min_p q_0$ & $\lambda_{\min}(\text{boost})$ & $\lambda_{\max}(\text{boost})$ & $\lambda_{\min}(H_W)$ & $B_{\mathrm{bare}}$ & $B_{\mathrm{Lott}}$ & Dual Err \\
+\midrule
+Thermal ($L = 2$) & $2$ & $0.25$ & $-0.989$ & $+1.220$ & $+2.432$ & $-6.554$ & $+0.361$ & $+2.262$ & $1.34 \times 10^{-6}$ \\
+Thermal ($L = 2$) & $2$ & $0.50$ & $-0.836$ & $+1.241$ & $+2.299$ & $-6.802$ & $-1.401$ & $+0.290$ & $1.27 \times 10^{-6}$ \\
+Thermal ($L = 2$) & $2$ & $1.00$ & $-0.825$ & $+1.215$ & $+2.365$ & $-5.823$ & $-3.823$ & $-2.070$ & $1.66 \times 10^{-6}$ \\
+Thermal ($L = 2$) & $2$ & $2.00$ & $+0.355$ & $+1.245$ & $+3.019$ & $-1.344$ & $-0.689$ & $+0.991$ & $1.53 \times 10^{-6}$ \\
+Thermal ($L = 2$) & $2$ & $4.00$ & $+0.355$ & $+1.261$ & $+2.996$ & $-1.633$ & $-4.532$ & $-2.627$ & $1.67 \times 10^{-6}$ \\
+Thermal ($L = 2$) & $2$ & $8.00$ & $+0.602$ & $+1.141$ & $+5.819$ & $-0.491$ & $-1.930$ & $-0.292$ & $1.26 \times 10^{-6}$ \\
+Thermal ($L = 2$) & $2$ & $12.00$ & $+0.786$ & $+1.333$ & $+5.080$ & $-0.599$ & $-5.185$ & $-3.220$ & $1.41 \times 10^{-6}$ \\
+Flat toron ($H = 49$) & $2$ & $1.00$ & $+1.000$ & $+1.308$ & $+1.954$ & $0.000$ & $+2.000$ & $+3.331$ & $1.49 \times 10^{-6}$ \\
+Perturbed toron & $2$ & $1.00$ & $+0.981$ & $+1.324$ & $+60.541$ & $-0.033$ & $+1.967$ & $+3.309$ & $1.07 \times 10^{-5}$ \\
+Frustrated (red.\ $H = 51$) & $2$ & $0.50$ & $-1.000$ & $+0.938$ & $+1.250$ & $-12.000$ & $-4.000$ & $-3.000$ & --- \\
+\midrule
+Thermal ($L = 3$) & $3$ & $0.25$ & $-0.930$ & $+1.649$ & $+1.991$ & $-6.233$ & $+0.442$ & $+2.290$ & --- \\
+Thermal ($L = 3$) & $3$ & $0.50$ & $-0.789$ & $+1.650$ & $+1.959$ & $-5.613$ & $-0.807$ & $+1.008$ & --- \\
+Thermal ($L = 3$) & $3$ & $1.00$ & $-0.950$ & $+1.679$ & $+2.005$ & $-5.529$ & $-3.529$ & $-1.672$ & --- \\
+Thermal ($L = 3$) & $3$ & $2.00$ & $-0.510$ & $+1.675$ & $+2.024$ & $-4.680$ & $-7.359$ & $-5.534$ & --- \\
+Thermal ($L = 3$) & $3$ & $4.00$ & $+0.325$ & $+1.694$ & $+2.153$ & $-1.539$ & $-4.155$ & $-2.280$ & --- \\
+Thermal ($L = 3$) & $3$ & $6.00$ & $+0.525$ & $+1.777$ & $+2.579$ & $-0.796$ & $-2.778$ & $-0.763$ & --- \\
+Thermal ($L = 3$) & $3$ & $8.00$ & $+0.510$ & $+1.683$ & $+2.556$ & $-0.686$ & $-3.485$ & $-1.703$ & --- \\
+Thermal ($L = 3$) & $3$ & $12.00$ & $+0.655$ & $+1.852$ & $+3.068$ & $-0.496$ & $-3.950$ & $-1.777$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three structural features emerge in Table~\ref{tab:lott-oneill}. First, the dual-method error never exceeds $1.68 \times 10^{-6}$ across all seven $L = 2$ thermal configurations ($1.07 \times 10^{-5}$ on the perturbed toron), confirming Eq.~\eqref{eq:ym-lott-oneill} entry by entry. Second, the minimum quotient boost does not decay across the tested volumes: it rises from $1.14$--$1.33$ at $L = 2$ to $1.65$--$1.85$ at $L = 3$, tracking the isotropic-projection reference scale built from the three-dimensional simple-cubic lattice Green function at the origin $G_3(0) = \tfrac{1}{2} W_3$~\cite{watson1939}:
+\begin{align}
+\label{eq:ym-watson-ref}
+B_{\mathrm{iso}} &\;=\; \frac{32}{3}\!\left(G_3(0) - \frac{1}{12}\right) \;\approx\; 1.8069, \\
+G_3(0) &\;=\; \frac{1}{2} W_3 \;=\; \frac{1}{\pi^3}\int_{0}^{\pi}\!\!\int_{0}^{\pi}\!\!\int_{0}^{\pi}
+\frac{dk_1\, dk_2\, dk_3}{6 - 2\cos k_1 - 2\cos k_2 - 2\cos k_3} \;\approx\; 0.252731, \nonumber
+\end{align}
+where Watson's triple integral is $W_3 \approx 0.505462$. Because $B_{\mathrm{iso}}$ replaces the momentum-dependent horizontal projector by its $2/3$ trace fraction and drops $T^* T$, it is an analytical reference scale rather than a strict upper asymptote, explaining why $L = 3, \beta = 12$ already reaches $1.852 > 1.807$. Across $N = 8$ thermal ensembles at $\beta = 0.50 \ge 3\beta_{\mathrm{BE}}$ (still below $\beta_D = 0.521$), all $8/8$ snapshots flip positive on $L = 2$ (median $+0.904$) and $L = 3$ (median $+0.868$), before positivity breaks down by $\beta = 1.00$ ($1/8$ positive at $L = 2$, canonical $L = 2, 3$ negative, $0/8$ at $L = 3, \beta = 4.00$). Even at $\beta = 0.50$, positivity is not global on the smooth irreducible space $\mathcal{A}^*/\mathcal{G}$: the all-antipodal $H = 51$ row is a reducible orbifold singularity (rank-$21$ stratum diagnostic only, as smooth irreducible approaches drive $2 A^* A \to +\infty$), whereas center-flipping the smooth $\alpha = 0.60$ torus below by $((-1)^y, (-1)^z, (-1)^x)$ preserves $H = 48$ and $\lambda_{\min}(\text{boost}) = +1.368$ (dual error $1.22 \times 10^{-6}$) while flipping all plaquettes negative ($\lambda_{\min}(H_W) = -10.725$, $B_{\mathrm{Lott}} = -1.315 < 0$). Third, perturbing off the flat toron ($H = 49 \to 48$) drives $(2 A^* A)_{\max} = 60.50$ and $(T^* T)_{\max} = 29.49$, exposing a steep barrier around reducible Abelian strata.
+
+\subsection{Paramagnetic Obstruction}
+\label{subsec:paramagnetic-obstruction}
+
+Despite this $O(1)$ positive quotient boost, weak-coupling configurations break pointwise quotient positivity systematically: across our $N = 8$ thermal ensembles at $\beta = 12.0$, $0/8$ snapshots stay positive on both $L = 2$ (median $-2.535$) and $L = 3$ (median $-2.532$, even when every plaquette sits deep in the positive hemisphere $\min_p q_0 = +0.655$ in the canonical snapshot). This failure reflects the lattice incarnation of the non-Abelian Nielsen--Olesen paramagnetic spin-magnetic instability~\cite{nielsen1978}.
+
+Let $q_1, q_2, q_3$ denote the unit imaginary quaternions ($q_a^2 = -1$, $q_1 q_2 = q_3$). On a single plaquette carrying background non-Abelian flux $U_0 = e^{\theta q_3}$ with $\theta \in (0, \pi)$, consider the four-link commutator path
+\begin{equation}
+\label{eq:ym-commutator-path}
+U_p(t) \;=\; e^{t q_1}\, e^{-t q_2}\, e^{-t q_1}\, e^{t q_2}\, e^{\theta q_3},
+\end{equation}
+whose four links carry total squared speed $4$ in the unit-$S^3$ metric. Direct quaternion multiplication reduces the Wilson energy $f_\theta(t) = -q_0(U_p(t))$ identically to
+\begin{equation}
+\label{eq:ym-commutator-energy}
+f_\theta(t) \;=\; -\bigl(1 - 2\sin^4 t\bigr)\cos\theta - 2\cos^2 t \sin^2 t \sin\theta,
+\end{equation}
+giving $f_\theta'(0) = 0$ and $f_\theta''(0) = -4\sin\theta < 0$ (normalized Rayleigh quotient $-\sin\theta < 0$) for every $\theta \in (0, \pi)$, whereas numerical central differences on the identical Abelian $\mathrm{U}(1)$ path vanish identically.
+
+On an isolated single plaquette, the four-link tangent of Eq.~\eqref{eq:ym-commutator-path} is purely vertical (pure gauge), so the negative curvature arises from ambient geodesic departure off the gauge orbit rather than a quotient direction on the one-dimensional single-plaquette orbit space. On multi-plaquette periodic three-dimensional tori, however, spatially coherent constant-flux backgrounds $U_{x,0} = e^{\alpha q_1}$, $U_{x,1} = e^{\alpha q_2}$, $U_{x,2} = I$ (uniform $(0, 1)$-plaquette flux $\cos\theta = 1 - 2\sin^4\alpha$) project this commutator mechanism strictly into the horizontal quotient subspace $\mathcal{H} = (\operatorname{im} D)^\perp$: direct horizontal diagonalization across both $L = 2$ ($H = 48$) and $L = 3$ ($H = 162$) yields genuinely horizontal negative eigenvalues scaling linearly with small flux angle from $-0.0913$ ($\theta = 0.045$, $\min_p q_0 = +0.9990$) down to $-1.6819$ ($\theta = 0.649$), with exact $L = 2, 3$ agreement at matched $\alpha$ as plotted in Figure~\ref{fig:lott-oneill}(b). Because these constant-flux backgrounds approach the reducible flat stratum as $\alpha \to 0$, their own $\lambda_{\min}(\text{boost})$ rises ($1.37 \to 9.42$ on $L = 2$), whereas at any fixed $\alpha > 0$ taking $\beta$ large enough forces $B_{\mathrm{Lott}} < 0$.
+
+\needspace{5\baselineskip}
+\begin{theorem}[Quotient Positivity and Commutator Mode]
+\label{thm:ym-lott-paramagnetic}
+The following identities hold unconditionally:
+\begin{enumerate}
+  \item For real variables $h > 0$, $h'$, $h''$ and fiber dimension $k \ge 0$, the algebraic cancellation
+  \begin{equation*}
+  \bigl({\Ric_{\mathcal{P}}} + k h'' / h\bigr) + \bigl(-k(h'' / h - (h' / h)^2)\bigr) \;=\; {\Ric_{\mathcal{P}}} + k (h' / h)^2 \;\ge\; \Ric_{\mathcal{P}}
+  \end{equation*}
+  eliminates the indefinite $h'' / h$ term.
+  \item The quotient boost functional $2 \sum_i a_i^2 + \sum_j t_j^2$ is unconditionally non-negative, vanishes when $a_i = t_j = 0$, separates both positive weights on unit witnesses ($2$ and $1$), and admits non-vanishing $\mathfrak{su}(2)$ brackets $\|[q_1, q_2]\|^2 = 4$.
+  \item For every background plaquette flux angle $\theta \in (0, \pi)$, the trigonometric energy Eq.~\eqref{eq:ym-commutator-energy} satisfies $f_\theta'(0) = 0$ and $f_\theta''(0) = -4\sin\theta < 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) cancels $k h'' / h$ algebraically, leaving $k (h'/h)^2 \ge 0$. Part~(2) follows from non-negativity of sums of squares and explicit evaluation on unit vectors and $q_1, q_2$. For Part~(3), differentiating Eq.~\eqref{eq:ym-commutator-energy} gives
+\begin{equation*}
+f_\theta'(t) \;=\; 8\sin^3 t \cos t \cos\theta - 4\sin t \cos t \bigl(\cos^2 t - \sin^2 t\bigr)\sin\theta,
+\end{equation*}
+whence $f_\theta'(0) = 0$ and $f_\theta''(0) = -4\sin\theta < 0$ on $(0, \pi)$. All three algebraic parts are formally verified in Lean~4~\cite{pollard2026repo}, while the full manifold submersion identity Eq.~\eqref{eq:ym-lott-oneill} follows from~\cite{oneill1966,lott2003} (verified numerically in Table~\ref{tab:lott-oneill}), the quaternion expansion of Eq.~\eqref{eq:ym-commutator-path} into Eq.~\eqref{eq:ym-commutator-energy} is cross-checked in Table~\ref{tab:paramagnetic}, and horizontal torus modes are audited in Figure~\ref{fig:lott-oneill}(b).
+\end{proof}
+
+Table~\ref{tab:paramagnetic} confirms Eq.~\eqref{eq:ym-commutator-energy} against direct numerical quaternion products across $\theta \in [0.05, 1.50]$ to $\le 6.84 \times 10^{-8}$. On the constant-flux periodic torus at any fixed $\alpha > 0$, evaluating the Rayleigh quotient along the unit horizontal eigenvector $X_\alpha \in \mathcal{H}$ attaining $\lambda_{\min}(H_W|_{\mathcal{H}}) = -c(\alpha) < 0$ yields the exact linear-in-$\beta$ obstruction
+\begin{equation}
+\label{eq:ym-linear-beta-wall}
+B_{\mathrm{Lott}}(\alpha;\, \beta) \;\le\; 2 + \bigl\langle X_\alpha,\, (2 A^* A + T^* T) X_\alpha \bigr\rangle - c(\alpha)\,\beta \;\longrightarrow\; -\infty \qquad (\beta \to \infty).
+\end{equation}
+In fixed-volume $L = 2, 3$ thermal ensembles at large $\beta$, trace and Stokes cancellation kill linear $O(A)$ shifts on flat zero modes, leaving $O(A^2) = O(1/\beta)$ negative eigenvalues so $\beta \lambda_{\min}(H_W)$ stays $O(1)$ negative (explaining flat negative medians at $\beta = 4, 12$, $0/8$ positive at $\beta = 12$, and $\lambda_{\min}(\text{boost}) \in [1.16, 2.24]$). Together, the exact linear-in-$\beta$ obstruction Eq.~\eqref{eq:ym-linear-beta-wall} and the $0/8$ thermal refutations rule out any global pointwise Bakry--{\'E}mery mass-gap proof on compact lattice gauge orbits $\mathcal{A}/\mathcal{G}$ at weak coupling, pointing toward non-pointwise multiscale diffusion bounds or variables that remove compact-group concavity.
+
+\begin{table}[htb]
+\centering
+\caption{Verification of the exact ambient four-link commutator curvature $f_\theta''(0) = -4\sin\theta$ against numerical central differences ($h = 10^{-4}$) and the numerically evaluated Abelian $\mathrm{U}(1)$ control~\cite{pollard2026repo}.}
+\label{tab:paramagnetic}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$\theta$ (rad) & Numeric $f_\theta''(0)$ & Analytic $-4\sin\theta$ & $|$Error$|$ & Rayleigh $f''/4$ & Abelian $\mathrm{U}(1)$ \\
+\midrule
+$0.05$ & $-0.19991664$ & $-0.19991668$ & $3.83 \times 10^{-8}$ & $-0.04998$ & $0.00000$ \\
+$0.10$ & $-0.39933361$ & $-0.39933367$ & $5.60 \times 10^{-8}$ & $-0.09983$ & $0.00000$ \\
+$0.25$ & $-0.98961579$ & $-0.98961584$ & $4.77 \times 10^{-8}$ & $-0.24740$ & $0.00000$ \\
+$0.50$ & $-1.91770209$ & $-1.91770215$ & $6.84 \times 10^{-8}$ & $-0.47943$ & $0.00000$ \\
+$1.00$ & $-3.36588388$ & $-3.36588394$ & $5.65 \times 10^{-8}$ & $-0.84147$ & $0.00000$ \\
+$1.50$ & $-3.98997989$ & $-3.98997995$ & $5.55 \times 10^{-8}$ & $-0.99749$ & $0.00000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\FloatBarrier
