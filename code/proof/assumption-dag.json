@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 428,
-  "leanModuleCount": 342,
-  "theoremCount": 2247,
+  "moduleCount": 432,
+  "leanModuleCount": 346,
+  "theoremCount": 2259,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 259,
+    "frontier_boundary": 263,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1191,
+    "frontier_boundary": 1203,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -143,6 +143,7 @@
     "Vibe.CoxeterTransport",
     "Vibe.CoxeterTreeCRDTAndOverlayDHT",
     "Vibe.CrossSectorLocksAndQCAFoundations",
+    "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5",
     "Vibe.Curved3434GaugeBellAndHorosphereBridge",
     "Vibe.Curved3434NonAbelianBellAndHorosphereRG",
     "Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli",
@@ -166,6 +167,7 @@
     "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
     "Vibe.D4EdgeBosonizationAndUnifiedRing",
     "Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps",
+    "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap",
     "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion",
     "Vibe.D4HawkingPagePLRigidityAndModularScaling",
     "Vibe.D4HighOrderLoopBootstrapSDP",
@@ -320,6 +322,8 @@
     "Vibe.MultiAxisCompactonClosure",
     "Vibe.MultiBodyPersistence3434",
     "Vibe.MultiHingeCurvedEPRLAndPageDynamics",
+    "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus",
+    "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering",
     "Vibe.MultiPlaquetteGaugeAndChiralMirrors",
     "Vibe.MultiQutritExactSynthesisAndCircuitDistillation",
     "Vibe.Multiscale3DD4AtomsAndVisualization",
@@ -3214,6 +3218,22 @@
       ]
     },
     {
+      "module": "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5",
+      "file": "Vibe/CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.Curved3434GaugeBellAndHorosphereBridge",
       "file": "Vibe/Curved3434GaugeBellAndHorosphereBridge.lean",
       "isLeanModule": true,
@@ -3767,6 +3787,28 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap",
+      "file": "Vibe/D4GlueballSDPAndAdmissibleChiralOverlap.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.D4LoopBootstrapSDP"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.D4LoopBootstrapSDP"
+      ]
     },
     {
       "module": "Vibe.D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion",
@@ -7815,6 +7857,38 @@
         "Vibe.CuspGrowth",
         "Vibe.Geometry"
       ]
+    },
+    {
+      "module": "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus",
+      "file": "Vibe/MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering",
+      "file": "Vibe/MultiPlaquette2TQLinkFermionAndCausalSetScattering.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.MultiPlaquetteGaugeAndChiralMirrors",

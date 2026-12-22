@@ -22,7 +22,7 @@ sources:
     authors:
       - "Lance Pollard"
     type: "repository"
-    location: "note/master-closure-ledger.md, text/0018..0054 (36 audited preprints excl. monograph 0043)"
+    location: "note/master-closure-ledger.md, text/0018..0055 (37 audited preprints excl. monograph 0043)"
     relationship: "formalizes"
 
 classification:
@@ -39,8 +39,8 @@ classification:
 
 status:
   scope: >-
-    428 active Lean 4.35.0 DAG modules (342 Lean module-system files, 2,247 audited headline
-    theorems across 399 manifest lists, 18,398 hashed definitions), 0 sorry, 0 custom axioms,
+    432 active Lean 4.35.0 DAG modules (346 Lean module-system files, 2,259 audited headline
+    theorems across 403 manifest lists, 18,483 hashed definitions), 0 sorry, 0 custom axioms,
     0 native_decide, transitive kernel AST freeze in code/proof/comparator.json, and acyclic
     epistemic layer DAG in code/proof/assumption-dag.json.
   sorry_count: 0
@@ -1266,4 +1266,52 @@ alignment:
     - source: "Binder Cumulant Finite-Size Crossing Contraction Law, Susceptibility Separation, and Chiral Scope Boundary"
       lean: "Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_binder_crossing_fss_and_chiral_scope_boundary"
       module: "Vibe.D4LargeScaleGaugeAndChiralOverlap"
+      status: "proved"
+    - source: "Reflection-Positive Hankel Effective-Mass Monotonicity, Single-Link Schur Contraction, and Rational LDL^T Glueball SDP Dual"
+      lean: "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap.thm_dgsac_hankel_rp_monotonicity_and_glueball_sdp_dual"
+      module: "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap"
+      status: "proved"
+    - source: "Standard Model 16_L U(1)_Y Anomaly Cancellation and 4D D_4 Plaquette-Admissibility Spectral Gap Constant"
+      lean: "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap.thm_dgsac_u1y_anomaly_cancellation_and_d4_admissibility_gap"
+      module: "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap"
+      status: "proved"
+    - source: "Power-Law Continuum Mass-Gap Separation and Rough-Plaquette Chiral Scope Boundary"
+      lean: "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap.thm_dgsac_continuum_massgap_and_rough_chiral_scope_boundary"
+      module: "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap"
+      status: "proved"
+    - source: "Local Z_2 CKR 3D T-Junction Fermionic Exchange, Two-Color Pauli CAR, and 2T Double-Cover Gauss Covariance"
+      lean: "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering.thm_mpqcs_ckr_fermionic_exchange_pauli_and_2t_gauss_covariance"
+      module: "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering"
+      status: "proved"
+    - source: "Foliation-Free Causal-Set Order-Isomorphism Boost Invariance and Finite-Dimensional Lippmann-Schwinger Optical Unitarity"
+      lean: "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering.thm_mpqcs_causal_set_boost_invariance_and_optical_unitarity"
+      module: "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering"
+      status: "proved"
+    - source: "Finite-Complex 2T Link-Confinement and Tracial Matrix-Algebra Type-III_1 Scope Boundary"
+      lean: "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering.thm_mpqcs_finite_complex_and_twobody_scope_boundary"
+      module: "Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering"
+      status: "proved"
+    - source: "Multi-Sheet Product Riemann-Cover Z_2 Monodromy, 4pi Cauchy Cancellation, and Holomorphic Picard-Lefschetz Flow"
+      lean: "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.thm_mmrt_multisheet_product_cover_monodromy_and_holomorphic_flow"
+      module: "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus"
+      status: "proved"
+    - source: "Spherical Bondi Mass-Loss Monotonicity and 10-Node Strand 4-2 Diagonal-Norm SBP Pure-Outflow Identity"
+      lean: "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.thm_mmrt_bondi_mass_monotonicity_and_strand_sbp_energy_identity"
+      module: "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus"
+      status: "proved"
+    - source: "Finite-Modulus Regge Pinch Hessian, Finite-Capacity Page Envelope, and Spherical-vs-Weyl Scope Boundary"
+      lean: "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.thm_mmrt_finite_modulus_and_spherical_scri_scope_boundary"
+      module: "Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus"
+      status: "proved"
+    - source: "Crossed-AOD Order Preservation, Zero-Bystander Subgrid Equivalence, and Pigeonhole/Dilworth 2T LDS Batch Lower Bound"
+      lean: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_order_preservation_and_lds_batch_lower_bound"
+      module: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5"
+      status: "proved"
+    - source: "Z_3^B Baryon-Number Parity Proton Stability and Bulk-Split 10 Five-Dimensional SU(5) Unification"
+      lean: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_z3b_baryon_parity_proton_stability_and_split_su5_unification"
+      module: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5"
+      status: "proved"
+    - source: "Finite-Size Crossed-AOD Routing and Effective Bulk-Split SU(5) Flavor Scope Boundary"
+      lean: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_finite_size_and_effective_model_scope_boundary"
+      module: "Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5"
       status: "proved"

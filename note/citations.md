@@ -1,6 +1,6 @@
 # Citations and References
 
-This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, monograph, preprint, standard, and software or formal-verification tool cited across the `@cluesurf/vibe` repository (`text/0001` through `text/0054`, `note/`, `note/data/`, `code/`, `code/proof/`, `test/`, and `task/`). Every entry below was extracted directly from the repository sources and verified against all bibliography keys and archival data manifests. Short identifiers such as `text/0023` denote the corresponding numbered manuscript directory under `text/`.
+This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, monograph, preprint, standard, and software or formal-verification tool cited across the `@cluesurf/vibe` repository (`text/0001` through `text/0055`, `note/`, `note/data/`, `code/`, `code/proof/`, `test/`, and `task/`). Every entry below was extracted directly from the repository sources and verified against all bibliography keys and archival data manifests. Short identifiers such as `text/0023` denote the corresponding numbered manuscript directory under `text/`.
 
 ## Summary and Scope
 
@@ -8,9 +8,9 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 | :--- | ---: | :--- |
 | Datasets and Empirical Catalogs | 31 | Fundamental constants, particle tables, CMB/BAO/SN cosmology, direct-detection curves, GWOSC O1–O4b gravitational-wave strain, LIV bounds, and human scalp/intracranial EEG cohorts |
 | Peer-Reviewed Papers and Monographs | 689 | Deduplicated journal articles, conference proceedings, and monographs across nine mathematical, physical, computational, and neuroscience domains |
-| Preprints Technical Reports and Standards | 103 | 54 external arXiv preprints, technical reports, and NIST standards plus 49 Vibe Theory primary manuscripts and releases |
+| Preprints Technical Reports and Standards | 104 | 54 external arXiv preprints, technical reports, and NIST standards plus 50 Vibe Theory primary manuscripts and releases |
 | Software and Formal Verification Tooling | 13 | Lean 4, Mathlib4, `@cluesurf/work`, external formal physics or CS libraries, pinned Rust workspace solvers, TypeScript/Node.js runtime, quantum hardware targets, and containers |
-| **Total Unique References** | **836** | Consolidated across `text/0001` through `text/0054`, archival data manifests, and code or verification audits |
+| **Total Unique References** | **837** | Consolidated across `text/0001` through `text/0055`, archival data manifests, and code or verification audits |
 
 ## Datasets and Empirical Catalogs
 
@@ -884,13 +884,14 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 - **Pollard, Lance (2026).** *Nonperturbative Closure Tests on the Five-Dimensional Hyperbolic Orthoplex Honeycomb*. Preprint source in `text/0052-nonperturbative-closure-tests-on-hyperbolic-orthoplex-honeycomb/` (December 20, 2026). Referenced in `text/0052`, `readme.md`.
 - **Pollard, Lance (2026).** *Finite-Cutoff Boundaries on the Five-Dimensional Hyperbolic Orthoplex Honeycomb*. Preprint source in `text/0053-finite-cutoff-boundaries-on-hyperbolic-orthoplex-honeycomb/paper.pdf` (December 20, 2026). Referenced in `text/0053`, `readme.md`.
 - **Pollard, Lance (2026).** *Non-Perturbative Bootstrap and Code Boundaries on the Four-Dimensional D₄ Lattice*. Preprint source in `text/0054-nonperturbative-bootstrap-and-code-boundaries-on-d4/` (December 21, 2026). Referenced in `text/0054`, `readme.md`.
-- **Pollard, Lance (2026).** *Vibe Theory (@cluesurf/vibe): Reversible Ternary Honeycomb Automaton, Lean 4.35.0 Proof Suite, and Deterministic Verification Suite*. Software, MIT License, https://github.com/cluesurf/vibe. Referenced in `text/0003`, `text/0004`, `text/0005`, `text/0006`, `text/0007`, `text/0008`, and 41 more.
+- **Pollard, Lance (2026).** *Nonperturbative Interacting Dynamics on the Four-Dimensional D₄ Lattice*. Preprint source in `text/0055-nonperturbative-interacting-dynamics-on-d4/` (December 21, 2026). Referenced in `text/0055`, `readme.md`.
+- **Pollard, Lance (2026).** *Vibe Theory (@cluesurf/vibe): Reversible Ternary Honeycomb Automaton, Lean 4.35.0 Proof Suite, and Deterministic Verification Suite*. Software, MIT License, https://github.com/cluesurf/vibe. Referenced in `text/0003`, `text/0004`, `text/0005`, `text/0006`, `text/0007`, `text/0008`, and 42 more.
 
 ## Software and Formal Verification Tooling
 
 ### Proof Assistants and Formal Libraries
 
-- **Lean 4 Theorem Prover and Programming Language (v4.35.0).** Source: de Moura, Leonardo and Ullrich, Sebastian (2021), Automated Deduction (CADE 28), Springer LNCS 12699, https://lean-lang.org. Primary interactive theorem prover verifying all active Vibe modules with zero `sorry`, zero custom axioms, and zero `native_decide`. Used in `code/proof/Vibe/*.lean`, `code/proof/comparator.json`, `task/check-lean.ts`, `text/0018` through `text/0054`.
+- **Lean 4 Theorem Prover and Programming Language (v4.35.0).** Source: de Moura, Leonardo and Ullrich, Sebastian (2021), Automated Deduction (CADE 28), Springer LNCS 12699, https://lean-lang.org. Primary interactive theorem prover verifying all active Vibe modules with zero `sorry`, zero custom axioms, and zero `native_decide`. Used in `code/proof/Vibe/*.lean`, `code/proof/comparator.json`, `task/check-lean.ts`, `text/0018` through `text/0055`.
 - **Mathlib4 and Base Lean 4 Ecosystem Packages.** Source: Leanprover Community (`mathlib4` rev `56a00585`, `batteries`, `aesop`, `quote4`/`Qq`, `ProofWidgets4`, `plausible`, `import-graph`, `LeanSearchClient`, `lean4-cli`), https://github.com/leanprover-community/mathlib4. Formal mathematical foundation supplying algebra, topology, finite groups, cyclotomic rings, matrices, and tactic automation. Used in `code/proof/lakefile.toml`, `code/proof/lake-manifest.json`, `code/proof/Vibe/*.lean`.
 - **ClueSurf Work (`cluesurf/work`) Shared Mathematical Primitives.** Source: ClueSurf, https://github.com/cluesurf/work. Standalone theory-agnostic Lean `4.35.0` (`Work.Base.*`) and Rust (`lattice-base`) primitives for `D₄`/`E₈` root lattices, `Q₈`/`2T` spinors, Hurwitz quaternions, and cyclotomic arithmetic consumed directly by `@cluesurf/vibe`. Used in `Cargo.toml`, `code/proof/lakefile.toml`, `code/proof/lake-manifest.json`, `code/proof/Vibe/Base/*.lean`.
 - **Physlib (Lean 4 Formal Physics Library).** Source: Leanprover Community, https://github.com/leanprover-community/physlib. Independent external Lean 4 physics oracle cross-checked structurally against Vibe Standard Model 16-Weyl hypercharge anomaly polynomials, `ℤ₆` gauge quotient exponents, 4×4 Lorentz algebra generators, and CKM Jarlskog quartet indices. Used in `test/verify/external-oracle-cross-check.ts` (EXO-5), `readme.md`, `text/0043`.

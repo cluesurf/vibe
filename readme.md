@@ -857,6 +857,37 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
+- _Nonperturbative Interacting Dynamics on the Four-Dimensional `D₄`
+  Lattice_
+  ([source](text/0055-nonperturbative-interacting-dynamics-on-d4/)).
+  Assumption-free semidefinite Makeenko-Migdal local-plaquette Schur
+  variance contraction across the 4D `D₄` `SU(2)` and `SU(3)` crossover
+  (full `23`-var `SU(2)` and `14`-var `SU(3)` rational `LDLᵀ` dual
+  certificates, `100%` MC containment, explicitly distinct from the
+  zero-momentum `0++` glueball gap with `O(10⁻⁸)` `SU(3)` local floor)
+  and plaquette-admissible Landau-fixed massless Neuberger overlap
+  fermions (`SM 16_L` phase dispersion and Berry holonomy reversing
+  rough-`D₄` penalties at matched small flux while candidly exposing a
+  `25.74×` Lüscher curvature penalty at `N = 32, ε_adm = 0.05`),
+  multi-plaquette 3D `2T` quantum-link QCA with exact local `ℤ₂` CKR
+  fermionic braiding (`-1` vs `+1` bosonic control) and strong-coupling
+  linear string tension alongside boost-invariant two-body causal-set
+  Lippmann-Schwinger scattering (`≤ 1.41 × 10⁻¹⁴` across `SO⁺(3,1)`
+  boosts vs `7.07%` / `72.00%` fixed-clock shifts, candidly disclosing
+  `k_IR = 16` spectral truncation and `+46%` 4D mean drift),
+  zero-regulator coupled `d = 2, 3` multi-sheet Lorentzian `D₄` Regge
+  thimbles (`≤ 1.37 × 10⁻⁵` dual-method agreement across `Λ = 5..30`,
+  `2`-parameter 4D vertex-translation `Δ_FP` invariance `1.44 × 10⁻¹⁰`
+  vs `193.91%` without) paired with fourth-order hyperboloidal `scri⁺`
+  spherical collapse (`2.00 × 10⁻⁶` supercritical Bondi balance at
+  future AH onset `1 − v = 9.94 × 10⁻⁴`, zero lapse clamps, external
+  10-qubit `ℤ[ζ₉][1/6]` Page register), and physical crossed-AOD
+  no-crossing Rb-87 neutral-atom routing (`8,544` moves, `0` crossings,
+  `0` bystanders; exact `d = 16` for `2T × ℤ₈` `𝔽₂` and `(18, 6)` for
+  direct 4D `D₄` `𝔽₃`) plus `ℤ₃^B` baryon-parity bulk-split `10` 5D
+  `SU(5)` orbifold unification (`τ_p` clearing Super-K, `k_d = 11` `O(1)`
+  texture scan cutting GJ RMS `2.40×` to `0.1981 dex` with flat held-out
+  `0.5903 dex`).
 - _Nonperturbative Bootstrap and Code Boundaries on the Four-Dimensional
   `D₄` Lattice_
   ([source](text/0054-nonperturbative-bootstrap-and-code-boundaries-on-d4/)).
