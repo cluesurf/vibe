@@ -74,7 +74,7 @@ pub const MULTIPLET_4D_SINGLE: &[AbelianSpecies] = &[
 ];
 
 #[derive(Clone, Debug, Serialize)]
-pub struct CoreIdentityAudit {
+pub struct BaseIdentityAudit {
     pub lattice_name: String,
     pub matrix_dimension: usize,
     pub ginsparg_wilson_error: f64,
@@ -105,7 +105,7 @@ pub struct GaugeOrbitComparisonRow {
 pub struct ModelCohomologyVerification {
     pub label: String,
     pub topology: TorusTopologyAudit,
-    pub identities: CoreIdentityAudit,
+    pub identities: BaseIdentityAudit,
     pub gauge_orbit_comparisons: Vec<GaugeOrbitComparisonRow>,
 }
 
@@ -176,7 +176,7 @@ pub fn audit_abelian_identities(
     angles: &[f64],
     q_test: f64,
     seed: u64,
-) -> CoreIdentityAudit {
+) -> BaseIdentityAudit {
     let sd = lat.spinor_components;
     let n = lat.site_count * sd;
     let zero = vec![0.0_f64; lat.link_count()];
@@ -302,7 +302,7 @@ pub fn audit_abelian_identities(
     }
     let gauge_curv_id_err = (lhs - rhs).abs();
 
-    CoreIdentityAudit {
+    BaseIdentityAudit {
         lattice_name: lat.name.clone(),
         matrix_dimension: n,
         ginsparg_wilson_error: gw_err,

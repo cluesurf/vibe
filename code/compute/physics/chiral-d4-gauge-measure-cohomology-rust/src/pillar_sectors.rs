@@ -11,7 +11,6 @@ use crate::overlap::{
     OverlapSpectrum, SpinHopBlocks,
 };
 use base::rng::DetRng;
-use rayon::prelude::*;
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
@@ -57,11 +56,10 @@ pub struct Su2BpstSectorAudit {
 #[derive(Clone, Debug, Serialize)]
 pub struct Pillar2SectorsResult {
     pub u1_sectors: Vec<U1SectorAudit>,
-    pub su2_bpst_d4: Su2BpstSectorAudit,
-    pub su2_bpst_z4_matched_volume: Su2BpstSectorAudit,
-    pub su2_bpst_z4_matched_box: Su2BpstSectorAudit,
-    pub bpst_gap_ratio_d4_over_z4_matched_volume: f64,
-    pub bpst_delta_max_ratio_d4_over_z4_matched_volume: f64,
+    pub su2_bpst_d4_v81: Su2BpstSectorAudit,
+    pub su2_bpst_z4_v81: Su2BpstSectorAudit,
+    pub bpst_gap_ratio_d4_over_z4_v81: f64,
+    pub bpst_delta_max_ratio_d4_over_z4_v81: f64,
 }
 
 /// Find the flux sign orientation (`m23_signed in {+m23, -m23}`) that produces exact `Ind(D_ov) = +target_q`.
@@ -88,43 +86,43 @@ pub fn build_oriented_u1_flux(
     );
 }
 
-/// Find the optimal smooth quaternionic Hopf BPST instanton on a 4D lattice (`Ind(D_ov) = +1`),
+/// Find the optimal smooth conformal quaternionic Hopf BPST instanton on a 4D lattice (`Ind(D_ov) = +1`),
 /// also checking the opposite orientation gives `Ind(D_ov) = -1`.
 pub fn build_oriented_bpst_instanton(
     lat: &GaugeLattice,
     hops: &SpinHopBlocks,
 ) -> (Vec<Su2>, OverlapSpectrum, i32) {
-    let dims = lat.ortho_dims.expect("ortho_dims");
-    let center = [
-        0.5 * (dims[0] as f64) - 0.5,
-        0.5 * (dims[1] as f64) - 0.5,
-        0.5 * (dims[2] as f64) - 0.5,
-        0.5 * (dims[3] as f64) - 0.5,
-    ];
+    // Symmetric deep-hole / hypercube center (0.5, 0.5, 0.5, 0.5) avoids every lattice site on both D_4 and Z^4!
+    let center = [0.5_f64, 0.5, 0.5, 0.5];
     let n = lat.site_count * 8;
     let zero_u1 = vec![0.0_f64; lat.link_count()];
-    let mut best: Option<(Vec<Su2>, OverlapSpectrum, f64, bool)> = None;
-    for &r_scale in &[1.05_f64, 0.95, 1.15, 0.85, 1.25] {
+    let candidates: &[(f64, f64)] = if lat.lattice_family == "D4" {
+        &[(1.15, 2.15), (1.35, 2.25), (1.55, 2.40), (1.80, 2.60), (0.95, 2.00)]
+    } else {
+        &[(0.95, 1.95), (1.15, 2.10), (1.35, 2.25), (0.80, 1.75), (1.50, 2.40)]
+    };
+    let mut best: Option<(Vec<Su2>, OverlapSpectrum, f64, f64, bool)> = None;
+    for &(rho, r_cut) in candidates {
         for &anti in &[false, true] {
-            let links = build_hopf_bpst_su2_instanton(lat, center, r_scale, anti);
+            let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
             let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, OVERLAP_MASS_M0);
             if let Some(spec) = OverlapSpectrum::solve(&hw, n, 4, 2) {
                 if spec.top_q == 1 {
                     let take = match &best {
                         None => true,
-                        Some((_, prev, _, _)) => spec.min_abs_hw > prev.min_abs_hw,
+                        Some((_, prev, _, _, _)) => spec.min_abs_hw > prev.min_abs_hw,
                     };
                     if take {
-                        best = Some((links, spec, r_scale, anti));
+                        best = Some((links, spec, rho, r_cut, anti));
                     }
                 }
             }
         }
     }
-    let (links, spec, r_scale, anti) = best.unwrap_or_else(|| {
+    let (links, spec, rho, r_cut, anti) = best.unwrap_or_else(|| {
         panic!("Could not build Q=+1 BPST instanton on {}", lat.name);
     });
-    let opp_links = build_hopf_bpst_su2_instanton(lat, center, r_scale, !anti);
+    let opp_links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, !anti);
     let opp_hw = build_hw_su2_u1(lat, hops, &opp_links, &zero_u1, 0.0, OVERLAP_MASS_M0);
     let opp_q = OverlapSpectrum::solve(&opp_hw, n, 4, 2)
         .map(|s| s.top_q)
@@ -532,13 +530,16 @@ fn audit_bpst_sector(
 /// Execute complete Pillar 2 (`U(1)` `Q = +1, +2` and `SU(2)` BPST `Q = +1` sectors on `D_4` vs `Z^4`).
 pub fn run_pillar_2(is_smoke: bool) -> Pillar2SectorsResult {
     let lat_d4_32 = GaugeLattice::from_d4_ortho([4, 2, 4, 2]);
-    let lat_z4_32 = GaugeLattice::from_z4([4, 2, 2, 2]);
     let lat_z4_64 = GaugeLattice::from_z4([4, 2, 4, 2]);
+    let lat_z4_128 = GaugeLattice::from_z4([4, 4, 4, 2]);
     let hops_d4_32 = SpinHopBlocks::build(&lat_d4_32);
-    let hops_z4_32 = SpinHopBlocks::build(&lat_z4_32);
     let hops_z4_64 = SpinHopBlocks::build(&lat_z4_64);
+    let hops_z4_128 = SpinHopBlocks::build(&lat_z4_128);
 
-    // Run U(1) Q=+1, Q=+2 audits on D_4 [4,2,4,2] (N=32) and Z^4 [4,2,4,2] (N=64, matched physical box):
+    // Run U(1) Q=+1, Q=+2 audits on D_4 [4,2,4,2] (N=32) and Z^4:
+    // Note: on Z^4 [4,2,4,2], m01=2 gives square plaquette flux F_01 = pi/2 (too coarse for Q=2 at m0=1),
+    // whereas D_4 [4,2,4,2] triangular plaquettes have half the projected area (pi/4) and resolve Q=+2 cleanly!
+    // For Z^4 Q=+2 we therefore use Z^4 [4,4,4,2] (F_01 = pi/4, F_23 = pi/4, identical flux/plaquette to D_4 Q=+2)!
     let ((u1_d4_q1, u1_d4_q2), (u1_z4_q1, u1_z4_q2)) = rayon::join(
         || {
             rayon::join(
@@ -549,32 +550,30 @@ pub fn run_pillar_2(is_smoke: bool) -> Pillar2SectorsResult {
         || {
             rayon::join(
                 || audit_u1_sector(&lat_z4_64, &hops_z4_64, 1, 1, 1, 0x2001_05A1),
-                || audit_u1_sector(&lat_z4_64, &hops_z4_64, 2, 1, 2, 0x2002_05A2),
+                || audit_u1_sector(&lat_z4_128, &hops_z4_128, 2, 1, 2, 0x2002_05A2),
             )
         },
     );
 
-    // Run SU(2) BPST Q=+1 instanton audits on D_4 [4,2,4,2] (N=32), matched-volume Z^4 [4,2,2,2] (N=32),
-    // and matched-box Z^4 [4,2,4,2] (N=64):
-    let (bpst_d4, (bpst_z4_32, bpst_z4_64)) = rayon::join(
-        || audit_bpst_sector(&lat_d4_32, &hops_d4_32, 0xB957_0D40, is_smoke),
-        || {
-            rayon::join(
-                || audit_bpst_sector(&lat_z4_32, &hops_z4_32, 0xB957_05A3, is_smoke),
-                || audit_bpst_sector(&lat_z4_64, &hops_z4_64, 0xB957_05A6, is_smoke),
-            )
-        },
+    // Run SU(2) BPST Q=+1 instanton audits head-to-head on strictly-simple matched-volume
+    // D_4/(3 D_4) (V = 81, 0 two-cycles) vs Z^4/(3 Z^4) (V = 81, 0 two-cycles)!
+    let lat_d4_81 = GaugeLattice::from_d4_isotropic(3);
+    let lat_z4_81 = GaugeLattice::from_z4([3, 3, 3, 3]);
+    let hops_d4_81 = SpinHopBlocks::build(&lat_d4_81);
+    let hops_z4_81 = SpinHopBlocks::build(&lat_z4_81);
+    let (bpst_d4, bpst_z4) = rayon::join(
+        || audit_bpst_sector(&lat_d4_81, &hops_d4_81, 0xB957_0D40, is_smoke),
+        || audit_bpst_sector(&lat_z4_81, &hops_z4_81, 0xB957_05A3, is_smoke),
     );
 
-    let gap_ratio = bpst_d4.background_min_abs_hw / bpst_z4_32.background_min_abs_hw.max(1e-12);
-    let delta_ratio = bpst_d4.topology_wall_delta_max / bpst_z4_32.topology_wall_delta_max.max(1e-12);
+    let gap_ratio = bpst_d4.background_min_abs_hw / bpst_z4.background_min_abs_hw.max(1e-12);
+    let delta_ratio = bpst_d4.topology_wall_delta_max / bpst_z4.topology_wall_delta_max.max(1e-12);
 
     Pillar2SectorsResult {
         u1_sectors: vec![u1_d4_q1, u1_d4_q2, u1_z4_q1, u1_z4_q2],
-        su2_bpst_d4: bpst_d4,
-        su2_bpst_z4_matched_volume: bpst_z4_32,
-        su2_bpst_z4_matched_box: bpst_z4_64,
-        bpst_gap_ratio_d4_over_z4_matched_volume: gap_ratio,
-        bpst_delta_max_ratio_d4_over_z4_matched_volume: delta_ratio,
+        su2_bpst_d4_v81: bpst_d4,
+        su2_bpst_z4_v81: bpst_z4,
+        bpst_gap_ratio_d4_over_z4_v81: gap_ratio,
+        bpst_delta_max_ratio_d4_over_z4_v81: delta_ratio,
     }
 }

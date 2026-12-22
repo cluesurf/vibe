@@ -337,11 +337,11 @@ pub fn verify_all_five_micro_reversibility() -> Vec<MicroReversibilityCheck> {
     checks
 }
 
-/// Deterministic initial `kappa_4` guess as a function of `(kappa_0, delta)` so tuning
-/// converges cleanly and quickly across the entire phase plane.
+/// Deterministic initial `kappa_4` guess near the true 4D CDT critical surface
+/// `kappa_4^c(kappa_0, delta)` so adaptive tuning converges cleanly without freezing.
 #[inline]
 fn initial_kappa4_guess(kappa_0: f64, delta: f64) -> f64 {
-    (1.0 + 0.14 * kappa_0 + 0.15 * delta).clamp(0.4, 3.5)
+    (0.45 + 0.16 * kappa_0 + 0.20 * delta).clamp(0.35, 2.2)
 }
 
 /// Simulates one `(kappa_0, delta, lambda_r2)` point and returns its complete observable summary.
@@ -516,20 +516,20 @@ pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
         Vec<f64>,
     ) = if is_smoke {
         (
-            10,
-            1000,
-            90,
-            30,
-            120,
+            8,
+            2000,
+            220,
+            80,
+            220,
             vec![0.8, 2.2, 3.6, 5.4],
             vec![-0.25, 0.05, 0.35, 0.70],
         )
     } else {
         (
-            16,
-            3600,
-            400,
-            150,
+            14,
+            4000,
+            550,
+            200,
             600,
             vec![0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4.6, 5.5],
             vec![-0.25, 0.0, 0.15, 0.35, 0.60, 0.80],
@@ -692,26 +692,26 @@ fn measure_phase_geometry(
 pub fn run_pillar3(is_smoke: bool, master_seed: u64) -> Pillar3Report {
     let (sigma_max, uv_range, ir_range, flat_l): (usize, (usize, usize), (usize, usize), usize) =
         if is_smoke {
-            (80, (2, 8), (24, 60), 8)
+            (100, (2, 8), (28, 70), 14)
         } else {
-            (220, (2, 8), (35, 130), 12)
+            (250, (2, 8), (40, 140), 16)
         };
 
     // 4 phase points executed in parallel via rayon, collected in deterministic order.
     let specs: [(&str, usize, usize, f64, f64, usize, usize, usize, usize, usize); 4] = if is_smoke
     {
         [
-            ("phase_C_de_sitter", 14, 1800, 2.2, 0.65, 110, 40, 14, 6, 8),
-            ("phase_A_branched_polymer", 10, 1200, 5.5, 0.60, 90, 30, 10, 5, 8),
-            ("phase_B_crumpled", 10, 1200, 1.0, -0.30, 90, 30, 10, 5, 8),
-            ("phase_Cb_bifurcation", 10, 1200, 1.2, 0.25, 90, 30, 10, 5, 8),
+            ("phase_C_de_sitter", 12, 3000, 2.2, 0.65, 260, 100, 18, 10, 8),
+            ("phase_A_branched_polymer", 10, 2200, 5.6, 0.60, 220, 80, 12, 8, 8),
+            ("phase_B_crumpled", 10, 2200, 1.0, -0.30, 220, 80, 12, 8, 8),
+            ("phase_Cb_bifurcation", 10, 2200, 1.2, 0.15, 220, 80, 12, 8, 8),
         ]
     } else {
         [
-            ("phase_C_de_sitter", 24, 7200, 2.2, 0.65, 500, 200, 40, 20, 16),
-            ("phase_A_branched_polymer", 16, 4000, 5.5, 0.60, 400, 150, 24, 15, 16),
-            ("phase_B_crumpled", 16, 4000, 1.0, -0.30, 400, 150, 24, 15, 16),
-            ("phase_Cb_bifurcation", 16, 4000, 1.2, 0.25, 400, 150, 24, 15, 16),
+            ("phase_C_de_sitter", 20, 8000, 2.2, 0.65, 650, 250, 40, 25, 16),
+            ("phase_A_branched_polymer", 14, 4200, 5.6, 0.60, 500, 180, 24, 15, 16),
+            ("phase_B_crumpled", 14, 4200, 1.0, -0.30, 500, 180, 24, 15, 16),
+            ("phase_Cb_bifurcation", 14, 4200, 1.2, 0.15, 500, 180, 24, 15, 16),
         ]
     };
 
@@ -740,7 +740,7 @@ pub fn run_pillar3(is_smoke: bool, master_seed: u64) -> Pillar3Report {
     let torus = FlatD4Torus::build(flat_l);
     let p_flat = flat_d4_return_probability(&torus, sigma_max);
     let spectral_flat_d4_control =
-        summarize_spectral_dimension("flat_d4_torus_control", &[p_flat], 1, uv_range, (14, 36));
+        summarize_spectral_dimension("flat_d4_torus_control", &[p_flat], 1, (6, 12), (14, 30));
 
     let phase_c_s4_profile_and_covariance =
         analyze_volume_profile_and_covariance(&phase_c_profiles);
@@ -932,21 +932,21 @@ pub fn run_pillar4(is_smoke: bool, master_seed: u64) -> Pillar4Report {
         Vec<f64>,
     ) = if is_smoke {
         (
-            vec![800, 1400, 2200],
+            vec![1600, 2400, 3400],
             8,
-            80,
-            25,
-            100,
-            vec![3.4, 3.9, 4.3, 4.6, 4.9, 5.3],
+            180,
+            60,
+            180,
+            vec![3.6, 4.1, 4.5, 4.8, 5.1, 5.5],
             vec![-0.25, -0.10, 0.05, 0.20, 0.35, 0.55],
         )
     } else {
         (
-            vec![1600, 3200, 6400, 12800, 20000],
+            vec![2400, 4800, 9600, 16000, 24000],
             12,
-            350,
-            120,
-            500,
+            450,
+            160,
+            550,
             vec![3.6, 4.0, 4.3, 4.5, 4.7, 4.9, 5.1, 5.4],
             vec![-0.25, -0.12, 0.0, 0.10, 0.20, 0.32, 0.45, 0.60],
         )

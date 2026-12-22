@@ -40,8 +40,8 @@ pub struct Wf4Rank4IsotropyAudit {
 }
 
 /// Verify the exact `W(F_4)` spherical 5-design rank-2 and rank-4 tensor identities on the 24 `D_4` vectors
-/// (`sum e_mu e_nu = 12 delta_{mu,nu}`, `sum e_mu e_nu e_rho e_sigma = 8 (delta delta + delta delta + delta delta)`)
-/// contrasted against the 8 `Z^4` unit vectors (`sum e_mu e_nu e_rho e_sigma = 2 delta_{mu,nu,rho,sigma}`).
+/// (`sum e_mu e_nu = 12 delta_{mu,nu}`, `sum e_mu e_nu e_rho e_sigma = 4 (delta delta + delta delta + delta delta)`,
+/// exact `12 : 4 = 3 : 1` ratio) contrasted against the 8 `Z^4` unit vectors (`sum e_mu e_nu e_rho e_sigma = 2 delta_{mu,nu,rho,sigma}`).
 pub fn audit_wf4_rank4_isotropy() -> Wf4Rank4IsotropyAudit {
     let vecs = d4_roots_24();
     let mut rank2_err = 0.0_f64;
@@ -69,7 +69,7 @@ pub fn audit_wf4_rank4_isotropy() -> Wf4Rank4IsotropyAudit {
                     let iso = d(mu, nu) * d(rho, sig)
                         + d(mu, rho) * d(nu, sig)
                         + d(mu, sig) * d(nu, rho);
-                    let target4 = 8 * iso;
+                    let target4 = 4 * iso;
                     rank4_err = rank4_err.max((s4 - target4).abs() as f64);
 
                     // Compare Z^4 rank-4 tensor (normalized by rank-2 norm = 2) against isotropic 4D tensor:
@@ -465,21 +465,6 @@ impl GaugeLattice {
             plaquettes,
             link_to_plaquettes,
             site_in_links,
-        }
-    }
-
-    /// Map a site index to an unwrapped 4D Cartesian coordinate (for `D_4/(L D_4)` uses primitive basis
-    /// `b_0 = (1,-1,0,0), b_1 = (0,1,-1,0), b_2 = (0,0,1,-1), b_3 = (0,0,1,1)`).
-    pub fn site_cartesian_4d(&self, site: usize) -> [f64; 4] {
-        let c = self.site_coords[site];
-        if self.isotropic_l.is_some() {
-            let c0 = c[0] as f64;
-            let c1 = c[1] as f64;
-            let c2 = c[2] as f64;
-            let c3 = c[3] as f64;
-            [c0, -c0 + c1, -c1 + c2 + c3, -c2 + c3]
-        } else {
-            [c[0] as f64, c[1] as f64, c[2] as f64, c[3] as f64]
         }
     }
 

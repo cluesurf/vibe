@@ -393,9 +393,10 @@ pub fn classify_cdt_phase(
 }
 
 /// Matrix-free batched lazy heat diffusion on the 5-regular dual graph of a 4D triangulation.
-/// Uses `alpha = 0.8` to suppress bipartite parity ripples without altering the continuum
-/// log-derivative `d_s(sigma) = -2 d ln P / d ln sigma`.
-/// Returns `P(sigma)` for `sigma = 0..=sigma_max` averaged over `num_origins` deterministic origins.
+/// Uses the strictly positive-semidefinite lazy kernel `alpha = 0.5` (`M = 0.5 I + 0.5 A / 5`,
+/// all eigenvalues in `[0, 1]`) so `P(sigma)` is completely monotone with zero even-odd parity
+/// oscillations while leaving the continuum log-derivative `d_s(sigma) = -2 d ln P / d ln sigma`
+/// invariant. Returns `P(sigma)` for `sigma = 0..=sigma_max`.
 pub fn dual_graph_return_probability(
     tri: &Triangulation4D,
     sigma_max: usize,
@@ -430,7 +431,7 @@ pub fn dual_graph_return_probability(
         origins.push(rng.gen_range_usize(n4));
     }
 
-    const ALPHA: f64 = 0.8;
+    const ALPHA: f64 = 0.5;
     const STAY: f64 = 1.0 - ALPHA;
     const STEP: f64 = ALPHA / 5.0;
 
@@ -480,10 +481,10 @@ pub fn dual_graph_return_probability(
 }
 
 /// Exact return probability `P(sigma)` on the vertex-transitive static flat `D_4` 4-torus
-/// using the exact same `alpha = 0.8` lazy diffusion kernel.
+/// using the exact same strictly positive-semidefinite `alpha = 0.5` lazy diffusion kernel.
 pub fn flat_d4_return_probability(torus: &FlatD4Torus, sigma_max: usize) -> Vec<f64> {
     let n = torus.num_sites;
-    const ALPHA: f64 = 0.8;
+    const ALPHA: f64 = 0.5;
     const STAY: f64 = 1.0 - ALPHA;
     const STEP: f64 = ALPHA / 24.0;
 
@@ -716,8 +717,9 @@ pub fn summarize_spectral_dimension(
         }
     }
 
-    // Fit `a - b / (c + sigma)` over `[4, fit_hi]` stopping before finite-size decay past peak.
-    let fit_hi = sigma_at_peak.max(ir_range.1.min(sigma_max - 1)).min(sigma_max - 1);
+    // Fit `a - b / (c + sigma)` strictly on the pre-saturation rising/plateau regime
+    // `[4, sigma_at_peak]` (clamped to at least 12 so the 3-parameter fit is well-conditioned).
+    let fit_hi = sigma_at_peak.max(12).min(sigma_max - 1);
     let mut fit_sigmas = Vec::new();
     let mut fit_vals = Vec::new();
     for &(sig, val) in &full_ds {

@@ -147,24 +147,25 @@ pub struct MoveAcceptanceRates {
     pub m44: f64,
 }
 
-/// Equal-pair cumulative move-selection schedule:
-/// `(2,8): 0.125, (8,2): 0.125, (4,6): 0.15, (6,4): 0.15, (2,4): 0.15, (4,2): 0.15, (3,3): 0.10, (4,4): 0.05`.
+/// Equal-pair cumulative move-selection schedule weighted toward `(4,6)/(6,4)` (the sole
+/// move changing `N_41 - 6 N_0`, which has the lowest geometric acceptance):
+/// `(2,8): 0.05, (8,2): 0.05, (4,6): 0.30, (6,4): 0.30, (2,4): 0.10, (4,2): 0.10, (3,3): 0.06, (4,4): 0.04`.
 #[inline]
 pub fn sample_move_kind(rng: &mut DetRng) -> MoveKind {
     let u = rng.next_f64();
-    if u < 0.125 {
+    if u < 0.05 {
         MoveKind::M28
-    } else if u < 0.250 {
+    } else if u < 0.10 {
         MoveKind::M82
-    } else if u < 0.400 {
+    } else if u < 0.40 {
         MoveKind::M46
-    } else if u < 0.550 {
+    } else if u < 0.70 {
         MoveKind::M64
-    } else if u < 0.700 {
+    } else if u < 0.80 {
         MoveKind::M24
-    } else if u < 0.850 {
+    } else if u < 0.90 {
         MoveKind::M42
-    } else if u < 0.950 {
+    } else if u < 0.96 {
         MoveKind::M33
     } else {
         MoveKind::M44
@@ -1048,8 +1049,9 @@ pub fn run_sweep(
 }
 
 /// Thermalizes a triangulation while dynamically tuning `kappa_4` toward the pseudo-critical value
-/// `kappa_4^c(kappa_0, delta)` so `<N_41> ~ n41_target`, then FREEZES `kappa_4` for a post-freeze
-/// equilibration stage so detailed balance is 100% exact during all subsequent measurements.
+/// `kappa_4^c(kappa_0, delta)` via the exact quadratic-potential Newton feedback
+/// `delta kappa_4 = 1.6 * eps_vol_tune * (<N_41> - N_41^target)`, then FREEZES `kappa_4` for a
+/// post-freeze equilibration stage so detailed balance is 100% exact during all measurements.
 pub fn thermalize_and_tune_kappa4(
     tri: &mut Triangulation4D,
     params: &mut ActionParams,
@@ -1059,13 +1061,15 @@ pub fn thermalize_and_tune_kappa4(
     rng: &mut DetRng,
 ) -> MoveStats {
     let mut stats = MoveStats::default();
-    let tune_interval = (tune_sweeps / 15).clamp(4, 25);
+    let tune_interval = (tune_sweeps / 20).clamp(5, 25);
     let target = params.n41_target as f64;
+    let eps_meas = params.eps_vol;
 
-    // Stage 1: Adaptive kappa_4 tuning during initial thermalization.
+    // Stage 1: Firmer temporary quadratic well prevents volume runaway while exact Newton
+    // updates converge kappa_4 rapidly to kappa_4^c(kappa_0, delta).
+    params.eps_vol = 0.25 / target.max(100.0);
     let mut accum_n41 = 0.0;
     let mut accum_cnt = 0usize;
-    let mut step_gain = 0.35_f64;
 
     for sweep in 0..tune_sweeps {
         run_sweep(tri, params, moves_per_sweep, rng, &mut stats);
@@ -1074,18 +1078,17 @@ pub fn thermalize_and_tune_kappa4(
 
         if (sweep + 1) % tune_interval == 0 {
             let mean_n41 = accum_n41 / (accum_cnt as f64);
-            let rel_err = ((mean_n41 - target) / target).clamp(-0.6, 0.6);
-            // Smoothly decay tuning gain so kappa_4 settles cleanly before freeze.
             let progress = (sweep as f64) / (tune_sweeps.max(1) as f64);
-            let gain = step_gain * (1.0 - 0.65 * progress);
-            params.kappa_4 = (params.kappa_4 + gain * rel_err).clamp(0.05, 8.0);
+            let damping = 1.6 - 0.8 * progress;
+            let delta_k4 = (damping * params.eps_vol * (mean_n41 - target)).clamp(-0.15, 0.15);
+            params.kappa_4 = (params.kappa_4 + delta_k4).clamp(0.10, 3.0);
             accum_n41 = 0.0;
             accum_cnt = 0;
-            step_gain = (step_gain * 0.96).max(0.08);
         }
     }
 
-    // Stage 2: STRICTLY FROZEN kappa_4 post-freeze equilibration.
+    // Stage 2: Restore measurement eps_vol and STRICTLY FREEZE kappa_4.
+    params.eps_vol = eps_meas;
     for _ in 0..post_freeze_sweeps {
         run_sweep(tri, params, moves_per_sweep, rng, &mut stats);
     }

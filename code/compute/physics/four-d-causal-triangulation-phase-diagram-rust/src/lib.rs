@@ -419,8 +419,8 @@ mod tests {
 
     #[test]
     fn test_14_flat_d4_torus_spectral_dimension_is_four() {
-        let torus = FlatD4Torus::build(10);
-        assert_eq!(torus.num_sites, 5000);
+        let torus = FlatD4Torus::build(14);
+        assert_eq!(torus.num_sites, 19_208);
         let p = flat_d4_return_probability(&torus, 40);
         let ds = spectral_dimension_from_p(&p);
         let mut sum = 0.0;
@@ -433,7 +433,7 @@ mod tests {
         }
         let avg = sum / (cnt as f64);
         assert!(
-            (avg - 4.0).abs() < 0.08,
+            (avg - 4.0).abs() < 0.05,
             "flat D_4 torus spectral dimension should be ~4.0, got {}",
             avg
         );
@@ -486,6 +486,83 @@ mod tests {
         // Constant (unimodal) distribution gives exact 2/3.
         let uni = vec![0.18_f64; 500];
         assert!((raw_binder_b4(&uni) - 2.0 / 3.0).abs() < 1e-14);
+    }
+
+    #[test]
+    #[ignore]
+    fn diag_deep_phase_plane() {
+        use super::moves::{run_sweep, thermalize_and_tune_kappa4};
+        use super::observables::OrderSample;
+        use rayon::prelude::*;
+
+        let pts: Vec<(bool, f64, f64)> = vec![
+            (true, 2.2, 0.6),
+            (false, 2.2, 0.6),
+            (true, 0.5, -0.5),
+            (true, 1.0, -0.3),
+            (true, 2.2, -0.5),
+            (true, 2.2, -0.2),
+            (true, 2.2, 0.0),
+            (true, 2.2, 0.2),
+            (true, 2.2, 0.4),
+            (true, 2.2, 0.8),
+            (true, 3.5, 0.6),
+            (true, 4.5, 0.6),
+            (true, 5.5, 0.6),
+            (true, 6.5, 0.6),
+            (true, 8.0, 0.6),
+            (false, 5.5, 0.6),
+            (false, 1.0, -0.3),
+            (false, 2.2, 0.0),
+        ];
+
+        let out: Vec<String> = pts
+            .par_iter()
+            .enumerate()
+            .map(|(i, &(use24, k0, dl))| {
+                let sp = if use24 {
+                    build_twenty_four_cell_s3()
+                } else {
+                    build_sixteen_cell_s3()
+                };
+                let mut tri = Triangulation4D::from_spatial_seed(&sp, 10);
+                let mut rng = DetRng::from_seed_u64(0x9999_0000 + i as u64);
+                let target = 2400usize;
+                let mut params = ActionParams::new(k0, dl, (0.45 + 0.16 * k0 + 0.20 * dl).clamp(0.35, 2.2), target, 0.0);
+                // Deep thermalization: 12M attempted moves!
+                thermalize_and_tune_kappa4(&mut tri, &mut params, 1000, 300, 10_000, &mut rng);
+                let mut stats = MoveStats::default();
+                let mut s_o1 = 0.0;
+                let mut s_n041 = 0.0;
+                let mut s_o2 = 0.0;
+                let mut s_o3 = 0.0;
+                let mut s_o4 = 0.0;
+                let mut s_ms = 0.0;
+                let mut s_n41 = 0.0;
+                let nm = 200usize;
+                for _ in 0..nm {
+                    run_sweep(&mut tri, &params, 10_000, &mut rng, &mut stats);
+                    let m = OrderSample::measure(&tri);
+                    s_o1 += m.o1;
+                    s_n041 += (m.n0 as f64) / (m.n41 as f64);
+                    s_o2 += m.o2;
+                    s_o3 += m.o3;
+                    s_o4 += m.o4;
+                    s_ms += m.max_slice_frac;
+                    s_n41 += m.n41 as f64;
+                }
+                let f = nm as f64;
+                format!(
+                    "{:7} k0={:4.1} dl={:5.2} | k4={:5.3} N41={:6.0} | O1={:.4} N0/N41={:.4} O2={:.3} O3={:.5} O4={:.4} ms={:.3} | a46={:.4} a28={:.4}",
+                    sp.label, k0, dl, params.kappa_4, s_n41 / f,
+                    s_o1 / f, s_n041 / f, s_o2 / f, s_o3 / f, s_o4 / f, s_ms / f,
+                    stats.rate(super::moves::MoveKind::M46), stats.rate(super::moves::MoveKind::M28)
+                )
+            })
+            .collect();
+        for line in out {
+            println!("{}", line);
+        }
     }
 
     #[test]

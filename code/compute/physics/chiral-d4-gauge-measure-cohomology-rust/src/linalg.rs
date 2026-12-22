@@ -46,7 +46,6 @@ pub struct Su2 {
 impl Su2 {
     pub const ZERO: Self = Self { w: 0.0, x: 0.0, y: 0.0, z: 0.0 };
     pub const ID: Self = Self { w: 1.0, x: 0.0, y: 0.0, z: 0.0 };
-    pub const NEG_ID: Self = Self { w: -1.0, x: 0.0, y: 0.0, z: 0.0 };
 
     #[inline]
     pub const fn new(w: f64, x: f64, y: f64, z: f64) -> Self {
@@ -111,15 +110,6 @@ impl Su2 {
             [C64::new(self.w, self.z), C64::new(self.y, self.x)],
             [C64::new(-self.y, self.x), C64::new(self.w, -self.z)],
         ]
-    }
-
-    #[inline]
-    pub fn frob_dist(self, other: Self) -> f64 {
-        let dw = self.w - other.w;
-        let dx = self.x - other.x;
-        let dy = self.y - other.y;
-        let dz = self.z - other.z;
-        (2.0 * (dw * dw + dx * dx + dy * dy + dz * dz)).sqrt()
     }
 
     /// Exponential map `exp(i (v[0] sigma_1 + v[1] sigma_2 + v[2] sigma_3))`.
@@ -308,10 +298,6 @@ pub fn cmat_dag(a: &[C64], m: usize, n: usize) -> Vec<C64> {
 
 pub fn cmat_frob_norm(a: &[C64]) -> f64 {
     a.iter().map(|z| z.norm_sqr()).sum::<f64>().sqrt()
-}
-
-pub fn cmat_max_abs(a: &[C64]) -> f64 {
-    a.iter().map(|z| z.norm()).fold(0.0_f64, f64::max)
 }
 
 /// Hermitian eigendecomposition via `faer` (`H = V diag(vals) V^dag`),

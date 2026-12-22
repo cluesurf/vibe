@@ -16,14 +16,12 @@ pub const OVERLAP_FRAME_FLOOR: f64 = 1e-8;
 /// Precomputed forward and backward spin hopping matrices `hop_scale * (-r_W I +- gamma . e)`
 /// for each positive direction on a 2D or 4D lattice.
 pub struct SpinHopBlocks {
-    pub spin_dim: usize,
     pub fwd: Vec<Vec<C64>>, // dirs x (spin_dim * spin_dim)
     pub bwd: Vec<Vec<C64>>, // dirs x (spin_dim * spin_dim)
 }
 
 impl SpinHopBlocks {
     pub fn build(lat: &GaugeLattice) -> Self {
-        let sd = lat.spinor_components;
         let mut fwd = Vec::with_capacity(lat.dirs_per_site);
         let mut bwd = Vec::with_capacity(lat.dirs_per_site);
         if lat.spacetime_dimension == 2 {
@@ -77,7 +75,7 @@ impl SpinHopBlocks {
                 bwd.push(b);
             }
         }
-        Self { spin_dim: sd, fwd, bwd }
+        Self { fwd, bwd }
     }
 }
 
@@ -957,9 +955,6 @@ pub struct ReferenceFrames {
     pub w0_dag: Vec<C64>,
     pub v0: Vec<C64>,
     pub v0_dag: Vec<C64>,
-    pub free_gw_err: f64,
-    pub free_p2_err: f64,
-    pub free_min_hw: f64,
 }
 
 impl ReferenceFrames {
@@ -974,7 +969,9 @@ impl ReferenceFrames {
         let m = n / 2;
         let spec = OverlapSpectrum::solve(&hw, n, sd, 1).expect("Free H_W must be gapped");
         assert_eq!(spec.top_q, 0);
+        assert!(spec.min_abs_hw > 0.99, "Free H_W spectral gap must exceed 0.99");
         let (gw_err, p2_err, _) = spec.verify_gw_and_projector();
+        assert!(gw_err < 1e-12 && p2_err < 1e-12, "Free overlap identities failed");
         let (_, dov) = spec.sgn_and_dov();
 
         let mut w0 = vec![C64::new(0.0, 0.0); n * m];
@@ -1008,18 +1005,13 @@ impl ReferenceFrames {
             w0_dag,
             v0,
             v0_dag,
-            free_gw_err: gw_err,
-            free_p2_err: p2_err,
-            free_min_hw: spec.min_abs_hw,
         }
     }
 }
 
 pub struct ChiralPolarBlock {
     pub v_frame: Vec<C64>,
-    pub log_det: f64,
     pub phase: f64,
-    pub min_abs_hw: f64,
 }
 
 /// Evaluate polar-projected left-handed chiral determinant block `M = W_0^dag D_ov V_pol` (`Q = 0`).
@@ -1059,13 +1051,8 @@ pub fn eval_abelian_polar_block(
     }
     let v_frame = cmat_mul(&p_v0, n, m, &g_inv_sqrt, m);
     let m_ov = cmat_mul(&cmat_mul(&frames.w0_dag, m, n, &dov, n), m, n, &v_frame, m);
-    let (log_det, phase) = complex_lu_det(&m_ov, m)?;
-    Some(ChiralPolarBlock {
-        v_frame,
-        log_det,
-        phase,
-        min_abs_hw: spec.min_abs_hw,
-    })
+    let (_, phase) = complex_lu_det(&m_ov, m)?;
+    Some(ChiralPolarBlock { v_frame, phase })
 }
 
 /// Evaluate discrete Bargmann parallel-transport phase `arg det(V_a^dag V_b)` between two `n x m` frames.
@@ -1171,45 +1158,82 @@ pub fn build_constant_flux_u1(lat: &GaugeLattice, m01: i32, m23: i32) -> Vec<f64
     out
 }
 
+/// Shortest periodic Cartesian 4D displacement `x(site) - center` in `R^4`
+/// (in lattice-spacing units where nearest-neighbor distance is `sqrt(2)` on `D_4` and `1` on `Z^4`).
+pub fn periodic_cartesian_displacement(lat: &GaugeLattice, site: usize, center: [f64; 4]) -> [f64; 4] {
+    if let Some(l) = lat.isotropic_l {
+        let ca = lat.site_coords[site];
+        let lf = l as i32;
+        let mut best = [0.0_f64; 4];
+        let mut best_sq = f64::INFINITY;
+        for s0 in -1..=1 {
+            for s1 in -1..=1 {
+                for s2 in -1..=1 {
+                    for s3 in -1..=1 {
+                        let d0 = (ca[0] as i32 + s0 * lf) as f64;
+                        let d1 = (ca[1] as i32 + s1 * lf) as f64;
+                        let d2 = (ca[2] as i32 + s2 * lf) as f64;
+                        let d3 = (ca[3] as i32 + s3 * lf) as f64;
+                        let x0 = d0 - center[0];
+                        let x1 = (-d0 + d1) - center[1];
+                        let x2 = (-d1 + d2 + d3) - center[2];
+                        let x3 = (-d2 + d3) - center[3];
+                        let sq = x0 * x0 + x1 * x1 + x2 * x2 + x3 * x3;
+                        if sq < best_sq {
+                            best_sq = sq;
+                            best = [x0, x1, x2, x3];
+                        }
+                    }
+                }
+            }
+        }
+        best
+    } else {
+        let dims = lat.ortho_dims.expect("ortho_dims");
+        let ca = lat.site_coords[site];
+        let mut out = [0.0_f64; 4];
+        for mu in 0..4 {
+            let lf = dims[mu] as f64;
+            let mut dm = (ca[mu] as f64) - center[mu];
+            while dm > 0.5 * lf {
+                dm -= lf;
+            }
+            while dm <= -0.5 * lf {
+                dm += lf;
+            }
+            out[mu] = dm;
+        }
+        out
+    }
+}
+
 /// Construct an exact periodic `Q = +1` (or `Q = -1` if `anti_instanton == true`) `SU(2)` BPST instanton
-/// via the quaternionic Hopf bundle `S^7 -> S^4` pulled back onto the 4-torus through a smooth
-/// degree-1 map `T^4 -> S^4` centered at half-integer cell center `center`.
-/// Works identically on both 4D `D_4` and 4D `Z^4` tori!
+/// via the conformal stereographic quaternionic Hopf bundle `S^7 -> S^4` pulled back onto the 4-torus
+/// with instanton radius `rho` and smooth boundary cutoff `r_cut` centered at Cartesian point `center`.
+/// Works identically on 4D `D_4/(L D_4)`, orthogonal `D_4`, and 4D `Z^4` tori!
 pub fn build_hopf_bpst_su2_instanton(
     lat: &GaugeLattice,
     center: [f64; 4],
-    radius_scale: f64,
+    rho: f64,
+    r_cut: f64,
     anti_instanton: bool,
 ) -> Vec<Su2> {
     assert_eq!(lat.spacetime_dimension, 4);
-    let dims = lat.ortho_dims.expect("BPST instanton requires orthogonal torus dimensions");
-    // Precompute the southern-chart quaternionic Hopf section psi_S(x) = (psi0, psi1) in H^2 at every site.
     let mut psi0 = vec![Su2::ZERO; lat.site_count];
     let mut psi1 = vec![Su2::ID; lat.site_count];
     for s in 0..lat.site_count {
-        let c = lat.site_coords[s];
-        let mut d = [0.0_f64; 4];
-        for mu in 0..4 {
-            let l = dims[mu] as f64;
-            let mut dm = (c[mu] as f64) - center[mu];
-            while dm > 0.5 * l {
-                dm -= l;
-            }
-            while dm <= -0.5 * l {
-                dm += l;
-            }
-            // Ellipsoidal normalized coordinates so the instanton fits smoothly inside anisotropic tori too:
-            d[mu] = dm / (0.5 * l * radius_scale);
-        }
+        let d = periodic_cartesian_displacement(lat, s, center);
         let r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + d[3] * d[3];
         let r = r2.sqrt();
-        if r >= 1.0 {
+        if r >= r_cut {
             psi0[s] = Su2::ZERO;
             psi1[s] = Su2::ID;
         } else {
-            // Smooth profile theta(r) in (0, pi) sending r=0 -> north pole (y4=+1) and r=1 -> south pole (y4=-1):
-            let th = PI * r;
-            let y4 = th.cos();
+            let u = r / r_cut;
+            let r_eff = r / (1.0 - u * u);
+            let rho2 = rho * rho;
+            let re2 = r_eff * r_eff;
+            let y4 = (rho2 - re2) / (rho2 + re2);
             let c_north = (0.5 * (1.0 + y4)).max(0.0).sqrt();
             let c_south = (0.5 * (1.0 - y4)).max(0.0).sqrt();
             let q_dir = if r < 1e-14 {
