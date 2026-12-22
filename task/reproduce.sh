@@ -279,6 +279,8 @@ DEFAULT_RUST_CRATES=(
   "twoslice-d4-transfer-positivity-rust"
   "causal-set-covariant-1loop-renormalization-rust"
   "yang-mills-3d-crossover-mass-gap-rust"
+  "chiral-d4-gauge-measure-cohomology-rust"
+  "four-d-causal-triangulation-phase-diagram-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -308,7 +310,7 @@ Modes:
                  oracle cross-checks (check:oracles).
   --mode=rust    Build, unit-test, and run release smoke checks on the curated
                  pure-Rust scientific workspace (base + flagship engines)
-                 and registered Rust crates (249 physics crates,
+                 and registered Rust crates (251 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

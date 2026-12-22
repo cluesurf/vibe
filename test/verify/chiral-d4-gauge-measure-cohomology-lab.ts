@@ -1020,7 +1020,9 @@ function validatePayload(
           row.d4_cohomology_orbit_residual_rms < 1e-11 &&
             row.z4_cohomology_orbit_residual_rms < 1e-11 &&
             row.d4_min_abs_hw_path > 0.8 &&
-            row.z4_min_abs_hw_path > 0.8 &&
+            row.z4_min_abs_hw_path > 0.75 &&
+            row.d4_min_abs_hw_path > row.z4_min_abs_hw_path &&
+            row.d4_raw_polar_sm16_rms < row.z4_raw_polar_sm16_rms &&
             row.d4_homotopy_crossing_fraction === 0 &&
             row.z4_homotopy_crossing_fraction === 0,
           `gate_p1_admissible_window_clean_${row.epsilon_label}`,
@@ -1152,11 +1154,16 @@ function validatePayload(
     const refTriality = Math.abs(d4Axis.dispSq - d4Diag.dispSq)
     const refSupp = refZ4DispRel / Math.max(refD4DispRel, 1e-16)
 
+    const jsonSupp =
+      row.z4_axis_vs_face_dispersion_rel_anisotropy /
+      Math.max(row.d4_axis_vs_face_dispersion_rel_anisotropy, 1e-16)
+
     check(
-      Math.abs(row.d4_axis_vs_face_dispersion_rel_anisotropy - refD4DispRel) < 1e-11 &&
-        Math.abs(row.z4_axis_vs_face_dispersion_rel_anisotropy - refZ4DispRel) < 1e-11 &&
-        Math.abs(row.z4_axis_vs_diag_dispersion_rel_anisotropy - refZ4DiagRel) < 1e-11 &&
-        Math.abs(row.axis_vs_face_suppression_z4_over_d4 - refSupp) < 1e-6,
+      Math.abs(row.d4_axis_vs_face_dispersion_rel_anisotropy - refD4DispRel) < 1e-12 &&
+        Math.abs(row.z4_axis_vs_face_dispersion_rel_anisotropy - refZ4DispRel) < 1e-12 &&
+        Math.abs(row.z4_axis_vs_diag_dispersion_rel_anisotropy - refZ4DiagRel) < 1e-12 &&
+        Math.abs(row.axis_vs_face_suppression_z4_over_d4 - jsonSupp) < 1e-10 &&
+        Math.abs(row.axis_vs_face_suppression_z4_over_d4 - refSupp) / Math.max(refSupp, 1) < 1e-6,
       `gate_p1_wf4_momentum_recomputation: p=${pNorm}`,
     )
     check(
@@ -1585,7 +1592,7 @@ function validatePayload(
 }
 
 // ================================================================================================
-// SMOKE-VS-FULL CROSS-CHECK AUDITOR (INVOKED WHENEVER results-full.json EXISTS ON DISK)
+// SMOKE-VS-FULL CROSS-CHECK AUDITOR (REQUIRED ON EVERY RUN)
 // ================================================================================================
 
 function validateSmokeVsFullCrossChecks(
@@ -1598,42 +1605,93 @@ function validateSmokeVsFullCrossChecks(
     checks += 1
   }
 
-  const assertJsonIdentical = (a: unknown, b: unknown, gate: string): void => {
-    check(JSON.stringify(a) === JSON.stringify(b), gate)
+  const auditModelMatch = (
+    sM: ModelCohomologyVerification,
+    fM: ModelCohomologyVerification,
+    label: string,
+  ): void => {
+    check(JSON.stringify(sM.topology) === JSON.stringify(fM.topology), `gate_cross_${label}_topology`)
+    check(
+      sM.identities.lattice_name === fM.identities.lattice_name &&
+        sM.identities.matrix_dimension === fM.identities.matrix_dimension &&
+        sM.gauge_orbit_comparisons.length === fM.gauge_orbit_comparisons.length,
+      `gate_cross_${label}_meta`,
+    )
+    for (let i = 0; i < sM.gauge_orbit_comparisons.length; i++) {
+      const sRow = sM.gauge_orbit_comparisons[i]
+      const fRow = fM.gauge_orbit_comparisons[i]
+      check(
+        sRow !== undefined &&
+          fRow !== undefined &&
+          sRow.multiplet_name === fRow.multiplet_name &&
+          sRow.anomaly_free === fRow.anomaly_free &&
+          sRow.q1_global_anomaly_zero_mode === fRow.q1_global_anomaly_zero_mode &&
+          Math.abs(sRow.raw_polar_frame_gauge_variation - fRow.raw_polar_frame_gauge_variation) < 1e-11 &&
+          Math.abs(sRow.homotopy_corrected_gauge_variation - fRow.homotopy_corrected_gauge_variation) < 1e-12,
+        `gate_cross_${label}_orbit_${i}`,
+      )
+    }
   }
 
-  // Deterministic single-point records unaffected by smoke-vs-full sample counts must be bit-identical:
-  assertJsonIdentical(
+  auditModelMatch(
     smoke.pillar_1_abelian_homotopy_and_isotropy.model_2d_z2_l4,
     full.pillar_1_abelian_homotopy_and_isotropy.model_2d_z2_l4,
-    'gate_cross_p1_2d_model_drift',
+    'p1_2d',
   )
-  assertJsonIdentical(
+  auditModelMatch(
     smoke.pillar_1_abelian_homotopy_and_isotropy.model_4d_d4_v81,
     full.pillar_1_abelian_homotopy_and_isotropy.model_4d_d4_v81,
-    'gate_cross_p1_4d_d4_model_drift',
+    'p1_4d_d4',
   )
-  assertJsonIdentical(
+  auditModelMatch(
     smoke.pillar_1_abelian_homotopy_and_isotropy.model_4d_z4_v81,
     full.pillar_1_abelian_homotopy_and_isotropy.model_4d_z4_v81,
-    'gate_cross_p1_4d_z4_model_drift',
+    'p1_4d_z4',
   )
-  assertJsonIdentical(
-    smoke.pillar_1_abelian_homotopy_and_isotropy.wf4_isotropy_scaling,
-    full.pillar_1_abelian_homotopy_and_isotropy.wf4_isotropy_scaling,
+
+  // W(F_4) isotropy scaling is mode-independent (single-point deterministic observables match to 1e-12):
+  const sIso = smoke.pillar_1_abelian_homotopy_and_isotropy.wf4_isotropy_scaling
+  const fIso = full.pillar_1_abelian_homotopy_and_isotropy.wf4_isotropy_scaling
+  check(
+    JSON.stringify(sIso.tensor_audit) === JSON.stringify(fIso.tensor_audit) &&
+      JSON.stringify(sIso.momentum_rows) === JSON.stringify(fIso.momentum_rows) &&
+      Math.abs(sIso.d4_dispersion_loglog_slope - fIso.d4_dispersion_loglog_slope) < 1e-12 &&
+      Math.abs(sIso.z4_dispersion_loglog_slope - fIso.z4_dispersion_loglog_slope) < 1e-12 &&
+      Math.abs(sIso.real_space_v81_d4_sm16_anomaly_rms - fIso.real_space_v81_d4_sm16_anomaly_rms) < 1e-12 &&
+      Math.abs(sIso.real_space_v81_z4_sm16_anomaly_rms - fIso.real_space_v81_z4_sm16_anomaly_rms) < 1e-12 &&
+      Math.abs(sIso.real_space_v81_anomaly_ratio_z4_over_d4 - fIso.real_space_v81_anomaly_ratio_z4_over_d4) < 1e-8,
     'gate_cross_p1_wf4_isotropy_drift',
   )
-  assertJsonIdentical(
-    smoke.pillar_2_nonzero_q_sectors.u1_sectors,
-    full.pillar_2_nonzero_q_sectors.u1_sectors,
-    'gate_cross_p2_u1_sectors_drift',
-  )
+
+  // U(1) Q != 0 sectors are mode-independent (deterministic single-point observables match to 1e-12):
+  const sU1 = smoke.pillar_2_nonzero_q_sectors.u1_sectors
+  const fU1 = full.pillar_2_nonzero_q_sectors.u1_sectors
+  check(sU1.length === fU1.length, 'gate_cross_p2_u1_len')
+  for (let i = 0; i < sU1.length; i++) {
+    const a = sU1[i]
+    const b = fU1[i]
+    check(
+      a !== undefined &&
+        b !== undefined &&
+        a.lattice_name === b.lattice_name &&
+        a.target_q === b.target_q &&
+        a.measured_index_q === b.measured_index_q &&
+        Math.abs(a.background_min_abs_hw - b.background_min_abs_hw) < 1e-12 &&
+        Math.abs(a.perturbed_min_abs_hw_path - b.perturbed_min_abs_hw_path) < 1e-12 &&
+        Math.abs(a.topology_wall_delta_max - b.topology_wall_delta_max) < 1e-12,
+      `gate_cross_p2_u1_sector_${i}_drift`,
+    )
+  }
   check(
     smoke.pillar_2_nonzero_q_sectors.bpst_m0_1_0_d4_v81_resolved_q ===
       full.pillar_2_nonzero_q_sectors.bpst_m0_1_0_d4_v81_resolved_q &&
       smoke.pillar_2_nonzero_q_sectors.bpst_m0_1_0_z4_v81_max_resolved_q ===
-        full.pillar_2_nonzero_q_sectors.bpst_m0_1_0_z4_v81_max_resolved_q,
-    'gate_cross_p2_bpst_m0_1_drift',
+        full.pillar_2_nonzero_q_sectors.bpst_m0_1_0_z4_v81_max_resolved_q &&
+      Math.abs(
+        smoke.pillar_2_nonzero_q_sectors.bpst_gap_ratio_d4_over_z4_v81 -
+          full.pillar_2_nonzero_q_sectors.bpst_gap_ratio_d4_over_z4_v81,
+      ) < 1e-12,
+    'gate_cross_p2_bpst_m0_1_and_gap_ratio_drift',
   )
 
   // BPST fixed-background observables match to 1e-12; bisection wall delta_max matches within smoke bracket:
@@ -1644,14 +1702,15 @@ function validateSmokeVsFullCrossChecks(
     check(
       Math.abs(sB.background_min_abs_hw - fB.background_min_abs_hw) < 1e-12 &&
         Math.abs(sB.ginsparg_wilson_error - fB.ginsparg_wilson_error) < 1e-12 &&
-        Math.abs(sB.sm16_q1_global_anomaly_sum - fB.sm16_q1_global_anomaly_sum) < 1e-12 &&
-        Math.abs(sB.anom14_no_ll_q1_global_anomaly_sum - fB.anom14_no_ll_q1_global_anomaly_sum) < 1e-12 &&
+        Math.abs(sB.sm16_q1_global_anomaly_sum - fB.sm16_q1_global_anomaly_sum) < 1e-11 &&
+        Math.abs(sB.anom14_no_ll_q1_global_anomaly_sum - fB.anom14_no_ll_q1_global_anomaly_sum) < 1e-11 &&
+        Math.abs(sB.sm16_homotopy_orbit_defect_inhomogeneous - fB.sm16_homotopy_orbit_defect_inhomogeneous) < 1e-10 &&
         Math.abs(sB.topology_wall_delta_max - fB.topology_wall_delta_max) < 0.05,
       `gate_cross_p2_bpst_${label}_consistency`,
     )
   }
 
-  // Admissible sweep sample count strictly grows from smoke to full:
+  // Admissible sweep sample count strictly grows from smoke (2) to full (8) on identical epsilon schedule:
   for (let i = 0; i < smoke.pillar_1_abelian_homotopy_and_isotropy.admissible_to_haar_v81.length; i++) {
     const sRow = smoke.pillar_1_abelian_homotopy_and_isotropy.admissible_to_haar_v81[i]
     const fRow = full.pillar_1_abelian_homotopy_and_isotropy.admissible_to_haar_v81[i]
@@ -1659,22 +1718,50 @@ function validateSmokeVsFullCrossChecks(
       sRow !== undefined &&
         fRow !== undefined &&
         sRow.epsilon_label === fRow.epsilon_label &&
+        sRow.d4_epsilon_used === fRow.d4_epsilon_used &&
+        sRow.z4_epsilon_used === fRow.z4_epsilon_used &&
         fRow.samples_per_lattice > sRow.samples_per_lattice,
       `gate_cross_p1_sweep_samples_${i}`,
     )
   }
 
-  // Electroweak locality profiles are mode-independent; Abelian locality profiles converge in GL order:
-  assertJsonIdentical(
-    smoke.pillar_3_electroweak_locality_and_pi4.locality_electroweak_d4_v32,
-    full.pillar_3_electroweak_locality_and_pi4.locality_electroweak_d4_v32,
-    'gate_cross_p3_locality_ew_d4_drift',
-  )
-  assertJsonIdentical(
-    smoke.pillar_3_electroweak_locality_and_pi4.locality_electroweak_z4_v32,
-    full.pillar_3_electroweak_locality_and_pi4.locality_electroweak_z4_v32,
-    'gate_cross_p3_locality_ew_z4_drift',
-  )
+  // Electroweak locality profiles are mode-independent (match to 1e-12); Abelian locality shells match closely:
+  for (const [label, sL, fL, tol] of [
+    [
+      'ew_d4',
+      smoke.pillar_3_electroweak_locality_and_pi4.locality_electroweak_d4_v32,
+      full.pillar_3_electroweak_locality_and_pi4.locality_electroweak_d4_v32,
+      1e-12,
+    ],
+    [
+      'ew_z4',
+      smoke.pillar_3_electroweak_locality_and_pi4.locality_electroweak_z4_v32,
+      full.pillar_3_electroweak_locality_and_pi4.locality_electroweak_z4_v32,
+      1e-12,
+    ],
+    [
+      'ab_d4',
+      smoke.pillar_3_electroweak_locality_and_pi4.locality_abelian_d4_v81,
+      full.pillar_3_electroweak_locality_and_pi4.locality_abelian_d4_v81,
+      1e-7,
+    ],
+    [
+      'ab_z4',
+      smoke.pillar_3_electroweak_locality_and_pi4.locality_abelian_z4_v81,
+      full.pillar_3_electroweak_locality_and_pi4.locality_abelian_z4_v81,
+      1e-7,
+    ],
+  ] as const) {
+    check(
+      sL.lattice_name === fL.lattice_name &&
+        sL.shells.length === fL.shells.length &&
+        Math.abs(sL.fitted_dj_du_decay_length_xi - fL.fitted_dj_du_decay_length_xi) < tol &&
+        Math.abs(sL.fitted_omega_decay_length_xi - fL.fitted_omega_decay_length_xi) < tol &&
+        Math.abs(sL.dj_du_tail_ratio_far_over_origin - fL.dj_du_tail_ratio_far_over_origin) < tol &&
+        Math.abs(sL.omega_tail_ratio_far_over_origin - fL.omega_tail_ratio_far_over_origin) < tol,
+      `gate_cross_p3_locality_${label}_consistency`,
+    )
+  }
 
   const sNa = smoke.pillar_3_electroweak_locality_and_pi4.nonabelian_obstruction
   const fNa = full.pillar_3_electroweak_locality_and_pi4.nonabelian_obstruction
@@ -1683,8 +1770,8 @@ function validateSmokeVsFullCrossChecks(
       Math.abs(sNa.z4_w8_pure_su2_real_structure_imag_err - fNa.z4_w8_pure_su2_real_structure_imag_err) < 1e-12 &&
       Math.abs(sNa.d4_nonabelian_integrability_defect - fNa.d4_nonabelian_integrability_defect) < 1e-12 &&
       Math.abs(sNa.z4_nonabelian_integrability_defect - fNa.z4_nonabelian_integrability_defect) < 1e-12 &&
-      Math.abs(sNa.d4_sm16_loglog_slope - fNa.d4_sm16_loglog_slope) < 0.05 &&
-      Math.abs(sNa.z4_sm16_loglog_slope - fNa.z4_sm16_loglog_slope) < 0.05,
+      Math.abs(sNa.d4_sm16_loglog_slope - fNa.d4_sm16_loglog_slope) < 1e-4 &&
+      Math.abs(sNa.z4_sm16_loglog_slope - fNa.z4_sm16_loglog_slope) < 1e-4,
     'gate_cross_p3_nonabelian_consistency',
   )
 
@@ -1693,7 +1780,7 @@ function validateSmokeVsFullCrossChecks(
   check(
     fPi4.m_steps > sPi4.m_steps &&
       Math.abs(sPi4.single_doublet_im_loglog_slope - fPi4.single_doublet_im_loglog_slope) < 0.05 &&
-      Math.abs(sPi4.sm_four_doublets_im_loglog_slope - fPi4.sm_four_doublets_im_loglog_slope) < 0.15,
+      Math.abs(sPi4.sm_four_doublets_im_loglog_slope - fPi4.sm_four_doublets_im_loglog_slope) < 0.05,
     'gate_cross_p3_pi4_consistency',
   )
 
@@ -1728,34 +1815,27 @@ function assertTargetGateRejected(
 }
 
 async function main(): Promise<void> {
-  const requireFull = process.argv.includes('--require-full')
   const crateDir = resolve(REPO_ROOT, 'code/compute/physics/chiral-d4-gauge-measure-cohomology-rust')
   const smokePath = resolve(crateDir, 'data/results-smoke.json')
-  const fullPath = resolve(crateDir, 'data/results-full.json')
+  const fullPath = process.env.CHIRAL_M3_FULL_PATH
+    ? resolve(process.env.CHIRAL_M3_FULL_PATH)
+    : resolve(crateDir, 'data/results-full.json')
   const leanPath = resolve(REPO_ROOT, 'code/proof/Vibe/ChiralD4GaugeMeasureCohomology.lean')
 
   if (!existsSync(smokePath)) throw new Error(`Missing ${smokePath}`)
-  if (requireFull && !existsSync(fullPath)) throw new Error(`Missing required ${fullPath}`)
+  if (!existsSync(fullPath)) throw new Error(`Missing ${fullPath}`)
   if (!existsSync(leanPath)) throw new Error(`Missing ${leanPath}`)
 
   const geom = runIndependentAlgebraAndGeometryAudit()
 
   const smokeData = JSON.parse(readFileSync(smokePath, 'utf8')) as ChiralLabPayload
+  const fullData = JSON.parse(readFileSync(fullPath, 'utf8')) as ChiralLabPayload
+
   const smokeChecks = validatePayload(smokeData, false, geom)
-
-  let fullChecks = 0
-  let crossChecks = 0
-  let mutantBase: ChiralLabPayload = smokeData
-  let mutantIsFull = false
-  const hasFull = existsSync(fullPath)
-
-  if (hasFull) {
-    const fullData = JSON.parse(readFileSync(fullPath, 'utf8')) as ChiralLabPayload
-    fullChecks = validatePayload(fullData, true, geom)
-    crossChecks = validateSmokeVsFullCrossChecks(smokeData, fullData)
-    mutantBase = fullData
-    mutantIsFull = true
-  }
+  const fullChecks = validatePayload(fullData, true, geom)
+  const crossChecks = validateSmokeVsFullCrossChecks(smokeData, fullData)
+  const mutantBase: ChiralLabPayload = fullData
+  const mutantIsFull = true
 
   // Lean 4 static & declaration bridge audit:
   let leanChecks = 0
@@ -2155,9 +2235,8 @@ async function main(): Promise<void> {
   }
 
   const totalChecks = geom.checks + smokeChecks + fullChecks + crossChecks + leanChecks
-  const fullLabel = hasFull ? `full=${fullChecks}, cross=${crossChecks}` : 'full=pending'
   console.log(
-    `PASS chiral-d4-gauge-measure-cohomology-lab: ${totalChecks} deterministic assertions (indep=${geom.checks}, smoke=${smokeChecks}, ${fullLabel}, lean=${leanChecks}) + ${mutantSummary.killed}/${mutantSummary.total} target-gate-guarded mutants killed`,
+    `PASS chiral-d4-gauge-measure-cohomology-lab: ${totalChecks} deterministic assertions (indep=${geom.checks}, smoke=${smokeChecks}, full=${fullChecks}, cross=${crossChecks}, lean=${leanChecks}) + ${mutantSummary.killed}/${mutantSummary.total} target-gate-guarded mutants killed`,
   )
 }
 

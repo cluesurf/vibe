@@ -1,0 +1,340 @@
+\section{Non-Abelian Obstructions}
+\label{sec:nonabelian-obstruction}
+
+Whereas Abelian anomaly-free theories admit exact discrete Hodge cohomology on finite admissible tori (Sections~\ref{sec:abelian-measure}--\ref{sec:nonzero-sectors}), the electroweak gauge group $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ confronts two fundamentally non-Abelian phenomena~\cite{luscher2000,bar2000}. Locally, non-commuting gauge generators carry nonvanishing gauge-orbit curvature, and turning on nonzero hypercharge breaks the exact pseudoreal $W_8$ symmetry that protects pure $\mathrm{SU}(2)_L$. Globally, the nontrivial fourth homotopy group $\pi_4(\mathrm{SU}(2)) = \mathbb{Z}_2$ generates Witten's sign anomaly~\cite{witten1982su2}, which deforms continuously off $\mathbb{Z}_2$ into the complex unit circle $\mathrm{U}(1)$ once $g_1 > 0$. Here we prove the exact algebraic obstructions in Lean~4, measure the finite-$a$ electroweak orbit-defect scaling and direct spatial locality profiles on $D_4$ versus $\mathbb{Z}^4$, and track the complex deformation of the $\pi_4(\mathrm{SU}(2))$ holonomy across $g_1$.
+
+\subsection{Pseudoreality and Orbit Curvature}
+\label{subsec:pseudoreality-curvature}
+
+For pure $\mathrm{SU}(2)_L$ ($Y = 0$), the Pauli generators $\sigma_1, \sigma_2, \sigma_3$ are pseudoreal and carry identically vanishing symmetric cubic anomaly trace:
+\begin{equation}
+\label{eq:cd-su2-pseudoreality}
+\sigma_2 \sigma_a^T \sigma_2 \;=\; -\sigma_a,
+\qquad
+d(A, B, C) \;=\; \Tr\bigl((A B + B A) C\bigr),
+\qquad
+d(\sigma_a, \sigma_b, \sigma_c) \;=\; 0.
+\end{equation}
+On the four-dimensional Euclidean overlap kernel $H_W$ acting on $(\text{spin } 4) \times (\text{color } 2)$, combining charge conjugation with $\mathrm{SU}(2)$ pseudoreality produces an explicit unitary $8 \times 8$ basis change $W_8$ commuting with $\gamma_5$ such that $W_8 H_W W_8^\dagger$ is strictly real symmetric for arbitrary pure $\mathrm{SU}(2)$ links, forcing the Berry curvature and radial homotopy measure current to vanish identically. Introducing nonzero hypercharge $y I$ ($y \neq 0$) breaks pseudoreality ($\sigma_2 (y I)^T \sigma_2 = +y I$) and activates the mixed cubic trace $d(\sigma_a, \sigma_b, y I) = 4 y \delta_{ab}$. Simultaneously, restricting the projector curvature $2$-form Eq.~\eqref{eq:cd-curvature} to two gauge-orbit tangents yields the non-Abelian orbit cocycle
+\begin{equation}
+\label{eq:cd-nonabelian-cocycle}
+\Omega\bigl(P;\, \delta_\alpha P,\, \delta_\beta P\bigr) \;=\; i \Tr\bigl([\alpha, \beta]\, P\bigr),
+\end{equation}
+which vanishes for commuting Abelian generators but is strictly nonzero along non-commuting $\mathrm{SU}(2)$ orbits. Theorem~\ref{thm:cd-sector-nonabelian} formalizes these structural identities together with Eq.~\eqref{eq:cd-rank-shift} and the exact differentiable gauge-variation law.
+
+\needspace{5\baselineskip}
+\begin{theorem}[Sector Rank and Non-Abelian Obstructions]
+\label{thm:cd-sector-nonabelian}
+Let $P_\pm = \tfrac{1}{2}(I \pm \Gamma)$ for an involution $\Gamma^2 = I$ of order $n$, and let $\Omega, \delta_\alpha P, d(A,B,C)$ be given by Eqs.~\eqref{eq:cd-curvature} and~\eqref{eq:cd-su2-pseudoreality}.
+\begin{enumerate}
+  \item $P_+$ and $P_-$ are orthogonal complementary projectors satisfying $\Tr(P_+) - \Tr(P_-) = \Tr(\Gamma)$, and whenever $\Tr(\Gamma) = 2 Q$ the chiral ranks shift asymmetrically to Eq.~\eqref{eq:cd-rank-shift}.
+  \item Pure $\mathrm{SU}(2)$ generators satisfy $\sigma_a^2 = I$, pseudoreality $\sigma_2 \sigma_a^T \sigma_2 = -\sigma_a$, and $d(\sigma_a, \sigma_b, \sigma_c) = 0$ for all $a, b, c \in \{1, 2, 3\}$, whereas for every $y \in \mathbb{C} \setminus \{0\}$, $\sigma_2 (y I)^T \sigma_2 = +y I \neq -y I$ and $d(\sigma_a, \sigma_b, y I) = 4 y \delta_{ab}$ ($4 y \neq 0$ for $a = b$).
+  \item Along any differentiable curve of projectors $P : \mathbb{R} \to \mathbb{C}^{n \times n}$ ($P(s)^2 = P(s)$ for all $s$) with derivative $dP$ at $s_0$, the tangent identity $P(s_0)\, dP + dP\, P(s_0) = dP$ holds and $\frac{d}{ds}\bigl(-\Tr(\alpha P(s))\bigr)\big|_{s_0} + \Omega(P(s_0);\, \delta_\alpha P(s_0),\, dP) = 0$, while adding any differentiable anomaly curve $A(s)$ yields exact drift $A'(s_0)$.
+  \item For every projector $P^2 = P$ and generators $\alpha, \beta$, the gauge-orbit curvature satisfies Eq.~\eqref{eq:cd-nonabelian-cocycle}, vanishing when $[\alpha, \beta] = 0$ and equaling $-2 \neq 0$ on $P = \diag(1, 0)$, $\alpha = \sigma_1$, $\beta = \sigma_2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) expands $(I \pm \Gamma)^2 = 2(I \pm \Gamma)$ and solves $\Tr(P_+) \pm \Tr(P_-) \in \{n, 2 Q\}$. Part~(2) follows by direct $2 \times 2$ matrix evaluation on the Pauli matrices. For Part~(3), entrywise differentiation of $P(s)^2 = P(s)$ yields $P(s_0)\, dP + dP\, P(s_0) = dP$, and combining $\frac{d}{ds}(-\Tr(\alpha P(s))) = -\Tr(\alpha\, dP)$ with Theorem~\ref{thm:cd-projector-anomaly}(1) cancels the sum identically (leaving $A'(s_0)$ when $A(s)$ is added). For Part~(4), $P\, \delta_\beta P + (\delta_\beta P)\, P = \delta_\beta P$ lets Theorem~\ref{thm:cd-projector-anomaly}(1) apply with $dP = \delta_\beta P = i(\beta P - P \beta)$, giving $i\Tr(\alpha(\beta P - P\beta)) = i\Tr([\alpha, \beta] P)$, which evaluates to $-2$ on $(\diag(1,0), \sigma_1, \sigma_2)$. All four parts are proved in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Electroweak Scaling and Locality}
+\label{subsec:electroweak-locality}
+
+We test Theorem~\ref{thm:cd-sector-nonabelian} dynamically on matched-volume $V = 32$ lattices $D_4\,[4,2,4,2]$ and $\mathbb{Z}^4\,[4,2,2,2]$ ($\dim = 256$ per doublet) carrying non-commuting $\mathrm{SU}(2)_L$ links ($|X_l| \sim 0.22$) coupled to a scaled smooth $\mathrm{U}(1)_Y$ background $\varepsilon A_Y$ ($\varepsilon \in \{0, 0.05, 0.10, 0.20, 0.40\}$, $\mathrm{GL}_{12}$ quadrature). Along a non-central $\mathrm{SU}(2)_L$ site gauge generator $\omega_x \cdot \sigma$, we compute the exact Lie-algebra gauge tangent via the exact inverse differential $d\log_{X_l}(\delta_\omega U_l)$ and evaluate the homotopy gauge-orbit defect $\Delta_\omega^{\mathrm{NA}} = -\tfrac{1}{2}\Tr(\Omega_{\mathrm{site}} S) - j_{\delta_\omega U}^{\mathrm{hom}}$.
+
+At $\varepsilon = 0$ (pure $\mathrm{SU}(2)_L$), the $W_8$ real-structure imaginary error is $6.94 \times 10^{-18}$ on $D_4$ and $0.0$ on $\mathbb{Z}^4$, forcing every doublet orbit defect to vanish to $\le 9.60 \times 10^{-16}$. At $\varepsilon = 0.25$, exact non-Abelian integrability along arbitrary non-commuting Lie-algebra tangents holds to $6.01 \times 10^{-14}$ on $D_4$ and $5.71 \times 10^{-14}$ on $\mathbb{Z}^4$. As $\varepsilon$ turns on (Table~\ref{tab:nonabelian-eps} and Figure~\ref{fig:nonabelian-witten}(a)), two distinct power laws separate cleanly: the anomalous $14$-Weyl control ($3\,q_L$, missing $L_L$) grows strictly linearly as $O(\varepsilon^1)$ (slope $1.0000$ on $D_4$, $0.9998$ on $\mathbb{Z}^4$), whereas complete anomaly-free SM $16_L$ ($3\,q_L + 1\,l_L$) cancels the linear mixed-anomaly term ($3(+1) + (-3) = 0$) and the charge-conjugation-even quadratic term identically, leaving a strictly nonzero finite-$a$ residual scaling as $O(\varepsilon^3)$ (slope $2.9995$ on $D_4$, $2.9974$ on $\mathbb{Z}^4$). Across every nonzero $\varepsilon$, $D_4$ suppresses this residual SM $16_L$ non-Abelian orbit defect by $8.19\times$--$8.23\times$ relative to $\mathbb{Z}^4$ while maintaining a wider spectral gap ($0.866$--$0.869$ versus $0.758$--$0.760$). Crucially, however, this $O(\varepsilon^3)$ defect does not vanish at finite $a$ on either lattice: $D_4$ reduces its prefactor by $8.2\times$, but the radial homotopy current does not solve L{\"u}scher's non-Abelian local cohomology equations.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=ax1,
+    width=0.44\textwidth,
+    height=4.00cm,
+    xmode=log,
+    ymode=log,
+    xlabel={$\mathrm{U}(1)_Y$ amplitude $\varepsilon$ (log)},
+    ylabel={$\mathrm{SU}(2)_L$ orbit defect (log)},
+    title={(a) Electroweak $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.04, xmax=0.58,
+    ymin=5e-12, ymax=1.2e-4,
+    xtick={0.05,0.10,0.20,0.40},
+    xticklabels={$0.05$,$0.10$,$0.20$,$0.40$},
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-30pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twEmerald, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0.05, 1.274e-11)
+    (0.10, 1.019e-10)
+    (0.20, 8.152e-10)
+    (0.40, 6.517e-9)
+};
+\addlegendentry{$D_4$ $16_L$ ($3.00$)}
+\addplot[twBlue, dashed, thick, mark=*, mark size=1.5pt] coordinates {
+    (0.05, 1.048e-10)
+    (0.10, 8.383e-10)
+    (0.20, 6.699e-9)
+    (0.40, 5.336e-8)
+};
+\addlegendentry{$\mathbb{Z}^4$ $16_L$ ($3.00$)}
+\addplot[twPink, thick, mark=diamond*, mark size=1.6pt] coordinates {
+    (0.05, 4.621e-6)
+    (0.10, 9.242e-6)
+    (0.20, 1.848e-5)
+    (0.40, 3.697e-5)
+};
+\addlegendentry{$D_4$ $14_W$ ($1.00$)}
+\addplot[twViolet, dotted, very thick, mark=triangle*, mark size=1.6pt] coordinates {
+    (0.05, 2.318e-6)
+    (0.10, 4.637e-6)
+    (0.20, 9.273e-6)
+    (0.40, 1.854e-5)
+};
+\addlegendentry{$\mathbb{Z}^4$ $14_W$ ($1.00$)}
+\draw[<->, twEmerald, semithick] (axis cs:0.40,9.5e-9) -- (axis cs:0.40,3.8e-8);
+\node[twEmerald, font=\tiny\bfseries, anchor=west, inner sep=1pt] at (axis cs:0.42,1.9e-8) {$8.2\times$};
+\end{axis}
+
+\begin{axis}[
+    at={(ax1.east)},
+    anchor=west,
+    xshift=1.72cm,
+    width=0.44\textwidth,
+    height=4.00cm,
+    xmode=log,
+    ymode=log,
+    xlabel={Hypercharge coupling $g_1$ (log)},
+    ylabel={Holonomy drift $|\im(H)|$ (log)},
+    title={(b) Witten $\pi_4(\mathrm{SU}(2))$ deformation},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.04, xmax=0.38,
+    ymin=1e-9, ymax=4e-2,
+    xtick={0.05,0.15,0.30},
+    xticklabels={$0.05$,$0.15$,$0.30$},
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-30pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twEmerald, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0.05, 2.139e-9)
+    (0.15, 5.928e-8)
+    (0.30, 4.803e-7)
+};
+\addlegendentry{SM $4$-dbl.\ ($3.02$)}
+\addplot[twBlue, thick, mark=*, mark size=1.5pt] coordinates {
+    (0.05, 7.265e-4)
+    (0.15, 2.180e-3)
+    (0.30, 4.359e-3)
+};
+\addlegendentry{Single $q_L$ ($1.00$)}
+\addplot[twPink, dashed, thick, mark=diamond*, mark size=1.6pt] coordinates {
+    (0.05, 2.180e-3)
+    (0.15, 6.539e-3)
+    (0.30, 1.308e-2)
+};
+\addlegendentry{Anom.\ $3\,q_L$ ($1.00$)}
+\draw[<->, twEmerald, semithick] (axis cs:0.30,9.0e-7) -- (axis cs:0.30,2.6e-3);
+\node[twEmerald, font=\tiny\bfseries, anchor=east, inner sep=1pt] at (axis cs:0.285,5.0e-5) {$9{,}076\times$};
+\end{axis}
+\end{tikzpicture}
+\caption{Non-Abelian electroweak orbit obstructions and global $\pi_4(\mathrm{SU}(2))$ holonomy deformation. (a) On matched $V = 32$ lattices, anomaly-free Standard Model $16_L$ cancels the $O(\varepsilon^1)$ mixed anomaly and scales as $O(\varepsilon^3)$ (slope $3.00$) with $8.2\times$ suppression on $D_4$ over $\mathbb{Z}^4$, against $O(\varepsilon^1)$ (slope $1.00$) on anomalous $14$-Weyl. (b) On $D_4 / (3 D_4)$ ($V = 81$), turning on $g_1$ deforms Witten's $\pi_4(\mathrm{SU}(2))$ holonomy off $\mathbb{Z}_2$: SM $4$-doublet cancels the $O(g_1^1)$ drift to $O(g_1^3)$ (slope $3.02$), yielding $9{,}076\times$ suppression relative to a single doublet at $g_1 = 0.30$~\cite{pollard2026repo}.}
+\label{fig:nonabelian-witten}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Non-Abelian $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ gauge-orbit defect sweep on matched-volume $V = 32$ lattices ($D_4\,[4,2,4,2]$ versus $\mathbb{Z}^4\,[4,2,2,2]$, $\dim = 256$ per doublet, $\mathrm{GL}_{12}$). At $\varepsilon = 0$, $W_8$ real structure holds to $\le 6.94 \times 10^{-18}$, while for $\varepsilon > 0$ SM $16_L$ scales as $O(\varepsilon^3)$ ($8.2\times$ smaller on $D_4$) versus $O(\varepsilon^1)$ on anomalous $14$-Weyl~\cite{pollard2026repo}.}
+\label{tab:nonabelian-eps}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$\varepsilon$ & $D_4$ SM $16_L$ & $\mathbb{Z}^4$ SM $16_L$ & Ratio $\frac{\mathbb{Z}^4}{D_4}$ & $D_4$ Anom.\ $14_W$ & $\mathbb{Z}^4$ Anom.\ $14_W$ & $\min|H_W|_{D_4}$ & $\min|H_W|_{\mathbb{Z}^4}$ \\
+\midrule
+$0.00$ & $5.51 \times 10^{-16}$ & $9.60 \times 10^{-16}$ & $1.74\times$ & $4.13 \times 10^{-16}$ & $7.20 \times 10^{-16}$ & $0.8690$ & $0.7600$ \\
+$0.05$ & $1.27 \times 10^{-11}$ & $1.05 \times 10^{-10}$ & $8.23\times$ & $4.62 \times 10^{-6}$ & $2.32 \times 10^{-6}$ & $0.8690$ & $0.7600$ \\
+$0.10$ & $1.02 \times 10^{-10}$ & $8.38 \times 10^{-10}$ & $8.22\times$ & $9.24 \times 10^{-6}$ & $4.64 \times 10^{-6}$ & $0.8689$ & $0.7599$ \\
+$0.20$ & $8.15 \times 10^{-10}$ & $6.70 \times 10^{-9}$ & $8.22\times$ & $1.85 \times 10^{-5}$ & $9.27 \times 10^{-6}$ & $0.8684$ & $0.7595$ \\
+$0.40$ & $6.52 \times 10^{-9}$ & $5.34 \times 10^{-8}$ & $8.19\times$ & $3.70 \times 10^{-5}$ & $1.85 \times 10^{-5}$ & $0.8665$ & $0.7580$ \\
+\midrule
+Slope & $2.9995$ & $2.9974$ & --- & $1.0000$ & $0.9998$ & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Beyond gauge-orbit variation, a physical chiral measure current must also be local in spacetime~\cite{luscher1999,hernandez1999}. To measure the direct spatial response $|\partial j_{\eta_0}^{\mathrm{hom}} / \partial A_{y,\nu}|$ across every link $(y, \nu)$ without running $N_{\mathrm{links}}$ separate homotopies, we exploit the exact integrability identity
+\begin{equation}
+\label{eq:cd-locality-shortcut}
+\frac{\partial j_{\eta_0}^{\mathrm{hom}}}{\partial A_{y,\nu}} \;=\; \frac{\partial j_{\eta_y}^{\mathrm{hom}}}{\partial A_0} - \Omega(\eta_0, \eta_y),
+\end{equation}
+which evaluates every link derivative from a single pair of shifted homotopies along link~$0$ plus one fast curvature contraction Eq.~\eqref{eq:cd-dk-deriv}, spot-checked directly against independent central finite differences on distant links to relative error $\le 4.91 \times 10^{-6}$ (Abelian $D_4$), $\le 7.81 \times 10^{-7}$ (Abelian $\mathbb{Z}^4$), $\le 1.12 \times 10^{-7}$ (electroweak $D_4$), and $\le 5.46 \times 10^{-9}$ (electroweak $\mathbb{Z}^4$).
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=ax1,
+    width=0.44\textwidth,
+    height=3.80cm,
+    ymode=log,
+    xlabel={Mean Euclidean distance $r$},
+    ylabel={Normalized $|\partial j^{\mathrm{hom}} / \partial U|$},
+    title={(a) Abelian SM $16_L$ ($V = 81$)},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=-0.10, xmax=2.15,
+    ymin=0.08, ymax=2.2,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-28pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twEmerald, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 0.906)
+    (1.505, 0.316)
+};
+\addlegendentry{$D_4$ max ($31.6\%$)}
+\addplot[twBlue, dashed, thick, mark=*, mark size=1.4pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 0.306)
+    (1.505, 0.133)
+};
+\addlegendentry{$D_4$ RMS}
+\addplot[twPink, thick, mark=diamond*, mark size=1.6pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 1.667)
+    (1.414, 1.334)
+    (1.732, 0.865)
+    (2.000, 0.477)
+};
+\addlegendentry{$\mathbb{Z}^4$ max ($47.7\%$)}
+\addplot[twViolet, dotted, very thick, mark=triangle*, mark size=1.5pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 0.779)
+    (1.414, 0.537)
+    (1.732, 0.433)
+    (2.000, 0.280)
+};
+\addlegendentry{$\mathbb{Z}^4$ RMS}
+\end{axis}
+
+\begin{axis}[
+    at={(ax1.east)},
+    anchor=west,
+    xshift=1.72cm,
+    width=0.44\textwidth,
+    height=3.80cm,
+    ymode=log,
+    xlabel={Mean Euclidean distance $r$},
+    ylabel={Normalized $|\partial j^{\mathrm{hom}} / \partial U|$},
+    title={(b) Electroweak $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ ($V = 32$)},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=-0.10, xmax=2.48,
+    ymin=0.05, ymax=1.5,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-28pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=4pt},
+]
+\addplot[twEmerald, thick, mark=square*, mark size=1.5pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 0.486)
+    (1.589, 0.103)
+};
+\addlegendentry{$D_4$ max ($10.3\%$)}
+\addplot[twBlue, dashed, thick, mark=*, mark size=1.4pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 0.385)
+    (1.589, 0.072)
+};
+\addlegendentry{$D_4$ RMS}
+\addplot[twPink, thick, mark=diamond*, mark size=1.6pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 0.802)
+    (1.487, 0.738)
+    (1.921, 0.412)
+    (2.337, 0.151)
+};
+\addlegendentry{$\mathbb{Z}^4$ max ($15.1\%$)}
+\addplot[twViolet, dotted, very thick, mark=triangle*, mark size=1.5pt] coordinates {
+    (0.0, 1.000)
+    (1.0, 0.531)
+    (1.487, 0.395)
+    (1.921, 0.210)
+    (2.337, 0.135)
+};
+\addlegendentry{$\mathbb{Z}^4$ RMS}
+\end{axis}
+\end{tikzpicture}
+\caption{Direct spatial locality profiles of $|\partial j_{\eta_0}^{\mathrm{hom}} / \partial A_{y,\nu}|$ normalized to the origin shell ($r = 0$) via Eq.~\eqref{eq:cd-locality-shortcut}, spot-checked against direct central finite differences to $\le 4.91 \times 10^{-6}$. Although RMS magnitudes decay monotonically with shorter fitted $\xi$ on $D_4$ than $\mathbb{Z}^4$, the far-shell maximum remains $10.3\%$--$47.7\%$ of the origin peak on these small finite-volume tori ($d_{\max} = 2$ on $D_4$, $d_{\max} = 4$ on $\mathbb{Z}^4$)~\cite{pollard2026repo}.}
+\label{fig:spatial-locality}
+\end{figure}
+
+Table~\ref{tab:spatial-locality} and Figure~\ref{fig:spatial-locality} document all four locality profiles honestly. On every lattice, RMS response decays monotonically across graph shells and the fitted exponential decay lengths $\xi_{\partial j / \partial U}$ are roughly twice as short on $D_4$ as on $\mathbb{Z}^4$ ($1.49$ versus $3.46$ for Abelian SM $16_L$ on $V = 81$, and $0.74$ versus $1.39$ for electroweak doublets on $V = 32$). At the same time, because these exact diagonalization tori span only $d_{\max} = 2$ graph shells on $D_4$ ($r \le 1.59$) and $d_{\max} = 4$ on $\mathbb{Z}^4$ ($r \le 2.34$), the far-shell maximum stays $10.3\%$--$47.7\%$ of the origin peak. These profiles therefore serve as finite-volume diagnostic decay checks and do not establish infinite-volume exponential locality of the radial homotopy current.
+
+\begin{table}[tb]
+\centering
+\caption{Direct spatial locality shell summaries for $|\partial j_{\eta_0}^{\mathrm{hom}} / \partial A_{y,\nu}|$ and Berry curvature $|\Omega(\eta_0, \eta_y)|$ computed via Eq.~\eqref{eq:cd-locality-shortcut} across all lattice links, with direct finite-difference spot-check relative errors, fitted decay lengths $\xi$, and far-shell-to-origin tail ratios~\cite{pollard2026repo}.}
+\label{tab:spatial-locality}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{2.9pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Locality Profile & Links & $d_{\max}$ & FD Rel.\ Err & $\xi_{\partial j / \partial U}$ & $\xi_\Omega$ & Tail $\frac{\max\partial j}{\text{orig}}$ & Tail $\frac{\max\Omega}{\text{orig}}$ \\
+\midrule
+Abelian SM $16_L$, $D_4/(3 D_4)$ ($V = 81$) & $972$ & $2$ & $4.90 \times 10^{-6}$ & $1.490$ & $2.128$ & $31.6\%$ & $39.6\%$ \\
+Abelian SM $16_L$, $\mathbb{Z}^4/(3 \mathbb{Z}^4)$ ($V = 81$) & $324$ & $4$ & $7.80 \times 10^{-7}$ & $3.456$ & $2.136$ & $47.7\%$ & $39.1\%$ \\
+Electroweak $3 q_L + l_L$, $D_4\,[4,2,4,2]$ ($V = 32$) & $384$ & $2$ & $1.11 \times 10^{-7}$ & $0.738$ & $0.707$ & $10.3\%$ & $9.3\%$ \\
+Electroweak $3 q_L + l_L$, $\mathbb{Z}^4\,[4,2,2,2]$ ($V = 32$) & $128$ & $4$ & $5.46 \times 10^{-9}$ & $1.394$ & $0.976$ & $15.1\%$ & $5.7\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Witten Holonomy Deformation}
+\label{subsec:witten-deformation}
+
+Finally, we probe the global non-Abelian $\pi_4(\mathrm{SU}(2)) = \mathbb{Z}_2$ Witten anomaly~\cite{witten1982su2,bar2000} and its complex-phase deformation under $\mathrm{U}(1)_Y$ directly on strictly simple $D_4 / (3 D_4)$ ($V = 81$, $\dim = 648$ per doublet, $m_0 = 1.8$). Using the degree-$1$ quadratic map $T^4 \to S^4$ with cutoff $r_{\mathrm{cut}} = 2.0$, site~$0$ maps to the north pole, all $24$ distinct $D_4$ nearest neighbors ($r = \sqrt{2}$) lie directly on the equator $y_4 = 0$ where the real-analytic Hopf suspension $g_W : S^4 \to \mathrm{SU}(2)$ winds nontrivially via the Hopf fibration $S^3 \to S^2$, and the remaining $56$ sites map to the south pole. Along the $M = 10$ geodesic path $U_{\mathrm{SU}(2)}(s) = \mathrm{geodesic}(I, I^{g_W}, s)$ in a static background $g_1 A_Y$ ($\min|H_W| = 0.0408$ everywhere), we evaluate the exact discrete complex parallel-transport holonomy
+\begin{equation}
+\label{eq:cd-witten-holonomy}
+H(g_1;\, q_Y) \;=\; \exp\!\left(i \arg\det\bigl(V(1)^\dagger G_W V(0)\bigr) + i \sum_{k=0}^{M-1} \arg\det\bigl(V(s_k)^\dagger V(s_{k+1})\bigr)\right),
+\end{equation}
+where $V(s_k)$ spans the negative-eigenvalue subspace of $H_W(s_k)$ and $G_W$ implements $g_W$. Table~\ref{tab:witten-pi4} and Figure~\ref{fig:nonabelian-witten}(b) report the full $g_1 \in \{0, 0.05, 0.15, 0.30\}$ sweep.
+
+At $g_1 = 0$, $W_8$ real structure pins the holonomy rigidly to $\mathbb{Z}_2$: a single doublet $q_L$ produces $H = -1$ (phase $\pi$, error $1.58 \times 10^{-11}$), three quark doublets $3\,q_L$ give $H = -1$, the complete SM $4$-doublet generation ($3\,q_L + 1\,l_L$) gives $H = (-1)^4 = +1$ (error $6.34 \times 10^{-11}$), and ablating the Hopf twist $S^3 \to S^2$ while keeping the identical radial map restores $H = +1$ (error $2.79 \times 10^{-11}$), isolating the $\pi_4(\mathrm{SU}(2))$ origin cleanly. Turning on $g_1 > 0$ breaks $W_8$ real structure and moves the holonomy continuously into $\mathrm{U}(1)$: a single doublet drifts linearly as $O(g_1^1)$ (slope $1.0000$, $|\im(H)| = 4.359 \times 10^{-3}$ at $g_1 = 0.30$) and $3\,q_L$ triples to $1.308 \times 10^{-2}$, while the anomaly-free SM $4$-doublet generation cancels the $O(g_1^1)$ linear drift identically ($3(+1) + (-3) = 0$) and leaves a finite-$a$ $O(g_1^3)$ residual (slope $3.0219$, $|\im(H)| = 4.803 \times 10^{-7}$ at $g_1 = 0.30$), suppressing the global complex-phase drift by $9{,}076\times$ relative to one doublet and $27{,}227\times$ relative to anomalous $3\,q_L$.
+
+\begin{table}[htb]
+\centering
+\caption{Global $\pi_4(\mathrm{SU}(2))$ Witten holonomy $H(g_1)$ on strictly simple $D_4 / (3 D_4)$ ($V = 81$, $\dim = 648$, $m_0 = 1.8$, $M = 10$ geodesic steps, $\min|H_W| = 0.0408$). At $g_1 = 0$, a single doublet yields exact $H = -1$ ($1.58 \times 10^{-11}$ error) while the Hopf-ablated control yields $+1$ ($2.79 \times 10^{-11}$). For $g_1 > 0$, SM $4$-doublet cancels $O(g_1)$ to $O(g_1^3)$ ($9{,}076\times$ suppression at $g_1 = 0.30$)~\cite{pollard2026repo}.}
+\label{tab:witten-pi4}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$g_1$ & $\re(H_{q_L})$ & $|\im(H_{q_L})|$ & $|\im(H_{3 q_L})|$ & $\re(H_{\mathrm{SM4}})$ & $|\im(H_{\mathrm{SM4}})|$ & Ratio $\frac{q_L}{\mathrm{SM4}}$ & Control $\arg(H_{\mathrm{abl}})$ \\
+\midrule
+$0.00$ & $-1.000000$ & $1.58 \times 10^{-11}$ & $4.75 \times 10^{-11}$ & $+1.000000$ & $6.34 \times 10^{-11}$ & --- & $-2.79 \times 10^{-11}$ \\
+$0.05$ & $-0.9999997$ & $7.265 \times 10^{-4}$ & $2.180 \times 10^{-3}$ & $+1.000000$ & $2.139 \times 10^{-9}$ & $339{,}702\times$ & --- \\
+$0.15$ & $-0.9999976$ & $2.180 \times 10^{-3}$ & $6.539 \times 10^{-3}$ & $+1.000000$ & $5.928 \times 10^{-8}$ & $36{,}766\times$ & --- \\
+$0.30$ & $-0.9999905$ & $4.359 \times 10^{-3}$ & $1.308 \times 10^{-2}$ & $+1.000000$ & $4.803 \times 10^{-7}$ & $9{,}076\times$ & --- \\
+\midrule
+Slope & --- & $1.0000$ & $1.0000$ & --- & $3.0219$ & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+\FloatBarrier

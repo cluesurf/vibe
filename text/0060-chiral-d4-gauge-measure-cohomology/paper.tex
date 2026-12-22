@@ -1,0 +1,25 @@
+\documentclass[11pt,letterpaper]{article}
+
+\input{text/package}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Explicit chiral fermion measure currents, discrete local cohomology counterterms, nonzero topological sectors, and non-Abelian gauge-orbit obstructions are investigated on the four-dimensional $D_4$ lattice in direct comparison with hypercubic $\mathbb{Z}^4$, combining exact algebraic derivations, deterministic compiled overlap-Dirac computations, and custom-axiom-free Lean~4 proofs audited by live definition perturbation. On strictly simple matched-volume quotient tori ($V = 81$, zero self-loops, zero two-cycles), the $24$-vector $W(F_4)$ spherical $5$-design stencil enforces exact rank-$4$ tensor isotropy, compresses the Brillouin-zone Wilson bandwidth threefold ($8/3$ versus $8$, ninefold above the doubler floor), shifts the momentum-space dispersion anisotropy from $O(a^2)$ to $O(a^4)$ (up to $801.9\times$ suppression at $p = 0.15$ with exact axis-diagonal triality to machine precision), suppresses flux-matched Abelian Standard Model $16_L$ polar-frame phase variations by $14.7\times$ to $53.6\times$, and preserves near-critical Hodge cohomology residuals to $2.33 \times 10^{-14}$ versus $2.47 \times 10^{-9}$ on $\mathbb{Z}^4$ ($1.06 \times 10^5\times$ tighter) before reversing on uncontrolled rough Haar links. Inside nonzero topological sectors ($Q = +1, +2$ constant-flux $\mathrm{U}(1)$ and $Q = \pm 1$ conformal quaternionic Hopf $\mathrm{SU}(2)$ instantons), sector-pinned homotopy currents maintain exact integrability while $D_4$ resolves $Q = +1$ already at canonical $m_0 = 1.0$ (where $\mathbb{Z}^4$ remains trivial) and widens the matched $m_0 = 1.5$ spectral gap by $1.64\times$ and the topology-wall radius by $2.39\times$. In non-Abelian $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$, turning on hypercharge breaks exact $W_8$ real structure and exposes a nonzero finite-$a$ orbit obstruction scaling as $O(\varepsilon^3)$ on anomaly-free $16_L$ versus $O(\varepsilon^1)$ on anomalous $14$-Weyl ($8.2\times$ smaller on $D_4$), while deforming the global $\pi_4(\mathrm{SU}(2))$ Witten holonomy off $\mathbb{Z}_2$ at $O(g_1^3)$ versus $O(g_1^1)$ ($9{,}076\times$ suppression at $g_1 = 0.30$). Explicit scope boundaries separate finite-volume homotopy and Abelian Hodge constructions from the open infinite-volume local non-Abelian chiral lattice gauge measure problem.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\vspace{0.2em}
+
+\input{text/01-introduction}
+\input{text/02-abelian-measure-isotropy}
+\input{text/03-nonzero-sectors}
+\input{text/04-nonabelian-obstruction}
+\input{text/05-formal-verification}
+
+\bibliographystyle{plain}
+\bibliography{text/references}
+
+\end{document}

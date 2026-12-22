@@ -537,7 +537,7 @@ pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
             400,
             14_000,
             vec![0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4.7, 5.8],
-            vec![-0.50, -0.18, 0.05, 0.15, 0.35, 0.65],
+            vec![-0.50, -0.32, -0.18, 0.05, 0.15, 0.35, 0.65],
         )
     };
 
@@ -556,9 +556,9 @@ pub fn run_pillar2(is_smoke: bool, master_seed: u64) -> Pillar2Report {
             let s = master_seed
                 .wrapping_add(0x2000_0000)
                 .wrapping_add((idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-            // For the low-kappa_0 / small-delta bifurcation wedge, pre-nucleate a droplet on
-            // the 24-cell seed to overcome the first-order cylinder nucleation barrier honestly.
-            let start = if k0 <= 1.5 && dl <= 0.15 && dl >= -0.15 {
+            // For the low-kappa_0 / negative-to-small-delta bifurcation wedge, pre-nucleate a
+            // droplet on the 24-cell seed to overcome the cylinder nucleation barrier honestly.
+            let start = if (k0 <= 2.2 && dl <= -0.25 && dl >= -0.40) || (k0 <= 1.5 && dl <= 0.15 && dl >= -0.15) {
                 "pre_droplet"
             } else {
                 "seed_24cell"
@@ -809,10 +809,10 @@ pub fn run_pillar3(is_smoke: bool, master_seed: u64) -> Pillar3Report {
             ]
         } else {
             [
-                ("phase_C_de_sitter", true, false, 16, 8000, 2.2, 0.60, 2000, 450, 32, 24, 18_000, 16),
+                ("phase_C_de_sitter", true, true, 16, 8000, 2.2, 0.60, 2500, 600, 32, 24, 18_000, 16),
                 ("phase_A_branched_polymer", true, false, 14, 4200, 5.8, 0.60, 1500, 350, 24, 15, 16_000, 16),
                 ("phase_B_crumpled", true, false, 14, 4200, 3.0, -0.55, 1500, 350, 24, 15, 16_000, 16),
-                ("phase_Cb_bifurcation", true, true, 16, 4800, 1.5, 0.08, 1500, 350, 24, 15, 16_000, 16),
+                ("phase_Cb_bifurcation", true, true, 16, 4800, 1.5, -0.30, 1500, 350, 24, 15, 16_000, 16),
             ]
         };
 
@@ -1061,8 +1061,8 @@ pub fn run_pillar4(is_smoke: bool, master_seed: u64) -> Pillar4Report {
             240,
             360,
             2.0,
-            vec![3.6, 4.0, 4.4, 4.6, 4.8, 5.0, 5.3, 5.8],
-            vec![-0.48, -0.32, -0.18, -0.10, -0.02, 0.06, 0.18, 0.35],
+            vec![3.8, 4.4, 4.8, 5.1, 5.4, 5.8, 6.3, 6.8],
+            vec![-0.60, -0.45, -0.32, -0.20, -0.10, 0.00, 0.10, 0.25],
         )
     };
 
