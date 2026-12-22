@@ -1779,7 +1779,23 @@ struct Singlet1NCosmoEval {
     o_v: f64,
     o_v_gl16_vs_gl32_err: f64,
     gamma_zp_over_m_zp: f64,
+    w_h_ir_channel: f64,
+    w_q3l_ir_channel: f64,
+    w_tr_ir_channel: f64,
     w_tot_ir_channels: f64,
+}
+
+/// Exact massive Dirac fermion partial-width kinematic factor for `Z' -> chi chibar`
+/// (`r_chi = m_chi^2 / m_{Z'}^2`, `beta = sqrt(1 - 4 r_chi)`):
+/// `W_{1N} = (1/4) * beta * [ (O_L^2 + O_R^2) * (1 - r_chi) + 6 * O_L * O_R * r_chi ]`
+/// (pure vector `O_L = O_R = 1` -> `(1/2) beta (1 + 2 r)`; pure axial `O_L = -O_R = 1` -> `(1/2) beta^3 >= 0`).
+fn zr_fermion_partial_width_factor(o_l: f64, o_r: f64, r_chi: f64) -> f64 {
+    if 4.0 * r_chi >= 1.0 {
+        0.0
+    } else {
+        let beta = (1.0 - 4.0 * r_chi).sqrt();
+        0.25 * beta * ((o_l * o_l + o_r * o_r) * (1.0 - r_chi) + 6.0 * o_l * o_r * r_chi)
+    }
 }
 
 /// Exact s-wave freeze-out approximation for `1_N 1_Nbar -> Z_R^{(1)*} -> IR` and `Z - Z_R^{(1)}`
@@ -1843,12 +1859,7 @@ fn singlet_1n_zprime_cosmo(
 
     // Open 1_N 1_Nbar contribution to Z_R total width when m_{Z_R} > 2 m_chi
     let r_chi = (m_chi_gev * m_chi_gev) / (m_zprime_gev * m_zprime_gev);
-    let w_1n_decay = if 4.0 * r_chi < 1.0 {
-        let beta = (1.0 - 4.0 * r_chi).sqrt();
-        0.25 * beta * ((o_l * o_l + o_r * o_r) * (1.0 - 2.0 * r_chi) + 6.0 * o_l * o_r * r_chi)
-    } else {
-        0.0
-    };
+    let w_1n_decay = zr_fermion_partial_width_factor(o_l, o_r, r_chi);
 
     let g_ir = (g_r * inv_c_r) * f_ir_ratio;
     let g_chi_v = 0.5 * g_ir * o_v;
@@ -1878,6 +1889,9 @@ fn singlet_1n_zprime_cosmo(
         o_v,
         o_v_gl16_vs_gl32_err: o_err,
         gamma_zp_over_m_zp: gamma_zp_over_m,
+        w_h_ir_channel: w_h,
+        w_q3l_ir_channel: w_q3l,
+        w_tr_ir_channel: w_tr,
         w_tot_ir_channels: w_tot_ir,
     }
 }
@@ -2691,6 +2705,9 @@ fn run_all(is_smoke: bool) -> JVal {
             o_v,
             o_err,
             gamma_over_m,
+            w_h_ch,
+            w_q3l_ch,
+            w_tr_ch,
             w_ir,
             passes_lz,
             passes_planck_or_subdominant,
@@ -2698,6 +2715,9 @@ fn run_all(is_smoke: bool) -> JVal {
         ) = if !is_neutral {
             (
                 30.0,
+                0.0,
+                0.0,
+                0.0,
                 0.0,
                 0.0,
                 0.0,
@@ -2726,6 +2746,9 @@ fn run_all(is_smoke: bool) -> JVal {
                 0.0,
                 0.0,
                 0.0,
+                0.0,
+                0.0,
+                0.0,
                 sig <= lz_bound,
                 om <= PLANCK_OMEGA_H2 + 2.0 * PLANCK_OMEGA_H2_SIGMA,
                 "EXCLUDED_BY_LZ_2024_Z_EXCHANGE_AND_Z3B_FORBIDS_MAJORANA_SPLITTING",
@@ -2733,6 +2756,9 @@ fn run_all(is_smoke: bool) -> JVal {
         } else if sp.is_complete_so5_singlet {
             (
                 30.0,
+                0.0,
+                0.0,
+                0.0,
                 0.0,
                 0.0,
                 0.0,
@@ -2788,6 +2814,9 @@ fn run_all(is_smoke: bool) -> JVal {
                 ev.o_v,
                 ev.o_v_gl16_vs_gl32_err,
                 ev.gamma_zp_over_m_zp,
+                ev.w_h_ir_channel,
+                ev.w_q3l_ir_channel,
+                ev.w_tr_ir_channel,
                 ev.w_tot_ir_channels,
                 p_lz,
                 p_om,
@@ -2820,6 +2849,9 @@ fn run_all(is_smoke: bool) -> JVal {
             ("bessel_overlap_o_v".into(), j_num(o_v)),
             ("bessel_overlap_gl16_vs_gl32_err".into(), j_num(o_err)),
             ("gamma_zp_over_m_zp".into(), j_num(gamma_over_m)),
+            ("w_h_ir_channel".into(), j_num(w_h_ch)),
+            ("w_q3l_ir_channel".into(), j_num(w_q3l_ch)),
+            ("w_tr_ir_channel".into(), j_num(w_tr_ch)),
             ("w_tot_ir_channels".into(), j_num(w_ir)),
             ("m_lzp_tev".into(), j_num(m_lzp_tev)),
             ("m_lightest_colored_exotic_tev".into(), j_num(m_colored_min_tev)),
@@ -3336,6 +3368,25 @@ mod tests {
         let sig_doublet = doublet_dirac_z_sigma_si_cm2(6000.0);
         let lz = lz_2024_bound_cm2(6000.0);
         assert!(sig_doublet > 1e5 * lz, "Vector-like Dirac doublet must exceed LZ 2024 by >1e5x");
+    }
+
+    #[test]
+    fn test_zr_to_fermion_pair_partial_width_vector_and_axial_identities() {
+        for &r in &[0.0_f64, 0.05, 0.15, 0.22, 0.249] {
+            let beta = (1.0 - 4.0 * r).sqrt();
+            // Pure vector (O_L = O_R = 1): 0.25 * beta * [2 (1 - r) + 6 r] = 0.5 * beta * (1 + 2 r)
+            let w_vec = zr_fermion_partial_width_factor(1.0, 1.0, r);
+            let exp_vec = 0.5 * beta * (1.0 + 2.0 * r);
+            assert!((w_vec - exp_vec).abs() < 1e-15, "Vector identity mismatch at r={r}");
+            // Pure axial (O_L = 1, O_R = -1): 0.25 * beta * [2 (1 - r) - 6 r] = 0.5 * beta^3 >= 0
+            let w_ax = zr_fermion_partial_width_factor(1.0, -1.0, r);
+            let exp_ax = 0.5 * beta * beta * beta;
+            assert!(w_ax >= 0.0, "Axial partial width must stay non-negative at r={r} (got {w_ax})");
+            assert!((w_ax - exp_ax).abs() < 1e-15, "Axial identity mismatch at r={r}");
+        }
+        // Threshold r = 0.25 vanishes identically
+        assert_eq!(zr_fermion_partial_width_factor(1.0, 1.0, 0.25), 0.0);
+        assert_eq!(zr_fermion_partial_width_factor(1.0, -1.0, 0.25), 0.0);
     }
 
     #[test]

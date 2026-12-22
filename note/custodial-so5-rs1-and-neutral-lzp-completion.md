@@ -23,15 +23,15 @@ This study does not prove a UV-complete 5D quantum gravity theory above `M_5`, n
   4. Cosmology and direct detection (`s`-wave freeze-out approximation): Planck `Omega h^2 = 0.1200 +- 0.0012`, LZ 2024 `sigma_SI(1 TeV) = 3.9e-46 cm^2`, Xe (`Z = 54`, `A = 131.293`).
   5. Warped 5D geometry: `M_Pl = 1.220890e19 GeV`, golden-ratio warp `q = phi^2`, baseline `k / M_Pl_red = 0.231` (`L_5 = 34` gives `M_KK = 3.4595 TeV`).
   6. Custodial `5 = (2,2) + (1,1)` top-partner parameters: canonical unmodified `kappa_X = 1.00`, `M_S = max(1.5 TeV, 0.65 M_KK)`, near-degenerate `M_X = max(1.6 TeV, 1.05 M_KK)` vs heavy `(-,+)` bidoublet `M_X = max(1.6 TeV, 2.00 M_KK)` and bidoublet-led negative control `M_X = 1.6 TeV`, `M_S = 8.0 TeV`.
-  7. Tuned sterile `1_N` bulk-mass funnel solutions (matching `s`-wave `Omega h^2 = 0.1200`): `c(L_5=34, 3.46 TeV) = -0.41212`, `c(L_5=32, N_KK=3, 3.55 TeV) = -0.40413`, `c(L_5=32, N_KK=2, 6.52 TeV) = -0.34009`, `c(L_5=32, N_KK=1, 18.43 TeV) = -0.09168`.
+  7. Tuned sterile `1_N` bulk-mass funnel solutions (matching `s`-wave `Omega h^2 = 0.1200`): `c(L_5=34, 3.46 TeV) = -0.41201`, `c(L_5=32, N_KK=3, 3.55 TeV) = -0.40402`, `c(L_5=32, N_KK=2, 6.52 TeV) = -0.33977`, `c(L_5=32, N_KK=1, 18.43 TeV) = -0.09168`.
 - **Discrete structural choices (`k_discrete = 4`):**
   1. Bulk custodial `SO(5) x U(1)_X` with `P_{LR}` symmetry protecting `Z -> b_L bbar_L` and `T_tree = 0`.
   2. Top-partner multiplet `5 = (2,2)_{2/3} + (1,1)_{2/3}` (`T_{5/3}, X_{2/3}, T_s`) with exact 3x3 SVD and Lavoura-Silva 1-loop `(Delta S_top, Delta T_top)`.
   3. `Z_3^B` proton-safe bulk-split `SU(5)` multiplets (`10_Q, 10_u, 10_e, 5bar_d, 5bar_L`) plus optional SM-singlet custodial `SU(2)_R`-charged `1_N` (`3B = +1 mod 9`) or complete singlet `1_N^{(0)}`.
   4. 5D gravity cutoff grid `L_5 in {28, 30, 32, 34, 36}` crossed with `N_KK^{M_5} in {0.845, 1, 2, 3}`.
 - **Cryptographic artifacts:**
-  - `results-smoke.json` payload SHA-256: `955a1ee8c5c77f7475fb086769688a3ae08b8b5f60ea48d3e0ae62658ab2c9d6`
-  - `results-full.json` payload SHA-256: `14f59f9132dbb5f2a9040e782ec0f62e34800427438586495c2c62585611b263`
+  - `results-smoke.json` payload SHA-256: `2b69fceb3643dd8a004c90968a1186fb7606715127f06f52c448f86953ff6c5a`
+  - `results-full.json` payload SHA-256: `98919d92b12c6b952c880b93f99fff0a30b5555d4608215eb74f675da5c55e56`
 
 ### Dual-Method Precision Cross-Checks
 
@@ -45,8 +45,8 @@ This study does not prove a UV-complete 5D quantum gravity theory above `M_5`, n
 | 3x3 `Delta S_top` | Closed form vs Feynman GL32 / GL16 vs GL32 | `0.00e+0` / `1.11e-15` (abs) |
 | Singlet limit (`M_X -> inf`) | 3x3 SVD vs analytic `Delta T` / `Delta S` | `8.05e-16` / `3.73e-16` (abs) |
 | Live `1/eps` UV-pole cancellation | Ward residual `Delta T` / `Delta S` | `2.68e-11` (`<1e-15` rel) / `1.11e-15` |
-| 5D Bessel overlap `O_V(c)` (`1_N`) | GL16 vs GL32 / TS vs Rust | `1.22e-15` / `5.55e-17` (abs) |
-| `(-,+)` Bessel root `J_{c-1/2}(x)=0` | Safeguarded Newton vs Brent / TS vs Rust | `2.22e-16` / `4.44e-16` (abs) |
+| 5D Bessel overlap `O_V(c)` (`1_N`) | GL16 vs GL32 / TS vs Rust | `1.05e-15` / `1.11e-16` (abs) |
+| `(-,+)` Bessel root `J_{c-1/2}(x)=0` | Safeguarded Newton vs Brent / TS vs Rust | `9.99e-16` / `9.99e-16` (abs) |
 | Rust vs TypeScript independent replay | 50+24 EWPT rows `|Delta T|` / `|Delta S|` | `9.86e-15` / `2.28e-15` (abs) |
 
 ## Part 1: Custodial `SO(5) x U(1)_X` + `P_{LR}` and 1-Loop Top-Partner `(Delta S_top, Delta T_top)`
@@ -87,7 +87,7 @@ At `L_5 = 34`, the 5D Yukawa NDA ceiling is `Y_*^{NDA} = 3.591` (`N_KK^{NDA} = 4
 
 On the exact leading-log 5-multiplet `SU(5)` gauge-unification hyperplane `(7/8) w_Q - (5/8) w_u - (1/4) w_e - (3/8)(w_d - w_L) = 0`, setting `c(5bar_d) = c(5bar_L)` preserves `w_d - w_L = 0` (`Delta delta_UV = 0.0382 <= 0.05`), and any SM-singlet `1_N` has `I(1_N) = 0`. However, exact `Z_3^B` (`3B mod 9`) forces every `q in {1, 8} mod 9` LZP to be a Dirac fermion (`2q in {2, 7} != 0 mod 9`, strictly forbidding inelastic Majorana splitting). Moving `c_d3 = c_L3` toward the IR in reordered `5bar_d` scenarios also induces unprotected tree-level `Z -> b_R bbar_R` and `Z -> tau_L tau_L` vertex shifts (since `P_{LR}` protects `b_L` but not `b_R` or `tau_L`), in addition to catastrophic LZ 2024 SM `Z`-exchange exclusion.
 
-For the `SU(2)_L` doublet `5bar_d` benchmark, the corrected Cirelli-Fornengo-Strumia `s`-wave coannihilation cross section yields `Omega h^2(1.1 TeV) = 0.122` (verified inside `[0.11, 0.13]`). For the SM-singlet custodial `SU(2)_R`-charged `1_N` (`T_L^3 = Y = 0`, `T_R^3 = +1/2`, `X = -1/2`, `3B = +1 mod 9`), the exact 5D profile normalization `f_{Z_R}^{(1)}(z_IR) / f_Z^{(0)}(z_IR) = sqrt(2 L)`, custodial mixing `1 / cos(theta_R) = c_W / sqrt(cos 2 theta_W)`, dual-verified GL16/GL32 5D Bessel overlap `O_V(c) = (O_L(c) + O_R(c))/2`, and non-double-counted IR `Z_R^{(1)}` final-state channel weights (`W_H = c_R^4 / 4 = 0.1223` for the complex Higgs doublet `h Z_L + W_L^+ W_L^-`, `W_{q3L} = 6 [(-c_R^2/2 - 2 s_R^2/3) O_{f0}(7/24)]^2 = 0.1359`, `W_{tR} = 3 [(-2 s_R^2/3) O_{f0}(5/24)]^2 = 0.0060`, total `W_tot = 0.2642`, plus open `1_N 1_Nbar` width when `m_{Z_R} > 2 m_{1_N}`) give:
+For the `SU(2)_L` doublet `5bar_d` benchmark, the corrected Cirelli-Fornengo-Strumia `s`-wave coannihilation cross section yields `Omega h^2(1.1 TeV) = 0.122` (verified inside `[0.11, 0.13]`). For the SM-singlet custodial `SU(2)_R`-charged `1_N` (`T_L^3 = Y = 0`, `T_R^3 = +1/2`, `X = -1/2`, `3B = +1 mod 9`), the exact 5D profile normalization `f_{Z_R}^{(1)}(z_IR) / f_Z^{(0)}(z_IR) = sqrt(2 L)`, custodial mixing `1 / cos(theta_R) = c_W / sqrt(cos 2 theta_W)`, dual-verified GL16/GL32 5D Bessel overlap `O_V(c) = (O_L(c) + O_R(c))/2`, and non-double-counted IR `Z_R^{(1)}` final-state channel weights (`W_H = c_R^4 / 4 = 0.1222` (`0.122192`) for the complex Higgs doublet `h Z_L + W_L^+ W_L^-`, `W_{q3L} = 6 [(-c_R^2/2 - 2 s_R^2/3) O_{f0}(7/24)]^2 = 0.1278` (`0.127820`), `W_{tR} = 3 [(-2 s_R^2/3) O_{f0}(5/24)]^2 = 0.0142` (`0.014162`), total `W_tot = 0.2642` (`0.264174`), plus open `1_N 1_Nbar` width `beta [(O_L^2 + O_R^2)(1 - r) + 6 O_L O_R r] / 4` when `m_{Z_R} > 2 m_{1_N}`) give:
 
 | Scenario (`s`-wave freeze-out approx) | `M_KK` (TeV) | `c_LZP` (`O_V`) | `m_LZP` vs colored (TeV) | `2 m / m_{grav1}` | `Omega h^2` | `sigma_SI` (`cm^2`) | `sigma_SI / LZ 2024` | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -96,13 +96,13 @@ For the `SU(2)_L` doublet `5bar_d` benchmark, the corrected Cirelli-Fornengo-Str
 | `5bar_d` `nu_L'` (`c_d = c_L = 0`) | `3.46` | `0.000` (N/A) | `5.43 < 6.70` | `0.820` | `2.79` | `2.31e-39` | `1.09e+6 x` | EXCLUDED (LZ 2024 + `b_R, tau_L` shifts) |
 | IR `10_e` + `5bar_d` (`c_d = c_L = 0`) | `3.46` | `0.000` (N/A) | `5.43 < 5.96` | `0.820` | `2.79` | `2.31e-39` | `1.09e+6 x` | EXCLUDED (LZ 2024 + `b_R, tau_L` shifts) |
 | Sterile `1_N` (`SU(2)_R`, `c = 0`) | `3.46` | `0.000` (`0.490`) | `5.43 < 6.70` | `0.820` | `0.0105` | `2.03e-44` | `9.56 x` | EXCLUDED (subdominant + LZ 2024) |
-| Sterile `1_N` (`SU(2)_R`, funnel) | `3.46` | `-0.412` (`0.377`) | `2.10 < 6.70` | `0.316` | `0.1200` | `1.20e-44` | `14.72 x` | EXCLUDED (matches Planck, fails LZ 2024) |
+| Sterile `1_N` (`SU(2)_R`, funnel) | `3.46` | `-0.412` (`0.377`) | `2.10 < 6.70` | `0.316` | `0.1200` | `1.20e-44` | `14.71 x` | EXCLUDED (matches Planck, fails LZ 2024) |
 | Sterile `1_N` (`L_5=32, N_KK=3`) | `3.55` | `-0.404` (`0.380`) | `2.25 < 6.87` | `0.331` | `0.1200` | `9.77e-45` | `11.14 x` | EXCLUDED (matches Planck, fails LZ 2024) |
-| Sterile `1_N` (`L_5=32, N_KK=2`) | `6.52` | `-0.340` (`0.401`) | `5.41 < 12.62` | `0.433` | `0.1200` | `9.54e-46` | `0.452 x` | **PASS** (`2.2x` below LZ 2024 + Planck) |
+| Sterile `1_N` (`L_5=32, N_KK=2`) | `6.52` | `-0.340` (`0.401`) | `5.42 < 12.62` | `0.434` | `0.1200` | `9.55e-46` | `0.452 x` | **PASS** (`2.2x` below LZ 2024 + Planck) |
 | Sterile `1_N` (`L_5=32, N_KK=1`) | `18.43` | `-0.092` (`0.469`) | `25.73 < 35.70` | `0.729` | `0.1200` | `2.04e-47` | `0.002 x` | **PASS** (`492x` below LZ 2024 + Planck) |
 | Complete singlet `1_N^{(0)}` (`c = 0`) | `3.46` | `0.000` (N/A) | `5.43 < 6.70` | `0.820` | non-thermal | `0` (tree) | `0` | CLEARS LZ 2024 (radion or `T_RH <= 181 GeV`) |
 
-With the exact `sqrt(2 L)` IR normalization and `c`-dependent 5D Bessel overlap `O_V(c)`, `1_N` is decisively excluded by LZ 2024 at `M_KK ~ 3.5 TeV` (`9.6x` to `14.7x` above the bound), yet **still survives cleanly at `L_5 = 32, N_KK^{M_5} = 2` (`M_KK = 6.52 TeV`, `sigma_SI = 0.452x` LZ 2024, `2 m_{LZP} / m_{grav1} = 0.433` well below the unmodeled first KK-graviton pole) and deeply at `L_5 = 32, N_KK^{M_5} = 1` (`M_KK = 18.43 TeV`, `sigma_SI = 0.002x` LZ 2024)**.
+With the exact `sqrt(2 L)` IR normalization and `c`-dependent 5D Bessel overlap `O_V(c)`, `1_N` is decisively excluded by LZ 2024 at `M_KK ~ 3.5 TeV` (`9.6x` to `14.7x` above the bound), yet **still survives cleanly at `L_5 = 32, N_KK^{M_5} = 2` (`M_KK = 6.52 TeV`, `sigma_SI = 0.452x` LZ 2024, `2 m_{LZP} / m_{grav1} = 0.434` well below the unmodeled first KK-graviton pole) and deeply at `L_5 = 32, N_KK^{M_5} = 1` (`M_KK = 18.43 TeV`, `sigma_SI = 0.002x` LZ 2024)**.
 
 ## Part 3: 5D Gravity EFT Cutoff `N_KK^{M_5}` vs Joint Survival Window and Negative Controls
 
@@ -141,10 +141,10 @@ Module: `code/proof/Vibe/CustodialSO5RS1AndNeutralLZPCompletion.lean` (zero `sor
 
 ```text
 === custodial-so5-rs1-neutral-lzp-lab verifier ===
-[PASS] G01 Cryptographic SHA-256, finiteness, disclosure & dual-method quadrature checks :: smoke SHA=955a1ee8c5c7 | full SHA=14f59f9132db | dT_Feyn=4.77e-14 | dS_Feyn=0.00e+0 | O_1N=1.22e-15
+[PASS] G01 Cryptographic SHA-256, finiteness, disclosure & dual-method quadrature checks :: smoke SHA=2b69fceb3643 | full SHA=98919d92b12c | dT_Feyn=4.77e-14 | dS_Feyn=0.00e+0 | O_1N=1.05e-15
 [PASS] G02 Independent TS custodial SO(5) x U(1)_X + P_LR & 1-loop (Delta S_top, Delta T_top) :: 50+24 rows matched (|dT|=9.86e-15, |dS|=2.28e-15) | kx=1: M_X=1.05 dT=-0.0542 (FAIL) vs M_X=2.0 dT=+0.0348 dS=+0.0017 dChi2=3.09 (PASS, min=2.38TeV)
 [PASS] G03 Independent TS kaon eps_K & minimal U(2)/U(3)/A_4 bulk flavor alignment contours :: 18/18 contours matched (maxRel=2.04e-16) | Y*=3 anarchic=4.51x (min 7.27 TeV) | Y*=2 eps=0.05=0.51x (PASS, Y*/NDA=0.56)
-[PASS] G04 Independent TS neutral LZP reordering, SU(5) hyperplane, Dirac rigidity & LZ 2024 :: 10/10 on SU(5) hyperplane (root=4.44e-16, O_V=5.55e-17) | 1.1TeV doublet Omega=0.122 | 1_N@6.52TeV: O_V=0.401, LZ=0.452x (PASS)
+[PASS] G04 Independent TS neutral LZP reordering, SU(5) hyperplane, Dirac rigidity & LZ 2024 :: 10/10 on SU(5) hyperplane (root=9.99e-16, O_V=1.11e-16) | 1.1TeV doublet Omega=0.122 | 1_N@6.52TeV: O_V=0.401, LZ=0.452x (PASS)
 [PASS] G05 Independent TS 5D gravity cutoff N_KK^{M_5} grid & 4 paired negative controls :: 20/20 EH cutoff rows exact | L5=34 baseline N_KK=0.845 (<1), N_KK=2 M_KK=0.95TeV (FAIL) | L5=32 N_KK=2/3 M_KK=6.52/3.55TeV (JOINT PASS) | 4/4 controls caught
 [PASS] G06 Lean 4.35.0 module structural, hygiene & theorem sync guard :: 3/3 thm_csrn_* theorems, header closes line 47 (<=60), 0 banned tokens
 [PASS] G07 Live perturbed-computation mutant suite (14 mutants) :: 14/14 live mutants killed (0 survived)

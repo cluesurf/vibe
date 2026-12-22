@@ -155,6 +155,9 @@ interface NeutralLzpRowJson {
   readonly bessel_overlap_o_v: number
   readonly bessel_overlap_gl16_vs_gl32_err: number
   readonly gamma_zp_over_m_zp: number
+  readonly w_h_ir_channel: number
+  readonly w_q3l_ir_channel: number
+  readonly w_tr_ir_channel: number
   readonly w_tot_ir_channels: number
   readonly m_lzp_tev: number
   readonly m_lightest_colored_exotic_tev: number
@@ -739,7 +742,7 @@ function singlet1NCosmoTs(
   mZpGev: number,
   lWarp: number,
   irRatioFactor: number = Math.sqrt(2 * lWarp),
-): { omegaH2: number; sigmaSiCm2: number; oV: number } {
+): { omegaH2: number; sigmaSiCm2: number; oV: number; wH: number; wQ3: number; wTr: number; wTotIr: number } {
   const alphaEm = 1 / ALPHA_EM_INV_Z
   const gR = Math.sqrt((4 * PI * alphaEm) / SIN2_TW_Z)
   const cW = Math.sqrt(COS2_TW_Z)
@@ -760,7 +763,7 @@ function singlet1NCosmoTs(
 
   const rChi = (mChiGev * mChiGev) / (mZpGev * mZpGev)
   const w1N =
-    4 * rChi < 1 ? 0.25 * Math.sqrt(1 - 4 * rChi) * ((oL * oL + oR * oR) * (1 - 2 * rChi) + 6 * oL * oR * rChi) : 0
+    4 * rChi < 1 ? 0.25 * Math.sqrt(1 - 4 * rChi) * ((oL * oL + oR * oR) * (1 - rChi) + 6 * oL * oR * rChi) : 0
   const gIr = gR * invCR * irRatioFactor
   const gChiV = 0.5 * gIr * oV
   const gammaZp = ((gIr * gIr * (wTotIr + w1N)) / (24 * PI)) * mZpGev
@@ -776,7 +779,7 @@ function singlet1NCosmoTs(
   const vChiEff = (thetaZZr * gChiV) / gZ
   const sigmaSiCm2 = doubletSigmaSiCm2Ts(mChiGev) * (vChiEff / 0.5) ** 2
   assert(svGevInv2 * GEV_INV2_TO_CM3_PER_S > 0, 'sigma_v must be positive')
-  return { omegaH2, sigmaSiCm2, oV }
+  return { omegaH2, sigmaSiCm2, oV, wH, wQ3, wTr, wTotIr }
 }
 
 // =================================================================================================
@@ -962,6 +965,10 @@ async function main(): Promise<void> {
         const mZpGev = KK_XY_ROOT_MP * r.m_kk_scenario_tev * 1e3
         const tsC = singlet1NCosmoTs(r.c_lzp, x1Ts, r.m_lzp_tev * 1e3, mZpGev, lUse)
         maxOverlapErr = Math.max(maxOverlapErr, Math.abs(tsC.oV - r.bessel_overlap_o_v))
+        assert(Math.abs(tsC.wH - r.w_h_ir_channel) < 1e-13, 'W_H IR channel mismatch')
+        assert(Math.abs(tsC.wQ3 - r.w_q3l_ir_channel) < 1e-13, 'W_{q3L} IR channel mismatch')
+        assert(Math.abs(tsC.wTr - r.w_tr_ir_channel) < 1e-13, 'W_{tR} IR channel mismatch')
+        assert(Math.abs(tsC.wTotIr - r.w_tot_ir_channels) < 1e-13, 'W_tot IR channel mismatch')
         assert(Math.abs(tsC.omegaH2 - r.thermal_omega_h2) / tsC.omegaH2 < 1e-11, `1_N Omega h^2 mismatch in ${r.scenario_id}`)
         assert(Math.abs(tsC.sigmaSiCm2 - r.sigma_si_xenon_cm2) / tsC.sigmaSiCm2 < 1e-11, `1_N sigma_SI mismatch in ${r.scenario_id}`)
       }
