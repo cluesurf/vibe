@@ -1,8 +1,12 @@
-# Dynamical Entanglement and ER = EPR Bulk-Chord Transport
+# Dynamical Entanglement and Hyperbolic Spatial Chords
 
-This note presents an exact algebraic and dynamical analysis of bipartite and multipartite quantum nonlocality on the 4D hyperbolic honeycomb `{3,4,3,4}`, its flat 3D `{4,3,4}` horosphere husk, and its flat 4D `D₄` Euclidean lattice (`{3,3,4,3}`). The central physical result is an exact coexistence theorem backed by live 3D/4D unitary simulations, zero-float `ℤ[ζ₉][1/6]` arithmetic, and five machine-checked Lean 4 theorems: loophole-free Bell nonlocality (`CHSH > 2`, Eberhard `J > 0`, qutrit `CGLMP₃ > 2`), `O(log R)` deep bulk `ER = EPR` entanglement swapping, exact qutrit teleportation, superdense coding, and 4-qutrit `AME(4, 3)` multipartite entanglement all operate strictly inside a local `1`-hop `c = 1` causal light cone with zero superluminal signaling and zero retro-causality.
+This note separates and verifies three distinct calculations relevant to quantum nonlocality and discrete hyperbolic geometry on the 4D hyperbolic honeycomb `{3,4,3,4}`, its flat 3D `{4,3,4}` horosphere slice, and the flat 4D `D₄` Euclidean lattice (`{3,3,4,3}`):
 
-Every result below is verified deterministically across five artifacts:
+1. **Flat-lattice dynamical Bell transport (Tier B `U_*` vs. Tier A bare `U`):** Live unitary `1`-hop `c = 1` QCA transport of qubit and qutrit entangled pairs on flat 3D `{4,3,4}` and flat 4D `D₄` lattices. Unmodified 0-link bare `U` fails Bell bounds through isotropic dilution (`η = 1/12` and `1/24`), whereas a link-bearing confining waveguide channel (`U_*`) clears `CHSH > 2`, Eberhard `J > 0`, and `CGLMP₃ > 2` strictly inside its `1`-hop causal light cone.
+2. **Static `O^+(4,1; ℤ)` hyperbolic spatial chords (Tier A):** Exact integer hyperboloid coordinate geometry proving that parabolic steps of linear length `R = 2k` along a flat 3D `{4,3,4}` horosphere inside `{3,4,3,4}` are joined by ambient spatial hyperbolic chords of length `d_H(R) = 2 arsinh(2k) = O(log R)`. This is a static Riemannian spatial metric identity on a constant-time slice (`ℍ⁴`), not a dynamical bulk signaling channel and not a Lorentzian gravitational wormhole.
+3. **Exact `ℤ[ζ₉][1/6]` algebraic quantum-information protocols (Tier A):** Spaceless finite-dimensional identities for universal partial-trace no-signaling (the standard kinematical tensor-product identity formalized over arbitrary commutative star-rings), `9`-outcome qutrit teleportation, superdense coding, `81`-dimensional 4-qutrit entanglement swapping with unitary delayed-choice order commutation (`ρ_{AB} = I₉ / 9` unconditionally until conditioned on the middle station's classical record), `AME(4, 3)` maximal bipartite entanglement, and CKW 3-qubit tangle monogamy.
+
+All three calculations are verified deterministically across five artifacts:
 - TypeScript physics engine: `code/physics/dynamical-entanglement-and-er-epr.ts`
 - Zero-dependency Rust crate and saved JSON outputs: `code/compute/physics/dynamical-entanglement-er-epr-rust/`
 - Standalone zero-CDN browser playground: `view/entanglement-er-epr-playground.html`
@@ -13,9 +17,9 @@ Every result below is verified deterministically across five artifacts:
 
 The analysis separates three epistemic tiers without blending them.
 
-1. **Tier A (Unmodified Bare `U` and Exact Algebraic Identities):** Every exact `ℤ[ζ₉][1/6]` identity (partial-trace no-signaling, qutrit Bell orthonormality, `9`-outcome teleportation with exact `I₃ / 3` failure when classical feed-forward is omitted, `9/9` superdense coding, `81`-dimensional entanglement swapping and unitary delayed-choice order commutation, `AME(4, 3)` balanced bipartitions, universal CKW 3-qubit tangle monogamy, and exact `O^+(4,1; ℤ)` horosphere orbits bridged to `{3,4,3,4}` cusp shell growth `N_D ≥ 18^D`) holds unconditionally. Equally, unmodified 0-link bare `U` still obeys the isotropic dilution wall (`η = 1/12` yields `CHSH = 1.7002 < 2`, `η = 1/24` yields `CHSH = 1.8417 < 2`, and Eberhard `J < 0` for all `r > 0`).
-2. **Tier B (Link-Bearing Confining Waveguide Channel `U_*`):** Overcoming the 3D/4D `1/12` and `1/24` bare-`U` dilution wall uses a link-bearing confining flux-tube channel (`U_*`) on the 3D `{4,3,4}` cubic horosphere (`6` ports per site) and 4D `D₄` lattice (`24` ports per site), paired with native local `(X, Y, Z)` SU(2) and `3×3` `CGLMP₃` Fourier-phase role-mixing analyzer gates at the detector stations. This closes the detector-basis rotation caveat of `note/canonical-unified-qca.md` inside `U_*`, while remaining an explicit link-bearing channel rather than adopted 0-link bare-`U` base dynamics.
-3. **Tier C (Open Continuum Extensions):** Full dynamical flux-tube formation from non-Abelian `SU(3)` confinement at continuum scaling (`β → ∞`), backreacting bulk entanglement-wedge reconstruction beyond discrete `{3,4,3,4}` geodesic chords, and continuous-time Lorentzian QFT entanglement entropy remain open.
+1. **Tier A (Unmodified Bare `U`, Static Geometry, and Exact Algebraic Identities):** Every exact `ℤ[ζ₉][1/6]` finite-dimensional identity (partial-trace no-signaling, qutrit Bell orthonormality, `9`-outcome teleportation with exact `I₃ / 3` failure when classical feed-forward is omitted, `9/9` superdense coding, `81`-dimensional entanglement swapping and unitary delayed-choice order commutation, `AME(4, 3)` balanced bipartitions, universal CKW 3-qubit tangle monogamy) and the static `O^+(4,1; ℤ)` horosphere parabolic orbit identity bridged to `{3,4,3,4}` cusp shell growth (`N_D ≥ 18^D`) hold unconditionally. Equally, unmodified 0-link bare `U` still obeys the isotropic dilution wall (`η = 1/12` yields `CHSH = 1.7002 < 2`, `η = 1/24` yields `CHSH = 1.8417 < 2`, and Eberhard `J < 0` for all `r > 0`).
+2. **Tier B (Link-Bearing Confining Waveguide Channel `U_*`):** Overcoming the 3D/4D `1/12` and `1/24` bare-`U` dilution wall uses a link-bearing confining flux-tube channel (`U_*`) on the flat 3D `{4,3,4}` cubic lattice (`6` ports per site) and flat 4D `D₄` lattice (`24` ports per site), paired with native local `(X, Y, Z)` SU(2) and `3×3` `CGLMP₃` Fourier-phase role-mixing analyzer gates at the detector stations. This closes the detector-basis rotation caveat of `note/canonical-unified-qca.md` inside `U_*`, while remaining an explicit flat-lattice link-bearing channel rather than adopted 0-link bare-`U` base dynamics or dynamical 4D hyperbolic bulk transport.
+3. **Tier C (Open Continuum and Gravitational Boundaries):** Full dynamical flux-tube formation from non-Abelian `SU(3)` confinement at continuum scaling (`β → ∞`), Lorentzian bulk causal structure with gravitational redshift (`g_{tt} ∝ -1/z^2`) and Gao-Wald / ANEC horizon causality, dynamical backreacting entanglement-wedge reconstruction and gravitational `ER = EPR` wormhole dynamics, and continuous-time Lorentzian QFT entanglement entropy remain open. In particular, on a static hyperbolic tiling with a uniform global clock and no gravitational redshift, dynamical bulk propagation along `O(log R)` spatial chords would violate 3D slice causality. Accordingly, this note models dynamical transport strictly on flat 3D/4D slices and treats the `{3,4,3,4}` hyperbolic chord calculation strictly as static constant-time geometry.
 
 ## Three-Regime 3D and 4D Dynamical Bell Transport
 
@@ -36,17 +40,17 @@ Exhaustive deterministic enumeration confirms the exact classical local hidden v
 
 Across every 3D and 4D run, global unitarity holds to `< 1.8 × 10⁻¹⁴`, local analyzer unitarity holds to `8.65 × 10⁻¹⁶`, and amplitude outside the `1`-hop `c = 1` causal light cone is identically `0.0`.
 
-## Hyperbolic Bulk Chords and Entanglement Swapping
+## Static Hyperbolic Spatial Chords on `{3,4,3,4}`
 
-On the 3D `{4,3,4}` horosphere anchored at the ideal cusp `v = (1, 0, 0, 0, 1)`, the parabolic translation `T = F_0 ∘ F_1` built from the two cusp-fixing mirrors `n_0 = (1, 1, 0, 0, 1)` and `n_1 = (1, −1, 0, 0, 1)` advances linearly by `R = 2k` horosphere mirrors. Exact induction in `O^+(4,1; ℤ)` (`thm_deer_hyperbolic_bulk_chord_log_vs_husk_linear`) proves for every `k ∈ ℕ`:
+On the flat 3D `{4,3,4}` horosphere anchored at the ideal cusp `v = (1, 0, 0, 0, 1)`, the parabolic translation `T = F_0 ∘ F_1` built from the two cusp-fixing mirrors `n_0 = (1, 1, 0, 0, 1)` and `n_1 = (1, −1, 0, 0, 1)` advances linearly by `R = 2k` horosphere mirrors. Exact induction in `O^+(4,1; ℤ)` (`thm_deer_hyperbolic_bulk_chord_log_vs_husk_linear`) proves for every `k ∈ ℕ`:
 
 ```text
 T^k c_0 = (8 k^2, 4 k, 0, 0, 8 k^2 + 1),   B(T^k c_0, T^k c_0) = −1,   −B(T^k c_0, c_0) = 8 k^2 + 1
 ```
 
-Because adjacent 24-cells in `{3,4,3,4}` satisfy `−B(F_a c_0, c_0) = 3` (`d_cell = arccosh(3) ≈ 1.7627`), the hyperbolic bulk geodesic chord length grows only logarithmically as `d_H(R) = arccosh(8 k^2 + 1) = 2 arsinh(2k) = O(log R)`, while `{3,4,3,4}` cusp shells expand exponentially (`N_D ≥ 18^D`, exact sequence `1, 18, 330, 6034, 110298, ...`).
+Because adjacent 24-cells in `{3,4,3,4}` satisfy `−B(F_a c_0, c_0) = 3` (`d_cell = arccosh(3) ≈ 1.7627`), the ambient spatial hyperbolic geodesic chord length grows only logarithmically as `d_H(R) = arccosh(8 k^2 + 1) = 2 arsinh(2k) = O(log R)`, while `{3,4,3,4}` cusp shells expand exponentially (`N_D ≥ 18^D`, exact sequence `1, 18, 330, 6034, 110298, ...`). The table below records static Riemannian spatial distances on a constant-time hyperbolic slice rather than dynamical signal-transit times.
 
-| Parabolic Step `k` | Husk Mirrors `R = 2k` | Exact `−B(T^k c_0, c_0)` | Exact Bulk Chord `d_H` | Discrete Bulk Hops | Compression `R / d_H` |
+| Parabolic Step `k` | Horosphere Mirrors `R = 2k` | Exact `−B(T^k c_0, c_0)` | Exact Spatial Chord `d_H` | Min Spatial Hops (`⌈d_H / d_cell⌉`) | Ratio `R / d_H` |
 | --- | --- | --- | --- | --- | --- |
 | `1` | `2` | `9` | `2.8873` | `2` | `0.693×` |
 | `4` | `8` | `129` | `5.5529` | `4` | `1.441×` |
@@ -55,11 +59,13 @@ Because adjacent 24-cells in `{3,4,3,4}` satisfy `−B(F_a c_0, c_0) = 3` (`d_ce
 | `128` | `256` | `131,073` | `12.4767` | `8` | `20.518×` |
 | `256` | `512` | `524,289` | `13.8629` | `8` | `36.933×` |
 
-To splice an `O(log R)` bulk chord across distant stations `(A, B)` that never interacted on the 3D husk, two local pairs `(A, C)` and `(D, B)` start in the exact `81`-dimensional `ℤ[ζ₉][1/6]` state `|Ψ_{0,0}⟩_{AC} ⊗ |Ψ_{0,0}⟩_{DB}` where `α = i / √3 = (1 + 2 ω) / 3 ∈ ℤ[ζ₉][1/6]` and `|Ψ_{m,n}⟩ = α ∑_j ω^{n j} |j, j + m mod 3⟩`:
+## Exact Algebraic Entanglement Swapping and Delayed Choice
 
-1. **Unconditional Separability:** Tracing out junction `(C, D)` yields `ρ_{AB} = I₉ / 9` identically (`I(A:B) = 0`, `CGLMP₃ = 0`), establishing zero superluminal correlation prior to classical communication.
-2. **Exact 9-Branch Splicing:** Projecting `(C, D)` onto any of the `9` qutrit Bell states `⟨Ψ_{m,n}|_{CD}` yields `(1/3) |Ψ_{m, −n mod 3}⟩_{AB}` with exact `0` integer error (`thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap`). Applying Bob's `c = 1` local Pauli-Weyl correction `Z₃^n X₃^{−m}` restores canonical `|Ψ_{0,0}⟩_{AB}`, violating `CGLMP₃ = (12 + 8√3) / 9 ≈ 2.8729 > 2` and qubit-subspace `CHSH = 2√2 ≈ 2.8284 > 2`.
-3. **Unitary Wheeler Delayed-Choice Branch Sorting:** Inside the exact `81`-dimensional unitary space (with zero collapse postulate), executing local `(A, B)` analyzer unitaries before `(C, D)` Bell disentangling produces the exact same amplitudes (`0` diffs in `ℤ[ζ₉][1/6]`) and joint probabilities (`max diff = 1.39 × 10⁻¹⁷` in `f64`) as executing `(C, D)` first. Alice and Bob's marginal distribution `P(a, b)` changes by `< 2.8 × 10⁻¹⁷` whether or not Victor swaps, ruling out retro-causality.
+Separately from the static geometry above, exact 4-qutrit entanglement swapping is verified directly inside the `81`-dimensional finite-dimensional Hilbert space over `ℤ[ζ₉][1/6]`. Two independent pairs `(A, C)` and `(D, B)` start in the exact state `|Ψ_{0,0}⟩_{AC} ⊗ |Ψ_{0,0}⟩_{DB}` where `α = i / √3 = (1 + 2 ω) / 3 ∈ ℤ[ζ₉][1/6]` and `|Ψ_{m,n}⟩ = α ∑_j ω^{n j} |j, j + m mod 3⟩`:
+
+1. **Unconditional Separability:** Tracing out junction `(C, D)` yields `ρ_{AB} = I₉ / 9` identically (`I(A:B) = 0`, `CGLMP₃ = 0`), confirming zero superluminal correlation prior to classical communication.
+2. **Exact 9-Branch Conditional Swapping:** Projecting `(C, D)` onto any of the `9` qutrit Bell states `⟨Ψ_{m,n}|_{CD}` yields `(1/3) |Ψ_{m, −n mod 3}⟩_{AB}` with exact `0` integer error (`thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap`). Applying Bob's local Pauli-Weyl correction `Z₃^n X₃^{−m}` after receiving the classical `(m, n)` record restores canonical `|Ψ_{0,0}⟩_{AB}`, violating `CGLMP₃ = (12 + 8√3) / 9 ≈ 2.8729 > 2` and qubit-subspace `CHSH = 2√2 ≈ 2.8284 > 2`.
+3. **Unitary Delayed-Choice Order Commutation:** Inside the exact `81`-dimensional unitary space (with zero collapse postulate), executing local `(A, B)` analyzer unitaries before `(C, D)` Bell disentangling produces the exact same amplitudes (`0` diffs in `ℤ[ζ₉][1/6]`) and joint probabilities (`max diff = 1.39 × 10⁻¹⁷` in `f64`) as executing `(C, D)` first. Alice and Bob's marginal distribution `P(a, b)` changes by `< 2.8 × 10⁻¹⁷` whether or not Victor swaps, ruling out retro-causality.
 
 ## Exact Cyclotomic Qutrit Protocols and Multipartite Monogamy
 
@@ -71,8 +77,8 @@ All qutrit communication, multipartite entanglement, and no-signaling invariants
 | Uncorrected Teleportation Control | `∑_{m,n} |ϕ_{m,n}⟩⟨ϕ_{m,n}| = I₃ / 3` identically (zero FTL state transfer) | `thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap` |
 | Qutrit Superdense Coding (`9/9` pairs) | Exact `9×9` `U_Bell ∈ ℤ[ζ₉][1/6]`, `9/9` exact orthogonal decoding from `1` qutrit | Verified in TS, Rust, and mutated suite |
 | 4-Qutrit `AME(4, 3)` State | `(1/3) ∑_{i,j} |i, j, i+j, i+2j⟩`: exact unit norm and `I₉ / 9` (`2 log₂ 3 = 3.1699` bits) on all `3/3` balanced 2-vs-2 cuts | `thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy` |
-| CKW 3-Qubit Tangle Monogamy | Derived directly from the `8`-amplitude Acin pure state via `2×2` `4 det(ρ_A)`, explicit `4×4` Wootters matrix `M = ρ (σ_y ⊗ σ_y) ρ (σ_y ⊗ σ_y)`, and Cayley hyperdeterminant `τ₃` (`GHZ`, `W`, `181`-point sweep `min slack = 0`) | `thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy` |
-| Partial-Trace No-Signaling | Universal `Tr_A((U_A ⊗ I) ρ (U_A† ⊗ I)) = Tr_A(ρ)` over any commutative star-ring with `0` drift across `12` exact `ℤ[ζ₉][1/6]` gates and `2.22 × 10⁻¹⁶` across `360` float64 angles | `thm_deer_partial_trace_no_signaling_exact` |
+| CKW 3-Qubit Tangle Monogamy | Derived directly from the 5-parameter real Acin canonical pure state via `2×2` `4 det(ρ_A)`, explicit `4×4` Wootters matrix `M = ρ (σ_y ⊗ σ_y) ρ (σ_y ⊗ σ_y)`, and Cayley hyperdeterminant `τ₃` (`GHZ`, `W`, `181`-point sweep `min slack = 0`) | `thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy` |
+| Partial-Trace No-Signaling | Universal `Tr_A((U_A ⊗ I) ρ (U_A† ⊗ I)) = Tr_A(ρ)` over any commutative star-ring with `0` drift across `12` exact `ℤ[ζ₉][1/6]` gates and `≤ 3.98 × 10⁻¹⁶` (`2.22 × 10⁻¹⁶` qubit, `3.98 × 10⁻¹⁶` qutrit) across `360` float64 angles | `thm_deer_partial_trace_no_signaling_exact` |
 
 ## Verification Summary
 
