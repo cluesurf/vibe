@@ -1,0 +1,60 @@
+\section{Lightcone Posterior}
+\label{sec:lightcone-posterior}
+
+Given a causal pair $j \prec i$ in a four-dimensional Poisson sprinkling of density $\rho$, the only Lorentz-invariant combinatorial observable carried by the Alexandrov interval between $j$ and $i$ is the number of strictly intermediate events,
+\begin{equation}
+  n = |I(j, i)| = \bigl|\{k \in C : j \prec k \prec i\}\bigr|.
+  \label{eq:interval-card}
+\end{equation}
+Conditioned on the true proper time $\tau$ between $x_j$ and $x_i$, the interval four-volume is $V_4(\tau) = \frac{\pi}{24}\tau^4$. In a true Poisson sprinkling of density $\rho$, $n$ follows the Poisson law with mean $\lambda = \rho \frac{\pi}{24}\tau^4$:
+\begin{equation}
+  P(n \mid \lambda) = e^{-\lambda}\,\frac{\lambda^n}{n!},
+  \label{eq:poisson-n}
+\end{equation}
+while in our fixed-$N$ ensembles inside $\mathcal{D}_T$, $n \mid \tau \sim \mathrm{Binomial}(N - 2, \lambda / N)$, which approaches~\eqref{eq:poisson-n} as $N \to \infty$ at fixed $\lambda$. A naive plug-in inversion sets $\hat{\tau}_{\mathrm{plug}}(n) = \bigl(\frac{24(n + 1/2)}{\pi \rho}\bigr)^{1/4}$ (evaluating directly at the $\alpha = 1/2$ posterior mean $\mu_n = n + 1/2$) and plugs $\hat{\tau}_{\mathrm{plug}}$ into $A_1^{\mathrm{PV2}}$ and $K_R^{\mathrm{PV2}}$. That shortcut still introduces a severe Jensen bias near the lightcone where $n$ is small ($n = 0, 1, 2, \dots$), precisely because $\tau(\lambda) \propto \lambda^{1/4}$ is strongly nonlinear across the spread of $\lambda \mid n$.
+
+\subsection{Asymptotic Four-Dimensional Lightcone Jacobian}
+\label{subsec:lightcone-jacobian}
+
+To invert~\eqref{eq:poisson-n} without near-lightcone bias, one must compute the leading prior density of $\lambda$ induced by four-dimensional Minkowski spacetime geometry. Switching from spherical coordinates $(t, r)$ inside $V_+$ to $(t, \tau^2)$ at fixed $t$ gives $r = \sqrt{t^2 - \tau^2}$ and $2 r\, dr = -d(\tau^2)$, so the four-dimensional volume element is
+\begin{equation}
+  d^4 x = 4\pi r^2 dr\, dt = 2\pi \sqrt{t^2 - \tau^2}\, dt\, d(\tau^2).
+  \label{eq:d4x-tau2}
+\end{equation}
+Near the lightcone ($\tau \ll t$), the radial factor $\sqrt{t^2 - \tau^2} \approx t$ depends only on $t$, so the geometric density is uniform in $\tau^2$ rather than in $\tau^4 \propto \lambda$. Changing variables from $\tau^2$ to $\lambda = \rho \frac{\pi}{24}(\tau^2)^2$ yields $\tau^2 \propto \lambda^{1/2}$ and therefore
+\begin{equation}
+  d(\tau^2) \propto \lambda^{-1/2}\, d\lambda.
+  \label{eq:lightcone-prior}
+\end{equation}
+Multiplying the leading near-lightcone improper prior $\pi_{1/2}(\lambda) \propto \lambda^{-1/2}$ by the Poisson likelihood~\eqref{eq:poisson-n} yields an analytically closed asymptotic conjugate posterior for $\lambda$ given $n$:
+\begin{equation}
+  p(\lambda \mid n) = \frac{1}{\Gamma(n + 1/2)}\, \lambda^{n - 1/2} e^{-\lambda} = \mathrm{Gamma}\!\left(n + \frac{1}{2},\, 1\right).
+  \label{eq:gamma-posterior}
+\end{equation}
+By contrast, assuming a flat prior in interval four-volume ($\pi_1(\lambda) = 1$) produces the shifted conjugate shape $\mathrm{Gamma}(n + 1, 1)$, moving the posterior mean at every Hasse link ($n = 0$) from $\mathbb{E}[\lambda \mid n = 0] = 1/2$ to $1$ and introducing an $O(1)$ systematic offset across the entire near-lightcone band. As $n$ grows, the posterior mean is $\mu_n = n + 1/2$ and the relative variance concentrates monotonically as
+\begin{equation}
+  \frac{\Var(\lambda \mid n)}{\mathbb{E}[\lambda \mid n]^2} = \frac{1}{n + 1/2} = \frac{2}{2n + 1},
+  \label{eq:gamma-concentration}
+\end{equation}
+so the posterior automatically collapses onto the continuum proper time $\tau(n) = (24 n / (\pi \rho))^{1/4}$ in the macroscopic bulk $n \gg 1$ while remaining asymptotically exact at $n = 0, 1, 2$ in the near-lightcone scaling limit $\tau / T \to 0, N \to \infty$. On finite-$N$ diamonds $\mathcal{D}_T$, four subleading finite-size corrections enter: the bulk radial/overlap factor $\sqrt{1 - \tau^2/t^2}\, V_{\mathrm{ov}}/V_4$ and upper truncation $\lambda \le N$ (versus integrating over $[0, \infty)$), fixed-$N$ Binomial statistics and the $1/N$ difference between $N^2$ and $N(N - 1)$ pair normalization, $O(|\mathbf{p}|\tau^2/t)$ correlation with external phases at $p \ne 0$, and the factorization covariance $\mathrm{Cov}(A_1, K_R \mid n)$, all of which vanish as $N \to \infty$.
+
+\subsection{Factorized Combinatorial Propagators}
+\label{subsec:factorized-propagators}
+
+Using the asymptotic lightcone posterior~\eqref{eq:gamma-posterior}, we define two continuum-calibrated order-interval single-particle propagators depending solely on $(n, \rho)$ and the flat Minkowski physical and regulator masses $(m, M_1, M_2)$:
+\begin{align}
+  A_1^{\mathrm{Bayes}\text{-}1/2}(n; \rho) &= \int_0^\infty \frac{\lambda^{n - 1/2} e^{-\lambda}}{\Gamma(n + 1/2)}\, A_1^{\mathrm{PV2}}\!\left(\left(\frac{24\lambda}{\pi\rho}\right)^{1/4}\right) d\lambda,
+  \label{eq:a1-bayes} \\
+  K_R^{\mathrm{Bayes}\text{-}1/2}(n; \rho) &= \int_0^\infty \frac{\lambda^{n - 1/2} e^{-\lambda}}{\Gamma(n + 1/2)}\, K_R^{\mathrm{PV2}}\!\left(\left(\frac{24\lambda}{\pi\rho}\right)^{1/4}\right) d\lambda.
+  \label{eq:kr-bayes}
+\end{align}
+Both single-particle propagators are precomputed once per causal-set density $\rho$ by deterministic Gauss--Legendre quadrature over the transformed variable $u = \lambda^{1/4}$ (eliminating the integrable $\lambda^{-1/2}$ endpoint singularity at $n = 0$ completely) and evaluated strictly as functions of the integer interval count $n = |I(j, i)|$ (while presupposing flat-4D Minkowski Bessel kernels $(Y_1, J_1)$ rather than deriving them from a discrete poset wave operator). The factorized causal-set one-loop bubble estimator on a sprinkling of $N$ events inside $\mathcal{D}_T$ is then
+\begin{equation}
+  B_{\mathrm{CS}}^{\mathrm{fact}}(p) = \frac{2 V_4(T)}{N^2} \sum_{j \prec i} e^{-i p \cdot (x_i - x_j)}\, A_1^{\mathrm{Bayes}\text{-}1/2}\bigl(|I(j,i)|\bigr)\, K_R^{\mathrm{Bayes}\text{-}1/2}\bigl(|I(j,i)|\bigr),
+  \label{eq:bcs-fact}
+\end{equation}
+with zero-momentum subtraction $B_{\mathrm{CS}}^{\mathrm{ren}}(p) = B_{\mathrm{CS}}^{\mathrm{fact}}(p) - B_{\mathrm{CS}}^{\mathrm{fact}}(0)$.
+
+Notice three structural properties of~\eqref{eq:bcs-fact}. First, the zero-momentum shift $B_0 = B_{\mathrm{CS}}^{\mathrm{fact}}(0)$ uses zero spacetime coordinates anywhere: it is a pure combinatorial invariant of the poset $(C, \prec)$ and density $\rho$. Second, the two single-particle propagators $A_1^{\mathrm{Bayes}\text{-}1/2}$ and $K_R^{\mathrm{Bayes}\text{-}1/2}$ are computed independently, exactly as separate Feynman legs in a loop diagram, rather than fitting a joint two-propagator one-loop product kernel (we compare directly against the joint-averaged kernel in Section~\ref{sec:continuum-scaling} and show that both converge at the same rate, with the factorized estimator slightly cleaner at finite $N$). Third, because~\eqref{eq:bcs-fact} fits the exact hypothesis of Theorem~\ref{thm:causal-splitting}, it is strictly invariant under bare causal-order isomorphisms at $p = 0$ and under every causal-order isomorphism preserving external inner products $p \cdot (x_i - x_j)$ (in particular, active $x^1$-axis $\mathrm{SO}^+(3,1)$ boosts in Theorem~\ref{thm:causal-splitting}) at $p \ne 0$.
+
+Why does this single-particle posterior construction bypass the shortfall of Johnston's resolvent? By Theorem~\ref{thm:pv2-cancellation}, Johnston's matrix difference $K_m - K_{M_1}$ assigns exact zero weight to every $n = 0$ Hasse link, and $K_m + c_1 K_{M_1} + c_2 K_{M_2}$ assigns exact zero weight to every $n = 0$ link and every two-chain. Yet in four dimensions, $P(n = 0 \mid \tau) = e^{-\rho \pi \tau^4 / 24}$ remains substantial up to $\tau \sim 2 \rho^{-1/4}$. By contrast, the posterior integral~\eqref{eq:kr-bayes} evaluates the near-lightcone conditional expectation of $K_R^{\mathrm{PV2}}(\tau)$ given $n = 0$, filling the near-lightcone hole cleanly while respecting the $\tau^2$ vanishing guaranteed by~\eqref{eq:pv2-sum-rules}. The next section puts this construction through systematic finite-$N$ scaling tests and direct ablations.

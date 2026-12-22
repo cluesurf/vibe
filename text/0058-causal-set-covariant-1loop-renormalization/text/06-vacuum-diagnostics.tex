@@ -1,0 +1,45 @@
+\section{Vacuum Diagnostics}
+\label{sec:vacuum-diagnostics}
+
+Before adopting the lightcone-posterior single-particle propagators~\eqref{eq:a1-bayes}--\eqref{eq:kr-bayes}, a natural question is whether existing intrinsic causal-set operators, specifically Johnston's massive matrix resolvent $K_m$~\cite{johnston2009} and the Sorkin--Johnston (SJ) two-point function $W_{\mathrm{SJ}}$~\cite{afshordi2012,sorkin2017}, could already build a convergent four-dimensional one-loop bubble directly without introducing the $\mathrm{Gamma}(n + 1/2, 1)$ posterior. We perform a controlled $N = 1{,}024$ matrix diagnostic ($T = 1.0, m = 0.8, M_1 = 2.0, M_2 = 3.2$, selecting $8{,}383$ interior bulk timelike pairs with order-depth $d_{\mathrm{ord}} \ge 0.45$ and $0.05 \le \tau / T \le 0.45$, which includes $4{,}091$ Hasse links with $n = 0$) that separates matrix discretization error cleanly from finite-diamond cavity physics.
+
+\subsection{Johnston Resolvent Link Hole}
+\label{subsec:johnston-hole}
+
+On the $N = 1{,}024$ causal set, we construct Johnston's four-dimensional massless link matrix $K_0 = \frac{1}{2\pi}\sqrt{\rho/6}\, L$, solve the exact lower-triangular resolvent equation $(I + \frac{m^2}{\rho} K_0) K_m = K_0$ for $m, M_1, M_2$, and form the $\mathrm{PV1}$ and $\mathrm{PV2}$ combinations alongside the half-retarded kernel $K_s \equiv \frac{1}{2} K_R^{\mathrm{PV1}}$ evaluated via the Myrheim-Volume $(n + 1/2)^{1/4}$ plug-in estimator $K_s^{\mathrm{MV}}(n) = \frac{1}{2} K_R^{\mathrm{PV1}}(\hat{\tau}_{\mathrm{plug}}(n))$ (with $\hat{\tau}_{\mathrm{plug}}(n) = (24(n + 1/2)/(\pi \rho))^{1/4}$). In exact agreement with Theorem~\ref{thm:pv2-cancellation}, Johnston's $\mathrm{PV1}$ difference vanishes bit-for-bit on all Hasse links ($0.00$), and Johnston's $\mathrm{PV2}$ difference vanishes on all links ($4.44 \times 10^{-16}$) and all height-$2$ chains ($1.11 \times 10^{-16}$).
+
+Across the $8{,}383$ interior bulk pairs, Table~\ref{tab:sj-diagnostic} and Figure~\ref{fig:boost-unitarity-sj}(b) reveal the quantitative impact of that link hole. The continuum bulk mean of the half-retarded $\mathrm{PV1}$ difference $K_s^{\mathrm{PV1}}(\tau) = \frac{1}{2} K_R^{\mathrm{PV1}}(\tau)$ is $6.554 \times 10^{-2}$. The order-interval Myrheim-Volume kernel $K_s^{\mathrm{MV}}$ reproduces it to mean $6.516 \times 10^{-2}$ and pointwise RMS error $5.90 \times 10^{-4}$ ($0.9\%$). Johnston's matrix resolvent $K_s^{\mathrm{J}} = \frac{1}{2} K_{\mathrm{PV1}}^{\mathrm{J}}$, by contrast, drops to mean $9.138 \times 10^{-3}$ ($7.2\times$ too small) with RMS error $5.83 \times 10^{-2}$, $99\times$ larger than $K_s^{\mathrm{MV}}$. Because four-dimensional causal intervals grow as $\tau^4$, nearly half of the interior bulk pairs at $N = 1{,}024$ sit at $n = 0$, so annihilating Hasse links strips out the dominant near-lightcone band at every accessible $N$.
+
+\begin{table}[tb]
+\centering
+\caption{Controlled $N = 1{,}024$ diagnostic ($T = 1.0, m = 0.8, M_1 = 2.0, M_2 = 3.2$, $8{,}383$ interior bulk pairs with $d_{\mathrm{ord}} \ge 0.45$ and $0.05 \le \tau/T \le 0.45$) separating Johnston's near-lightcone link hole from the finite-diamond Sorkin--Johnston infrared cavity shift.}
+\label{tab:sj-diagnostic}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Diagnostic Quantity & Measured Value & Structural Interpretation \\
+\midrule
+$\max_{\text{links}} |K^{\mathrm{J}}_{\mathrm{PV1}}|$ & $0$ & Exact Hasse-link annihilation (Theorem~\ref{thm:pv2-cancellation}) \\
+$\max_{\text{links / 2-chains}} |K^{\mathrm{J}}_{\mathrm{PV2}}|$ & $4.44 \times 10^{-16}$ / $1.11 \times 10^{-16}$ & Exact link and height-2 chain annihilation \\
+$K_s^{\mathrm{MV}}$ mean / RMS vs.\ continuum & $6.516 \times 10^{-2}$ / $5.90 \times 10^{-4}$ & Matches $K_s^{\mathrm{PV1}} = \frac{1}{2} K_R^{\mathrm{PV1}}$ mean $6.554 \times 10^{-2}$ ($0.9\%$) \\
+$K_s^{\mathrm{J}}$ mean / RMS vs.\ continuum & $9.138 \times 10^{-3}$ / $5.83 \times 10^{-2}$ & $99\times$ worse RMS from near-lightcone link hole \\
+$\max |2 \ImPart W_{\mathrm{SJ}} + \Delta|$ & $9.72 \times 10^{-14}$ & Exact spectral commutator reconstruction \\
+$A_1^{\mathrm{MV\text{-}SJ}}$ vs.\ $A_1^{\mathrm{Cont\text{-}SJ}}$ RMS & $2.25 \times 10^{-4}$ & Discretization tracks $A_1^{\mathrm{Cont\text{-}SJ}}$ to $1.8\%$ \\
+$A_1^{\mathrm{Cont\text{-}SJ}}$ vs.\ $A_1^{\mathrm{Mink,PV1}}$ mean & $1.246 \times 10^{-2}$ vs.\ $6.845 \times 10^{-2}$ & $5.5\times$ finite-diamond Fewster--Verch cavity gap \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sorkin--Johnston Cavity Pathology}
+\label{subsec:sj-cavity}
+
+Next we form the antisymmetric Pauli--Jordan operator $\Delta = K_R - K_R^T$ on the same $N = 1{,}024$ causal set for both $m$ and $M_1$ in two ways: first from the continuum-calibrated Myrheim-Volume order-interval kernel plus discrete link weight ($K_R^{\mathrm{MV}}$), and second from the exact-coordinate Bessel tail plus discrete link weight ($K_R^{\mathrm{Cont}}$) on the same sprinkled events. Diagonalizing the Hermitian matrix $-i \Delta$ yields the Sorkin--Johnston positive part $W_{\mathrm{SJ}} = (-i\Delta)_+ = \frac{1}{2}|i \Delta| - \frac{i}{2}\Delta$, whose imaginary part reproduces $-\Delta/2$ to $9.72 \times 10^{-14}$ and whose real part gives the $\mathrm{PV1}$-subtracted SJ symmetric kernel $A_1^{\mathrm{SJ}} = A_{1,m}^{\mathrm{SJ}} - A_{1,M_1}^{\mathrm{SJ}}$.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3.pdf}
+\caption{Lorentz covariance, elastic unitarity, and propagator diagnostics. (a)~At $N = 8{,}192$, active $x^1$-axis $\mathrm{SO}^+(3,1)$ boosts with full causal-order rebuild hold to $\le 4.55 \times 10^{-17}$ across $\gamma \le 2.35$, separated by $1.5 \times 10^{12}\times$ from a fixed-clock cutoff ($\Delta t \ge 1$), while boosted external momenta inside a fixed diamond match exact continuum within $2.48 \times 10^{-5}$. (b)~Exact infinite-volume elastic unitarity versus wrong-sign $-i\varepsilon$ violation ($1.24 \times 10^{-1}$), paired with the $99\times$ RMS separation between $K_s^{\mathrm{MV}}$ and Johnston $K_s^{\mathrm{J}}$ and the $2.25 \times 10^{-4}$ match between discrete and exact-coordinate-tail SJ symmetric parts.}
+\label{fig:boost-unitarity-sj}
+\end{figure}
+
+Comparing the two SJ constructions cleanly settles why naive finite-diamond SJ fails as a Minkowski loop propagator. On the $8{,}383$ bulk pairs, the discrete order-interval $\mathrm{PV1}$ SJ symmetric part $A_1^{\mathrm{MV\text{-}SJ}}$ reproduces the exact-coordinate-tail diamond SJ kernel $A_1^{\mathrm{Cont\text{-}SJ}}$ to RMS $2.25 \times 10^{-4}$ ($1.8\%$ relative to mean $1.246 \times 10^{-2}$, versus $1.239 \times 10^{-2}$ for $A_1^{\mathrm{MV\text{-}SJ}}$). Yet both sit $5.5\times$ below the infinite-volume Minkowski $\mathrm{PV1}$ Hadamard difference $A_1^{\mathrm{Mink,PV1}} = A_{1,m} - A_{1,M_1}$ (mean $+6.845 \times 10^{-2}$, strictly positive across the sampled bulk window $0.05 \le \tau \le 0.45$, where the $-1/(4\pi^2\tau^2)$ pole cancels and the leading $\frac{1}{8\pi^2}[m^2\ln(m\tau/2) - M_1^2\ln(M_1\tau/2)]$ logarithmic contribution remains positive, turning negative only for $\tau > 0.618$). Because replacing the order-interval tail with exact continuum coordinates changes the SJ kernel by only $1.8\%$, the $5.5\times$ shortfall is dominated by the finite-diamond infrared cavity cutoff and sharp-boundary non-Hadamard reflection identified analytically by Fewster and Verch~\cite{fewster2012,fewster2013,brum2014} rather than proper-time discretization error. Bypassing the sharp-cavity SJ matrix with the continuum-calibrated single-particle posterior $A_1^{\mathrm{Bayes}\text{-}1/2}(n)$ avoids that $5.5\times$ cavity distortion on flat Minkowski diamonds while remaining purely combinatorial on internal legs.

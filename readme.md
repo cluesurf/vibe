@@ -909,8 +909,36 @@ via `pnpm check:paper-dag`:
   `21/21` Rust tests, `16/16` payload mutants, explicitly separating
   finite-box statistical clearances and algebraic proxies from
   deterministic zero-MC proofs and the open continuum mass gap).
-- _Two-Slice Positivity and Dynamical Boundaries on the Four-Dimensional
-  `D₄` Lattice_
+- _Lorentz-Invariant One-Loop Renormalization on Four-Dimensional Causal
+  Sets_
+  ([source](text/0058-causal-set-covariant-1loop-renormalization/),
+  [PDF](text/0058-causal-set-covariant-1loop-renormalization/paper.pdf)).
+  Resolving the Lorentzian lightcone phase divergence and diagnosing and
+  bypassing Johnston's massive matrix-resolvent near-lightcone link hole
+  and finite-diamond Sorkin-Johnston cavity distortion at one loop in 4D
+  massive scalar `φ⁴` theory on flat Minkowski diamonds via
+  Epstein-Glaser timelike causal splitting (`W(x)² − W(−x)² = −2 i A₁
+  Δ`, `i(−2 i) = +2`), double Pauli-Villars (`PV2`) lightcone smoothing,
+  and continuum-calibrated order-interval single-particle propagators
+  averaged over the asymptotic 4D lightcone conjugate posterior
+  `Gamma(n + 1/2, 1)` (presupposing flat-4D Minkowski Bessel kernels
+  `(J₁, Y₁)` on internal legs and flat plane-wave phases at `p ≠ 0`;
+  `N = 512..32,768`, beating volume-prior `α = 1` by `11.5×`, plug-in by
+  `8.3×`, and single-PV by `36.9×` while unregulated controls diverge as
+  `N^{+0.596}`), with active `x¹`-axis `SO⁺(3, 1)` boost invariance on
+  `N = 8,192` to `4.55 × 10⁻¹⁷` (`1.5 × 10¹²×` cleaner than fixed-clock
+  controls), elastic-window resummed unitarity below `(m + M₁)²`
+  (`≤ 4.44 × 10⁻¹⁶` in the infinite-volume sequential limit alongside
+  finite-diamond `|S_dia|² − 1` of `+0.0378` at `s = 3.2` and `+0.0514`
+  at `s = 4.0` plus wrong-sign `-iε` controls), controlled `N = 1,024`
+  Johnston/SJ cavity diagnostics (`99×` cleaner half-retarded `K_s` RMS
+  and `5.5×` Fewster-Verch `PV1` cavity gap isolation), and four
+  custom-axiom-free Lean `4.35.0` theorems (`12/12` audited Refuto
+  probes killed, explicitly keeping multi-loop `L ≥ 2`, coordinate-free
+  external states, intrinsic poset vacua, non-perturbative AQFT, and
+  curved dynamical causal sets open).
+- [_Two-Slice Positivity and Dynamical Boundaries on the Four-Dimensional
+  `D₄` Lattice_](https://zenodo.org/records/25523829)
   ([source](text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4/),
   [PDF](text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4/paper.pdf)).
   Single-step vs paired two-slice reflection positivity on the 4D

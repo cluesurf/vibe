@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 2287,
+  "theoremCount": 2291,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 18698,
+  "definitionCount": 18713,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -1141,6 +1141,21 @@
     "Vibe.CauchyCut": "799fc58147e79fc4800dc0d20355aba1",
     "Vibe.CauchyCut.tauE": "ff0b3f8dff973ee5cb3ea8077e466e60",
     "Vibe.CauchyCut.tauV": "f91de9084e5fc20ff4364bfc38532bba",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.causalBubbleSum": "4193c539fb88914b237643542203ffd0",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.gammaMean": "d52929968f72106c39f5af62fa6d0e8d",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.gammaSecondMoment": "58799b173a4e1d31951f08bab77ebdf6",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.gammaVariance": "fc544927c7bb9c537eeba50148fc6708",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4": "72a2fb8a55593c9e3e64fe9b03f03317",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4.match_1": "88e23f71bb973de5f6392e12a756a4e6",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.minkDot": "c8fa109aff68c430d944b5b1a641ef89",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.minkNormSq": "040b98f73df75359112990b4d682b0f6",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.orderIntervalCount": "bb3e6e259f863b01253ed3e97de94d1e",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight1": "1ceb96ee0a8860cf5809d4cb9a5954dc",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight2": "6a47c5e21748e5754442c10dd5ea4afa",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.resummedS": "0f154d0fdcfae4b836c243b22492405d",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.resummedT": "f1fa327535b93362ebbec8fe430831bf",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.StrictlyCausal": "1f32e3df2b890bb36452b4d576d10cfc",
+    "Vibe.CausalSetCovariantOneLoopRenormalization.sub4": "a7819c7033aabff875b650be80d4c7ed",
     "Vibe.CayleyTerm4": "50cc8fcb7ec22c068019698fe2e51eb7",
     "Vibe.CayleyTerm4.quad": "929483c82c2a1f3b481ece60c337db12",
     "Vibe.CayleyTerm4.sign": "29c081666aa726a93734bce7f8437800",
@@ -19927,6 +19942,50 @@
         "Quot.sound"
       ],
       "defBodyHash": "58c1907eeb44eeadcaa627f696ce936bc5f1f6f99e6bce0acd407dac4e28372d"
+    },
+    {
+      "name": "Vibe.CausalSetCovariantOneLoopRenormalization.thm_cs1l_diamond_overlap_and_elastic_unitarity",
+      "module": "Vibe.CausalSetCovariantOneLoopRenormalization",
+      "signature": "(∀ (T t r : ℝ), ((T - t) ^ 2 - r ^ 2) ^ 2 = (T - (t + r)) ^ 2 * (T - (t - r)) ^ 2) ∧\n  (∀ (T u w : ℝ), 0 < T → 0 ≤ w → w ≤ u → u ≤ T → 0 ≤ (1 - u / T) ^ 2 * (1 - w / T) ^ 2 ∧ (1 - u / T) ^ 2 * (1 - w / T) ^ 2 ≤ 1) ∧\n    (∀ (n : ℕ),\n        have alpha := ↑n + 1 / 2;\n        Vibe.CausalSetCovariantOneLoopRenormalization.gammaMean alpha = alpha ∧ Vibe.CausalSetCovariantOneLoopRenormalization.gammaSecondMoment alpha = alpha * (alpha + 1) ∧ Vibe.CausalSetCovariantOneLoopRenormalization.gammaVariance alpha = alpha ∧ Vibe.CausalSetCovariantOneLoopRenormalization.gammaVariance alpha / Vibe.CausalSetCovariantOneLoopRenormalization.gammaMean alpha ^ 2 = 2 / (2 * ↑n + 1)) ∧\n      (∀ (gR bRe rhoPs : ℝ),\n          0 < (1 + gR * bRe) ^ 2 + (gR * rhoPs) ^ 2 →\n            have B := ↑bRe + Complex.I * ↑rhoPs;\n            (Vibe.CausalSetCovariantOneLoopRenormalization.resummedT gR B).im = rhoPs * Complex.normSq (Vibe.CausalSetCovariantOneLoopRenormalization.resummedT gR B) ∧ Complex.normSq (Vibe.CausalSetCovariantOneLoopRenormalization.resummedS rhoPs gR B) = 1) ∧\n        (∀ (rhoPs : ℝ) (B : ℂ), Vibe.CausalSetCovariantOneLoopRenormalization.resummedT 0 B = 0 ∧ Vibe.CausalSetCovariantOneLoopRenormalization.resummedS rhoPs 0 B = 1) ∧\n          ∀ (gR bRe rhoPs : ℝ),\n            gR ≠ 0 →\n              0 < rhoPs →\n                0 < (1 + gR * bRe) ^ 2 + (gR * rhoPs) ^ 2 →\n                  have Bbad := ↑bRe - Complex.I * ↑rhoPs;\n                  Complex.normSq (Vibe.CausalSetCovariantOneLoopRenormalization.resummedS rhoPs gR Bbad) = 1 + 8 * rhoPs ^ 2 * Complex.normSq (Vibe.CausalSetCovariantOneLoopRenormalization.resummedT gR Bbad) ∧ 1 < Complex.normSq (Vibe.CausalSetCovariantOneLoopRenormalization.resummedS rhoPs gR Bbad)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "041966efbb6a243dba2a00fd478985e7ae826d0b302ec8336c9f1867aaf6ebe8"
+    },
+    {
+      "name": "Vibe.CausalSetCovariantOneLoopRenormalization.thm_cs1l_epstein_glaser_causal_splitting_and_order_equivariance",
+      "module": "Vibe.CausalSetCovariantOneLoopRenormalization",
+      "signature": "(∀ (a1 delta : ℝ), (↑a1 - Complex.I * (↑delta / 2)) ^ 2 - (↑a1 + Complex.I * (↑delta / 2)) ^ 2 = -(2 * Complex.I * ↑a1 * ↑delta) ∧ Complex.I * ((↑a1 - Complex.I * (↑delta / 2)) ^ 2 - (↑a1 + Complex.I * (↑delta / 2)) ^ 2) = 2 * ↑a1 * ↑delta) ∧ (∀ (a1 : ℝ), (↑a1 - Complex.I * (0 / 2)) ^ 2 - (↑a1 + Complex.I * (0 / 2)) ^ 2 = 0) ∧ (∀ (c s : ℝ), 0 < c → c ^ 2 - s ^ 2 = 1 → (∀ (p v : Fin 4 → ℝ), Vibe.CausalSetCovariantOneLoopRenormalization.minkDot (Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4 c s p) (Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4 c s v) = Vibe.CausalSetCovariantOneLoopRenormalization.minkDot p v) ∧ (∀ (u v : Fin 4 → ℝ), Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4 c s (Vibe.CausalSetCovariantOneLoopRenormalization.sub4 u v) = Vibe.CausalSetCovariantOneLoopRenormalization.sub4 (Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4 c s u) (Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4 c s v)) ∧ ∀ (v : Fin 4 → ℝ), 0 < v 0 → Vibe.CausalSetCovariantOneLoopRenormalization.minkNormSq v < 0 → 0 < Vibe.CausalSetCovariantOneLoopRenormalization.lorentzBoost4 c s v 0) ∧ Vibe.CausalSetCovariantOneLoopRenormalization.minkNormSq (Vibe.CausalSetCovariantOneLoopRenormalization.sub4 (fun mu ↦ if ↑mu = 0 then 1 else 0) fun x ↦ 0) = -1 ∧ ∀ (n : ℕ) (rel rel' : Fin n → Fin n → Prop) [inst : DecidableRel rel] [inst_1 : DecidableRel rel'] (e : Fin n ≃ Fin n), (∀ (a b : Fin n), rel' (e a) (e b) ↔ rel a b) → ∀ (x x' : Fin n → Fin 4 → ℝ) (p p' : Fin 4 → ℝ), (∀ (i j : Fin n), Vibe.CausalSetCovariantOneLoopRenormalization.minkDot p' (Vibe.CausalSetCovariantOneLoopRenormalization.sub4 (x' (e i)) (x' (e j))) = Vibe.CausalSetCovariantOneLoopRenormalization.minkDot p (Vibe.CausalSetCovariantOneLoopRenormalization.sub4 (x i) (x j))) → ∀ (kernel : ℕ → ℝ) (phase : ℝ → ℂ), Vibe.CausalSetCovariantOneLoopRenormalization.causalBubbleSum rel' x' p' kernel phase = Vibe.CausalSetCovariantOneLoopRenormalization.causalBubbleSum rel x p kernel phase",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "4e4e4b8ee71ff4b61d889fa4cec0ee34b43fa4b4d2733de70741a813fd2d976a"
+    },
+    {
+      "name": "Vibe.CausalSetCovariantOneLoopRenormalization.thm_cs1l_lightcone_obstruction_and_scope_boundary",
+      "module": "Vibe.CausalSetCovariantOneLoopRenormalization",
+      "signature": "(∀ (omega t w : ℝ), 0 < w → Real.sin (omega * t / 2) ≠ 0 → (Real.cos (omega * t) - 1) * w = -2 * Real.sin (omega * t / 2) ^ 2 * w ∧ (Real.cos (omega * t) - 1) * w < 0) ∧ Real.cos Real.pi - 1 = -2 ∧ (∀ (m m1 m2 : ℝ), 0 ≤ m → m < m1 → m1 < m2 → Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight1 m m1 m2 < 0 ∧ 0 < Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight2 m m1 m2) ∧ ∀ (N : ℕ) (T rho l0 : ℝ), 0 < T → 0 < l0 → rho * l0 ^ 4 = 1 → rho * (Real.pi * T ^ 4 / 24) = ↑N → (T / l0) ^ 4 = 24 * ↑N / Real.pi",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "bf07838b19e57929695d3d828552ca6191f895a6c76f24345bd11a0dd030bdf9"
+    },
+    {
+      "name": "Vibe.CausalSetCovariantOneLoopRenormalization.thm_cs1l_pauli_villars_uv_pole_and_link_annihilation",
+      "module": "Vibe.CausalSetCovariantOneLoopRenormalization",
+      "signature": "(∀ {R : Type} [inst : CommRing R] {n : ℕ} (rel : Fin n → Fin n → Prop) [inst_1 : DecidableRel rel] (K0 Km KM : Matrix (Fin n) (Fin n) R) (bm bM : R), Km + bm • (K0 * Km) = K0 → KM + bM • (KM * K0) = K0 → Km - KM = (bM - bm) • (KM * Km) ∧ (Vibe.CausalSetCovariantOneLoopRenormalization.StrictlyCausal rel KM → Vibe.CausalSetCovariantOneLoopRenormalization.StrictlyCausal rel Km → ∀ (i j : Fin n), Vibe.CausalSetCovariantOneLoopRenormalization.orderIntervalCount rel j i = 0 → (Km - KM) i j = 0)) ∧ (∀ {R : Type} [inst : CommRing R] {n : ℕ} (rel : Fin n → Fin n → Prop) [inst_1 : DecidableRel rel] (K0 Km K1 K2 : Matrix (Fin n) (Fin n) R) (b0 b1 b2 c1 c2 : R), Km + b0 • (K0 * Km) = K0 → K1 + b1 • (K1 * K0) = K0 → K1 + b1 • (K0 * K1) = K0 → K2 + b2 • (K2 * K0) = K0 → 1 + c1 + c2 = 0 → b0 + c1 * b1 + c2 * b2 = 0 → Km + c1 • K1 + c2 • K2 = ((b1 - b0) * (b2 - b0)) • (K2 * K1 * Km) ∧ ((∀ (a : Fin n), ¬rel a a) → (∀ (a b c : Fin n), rel a b → rel b c → rel a c) → Vibe.CausalSetCovariantOneLoopRenormalization.StrictlyCausal rel K2 → Vibe.CausalSetCovariantOneLoopRenormalization.StrictlyCausal rel K1 → Vibe.CausalSetCovariantOneLoopRenormalization.StrictlyCausal rel Km → ∀ (i j : Fin n), Vibe.CausalSetCovariantOneLoopRenormalization.orderIntervalCount rel j i ≤ 1 → (Km + c1 • K1 + c2 • K2) i j = 0)) ∧ ∀ (m m1 m2 : ℝ), 0 ≤ m → m < m1 → m1 < m2 → 1 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight1 m m1 m2 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight2 m m1 m2 = 0 ∧ m ^ 2 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight1 m m1 m2 * m1 ^ 2 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight2 m m1 m2 * m2 ^ 2 = 0 ∧ m ^ 4 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight1 m m1 m2 * m1 ^ 4 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight2 m m1 m2 * m2 ^ 4 = (m1 ^ 2 - m ^ 2) * (m2 ^ 2 - m ^ 2) ∧ 0 < m ^ 4 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight1 m m1 m2 * m1 ^ 4 + Vibe.CausalSetCovariantOneLoopRenormalization.pv2Weight2 m m1 m2 * m2 ^ 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "d1a5cf16896b672fd5f9a7fc05653db6052b6db8771092a359acd1b3687c8aa6"
     },
     {
       "name": "Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_coupled_b17_geometry_and_schur_contraction",

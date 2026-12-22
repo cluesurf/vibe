@@ -1,0 +1,46 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Regular spacetime lattices preserve exact unitarity and permit direct non-perturbative calculation, yet every fixed finite-degree lattice singles out a preferred rest frame. In interacting quantum field theory, radiative loops amplify microscopic frame dependence into observable dimension-four Lorentz violation unless fine-tuned counterterms cancel every anisotropic shift~\cite{collins2004}. Poisson-sprinkled causal sets avoid a preferred frame by construction: a sprinkling at fixed spacetime density $\rho$ inside four-dimensional Minkowski space is statistically invariant under the full proper orthochronous Lorentz group $\mathrm{SO}^+(3,1)$~\cite{bombelli1987,bombelli2009,dowker2004}. Free scalar propagation on a causal set is well understood through Johnston's retarded matrix resolvent and the Sorkin--Johnston vacuum~\cite{johnston2009,johnston2010,afshordi2012,sorkin2017}. Moving from free propagation to a renormalized interacting loop amplitude on a four-dimensional causal set, however, exposes three interlocking obstructions that cause straightforward momentum-subtracted prescriptions to stall or diverge.
+
+First, Lorentzian spacetime lacks the Euclidean compactness that makes zero-momentum Bogoliubov--Parasiuk--Hepp--Zimmermann (BPHZ) subtraction tame a one-loop integral pointwise~\cite{bogoliubov1957,hepp1966,zimmermann1969}. On a Euclidean grid, the short-distance ultraviolet singularity sits at the isolated origin $x = 0$, where the subtracted phase factor $\cos(p \cdot x) - 1$ vanishes quadratically. In four-dimensional Minkowski signature $(-,+,+,+)$, the ultraviolet singularity spreads over the entire non-compact lightcone $\tau = \sqrt{t^2 - r^2} = 0$ with $t > 0$. Along that null cone, the phase factor $\cos(\omega t) - 1 = -2 \sin^2(\omega t / 2)$ remains strictly nonzero away from discrete periods. Subtracting the zero-momentum value from a single-mass causal-set bubble therefore fails to cancel either the lightcone contact term or the inverse-square proper-time tail, leaving a residual that grows monotonically with the sprinkling size $N$.
+
+Second, Johnston's massive retarded resolvent $K_m$ exhibits a near-lightcone hole once Pauli--Villars subtraction is applied~\cite{pauli1949,johnston2009}. Because the matrix identity
+\begin{equation}
+  K_m - K_{M_1} = \frac{M_1^2 - m^2}{\rho}\, K_{M_1} K_m
+  \label{eq:intro-link-hole}
+\end{equation}
+contains a product of two strictly causal matrices, every Hasse link (a causal pair with empty order interval $n = |I(j,i)| = 0$) is annihilated identically. In four dimensions, the expected order-interval cardinality scales as the fourth power of proper time,
+\begin{equation}
+  \lambda(\tau) = \rho \frac{\pi}{24}\tau^4,
+  \label{eq:intro-lambda}
+\end{equation}
+so a substantial band of near-lightcone pairs falls into $n = 0$ at moderate $N$, depressing the Johnston Pauli--Villars difference well below its continuum bulk value.
+
+Third, the Sorkin--Johnston (SJ) two-point function $W_{\mathrm{SJ}} = (-i\Delta)_+ = \frac{1}{2}|i \Delta| - \frac{i}{2}\Delta$ (with $\Delta = K_R - K_A$) built on a finite Alexandrov diamond $\mathcal{D}_T$ acts as a sharp-boundary cavity vacuum rather than the infinite-volume Minkowski Hadamard state~\cite{fewster2012,fewster2013,brum2014}. Even when constructed from the exact-coordinate Bessel tail plus discrete link weight on $N = 1{,}024$ events, the finite-diamond SJ symmetric part falls far below the Minkowski Hadamard kernel at moderate $m T$, conflating infrared cavity boundary reflections with causal-set discretization error unless separated diagnostically.
+
+\begin{table}[tb]
+\centering
+\caption{Summary of the verified one-loop mechanisms and explicit scope boundaries retained throughout this study.}
+\label{tab:overview}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Component & Verified Mechanism & Explicit Scope Boundary \\
+\midrule
+Causal Splitting (Section~\ref{sec:causal-splitting}) & Epstein--Glaser identity $W(x)^2 - W(-x)^2 = -2 i A_1(x)\Delta(x)$ (with $i(-2i) = +2$) restricts one-loop retarded bubbles strictly inside the future lightcone, while double Pauli--Villars cancels $\delta(\sigma)$, $\tau^{-2}$, and $\ln\tau$ tails & One-loop $s$-channel scalar $\phi^4$ bubble on flat Minkowski diamonds, with $t$- and $u$-channel crossing and multi-loop ($L \ge 2$) BPHZ forests still open \\
+Lightcone Posterior (Section~\ref{sec:lightcone-posterior}) & Four-dimensional near-lightcone Jacobian $d^4x \propto \lambda^{-1/2} d\lambda$ yields asymptotic conjugate posterior $\lambda \mid n \sim \mathrm{Gamma}(n + 1/2, 1)$ defining order-interval propagators $A_1(n), K_R(n)$ & Internal kernels depend solely on $(n, \rho)$ yet presuppose flat-4D Minkowski Bessel functions $(J_1, Y_1)$ and flat volume law; external phases $e^{-i p \cdot (x_i - x_j)}$ use flat Minkowski embedding \\
+Continuum Scaling (Section~\ref{sec:continuum-scaling}) & Convergence up to $N = 32{,}768$ (strictly monotone in Regime~2) with near-zero UV drift ($-8.06 \times 10^{-7}$), where $\alpha = 1/2$ beats volume-prior, plug-in, and single-PV ablations by $8.3\times$ to $36.9\times$ while unregulated controls diverge & Four-dimensional scale separation grows slowly as $T/\ell_0 \propto N^{1/4}$, compressing the simultaneous window $m^{-1} \ll T$ and $M_2 \ll \rho^{1/4}$ \\
+Covariance and Unitarity (Sections~\ref{sec:boost-covariance}--\ref{sec:vacuum-diagnostics}) & Active $x^1$-axis $\mathrm{SO}^+(3,1)$ boost rebuild holds to machine precision against fixed-clock controls, resummed $s$-channel amplitude recovers $|S|^2 = 1$ in the infinite-volume limit, and SJ cavity gap is isolated from discretization & Single-channel elastic unitarity below $(m + M_1)^2$ in the sequential $N, T \to \infty$ limit; finite-$T$ diamonds break $|S|^2 = 1$ at $O(1/T)$; intrinsic poset vacuum and dynamical gravity stay open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+This paper shows that combining three analytical and combinatorial ingredients resolves the lightcone ultraviolet divergence and diagnoses and bypasses both Johnston's link hole and the finite-diamond SJ cavity shift at one loop in flat Minkowski space without frame-dependent ultraviolet cutoffs or $i\varepsilon$ prescriptions. Writing the positive-frequency continuum Wightman function in signature $(-,+,+,+)$ with $\Delta = K_R - K_A$ as $W(x) = A_1(x) - \frac{i}{2}\Delta(x)$, the Epstein--Glaser causal commutator product~\cite{epstein1973,scharf1995}
+\begin{equation}
+  W(x)^2 - W(-x)^2 = -2 i\, A_1(x)\,\Delta(x)
+  \label{eq:intro-eg}
+\end{equation}
+vanishes identically whenever $x$ is spacelike because $\Delta(x) = 0$ outside the lightcone. Consequently, for every future-timelike external four-momentum $p$, $B_F(p) = +i \int d^4x\, e^{-i p\cdot x} D_F(x)^2$ reduces via $i(-2i) = +2$ to a strictly timelike integral over the future lightcone whose ordered infinite-volume and heavy-regulator limit reproduces the exact Peskin--Schroeder Feynman bubble~\cite{peskin1995}. Pairing this causal splitting with double Pauli--Villars ($\mathrm{PV2}$) smoothing cancels the lightcone $\delta(\sigma)$, $\tau^{-2}$, and $\ln\tau$ singularities simultaneously while keeping the physical discontinuity $\ImPart B(s) = +\beta(s)/(16\pi)$ identically unchanged below the regulator threshold $(m + M_1)^2$. Finally, because the four-dimensional geometric volume measure near the null cone ($\tau \ll t$) scales as $\lambda^{-1/2} d\lambda$, conditioning the Poisson proper-time distribution on the order-interval cardinality $n = |I(j,i)|$ produces the asymptotic lightcone conjugate posterior $\lambda \mid n \sim \mathrm{Gamma}(n + 1/2, 1)$. Averaging the two flat-Minkowski single-particle $\mathrm{PV2}$ Bessel propagators separately against this posterior yields order-interval kernels $A_1^{\mathrm{Bayes}\text{-}1/2}(n)$ and $K_R^{\mathrm{Bayes}\text{-}1/2}(n)$ that require no coordinates on internal legs (nor at $p = 0$) and preserve exact invariance under causal-order automorphisms at $p = 0$ and under Minkowski-inner-product-preserving isomorphisms at $p \ne 0$.
+
+Every numerical claim below is generated by a strictly deterministic compiled solver with dual-method special-function checks, paired negative controls, and live mutation tests, and the algebraic, matrix-resolvent, combinatorial, and Gamma-recurrence clauses of Theorems~\ref{thm:causal-splitting}--\ref{thm:lightcone-scope} are formalized directly in custom-axiom-free Lean~4 proofs audited against definition-perturbation vacuity~\cite{he2026refuto,pollard2026repo}. Table~\ref{tab:overview} records both the verified mechanisms and the scope boundaries retained throughout the paper.

@@ -232,6 +232,11 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     mainTex: 'paper.tex',
   },
   {
+    id: '0058',
+    dir: 'text/0058-causal-set-covariant-1loop-renormalization',
+    mainTex: 'paper.tex',
+  },
+  {
     id: '0059',
     dir: 'text/0059-yang-mills-3d-crossover-mass-gap',
     mainTex: 'paper.tex',

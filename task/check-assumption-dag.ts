@@ -550,6 +550,7 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks',
   'Vibe.CustodialSO5RS1AndNeutralLZPCompletion',
   'Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships',
+  'Vibe.CausalSetCovariantOneLoopRenormalization',
   'Vibe.YangMills3DCrossoverMassGap',
 ])
 

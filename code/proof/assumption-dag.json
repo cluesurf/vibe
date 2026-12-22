@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 441,
-  "leanModuleCount": 355,
-  "theoremCount": 2287,
+  "moduleCount": 442,
+  "leanModuleCount": 356,
+  "theoremCount": 2291,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 272,
+    "frontier_boundary": 273,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1231,
+    "frontier_boundary": 1235,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -81,6 +81,7 @@
     "Vibe.CanonicalUVRule",
     "Vibe.CanonicalUnifiedQCA",
     "Vibe.CausalFoliation",
+    "Vibe.CausalSetCovariantOneLoopRenormalization",
     "Vibe.CertifiedB17YangMillsAndWittenSchrodinger",
     "Vibe.ChainedHyperbolicAssociativeMemory",
     "Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary",
@@ -1590,6 +1591,22 @@
         "Vibe.Rule",
         "Vibe.Tone"
       ]
+    },
+    {
+      "module": "Vibe.CausalSetCovariantOneLoopRenormalization",
+      "file": "Vibe/CausalSetCovariantOneLoopRenormalization.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.CertifiedB17YangMillsAndWittenSchrodinger",
