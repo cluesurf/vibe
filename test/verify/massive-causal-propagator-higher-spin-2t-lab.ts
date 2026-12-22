@@ -98,6 +98,7 @@ interface DensityComparisonRow {
   readonly km_mean_b_bare_s0_re: number
   readonly km_mean_b_ren_re: number
   readonly km_rms_b_ren_re: number
+  readonly km_sem_b_ren_re: number
   readonly km_rel_rms_b_ren_re: number
   readonly km_mean_rho_eff_s: number
   readonly km_mean_t_ren_abs: number
@@ -123,6 +124,7 @@ interface DensityComparisonRow {
   readonly cont_full_mean_b_bare_re: number
   readonly cont_full_mean_b_ren_re: number
   readonly cont_full_rms_b_ren_re: number
+  readonly cont_full_sem_b_ren_re: number
   readonly cont_full_rel_rms_b_ren_re: number
   readonly cont_full_mean_b_bare_im: number
   readonly cont_full_mean_t_ren_abs: number
@@ -169,12 +171,11 @@ interface Part1Report {
   readonly km_sigma_mat_drift_fraction: number
   readonly k0_b_ren_drift_fraction: number
   readonly k0_b_ren_power_slope: number
-  readonly cont_full_b_ren_drift_fraction: number
-  readonly cont_full_b_ren_power_slope: number
   readonly cont_tl_b_ren_drift_fraction: number
   readonly cont_tl_b_ren_power_slope: number
+  readonly cont_sharp_full_vs_tl_max_diff: number
+  readonly cont_full_vs_tl_nmax_suppression_ratio: number
   readonly km_rms_slope_b_ren: number
-  readonly cont_full_rms_slope_b_ren: number
   readonly fixed_clock_control: FixedClockControlRow
 }
 
@@ -194,10 +195,13 @@ interface Casimir32Row {
   readonly err_1_r1_from_8_3: number
   readonly ratio_32_r1: number
   readonly err_32_r1_from_5: number
-  readonly ratio_1_over_half: number
-  readonly err_1_from_8_3: number
-  readonly ratio_32_over_half: number
-  readonly err_32_from_11_3: number
+  readonly step_1_to_2_ratio_1: number
+  readonly err_step_1_to_2_1_from_8_3: number
+  readonly step_2_to_3_ratio_1: number
+  readonly step_1_to_2_ratio_32: number
+  readonly err_step_1_to_2_32_from_13_3: number
+  readonly step_2_to_3_ratio_32: number
+  readonly err_step_2_to_3_32_from_3: number
 }
 
 interface StringBreakingComparisonRow {
@@ -927,10 +931,14 @@ function auditRustReport(rep: FullReport, isFull: boolean): void {
     p1.bessel_timelike_continuation_max_err < 1e-13,
     `${tag}: timelike cont err ${p1.bessel_timelike_continuation_max_err}`,
   )
-  assert(p1.bessel_cross_checks.length === 6, `${tag}: expected 6 Bessel cross-checks`)
+  assert(p1.bessel_cross_checks.length === 7, `${tag}: expected 7 Bessel cross-checks (incl. z=12 asymptotic)`)
   for (const r of p1.bessel_cross_checks) {
     assert(r.abs_err < 1e-12, `${tag}: Bessel check ${r.label} err ${r.abs_err}`)
   }
+  assert(
+    p1.bessel_cross_checks.some((r) => Math.hypot(r.z_re, r.z_im) > 10.5),
+    `${tag}: must exercise |z| > 10.5 asymptotic branch`,
+  )
   assertClose(p1.free_control_t_ren_abs, 0.0, 1e-15, `${tag}: free control T`)
   assertClose(p1.free_control_s_minus_1_abs, 0.0, 1e-15, `${tag}: free control S-1`)
 
@@ -967,11 +975,21 @@ function auditRustReport(rep: FullReport, isFull: boolean): void {
     assert(d.km_min_wrong_sign_unitarity_err > 0.05, `${tag}: wrong-sign unit`)
     assert(d.cont_tl_mean_b_ren_re > 0.005, `${tag}: timelike-only B_ren positive`)
   }
+  assert(
+    p1.cont_sharp_full_vs_tl_max_diff < 1e-15,
+    `${tag}: strictly spacelike K_1(mr) must contribute 0 to Re B (sharp_full == sharp_tl, got ${p1.cont_sharp_full_vs_tl_max_diff})`,
+  )
+  assert(
+    p1.cont_full_vs_tl_nmax_suppression_ratio < 0.05,
+    `${tag}: two-sided lightcone collar must cancel one-sided chop artifact (ratio=${p1.cont_full_vs_tl_nmax_suppression_ratio})`,
+  )
   if (isFull) {
     assert(p1.km_b_ren_power_slope > 0.7, `full: candid K_m N-growth slope ${p1.km_b_ren_power_slope}`)
-    assert(p1.cont_tl_b_ren_power_slope > 0.4, `full: timelike-only lightcone divergence ${p1.cont_tl_b_ren_power_slope}`)
-    assert(p1.cont_full_b_ren_power_slope < 0.1, `full: spacelike K_1 must cancel N^{1/2} growth`)
-    assert(p1.km_rms_slope_b_ren < -0.5, `full: K_m RMS must decay with N`)
+    assert(
+      p1.cont_tl_b_ren_power_slope > 0.4,
+      `full: one-sided lightcone-collar chop divergence ${p1.cont_tl_b_ren_power_slope}`,
+    )
+    assert(p1.km_rms_slope_b_ren < -0.5, `full: K_m rel SD must decay with N`)
   }
   assert(
     p1.fixed_clock_control.relative_sigma_shift > 0.30 && p1.fixed_clock_control.relative_b_ren_shift > 0.50,
@@ -1014,10 +1032,24 @@ function auditRustReport(rep: FullReport, isFull: boolean): void {
   const lastCas = p2.casimir_scaling_rows[p2.casimir_scaling_rows.length - 1]!
   assert(lastCas.err_1_r1_from_8_3 < 5e-4, `${tag}: R=1 Casimir 8/3 err ${lastCas.err_1_r1_from_8_3}`)
   assert(lastCas.err_32_r1_from_5 < 1.5e-3, `${tag}: R=1 Casimir 5 err ${lastCas.err_32_r1_from_5}`)
+  assert(
+    lastCas.err_step_1_to_2_1_from_8_3 < 5e-4,
+    `${tag}: R=1->2 j=1 Casimir 8/3 err ${lastCas.err_step_1_to_2_1_from_8_3}`,
+  )
+  assert(
+    lastCas.err_step_1_to_2_32_from_13_3 < 5e-3,
+    `${tag}: R=1->2 j=3/2 two-rail split 13/3 err ${lastCas.err_step_1_to_2_32_from_13_3}`,
+  )
   if (isFull) {
     assert(p2.casimir_scaling_rows.length === 4, `full: 4 Casimir couplings`)
-    assert(lastCas.err_1_from_8_3 < 1.5e-2, `full: ladder j=1 err`)
-    assert(lastCas.err_32_from_11_3 < 5e-3, `full: ladder j=3/2 split 11/3 err ${lastCas.err_32_from_11_3}`)
+    assert(
+      Math.abs(lastCas.step_2_to_3_ratio_1 - 8 / 3) < 3e-2,
+      `full: R=2->3 j=1 glue-lump onset ratio ${lastCas.step_2_to_3_ratio_1}`,
+    )
+    assert(
+      lastCas.err_step_2_to_3_32_from_3 < 1e-2,
+      `full: R=2->3 j=3/2 pure-gauge gluon screening step ratio 3 err ${lastCas.err_step_2_to_3_32_from_3}`,
+    )
   }
 
   assert(p2.sb_unprojected_vacuum_dim >= 15 && p2.sb_unprojected_vacuum_gauss_err < 1e-13, `${tag}: sb vac`)
@@ -1069,11 +1101,11 @@ async function main(): Promise<void> {
   }
   for (const d of p1.density_comparison) {
     console.log(
-      `  N=${String(d.n_events).padStart(4)} (m=${d.ensembles}): K_m B_ren=${fmtFix(d.km_mean_b_ren_re, 5)} (+/-${fmtFix(100 * d.km_rel_rms_b_ren_re, 1)}%), K_0 B_ren=${fmtFix(d.k0_mean_b_ren_re, 5)}, K_1+H_1=${fmtFix(d.cont_full_mean_b_ren_re, 5)}, TL-only=${fmtFix(d.cont_tl_mean_b_ren_re, 5)}, opt=${fmtExp(d.km_max_optical_err_s)}, mat_opt=${fmtExp(d.km_max_mat_optical_err)}, bad_opt=${fmtFix(d.km_min_wrong_sign_optical_err, 2)}`,
+      `  N=${String(d.n_events).padStart(4)} (m=${d.ensembles}): K_m B_ren=${fmtFix(d.km_mean_b_ren_re, 5)} (SD ${fmtFix(100 * d.km_rel_rms_b_ren_re, 1)}%, SEM ${fmtFix(d.km_sem_b_ren_re, 5)}), K_0=${fmtFix(d.k0_mean_b_ren_re, 5)}, 2-sided collar=${fmtFix(d.cont_full_mean_b_ren_re, 5)} (SEM ${fmtFix(d.cont_full_sem_b_ren_re, 5)}), 1-sided chop=${fmtFix(d.cont_tl_mean_b_ren_re, 5)}, opt=${fmtExp(d.km_max_optical_err_s)}, mat_opt=${fmtExp(d.km_max_mat_optical_err)}, bad_opt=${fmtFix(d.km_min_wrong_sign_optical_err, 2)}`,
     )
   }
   console.log(
-    `  Scaling (128->1024): K_m=${fmtFix(100 * p1.km_b_ren_drift_fraction, 1)}% (slope ${fmtFix(p1.km_b_ren_power_slope, 3)}, rms_slope ${fmtFix(p1.km_rms_slope_b_ren, 3)}), K_0=${fmtFix(100 * p1.k0_b_ren_drift_fraction, 1)}% (slope ${fmtFix(p1.k0_b_ren_power_slope, 3)}), K_1+H_1=${fmtFix(100 * p1.cont_full_b_ren_drift_fraction, 1)}% (slope ${fmtFix(p1.cont_full_b_ren_power_slope, 3)}), TL-only=${fmtFix(100 * p1.cont_tl_b_ren_drift_fraction, 1)}% (slope ${fmtFix(p1.cont_tl_b_ren_power_slope, 3)})`,
+    `  Scaling (128->1024): K_m=${fmtFix(100 * p1.km_b_ren_drift_fraction, 1)}% (slope ${fmtFix(p1.km_b_ren_power_slope, 3)}, sd_slope ${fmtFix(p1.km_rms_slope_b_ren, 3)}), K_0=${fmtFix(100 * p1.k0_b_ren_drift_fraction, 1)}% (slope ${fmtFix(p1.k0_b_ren_power_slope, 3)}), 1-sided chop=${fmtFix(100 * p1.cont_tl_b_ren_drift_fraction, 1)}% (slope ${fmtFix(p1.cont_tl_b_ren_power_slope, 3)}), sharp_full_vs_tl=${fmtExp(p1.cont_sharp_full_vs_tl_max_diff)}, 2-sided/1-sided@Nmax=${fmtFix(p1.cont_full_vs_tl_nmax_suppression_ratio, 4)}`,
   )
   console.log(
     `  Fixed-clock ctrl ${p1.fixed_clock_control.lattice_name}: N=(${p1.fixed_clock_control.n_rest_sites}->${p1.fixed_clock_control.n_boosted_sites}), B_ren shift=${fmtFix(100 * p1.fixed_clock_control.relative_b_ren_shift, 2)}%, sigma_mat shift=${fmtFix(100 * p1.fixed_clock_control.relative_sigma_shift, 2)}%`,
@@ -1098,7 +1130,7 @@ async function main(): Promise<void> {
   )
   for (const r of p2.casimir_scaling_rows) {
     console.log(
-      `    g_E^2=${fmtFix(r.g_e_sq, 1)}: R=1 (1/1/2=${fmtFix(r.ratio_1_r1, 6)} err=${fmtExp(r.err_1_r1_from_8_3)}, 3/2/1/2=${fmtFix(r.ratio_32_r1, 6)} err=${fmtExp(r.err_32_r1_from_5)}) | ladder (1/1/2=${fmtFix(r.ratio_1_over_half, 6)}, 3/2_split=${fmtFix(r.ratio_32_over_half, 6)} err_11/3=${fmtExp(r.err_32_from_11_3)})`,
+      `    g_E^2=${fmtFix(r.g_e_sq, 1)}: R=1 (1/1/2=${fmtFix(r.ratio_1_r1, 6)} err=${fmtExp(r.err_1_r1_from_8_3)}, 3/2/1/2=${fmtFix(r.ratio_32_r1, 6)} err=${fmtExp(r.err_32_r1_from_5)}) | step1->2 (1:${fmtFix(r.step_1_to_2_ratio_1, 6)}, 3/2:${fmtFix(r.step_1_to_2_ratio_32, 6)} err_13/3=${fmtExp(r.err_step_1_to_2_32_from_13_3)}) | step2->3 (1:${fmtFix(r.step_2_to_3_ratio_1, 6)}, 3/2:${fmtFix(r.step_2_to_3_ratio_32, 6)} err_3=${fmtExp(r.err_step_2_to_3_32_from_3)})`,
     )
   }
   for (const r of p2.sb_comparison_rows) {
@@ -1169,12 +1201,24 @@ async function main(): Promise<void> {
 
   const tempPrefixRe = /\b(?:round|track|frontier)[\s_-]*\d+\b|\br17\b/i
   const filesToScan = [LEAN_MODULE_PATH, RUST_SRC_PATH]
-  if (existsSync(NOTE_PATH)) filesToScan.push(NOTE_PATH)
+  if (existsSync(NOTE_PATH)) {
+    const noteSrc = readFileSync(NOTE_PATH, 'utf8')
+    filesToScan.push(NOTE_PATH)
+    assert(!noteSrc.includes('/Users/'), `Forbidden local absolute /Users/ path in ${NOTE_PATH}`)
+    const citedTheorems = Array.from(new Set(noteSrc.match(/\bthm_mcph_[A-Za-z0-9_]+\b/g) ?? []))
+    assert(citedTheorems.length >= 3, `Note must cite all 3 Lean thm_mcph_* headline theorems`)
+    for (const thm of citedTheorems) {
+      assert(
+        leanSrc.includes(`theorem ${thm}`),
+        `Note cites non-existent Lean theorem ${thm} (code-vs-prose mismatch)`,
+      )
+    }
+  }
   for (const fp of filesToScan) {
     assert(!tempPrefixRe.test(readFileSync(fp, 'utf8')), `Forbidden temp prefix in ${fp}`)
   }
   console.log(
-    `[PASS] GATE-3: Lean 4.35.0 Static Hygiene (${requiredTheorems.length}/3 theorems, 0 banned tokens, 0 temp prefixes)`,
+    `[PASS] GATE-3: Lean 4.35.0 Static Hygiene (${requiredTheorems.length}/3 theorems, 0 banned tokens, 0 temp prefixes, 0 note-vs-Lean mismatches, 0 local paths)`,
   )
   console.log('')
 
@@ -1212,8 +1256,8 @@ async function main(): Promise<void> {
     },
     {
       id: 'M4',
-      name: 'timelike-only-truncation-diverges-without-spacelike-k1',
-      description: 'Dropping spacelike K_1 causes N^{+1/2} lightcone divergence (+197.9%) vs cancellation',
+      name: 'one-sided-lightcone-collar-chop-diverges',
+      description: 'Chopping the +i eps^2 lightcone collar to sigma < 0 creates an uncompensated N^{+1/2} boundary artifact (+197.9%)',
       run: () => {
         assertNumericMutantRejected(p1.cont_tl_b_ren_power_slope, 0.0, 0.2, 'M4-tl-slope')
         assertNumericMutantRejected(p1.cont_tl_b_ren_drift_fraction, 0.0, 0.5, 'M4-tl-drift')

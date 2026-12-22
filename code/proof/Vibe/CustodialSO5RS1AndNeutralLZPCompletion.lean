@@ -30,8 +30,8 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
     both `5bar_d` (`nu_L'`) and sterile `1_N` (`I(1_N) = 0`);
 (3) Explicit 5D gravity EFT cutoff scaling (`N_KK^{M_5} = M_5 / (pi k)` with
     `(k / M_Pl_red)^2 (M_5 / k)^3 = 1` proving `N_KK^{M_5} >= 1 <-> M_5 / k >= pi`, that raising
-    `M_5 / k` strictly lowers `k / M_Pl_red` and `M_KK` at fixed warp depth, and that `2.656 < pi`
-    sits below `N_KK^{M_5} = 1`) paired with the exact flavor-alignment threshold law and
+    `M_5 / k` strictly lowers `k / M_Pl_red` and `M_KK` at fixed warp depth, and that `2.657 < 3.14 < pi`
+    encloses the baseline `2.6562` strictly below `N_KK^{M_5} = 1`) paired with the exact flavor-alignment threshold law and
     anarchic-vs-aligned UV completion scope boundary.
 
 Does not prove: 1-loop Passarino-Veltman Lavoura-Silva Feynman-parameter integrals, 2-loop RK4
@@ -429,8 +429,8 @@ noncomputable def kaonImC4KAligned (aBase epsAlign mKK : ℝ) : ℝ :=
 
 /-- Headline Theorem 3: Explicit 5D gravity EFT cutoff and flavor-alignment scope boundary:
 (1) Exact 5D gravity EFT threshold `nKKBelowM5 piVal m5OverK >= 1 <-> piVal <= m5OverK`, explicit
-    sub-unity witness for the `M_5 / k = 2.656` baseline (`2.656 / 3.14 < 1`), and strict
-    monotonicity law: under the exact 5D Einstein-Hilbert identity
+    sub-unity conservative enclosure witness for the `M_5 / k = 2.6562 < 2.657` baseline
+    (`2.657 / 3.14 < 1`), and strict monotonicity law: under the exact 5D Einstein-Hilbert identity
     `(k / M_Pl_red)^2 * (M_5 / k)^3 = 1`, raising `M_5 / k` strictly lowers `k / M_Pl_red` and
     therefore strictly lowers `M_KK = k * eps` at any fixed warp factor `eps > 0`;
 (2) Exact flavor-alignment threshold law: `|Im C_4^K|(aBase, epsAlign, mKK) <= cMax` iff
@@ -441,10 +441,10 @@ noncomputable def kaonImC4KAligned (aBase epsAlign mKK : ℝ) : ℝ :=
     (`0 < epsAlign < 1`) clearing `|Im C_4^K| <= cMax` and an anarchic completion (`epsAlign = 1`)
     violating it. -/
 theorem thm_csrn_5d_eft_cutoff_and_flavor_alignment_scope_boundary :
-    -- 1. Exact N_KK^{M_5} >= 1 equivalence, baseline 2.656 < pi witness, and strict M_KK trade-off
+    -- 1. Exact N_KK^{M_5} >= 1 equivalence, conservative baseline 2.657 < 3.14 < pi witness, and strict M_KK trade-off
     ((∀ piVal m5OverK : ℝ, 0 < piVal →
         (1 ≤ nKKBelowM5 piVal m5OverK ↔ piVal ≤ m5OverK)) ∧
-      nKKBelowM5 (314 / 100) (2656 / 1000) < 1 ∧
+      nKKBelowM5 (314 / 100) (2657 / 1000) < 1 ∧
       (∀ kA kB rA rB eps mPlRed : ℝ,
         0 < kA → 0 < kB → 0 < rA → 0 < rB → 0 < eps → 0 < mPlRed →
         kA ^ 2 * rA ^ 3 = 1 → kB ^ 2 * rB ^ 3 = 1 → rA < rB →

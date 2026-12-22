@@ -31,18 +31,26 @@ pure-stdlib Rust and TypeScript verification suite
     exhibits an explicit `lambda < 0` counterexample where single-step `H^(1)` fails PSD while
     `H_even^(0)` and `H_even^(1)` remain PSD, proves monotone two-step effective mass
     `m_eff^(2)(2) <= m_eff^(2)(0)`, and verifies non-vacuous Lean-kernel rational `LDL^T` dual
-    SDP certificates over the coupled 4-block even-lag SDP (`c0Hi - g_0`, `3 x 3 H_even^(0)`,
-    `2 x 2 H_even^(1)`, `2 x 2 tau=2` Schur contraction) proving `g_2 <= r_2 * g_0` (`r_2 < 1`)
-    across `beta in {1/2, 1, 2}`;
-(2) Constructive exact `D_4` single-step transfer-matrix spectral sign theorem: formalizes the
-    exact `8 x 8` integer gauge-invariant transfer kernel `k4SingleStepKernelHalf` of the
-    minimal periodic `L_s = 2` `K_4` `D_4` `Z_2` temporal slab at positive coupling
-    `t = tanh(beta) = +1/2` (`beta = atanh(1/2) > 0`), proves exact symmetry, exhibits the
-    explicit `k_1 = pi` transverse-flux witness `v = e_3 - e_4` with strictly negative quadratic
-    form `v^T K v = -4,147,200 < 0` (proving `T_shift(beta)` is NOT PSD on the full single-slice
-    Hilbert space even at `beta > 0`), contrasts it with the positive `k = 0` symmetric partner
-    `u = e_3 + e_4` (`u^T K u = +82,949,508 > 0`), and proves unconditional PSD of the squared
-    two-slice operator `K^T K >= 0` for every vector `v : Fin 8 -> R`;
+    SDP certificates over the decoupled 4-block even-lag primal feasibility set (`c0Hi - g_0`,
+    `3 x 3 H_even^(0)` enforced in primal, `2 x 2 H_even^(1)` enforced in primal, `2 x 2 tau=2`
+    Schur contraction) using genuinely certified decoupled lower floors `vG <= v_0pp_floor / 256`
+    proving `g_2 <= r_2 * g_0` (`r_2 < 1`: `9999202/10^7`, `9999934/10^7`, `9999956/10^7`)
+    across `beta in {1/2, 1, 2}` (while the tighter coupled 27-variable `SU(2)` bounds
+    `9999025/10^7`, `9999859/10^7`, `9999956/10^7` are certified in the companion Rust and
+    TypeScript `BigInt` `LDL^T` verifier);
+(2) Constructive exact `D_4` single-step transfer-matrix spectral sign theorem: enters the exact
+    `8 x 8` integer gauge-invariant transfer kernel `k4SingleStepKernelHalf` of the simple-edge
+    `K_4`/`Q_3` quotient of the minimal periodic `L_s = 2` `D_4` `Z_2` temporal slab with
+    unwrapped equilateral `D_4` root-triangles at positive coupling `t = tanh(beta) = +1/2`
+    (`beta = atanh(1/2) > 0`), derived from the 4,096-term `Z_2` Boltzmann sum independently
+    computed and cross-verified bit-for-bit in Rust and TypeScript `BigInt` (not enumerated over
+    all 4,096 terms inside the Lean kernel), proves exact symmetry, exhibits the explicit
+    `k_1 = pi` transverse-flux witness `v = e_3 - e_4` with strictly negative quadratic form
+    `v^T K v = -4,147,200 < 0`, proves the exact Sylvester congruence bridge
+    `w^T (D K D) w = -4,147,200 < 0` for EVERY strictly positive diagonal spatial Boltzmann
+    weight `D = diag(d)` (`w_i = v_i / d_i`), contrasts it with the positive `k = 0` symmetric
+    partner `u = e_3 + e_4` (`u^T K u = +82,949,508 > 0`), and proves unconditional PSD of the
+    squared two-slice operator `K^T K >= 0` for every vector `v : Fin 8 -> R`;
 (3) Honest constructive finite-slice and continuum scope-boundary theorem proving (a) an
     explicit reflection-positive power-law even-lag correlator `C_pl_even(m) = (1 + 2m)^(-4)`
     with `m_eff^(2)(0) = 2 log 3 > 0` yet `inf_m m_eff^(2)(m) = 0`, (b) `N_sp -> infinity`
@@ -51,9 +59,11 @@ pure-stdlib Rust and TypeScript verification suite
     any finite real single-step matrix `A` without assuming half-plane reflection positivity.
 
 Does not prove: The Clay Millennium 4D continuum infinite-volume Yang-Mills mass gap
-(`lim_{tau->inf, V->inf, a->0+} m_eff(tau)/a > 0`), general arbitrary-volume `L_s` positivity
-of the single-step zero-momentum sector `T_shift|_{k=0}` for non-Abelian `SU(2)`/`SU(3)` on
-`D_4`, or absence of static documentation errors on legacy Lean modules audited by Refuto.
+(`lim_{tau->inf, V->inf, a->0+} m_eff(tau)/a > 0`), in-kernel Lean enumeration of the 4,096-term
+`Z_2` Boltzmann sum that produces `k4SingleStepKernelHalf` (which is independently recomputed
+bit-for-bit in Rust and TypeScript `BigInt`), general arbitrary-volume `L_s` positivity of the
+single-step zero-momentum sector `T_shift|_{k=0}` for non-Abelian `SU(2)`/`SU(3)` on `D_4`, or
+absence of static documentation errors on legacy Lean modules audited by Refuto.
 
 Headline theorems:
 1. `Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships.thm_tdtp_even_lag_transfer_positivity_and_monotone_two_step_mass`
@@ -353,7 +363,11 @@ private theorem apply_even_lag_ldlt_r2_cert
     explicit `lam < 0` counterexample where 1-step `H^(1)` fails PSD while `H_even^(0)` and
     `H_even^(1)` stay PSD, monotone two-step effective mass `m_eff^(2)(2) <= m_eff^(2)(0)`,
     and constructive non-vacuous Lean-kernel rational `LDL^T` dual SDP certificates over the
-    coupled 4-block even-lag SDP at `beta in {1/2, 1, 2}` on `N_sp = 256` (`[8, 4, 4, 4]`). -/
+    decoupled 4-block even-lag primal feasibility set (`3 x 3 H_even^(0)` and `2 x 2 H_even^(1)`
+    enforced in the primal with zero dual weight in the analytic `r_2` certificate, where `r_2`
+    binds `g_0 <= c0Hi` and the `2 x 2` Schur contraction block) at `beta in {1/2, 1, 2}` on
+    `N_sp = 256` (`[8, 4, 4, 4]`) using genuinely certified decoupled lower floors
+    `vG <= su2_v_0pp_floor / 256` (`64/10^6`, `65/10^7`, `54/10^7`). -/
 theorem thm_tdtp_even_lag_transfer_positivity_and_monotone_two_step_mass :
     (∀ (n : ℕ) (w lam : Fin n → ℝ), (∀ k, 0 ≤ w k) →
       (∀ m : ℕ, evenLagCorr w lam m = singleStepCorr w lam (2 * m)) ∧
@@ -373,12 +387,12 @@ theorem thm_tdtp_even_lag_transfer_positivity_and_monotone_two_step_mass :
       0 < evenLagCorr w lam 0 → 0 < evenLagCorr w lam 1 →
       twoStepEffMass (evenLagCorr w lam 1) (evenLagCorr w lam 2) ≤
         twoStepEffMass (evenLagCorr w lam 0) (evenLagCorr w lam 1)) ∧
-    ((∃ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (401 / 1000) (79 / 1000000) x) ∧
-     (∀ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (401 / 1000) (79 / 1000000) x →
-       x 1 ≤ (9999025 / 10000000 : ℝ) * x 0)) ∧
-    ((∃ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (492 / 1000) (14 / 1000000) x) ∧
-     (∀ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (492 / 1000) (14 / 1000000) x →
-       x 1 ≤ (9999859 / 10000000 : ℝ) * x 0)) ∧
+    ((∃ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (401 / 1000) (64 / 1000000) x) ∧
+     (∀ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (401 / 1000) (64 / 1000000) x →
+       x 1 ≤ (9999202 / 10000000 : ℝ) * x 0)) ∧
+    ((∃ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (492 / 1000) (65 / 10000000) x) ∧
+     (∀ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (492 / 1000) (65 / 10000000) x →
+       x 1 ≤ (9999934 / 10000000 : ℝ) * x 0)) ∧
     ((∃ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (600 / 1000) (54 / 10000000) x) ∧
      (∀ x : Fin 5 → ℝ, IsEvenLagTwoSliceFeasible (600 / 1000) (54 / 10000000) x →
        x 1 ≤ (9999956 / 10000000 : ℝ) * x 0)) := by
@@ -405,11 +419,11 @@ theorem thm_tdtp_even_lag_transfer_positivity_and_monotone_two_step_mass :
     exact twoStepEffMass_monotone_of_hankel h0 h1 hdet
   · refine ⟨even_lag_sdp_nonvacuous _ _ (by norm_num) (by norm_num) (by norm_num), ?_⟩
     intro x hx
-    exact apply_even_lag_ldlt_r2_cert _ _ (9999025 / 10000000) (975 / 10000000)
+    exact apply_even_lag_ldlt_r2_cert _ _ (9999202 / 10000000) (798 / 10000000)
       (by norm_num) (by norm_num) (by norm_num) hx
   · refine ⟨even_lag_sdp_nonvacuous _ _ (by norm_num) (by norm_num) (by norm_num), ?_⟩
     intro x hx
-    exact apply_even_lag_ldlt_r2_cert _ _ (9999859 / 10000000) (141 / 10000000)
+    exact apply_even_lag_ldlt_r2_cert _ _ (9999934 / 10000000) (66 / 10000000)
       (by norm_num) (by norm_num) (by norm_num) hx
   · refine ⟨even_lag_sdp_nonvacuous _ _ (by norm_num) (by norm_num) (by norm_num), ?_⟩
     intro x hx
@@ -497,16 +511,24 @@ private theorem real_gram_ata_psd {n : ℕ} (A : Fin n → Fin n → ℝ) :
   exact Finset.sum_nonneg (fun m _ => sq_nonneg _)
 
 /-- **Headline Theorem 2:** Constructive exact `D_4` single-step transfer-matrix spectral sign
-    theorem on the minimal periodic `L_s = 2` `K_4` `Z_2` slab at positive coupling
-    `t = tanh(beta) = +1/2`:
+    theorem on the simple-edge `K_4`/`Q_3` quotient of the minimal periodic `L_s = 2` `D_4` `Z_2`
+    slab with unwrapped equilateral `D_4` root-triangles (and isometric tetrahedral lift
+    `{A_0, A_1, B_2, B_3}` into infinite `D_4`) at positive coupling `t = tanh(beta) = +1/2`:
+    `k4SingleStepKernelHalf` is entered as the exact integer matrix derived from the 4,096-term
+    `Z_2` Boltzmann sum independently computed and verified bit-for-bit in Rust and TypeScript
+    `BigInt` (not enumerated over all 4,096 terms inside the Lean kernel). Proves:
     (1) `k4SingleStepKernelHalf` is exactly symmetric (`K^T = K`);
     (2) On the `k_1 = pi` antisymmetric transverse-flux witness `v = e_3 - e_4`,
-        `v^T K v = -4,147,200 < 0` (proving the single-step transfer matrix `T_shift(beta)` is
-        strictly indefinite on the full single-slice Hilbert space even at `beta > 0`, because
-        the `D_4` tetrahedral bridge `{A_0, A_1, B_2, B_3}` makes `K(3, 4) = 21,774,177 > K(3, 3) = 19,700,577`);
-    (3) On the zero-momentum `k = 0` symmetric partner `u = e_3 + e_4`,
+        `v^T K v = -4,147,200 < 0` (because the `D_4` tetrahedral bridge `{A_0, A_1, B_2, B_3}`
+        makes `K(3, 4) = 21,774,177 > K(3, 3) = 19,700,577`);
+    (3) Exact Sylvester congruence bridge to `T_shift = V^{1/2} K_shift V^{1/2}`: for EVERY
+        strictly positive diagonal spatial Boltzmann weight `d : Fin 8 -> R` (`forall i, 0 < d i`),
+        setting `w i = (k4NegWitnessVec i : R) / d i` satisfies
+        `w^T (diag(d) K diag(d)) w = -4,147,200 < 0` (proving `T_shift(beta)` is strictly
+        indefinite on the full single-slice Hilbert space for ANY positive spatial weights);
+    (4) On the zero-momentum `k = 0` symmetric partner `u = e_3 + e_4`,
         `u^T K u = +82,949,508 > 0`;
-    (4) The squared two-slice operator `T_2 = K^T K` is unconditionally positive semidefinite
+    (5) The squared two-slice operator `T_2 = K^T K` is unconditionally positive semidefinite
         (`IsPsd`) on the entire `8`-dimensional physical Hilbert space. -/
 theorem thm_tdtp_d4_k4_slab_single_step_indefiniteness_witness :
     (∀ i j : Fin 8, k4SingleStepKernelHalf i j = k4SingleStepKernelHalf j i) ∧
@@ -514,14 +536,44 @@ theorem thm_tdtp_d4_k4_slab_single_step_indefiniteness_witness :
         k4NegWitnessVec i * k4SingleStepKernelHalf i j * k4NegWitnessVec j) = -4147200 ∧
      (∑ i : Fin 8, ∑ j : Fin 8,
         k4NegWitnessVec i * k4SingleStepKernelHalf i j * k4NegWitnessVec j) < 0) ∧
+    (∀ d : Fin 8 → ℝ, (∀ i, 0 < d i) →
+      let w : Fin 8 → ℝ := fun i => (k4NegWitnessVec i : ℝ) / d i
+      (∑ i : Fin 8, ∑ j : Fin 8,
+        w i * (d i * (k4SingleStepKernelHalf i j : ℝ) * d j) * w j) = -4147200 ∧
+      (∑ i : Fin 8, ∑ j : Fin 8,
+        w i * (d i * (k4SingleStepKernelHalf i j : ℝ) * d j) * w j) < 0) ∧
     ((∑ i : Fin 8, ∑ j : Fin 8,
         k4PosWitnessVec i * k4SingleStepKernelHalf i j * k4PosWitnessVec j) = 82949508 ∧
      0 < (∑ i : Fin 8, ∑ j : Fin 8,
         k4PosWitnessVec i * k4SingleStepKernelHalf i j * k4PosWitnessVec j)) ∧
     IsPsd (fun i j : Fin 8 =>
       ∑ m : Fin 8, (k4SingleStepKernelHalf m i : ℝ) * (k4SingleStepKernelHalf m j : ℝ)) := by
-  refine ⟨k4_kernel_symmetric, ?_, ?_, ?_⟩
+  refine ⟨k4_kernel_symmetric, ?_, ?_, ?_, ?_⟩
   · exact ⟨k4_kernel_neg_and_pos_witnesses.1, by rw [k4_kernel_neg_and_pos_witnesses.1]; norm_num⟩
+  · intro d hd
+    dsimp only
+    have hcongr :
+        (∑ i : Fin 8, ∑ j : Fin 8,
+          ((k4NegWitnessVec i : ℝ) / d i) *
+            (d i * (k4SingleStepKernelHalf i j : ℝ) * d j) *
+            ((k4NegWitnessVec j : ℝ) / d j)) =
+        (∑ i : Fin 8, ∑ j : Fin 8,
+          (k4NegWitnessVec i : ℝ) * (k4SingleStepKernelHalf i j : ℝ) * (k4NegWitnessVec j : ℝ)) := by
+      refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
+      have hdi : d i ≠ 0 := ne_of_gt (hd i)
+      have hdj : d j ≠ 0 := ne_of_gt (hd j)
+      field_simp [hdi, hdj]
+    have hval :
+        (∑ i : Fin 8, ∑ j : Fin 8,
+          (k4NegWitnessVec i : ℝ) * (k4SingleStepKernelHalf i j : ℝ) * (k4NegWitnessVec j : ℝ)) =
+        (-4147200 : ℝ) := by
+      have hint :
+          (∑ i : Fin 8, ∑ j : Fin 8,
+            k4NegWitnessVec i * k4SingleStepKernelHalf i j * k4NegWitnessVec j) = (-4147200 : ℤ) :=
+        k4_kernel_neg_and_pos_witnesses.1
+      exact_mod_cast hint
+    rw [hcongr, hval]
+    exact ⟨rfl, by norm_num⟩
   · exact ⟨k4_kernel_neg_and_pos_witnesses.2, by rw [k4_kernel_neg_and_pos_witnesses.2]; norm_num⟩
   · exact real_gram_ata_psd (fun m i => (k4SingleStepKernelHalf m i : ℝ))
 

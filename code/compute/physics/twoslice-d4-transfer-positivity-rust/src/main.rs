@@ -7,23 +7,28 @@
 // Strictly deterministic, pure stdlib safe Rust (zero external crates, zero ambient RNG,
 // zero wall-clock timestamps in JSON output, zero silent clamp sentinels).
 //
-// Part 1: Exact Spectral Audit of Single-Step Transfer Operator T (T_shift, T_inv)
+// Part 1: Exact Spectral Audit of Single-Step Transfer Operator T (T_shift, T_inv, T_{R_1})
 //         versus Paired Two-Slice Transfer Operator T_2 = T^dag T on D_4 Slabs:
-//         - Exact 3+1D minimal periodic D_4 slab (L_s = 2, K_4 spatial slices, Q_3 temporal
-//           edges, 12 up-triangles + 12 down-triangles + 4+4 spatial triangles): Z_2 full
-//           64x64 and exact gauge-invariant 8x8 diagonalization across 9 couplings
-//           beta in {-2.0, -1.0, -0.5, 0.0, 0.25, 0.5, 1.0, 2.0, 4.0}, plus exact rational
-//           (t = tanh(beta)) polynomial verification.
-//         - Exact 2+1D planar D_4 slab (L_1 = 4, L_2 = 2, x_3 = 0, 8 spatial links/slice,
-//           8 temporal links, 8 up + 8 down triangles, zero spatial 2-cycles along x_1):
-//           Z_2 exact gauge-invariant 32x32 diagonalization of T_inv, zero-momentum T_shift,
-//           and T_2 = T^dag T across all 9 couplings.
-//         - Exact SU(2) D_4 triangular-ring slab (3 up + 3 down triangles, 6 temporal links)
-//           via dual independent methods: Peter-Weyl character expansion (j <= 1 and j <= 4)
-//           cross-checked against 32-node Gauss-Legendre Haar integral-operator quadrature,
-//           plus an exact SU(2) coupled 2-loop / odd-plaquette (5-temporal-link) slab test.
-// Part 2: Paired Two-Slice Even-Lag Zero-Momentum 0++ SDP (3x3 H_even^(0) >= 0 AND
-//         2x2 H_even^(1) >= 0 BOTH unconditionally proved from T_2 = T^dag T >= 0!)
+//         - Exact simple-edge K_4/Q_3 quotient of the minimal periodic L_s = 2 D_4 temporal slab
+//           with unwrapped equilateral D_4 root-triangles (and isometric tetrahedral lift
+//           {A_0, A_1, B_2, B_3} into infinite D_4; 6 spatial links/slice, 12 temporal links,
+//           12 up-triangles + 12 down-triangles + 4+4 spatial triangles): Z_2 full 64x64 and
+//           exact gauge-invariant 8x8 block-resolved diagonalization across 9 couplings
+//           beta in {-2.0, -1.0, -0.5, 0.0, 0.25, 0.5, 1.0, 2.0, 4.0}, exact rational
+//           (t = tanh(beta)) polynomial witness, and all 4 spatial shifts S_{(1,0,0)},
+//           S_{(0,1,0)}, S_{(0,0,1)}, S_{(1,1,1)} verified strictly indefinite at t = +1/2.
+//         - Exact strictly-simple (0 self-loops, 0 2-cycles) embedded 5-site square-pyramid D_4
+//           subcomplex (5 sites/slice, 8 spatial links/slice, 13 temporal links, 12 up + 12 down
+//           + 4+4 spatial triangles): Z_2 exact gauge-invariant 16x16 block-resolved
+//           diagonalization comparing point inversion T_inv (indefinite in P = -1) versus
+//           hyperplane glide-reflection T_{R_1} = P * T_inv (PSD on the 5-site pyramid) and
+//           paired T_2 = T^dag T across all 9 couplings.
+//         - Exact SU(2) D_4 single-loop triangular slabs (even 6-triangle ring kernel c_j(beta)^6
+//           and odd 3-triangle kernel c_j(beta)^3) via dual independent methods: Peter-Weyl
+//           character expansion (j <= 1 and j <= 4) cross-checked against 32-node Gauss-Legendre
+//           Haar integral-operator quadrature.
+// Part 2: Paired Two-Slice Even-Lag Zero-Momentum 0++ SDP (with 3x3 H_even^(0) >= 0 and
+//         2x2 H_even^(1) >= 0 BOTH enforced in the primal feasibility set from T_2 = T^dag T >= 0)
 //         with exact arbitrary-precision BigInt/BigRat LDL^T dual certificates across
 //         beta in {0.5, 1.0, 2.0} for SU(2) and SU(3), live strictly-simple [8,4,4,4]
 //         D_4 MC verification, and paired negative controls.
@@ -600,30 +605,20 @@ fn jacobi_sym_eigen(orig: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>, f64) {
     for i in 0..n {
         v[i][i] = 1.0;
     }
-    let scale = frob2_in.sqrt().max(1.0);
-    let tol = 1e-14 * scale;
-    let max_sweeps = 120usize;
+    let scale = frob2_in.sqrt().max(1e-300);
+    let max_sweeps = 160usize;
     for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p][q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off <= tol {
-            break;
-        }
+        let mut rotated = false;
         for p in 0..n {
             for q in (p + 1)..n {
                 let apq = a[p][q];
-                if apq.abs() <= tol * 0.1 {
-                    continue;
-                }
                 let app = a[p][p];
                 let aqq = a[q][q];
+                let pair_tol = (1e-15 * (app.abs() * aqq.abs()).sqrt()).max(1e-300);
+                if apq.abs() <= pair_tol {
+                    continue;
+                }
+                rotated = true;
                 let tau = (aqq - app) / (2.0 * apq);
                 let t = if tau >= 0.0 {
                     1.0 / (tau + (1.0 + tau * tau).sqrt())
@@ -658,6 +653,9 @@ fn jacobi_sym_eigen(orig: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>, f64) {
                     v[r][q] = vrq + s * (vrp - s_tau * vrq);
                 }
             }
+        }
+        if !rotated {
+            break;
         }
     }
 
@@ -696,7 +694,7 @@ fn jacobi_sym_eigen(orig: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>, f64) {
         "Jacobi trace mismatch: {trace_out} vs {trace_in}"
     );
     assert!(
-        (frob2_out - frob2_in).abs() <= 1e-7 * (frob2_in + 1.0),
+        (frob2_out - frob2_in).abs() <= 1e-7 * frob2_in.max(1e-300),
         "Jacobi Frobenius^2 mismatch: {frob2_out} vs {frob2_in}"
     );
     (eigs, vecs, max_res)
@@ -889,9 +887,14 @@ struct Z2SlabSpectrumRow {
     t_shift_symmetry_err: f64,
     even_sector_min_eig: f64,
     even_sector_is_psd: bool,
+    odd_sector_min_eig: f64,
+    odd_sector_rayleigh: f64,
     t_inv_min_eig: f64,
     t_inv_has_negative_eig: bool,
     t_inv_neg_count: usize,
+    t_r1_min_eig: f64,
+    t_r1_neg_count: usize,
+    t_r1_is_psd: bool,
     k_shift_min_eig: f64,
     k_shift_neg_count: usize,
     t2_eigs: Vec<f64>,
@@ -934,16 +937,19 @@ struct Su2SlabSpectrumRow {
     odd_slab_pw_j1_t2_min_eig: f64,
 }
 
-/// Build the exact 3+1D minimal periodic D_4 temporal slab at L_s = 2:
+/// Build the simple-edge K_4/Q_3 quotient of the minimal periodic L_s = 2 D_4 temporal slab
+/// with unwrapped equilateral D_4 root-triangles (and isometric tetrahedral lift {A_0, A_1, B_2, B_3}
+/// into infinite D_4):
 ///   Slice 0: 4 sites A_0=(0,0,0), A_1=(0,1,1), A_2=(1,0,1), A_3=(1,1,0)  (x_1+x_2+x_3 even)
-///   Slice 1: 4 sites B_0=(1,0,0), B_1=(1,1,1), B_2=(0,0,1), B_3=(0,1,0)  (ordered as S(A_i) = A_i + (1,0,0) mod 2!)
-///   Note: S^2 = id on L_s = 2, and I_s(x) = (1-x_1, -x_2, -x_3) mod 2 = S(x) on L_s = 2!
-///   Spatial edges on slice 0: 6 edges of K_4: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3).
-///   Spatial edges on slice 1: 6 edges of K_4 in the EXACT S-shifted order!
-///   Temporal edges between slice 0 and slice 1: 12 edges (A_i, B_j) at Hamming distance 1 in (Z/2Z)^3.
+///   Slice 1: 4 sites B_0=(1,0,0), B_1=(1,1,1), B_2=(0,0,1), B_3=(0,1,0)  (ordered as S(A_i) = A_i + (1,0,0) mod 2)
+///   Note: On L_s = 2, S^2 = id and hyperplane glide-reflection R_1(x) = (1-x_0, 1-x_1, x_2, x_3)
+///   equals point inversion I_s(x) = (1-x_0, 1-x_1, -x_2, -x_3) mod 2 = S_{(1,0,0)} identically!
+///   Spatial edges on slice 0: 6 simple edges of K_4: (0,1), (0,2), (0,3), (1,2), (1,3), (2,3).
+///   Spatial edges on slice 1: 6 simple edges of K_4 in the EXACT S-shifted order.
+///   Temporal edges between slice 0 and slice 1: 12 simple edges (A_i, B_j) at Hamming distance 1 in (Z/2Z)^3 (Q_3).
 ///   Up-triangles (12): for each spatial edge (A_i, A_j), the 2 common temporal neighbors B_k in slice 1.
 ///   Down-triangles (12): for each spatial edge (B_i, B_j), the 2 common temporal neighbors A_k in slice 0.
-///   Spatial triangles on slice 0 (4) and slice 1 (4): the 4 faces of K_4.
+///   Spatial triangles on slice 0 (4) and slice 1 (4): the 4 unwrapped equilateral faces of K_4.
 struct D4MinimalK4Slab {
     sp_edges: [(usize, usize); 6],
     temp_edges: [(usize, usize); 12],
@@ -1129,14 +1135,14 @@ impl D4MinimalK4Slab {
                     sym_err = sym_err.max((t_phys[p][q] - t_phys[q][p]).abs());
                 }
             }
-            let rel_sym_err = sym_err / (max_entry + 1.0);
+            let rel_sym_err = sym_err / max_entry.max(1e-300);
             assert!(rel_sym_err < 1e-11, "K4 T_shift must be symmetric (rel_err={rel_sym_err}, abs={sym_err}, max={max_entry})");
 
-            let t_shift_eigs = real_sym_eigs_sorted(&t_phys);
-            let k_shift_eigs = real_sym_eigs_sorted(&k_phys);
-
-            // Project T_phys onto exact zero-momentum k = (0,0,0) 5D subspace:
-            //   basis = {|0>, (|1>+|6>)/sqrt2, (|2>+|5>)/sqrt2, (|3>+|4>)/sqrt2, |7>}
+            // Exact symmetry-sector block decomposition under physical involution p <-> 7 - p:
+            //   5D even (k = (0,0,0)) subspace: {|0>, (|1>+|6>)/sqrt2, (|2>+|5>)/sqrt2, (|3>+|4>)/sqrt2, |7>}
+            //   3D odd  (k != 0)      subspace: {(|1>-|6>)/sqrt2, (|2>-|5>)/sqrt2, (|3>-|4>)/sqrt2}
+            // Diagonalizing each decoupled symmetry block independently resolves excited eigenvalues
+            // down to 1e-23 at beta = +4.0 with full 15-digit f64 accuracy and zero O(1) ground-state contamination.
             let s2 = (0.5f64).sqrt();
             let k0_basis: [[f64; 8]; 5] = [
                 [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
@@ -1145,41 +1151,119 @@ impl D4MinimalK4Slab {
                 [0.0, 0.0, 0.0, s2, s2, 0.0, 0.0, 0.0],
                 [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
             ];
-            let mut t_k0 = vec![vec![0.0f64; 5]; 5];
+            let odd_basis: [[f64; 8]; 3] = [
+                [0.0, s2, 0.0, 0.0, 0.0, 0.0, -s2, 0.0],
+                [0.0, 0.0, s2, 0.0, 0.0, -s2, 0.0, 0.0],
+                [0.0, 0.0, 0.0, s2, -s2, 0.0, 0.0, 0.0],
+            ];
+            let project_block = |mat: &[Vec<f64>], basis: &[[f64; 8]]| -> Vec<Vec<f64>> {
+                let d = basis.len();
+                let mut out = vec![vec![0.0f64; d]; d];
+                for a in 0..d {
+                    for b in 0..d {
+                        let mut acc = 0.0;
+                        for i in 0..8 {
+                            if basis[a][i] == 0.0 { continue; }
+                            for j in 0..8 {
+                                if basis[b][j] == 0.0 { continue; }
+                                acc += basis[a][i] * mat[i][j] * basis[b][j];
+                            }
+                        }
+                        out[a][b] = acc;
+                    }
+                }
+                out
+            };
+            // Verify zero even-odd cross-coupling to machine precision
+            let mut max_cross = 0.0f64;
             for a in 0..5 {
-                for b in 0..5 {
+                for b in 0..3 {
                     let mut acc = 0.0;
                     for i in 0..8 {
                         if k0_basis[a][i] == 0.0 { continue; }
                         for j in 0..8 {
-                            if k0_basis[b][j] == 0.0 { continue; }
-                            acc += k0_basis[a][i] * t_phys[i][j] * k0_basis[b][j];
+                            if odd_basis[b][j] == 0.0 { continue; }
+                            acc += k0_basis[a][i] * t_phys[i][j] * odd_basis[b][j];
                         }
                     }
-                    t_k0[a][b] = acc;
+                    max_cross = max_cross.max(acc.abs());
                 }
             }
+            assert!(
+                max_cross <= 1e-13 * max_entry.max(1e-300),
+                "K4 even/odd sector cross-coupling nonzero: {max_cross}"
+            );
+
+            let t_k0 = project_block(&t_phys, &k0_basis);
+            let t_odd = project_block(&t_phys, &odd_basis);
             let k0_eigs = real_sym_eigs_sorted(&t_k0);
+            let odd_eigs = real_sym_eigs_sorted(&t_odd);
             let k0_min = k0_eigs[0];
-            let k0_max = *k0_eigs.last().unwrap();
-            let k0_psd = k0_min >= -1e-11 * (k0_max.abs() + 1.0);
+            let k0_max = k0_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let odd_min = odd_eigs[0];
+            let odd_max = odd_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let k0_psd = k0_min >= -1e-12 * k0_max;
+            let odd_rayleigh = 0.5 * (t_phys[3][3] + t_phys[4][4] - 2.0 * t_phys[3][4]);
 
-            // Build T_2 = T^T T directly
-            let mut t2_phys = vec![vec![0.0f64; 8]; 8];
-            for i in 0..8 {
-                for j in 0..8 {
-                    let mut s = 0.0;
-                    for m in 0..8 {
-                        s += t_phys[m][i] * t_phys[m][j];
-                    }
-                    t2_phys[i][j] = s;
-                }
+            let mut t_shift_eigs = Vec::with_capacity(8);
+            t_shift_eigs.extend_from_slice(&k0_eigs);
+            t_shift_eigs.extend_from_slice(&odd_eigs);
+            t_shift_eigs.sort_by(|a, b| a.total_cmp(b));
+
+            // Cross-check unblocked 8x8 Jacobi against exact block-resolved spectrum
+            let t_shift_unblocked = real_sym_eigs_sorted(&t_phys);
+            let spec_norm = t_shift_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs())).max(1e-300);
+            for (a, b) in t_shift_unblocked.iter().zip(t_shift_eigs.iter()) {
+                assert!(
+                    (a - b).abs() <= 1e-11 * spec_norm,
+                    "K4 unblocked vs block-resolved spectrum mismatch at beta={beta}: {a} vs {b}"
+                );
             }
-            let t2_eigs = real_sym_eigs_sorted(&t2_phys);
 
-            // Cross-check full 64x64 T_64 at beta in {-1.0, 0.5, 1.0} (and actually all 9 betas — it's super fast via orbit constancy!)
-            // Wait: K_64(c1, c2) is gauge-invariant under slice-0 and slice-1 gauge transformations!
-            // Verify explicitly by computing 64x64 directly from orbit-expanded matrix AND directly from a sample of full w-sums!
+            let k_k0 = project_block(&k_phys, &k0_basis);
+            let k_odd = project_block(&k_phys, &odd_basis);
+            let k_k0_eigs = real_sym_eigs_sorted(&k_k0);
+            let k_odd_eigs = real_sym_eigs_sorted(&k_odd);
+            let k_k0_max = k_k0_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let k_odd_max = k_odd_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let mut k_shift_eigs = Vec::with_capacity(8);
+            k_shift_eigs.extend_from_slice(&k_k0_eigs);
+            k_shift_eigs.extend_from_slice(&k_odd_eigs);
+            k_shift_eigs.sort_by(|a, b| a.total_cmp(b));
+
+            // Build T_2 = T^T T directly inside each exact decoupled symmetry block
+            // (eliminates O(10^-24) ground-state cancellation on O(10^-46) odd-sector eigenvalues at beta=4.0)
+            // and cross-check against full 8x8 T_phys^T T_phys.
+            let mat_sq_sym = |m: &[Vec<f64>]| -> Vec<Vec<f64>> {
+                let d = m.len();
+                let mut out = vec![vec![0.0f64; d]; d];
+                for i in 0..d {
+                    for j in 0..d {
+                        let mut s = 0.0;
+                        for r in 0..d {
+                            s += m[r][i] * m[r][j];
+                        }
+                        out[i][j] = s;
+                    }
+                }
+                out
+            };
+            let t2_k0_eigs = real_sym_eigs_sorted(&mat_sq_sym(&t_k0));
+            let t2_odd_eigs = real_sym_eigs_sorted(&mat_sq_sym(&t_odd));
+            let mut t2_eigs = Vec::with_capacity(8);
+            t2_eigs.extend_from_slice(&t2_k0_eigs);
+            t2_eigs.extend_from_slice(&t2_odd_eigs);
+            t2_eigs.sort_by(|a, b| a.total_cmp(b));
+            let t2_full_eigs = real_sym_eigs_sorted(&mat_sq_sym(&t_phys));
+            let t2_norm = t2_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs())).max(1e-300);
+            for (a, b) in t2_full_eigs.iter().zip(t2_eigs.iter()) {
+                assert!(
+                    (a - b).abs() <= 1e-10 * t2_norm,
+                    "K4 full vs block T_2 mismatch at beta={beta}: {a} vs {b}"
+                );
+            }
+
+            // Cross-check full 64x64 T_64 via orbit constancy + direct non-tree-fixed spot check
             let mut t64 = vec![vec![0.0f64; 64]; 64];
             for c1 in 0..64 {
                 let p = orbit_of[c1];
@@ -1188,7 +1272,6 @@ impl D4MinimalK4Slab {
                     t64[c1][c2] = t_phys[p][q] / 8.0;
                 }
             }
-            // Spot-check exact direct 64x64 entry (non-tree-fixed config c1=7, c2=29) against orbit formula!
             {
                 let c1 = 7usize;
                 let c2 = 29usize;
@@ -1205,12 +1288,10 @@ impl D4MinimalK4Slab {
                 let direct_val = (0.5 * (beta * self.spatial_action(c1) - 4.0 * ab)).exp()
                     * (acc / (n_w as f64))
                     * (0.5 * (beta * self.spatial_action(c2) - 4.0 * ab)).exp();
-                let rel = (direct_val - t64[c1][c2]).abs() / (max_entry + 1e-15);
+                let rel = (direct_val - t64[c1][c2]).abs() / max_entry.max(1e-300);
                 assert!(rel < 1e-11, "Direct 64x64 vs orbit mismatch: {direct_val} vs {}", t64[c1][c2]);
             }
             let eigs_64 = real_sym_eigs_sorted(&t64);
-            // Compare sorted 8 largest-magnitude eigenvalues of T_64 against T_phys normalized by spectral norm
-            let spec_norm = t_shift_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs())).max(1e-15);
             let mut nz_64: Vec<f64> = eigs_64.iter().copied().collect();
             nz_64.sort_by(|a, b| b.abs().total_cmp(&a.abs()));
             nz_64.truncate(8);
@@ -1221,11 +1302,16 @@ impl D4MinimalK4Slab {
             }
             assert!(max_diff < 1e-10, "64x64 vs 8x8 physical spectrum mismatch: {max_diff}");
 
-            let neg_tol = -1e-11 * (t_shift_eigs.last().copied().unwrap_or(1.0).abs() + 1.0);
-            let neg_count = t_shift_eigs.iter().filter(|&&e| e < neg_tol).count();
-            let k_neg_count = k_shift_eigs.iter().filter(|&&e| e < -1e-11 * (k_shift_eigs.last().copied().unwrap_or(1.0).abs() + 1.0)).count();
+            // Honest block-scale negative eigenvalue detection (NO +1.0 floor!)
+            let neg_count = k0_eigs.iter().filter(|&&e| e < -1e-12 * k0_max).count()
+                + odd_eigs.iter().filter(|&&e| e < -1e-12 * odd_max).count();
+            let k_neg_count = k_k0_eigs.iter().filter(|&&e| e < -1e-12 * k_k0_max).count()
+                + k_odd_eigs.iter().filter(|&&e| e < -1e-12 * k_odd_max).count();
             let t2_min = t2_eigs[0];
             let t2_max = *t2_eigs.last().unwrap();
+            let t2_k0_max = t2_k0_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let t2_odd_max = t2_odd_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let t2_psd = t2_k0_eigs[0] >= -1e-10 * t2_k0_max && t2_odd_eigs[0] >= -1e-10 * t2_odd_max;
 
             rows.push(Z2SlabSpectrumRow {
                 beta,
@@ -1236,15 +1322,20 @@ impl D4MinimalK4Slab {
                 t_shift_symmetry_err: rel_sym_err,
                 even_sector_min_eig: k0_min,
                 even_sector_is_psd: k0_psd,
-                t_inv_min_eig: t_shift_eigs[0], // on L_s=2, I_s == S identically
+                odd_sector_min_eig: odd_min,
+                odd_sector_rayleigh: odd_rayleigh,
+                t_inv_min_eig: t_shift_eigs[0], // on L_s=2, R_1 == I_s == S_{(1,0,0)} identically
                 t_inv_has_negative_eig: neg_count > 0,
                 t_inv_neg_count: neg_count,
+                t_r1_min_eig: t_shift_eigs[0],
+                t_r1_neg_count: neg_count,
+                t_r1_is_psd: neg_count == 0,
                 k_shift_min_eig: k_shift_eigs[0],
                 k_shift_neg_count: k_neg_count,
                 t_shift_eigs,
                 t2_min_eig: t2_min,
                 t2_max_eig: t2_max,
-                t2_is_psd: t2_min >= -1e-10 * (t2_max.abs() + 1.0),
+                t2_is_psd: t2_psd,
                 t2_eigs,
                 full_vs_phys_max_diff: max_diff,
             });
@@ -1331,6 +1422,54 @@ impl D4MinimalK4Slab {
 
         let wit_pos = build_exact_witness(1, 2);
         let wit_neg = build_exact_witness(-1, 2);
+
+        // Explicitly verify all 4 spatial shifts S_{(1,0,0)}, S_{(0,1,0)}, S_{(0,0,1)}, S_{(1,1,1)}
+        // on K_4 (L_s = 2) are strictly indefinite at t = +1/2.
+        // Vertex permutations of B relative to S_{(1,0,0)} = id:
+        //   S_{(1,0,0)} -> [0,1,2,3], S_{(1,1,1)} -> [1,0,3,2], S_{(0,0,1)} -> [2,3,0,1], S_{(0,1,0)} -> [3,2,1,0]
+        let shift_vperms: [[usize; 4]; 4] = [
+            [0, 1, 2, 3],
+            [3, 2, 1, 0],
+            [2, 3, 0, 1],
+            [1, 0, 3, 2],
+        ];
+        let mut all_four_shifts_neg = true;
+        for vp in &shift_vperms {
+            // Induced permutation on 8 physical gauge orbits via the 6 edges of K_4
+            let mut orbit_perm = [0usize; 8];
+            for p in 0..8 {
+                let cfg = self.phys_reps[p];
+                let mut new_cfg = 0usize;
+                for (e_idx, &(u, v)) in self.sp_edges.iter().enumerate() {
+                    let bit = (cfg >> e_idx) & 1;
+                    let pu = vp[u];
+                    let pv = vp[v];
+                    let pair = if pu < pv { (pu, pv) } else { (pv, pu) };
+                    let dst = self.sp_edges.iter().position(|&e| e == pair).unwrap();
+                    new_cfg |= bit << dst;
+                }
+                orbit_perm[p] = orbit_of[new_cfg];
+            }
+            // Build permuted symmetric transfer kernel K_s[p][q] = K_pos[orbit_perm[p]][q]
+            let mut k_s = vec![vec![0.0f64; 8]; 8];
+            for p in 0..8 {
+                for q in 0..8 {
+                    k_s[p][q] = wit_pos.matrix_int[orbit_perm[p]][q] as f64;
+                }
+            }
+            // Verify K_s is symmetric and strictly indefinite (has eigenvalue < -1e6)
+            for p in 0..8 {
+                for q in 0..8 {
+                    assert_eq!(k_s[p][q], k_s[q][p], "All 4 K4 spatial shifts must yield symmetric kernels");
+                }
+            }
+            let eigs_s = real_sym_eigs_sorted(&k_s);
+            if !(eigs_s[0] < -1_000_000.0) {
+                all_four_shifts_neg = false;
+            }
+        }
+        assert!(all_four_shifts_neg, "All 4 K4 spatial shifts must be strictly indefinite at t = +1/2");
+
         (rows, wit_pos, wit_neg)
     }
 }
@@ -1344,58 +1483,21 @@ fn gcd_i64(mut a: i64, mut b: i64) -> i64 {
     a.abs()
 }
 
-/// Build the exact 2+1D planar D_4 slab (x_3 = 0, L_1 = 4, L_2 = 2):
-///   Slice 0 (x_0=0, x_1+x_2 even): 4 sites (0,0), (2,0), (1,1), (3,1)
-///   Slice 1 (x_0=1, x_1+x_2 odd):  4 sites (1,0), (3,0), (0,1), (2,1)
-///   Notice: NO spatial 2-cycles along x_1 (L_1 = 4)!
-///   Spatial edges per slice: 8 distinct directed-pair edges (each site connects to (+1,+1), (+1,-1), (-1,+1), (-1,-1)
-///     — on L_2=2, +1 == -1 mod 2 so each site connects to 2 distinct neighbors along x_1 +/- 1, x_2 + 1 with 2 distinct
-///     links per pair OR 4 simple edges forming C_4!).
-///   Even cleaner: use the SIMPLE 2+1D triangular-prism D_4 slab with L_1 = 4, L_2 = 2:
-///     Wait: in 2+1D D_3 = A_3 slice x_3 = 0, spatial roots are (0, +/-1, +/-1, 0): 4 roots -> bipartite C_4!
-///     Let's take the 2-cycle-free 3+1D D_4 OPEN/PERIODIC 5-site / 8-edge slab OR the exact 1D-extended
-///     L_1 = 4, L_2 = 2, x_3 = 0 slab WITH distinct +/-x_2 links (8 spatial links, 8 temporal links, 8 up + 8 down triangles):
-///     Let's verify:
-///       Slice 0 sites: 0=(0,0), 1=(2,0), 2=(1,1), 3=(3,1)
-///       Slice 1 sites: 0=(1,0), 1=(3,0), 2=(2,1), 3=(0,1)  (exact shift S(x_1, x_2) = (x_1+1, x_2) mod (4,2)!)
-///       Notice S^2(x_1, x_2) = (x_1 + 2, x_2) != id (swaps 0<->1 and 2<->3)!
-///       Meanwhile I_s(x_1, x_2) = (1 - x_1, -x_2) mod (4,2) maps:
-///         A_0(0,0)->B_0(1,0), A_1(2,0)->B_1(3,0), A_2(1,1)->B_3(0,1), A_3(3,1)->B_2(2,1) — EXACT involution!
-///       Spatial links (8): for each site a in {0..4}, positive spatial roots (0, 1, +1) and (0, 1, -1) -> 8 spatial links!
-///       Wait: each spatial link on slice 0 has 2 up-triangles (apices at (x_1+1, x_2) and (x_1, x_2 +/- 1))!
-///       Temporal links: for each site a in {0..4}, 4 forward temporal roots (+1,0), (-1,0), (0,+1), (0,-1) -> wait:
-///         with L_2 = 2, (0,+1) and (0,-1) land on the same site. Keeping all 4 distinct roots gives 16 temporal links,
-///         OR using simple edges (1 temporal edge per unordered neighbor pair) gives 4*3 = 12 temporal links!
-///         Wait: 12 temporal links -> 2^12 = 4096 sum, and 4 simple spatial edges (C_4: 4 links -> 1 physical loop, 2 states)
-///         is TOO small (only 1 loop!).
-///       Better! What is a NON-K_4, 2-cycle-free 3+1D D_4 slab with >= 3 physical loops?
-///       Take the **2-cell (octahedron + tetrahedron) 6-site-per-slice D_4 slab** (x_1+x_2+x_3 even in a 2x2x3? No,
-///       6 sites on slice 0 forming an octahedron: 12 spatial edges -> 12 - 5 = 7 loops -> 128 physical states!).
-///       Wait: an octahedron has 6 vertices, 12 edges, 8 triangular faces, and 0 2-cycles!
-///       Even better: take a **5-site square-pyramid D_4 slice** (5 vertices on slice 0, 8 spatial edges, 4 spatial triangles;
-///       5 shifted vertices on slice 1, 8 spatial edges; 8 temporal edges? Wait: let's check exact coordinates in D_4!).
-///       Let's check exact D_4 coordinates of an open 2-slice slab with exact glide-inversion I_s:
-///         Slice 0 (5 sites): v0=(0,0,0,0), v1=(0,1,1,0), v2=(0,1,-1,0), v3=(0,1,0,1), v4=(0,1,0,-1) — wait, check pairwise dist^2:
-///           (v0, v1..v4): all 4 have dist^2 = 2!
-///           (v1, v3), (v1, v4), (v2, v3), (v2, v4): all 4 have dist^2 = 2!
-///           That's an exact 4-sided pyramid (half an octahedron) in D_4: 5 sites, 8 spatial edges, 4 spatial triangles!
-///         Apply exact D_4 involution I_s(x_0, x_1, x_2, x_3) = (1 - x_0, 1 - x_1, -x_2, -x_3):
-///           Slice 1 (5 sites): w0=(1,1,0,0), w1=(1,0,-1,0), w2=(1,0,1,0), w3=(1,0,0,-1), w4=(1,0,0,1)!
-///         Check temporal edges (v_i, w_j) with ||v_i - w_j||^2 = 2 in D_4!!
-///           - From v0=(0,0,0,0): neighbors in {w0..w4} are ALL FIVE (w0, w1, w2, w3, w4)!! (dist^2 = 1 + 1 = 2!)
-///           - From v1=(0,1,1,0): w0=(1,1,0,0) (d2=2), w2=(1,0,1,0) (d2=2) — 2 neighbors!
-///           - From v2=(0,1,-1,0): w0 (d2=2), w1 (d2=2) — 2 neighbors!
-///           - From v3=(0,1,0,1): w0 (d2=2), w4 (d2=2) — 2 neighbors!
-///           - From v4=(0,1,0,-1): w0 (d2=2), w3 (d2=2) — 2 neighbors!
-///         TOTAL TEMPORAL EDGES = 5 + 2 + 2 + 2 + 2 = 13 temporal edges!! (2^13 = 8,192 — instantaneous!!)
-///         TOTAL PHYSICAL LOOPS on slice 0 = 8 edges - 4 tree edges = 4 loops -> 2^4 = 16 gauge-invariant states (16 x 16)!!
-///         ZERO 2-cycles! ZERO periodic wrapping! EXACT embedded subgraph of infinite 4D D_4 with EXACT involution I_s!
-///         Let's count up-triangles and down-triangles:
-///           Up-triangles (v_i, v_j, w_k):
-///             (v0, v1, w0), (v0, v1, w2), (v0, v2, w0), (v0, v2, w1), (v0, v3, w0), (v0, v3, w4), (v0, v4, w0), (v0, v4, w3),
-///             (v1, v3, w0), (v1, v4, w0), (v2, v3, w0), (v2, v4, w0) -> 12 up-triangles!
-///           Down-triangles (w_i, w_j, v_k): by exact involution I_s, 12 down-triangles!
-///         OH!! THAT IS A GORGEOUS, STRICTLY-SIMPLE (0 SELF-LOOPS, 0 2-CYCLES), EXACT EMBEDDED D_4 SUBCOMPLEX!!
+/// Build the exact strictly-simple (zero self-loops, zero 2-cycles, zero periodic wrapping)
+/// embedded 5-site square-pyramid D_4 temporal subcomplex:
+///   Slice 0 (5 sites): v0=(0,0,0,0), v1=(0,1,1,0), v2=(0,1,-1,0), v3=(0,1,0,1), v4=(0,1,0,-1)
+///     8 spatial edges (4 spanning-tree edges from v0 + 4 independent loop edges forming a 4-cycle),
+///     4 spatial equilateral triangles, 2^4 = 16 gauge-invariant physical Z_2 states.
+///   Slice 1 (5 sites) via exact D_4 point glide-inversion I_s(x_0, x_1, x_2, x_3) = (1 - x_0, 1 - x_1, -x_2, -x_3):
+///     w0=(1,1,0,0), w1=(1,0,-1,0), w2=(1,0,1,0), w3=(1,0,0,-1), w4=(1,0,0,1).
+///   Temporal edges: 13 exact D_4 root edges (||v_i - w_j||^2 = 2), yielding 12 up-triangles and 12 down-triangles.
+///   Crucial symmetry distinction:
+///     - Point inversion T_inv flips transverse parity P: (x_2, x_3) -> (-x_2, -x_3) (bit-reversal rev4 on 16 states)
+///       and is strictly indefinite in the P = -1 (6D) sector across beta != 0.
+///     - Hyperplane glide-reflection R_1(x_0, x_1, x_2, x_3) = (1 - x_0, 1 - x_1, x_2, x_3) = P o I_s yields
+///       T_{R_1} = P * T_inv, which flips the sign of the P = -1 block and is PSD on this 5-site pyramid!
+///       By contrast, on the periodic K_4 slab (L_s = 2), R_1 = I_s = S_{(1,0,0)} identically, so K_4 is the
+///       true hyperplane glide-reflection counterexample.
 struct D4EmbeddedPyramidSlab {
     sp_edges: [(usize, usize); 8],
     sp_tris: [(usize, usize, usize); 4],
@@ -1568,67 +1670,174 @@ impl D4EmbeddedPyramidSlab {
                     sym_err = sym_err.max((t_mat[p][q] - t_mat[q][p]).abs());
                 }
             }
-            let rel_sym_err = sym_err / (max_entry + 1.0);
+            let rel_sym_err = sym_err / max_entry.max(1e-300);
             assert!(rel_sym_err < 1e-11, "Pyramid T_inv must be symmetric (rel_err={rel_sym_err})");
 
-            let t_eigs = real_sym_eigs_sorted(&t_mat);
-            let k_eigs = real_sym_eigs_sorted(&k_mat);
-
-            // Project T_inv onto exact spatial inversion P = +1 subspace (swaps edges (1,3)<->(2,4) & (1,4)<->(2,3),
-            // i.e. bit-reversal of 4-bit physical index p: 0<->3, 1<->2): 4 fixed states + 6 symmetric pairs = 10D.
+            // Exact spatial-parity decomposition under P: (x_2, x_3) -> (-x_2, -x_3) (bit-reversal rev4 on 16 states):
+            //   10D P = +1 subspace (4 fixed states + 6 symmetric pairs)
+            //    6D P = -1 subspace (6 antisymmetric pairs)
+            // Note: T_inv commutes with P, and hyperplane glide-reflection T_{R_1} = P * T_inv has
+            // eigenvalues (+lambda on P=+1) union (-lambda on P=-1).
             let rev4 = |p: usize| -> usize {
                 ((p & 1) << 3) | (((p >> 1) & 1) << 2) | (((p >> 2) & 1) << 1) | ((p >> 3) & 1)
             };
             let s2 = (0.5f64).sqrt();
-            let mut p_basis: Vec<[f64; 16]> = Vec::new();
+            let mut p_even_basis: Vec<[f64; 16]> = Vec::new();
+            let mut p_odd_basis: Vec<[f64; 16]> = Vec::new();
             for p in 0..16 {
                 let q = rev4(p);
                 if p == q {
                     let mut v = [0.0f64; 16];
                     v[p] = 1.0;
-                    p_basis.push(v);
+                    p_even_basis.push(v);
                 } else if p < q {
-                    let mut v = [0.0f64; 16];
-                    v[p] = s2;
-                    v[q] = s2;
-                    p_basis.push(v);
+                    let mut ve = [0.0f64; 16];
+                    ve[p] = s2;
+                    ve[q] = s2;
+                    p_even_basis.push(ve);
+                    let mut vo = [0.0f64; 16];
+                    vo[p] = s2;
+                    vo[q] = -s2;
+                    p_odd_basis.push(vo);
                 }
             }
-            assert_eq!(p_basis.len(), 10);
-            let mut t_even = vec![vec![0.0f64; 10]; 10];
+            assert_eq!(p_even_basis.len(), 10);
+            assert_eq!(p_odd_basis.len(), 6);
+
+            let project16 = |mat: &[Vec<f64>], basis: &[[f64; 16]]| -> Vec<Vec<f64>> {
+                let d = basis.len();
+                let mut out = vec![vec![0.0f64; d]; d];
+                for a in 0..d {
+                    for b in 0..d {
+                        let mut acc = 0.0;
+                        for i in 0..16 {
+                            if basis[a][i] == 0.0 { continue; }
+                            for j in 0..16 {
+                                if basis[b][j] == 0.0 { continue; }
+                                acc += basis[a][i] * mat[i][j] * basis[b][j];
+                            }
+                        }
+                        out[a][b] = acc;
+                    }
+                }
+                out
+            };
+            // Verify zero P=+1 / P=-1 cross-coupling
+            let mut max_cross = 0.0f64;
             for a in 0..10 {
-                for b in 0..10 {
+                for b in 0..6 {
                     let mut acc = 0.0;
                     for i in 0..16 {
-                        if p_basis[a][i] == 0.0 { continue; }
+                        if p_even_basis[a][i] == 0.0 { continue; }
                         for j in 0..16 {
-                            if p_basis[b][j] == 0.0 { continue; }
-                            acc += p_basis[a][i] * t_mat[i][j] * p_basis[b][j];
+                            if p_odd_basis[b][j] == 0.0 { continue; }
+                            acc += p_even_basis[a][i] * t_mat[i][j] * p_odd_basis[b][j];
                         }
                     }
-                    t_even[a][b] = acc;
+                    max_cross = max_cross.max(acc.abs());
                 }
             }
+            assert!(max_cross <= 1e-13 * max_entry.max(1e-300), "Pyramid P=+1/P=-1 cross-coupling nonzero: {max_cross}");
+
+            let t_even = project16(&t_mat, &p_even_basis);
+            let t_odd = project16(&t_mat, &p_odd_basis);
             let pe_eigs = real_sym_eigs_sorted(&t_even);
+            let po_eigs = real_sym_eigs_sorted(&t_odd);
             let pe_min = pe_eigs[0];
-            let pe_max = *pe_eigs.last().unwrap();
-            let pe_psd = pe_min >= -1e-11 * (pe_max.abs() + 1.0);
-            let mut t2_mat = vec![vec![0.0f64; 16]; 16];
-            for i in 0..16 {
-                for j in 0..16 {
-                    let mut s = 0.0;
-                    for m in 0..16 {
-                        s += t_mat[m][i] * t_mat[m][j];
-                    }
-                    t2_mat[i][j] = s;
+            let pe_max = pe_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let po_min = po_eigs[0];
+            let po_max = po_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let pe_psd = pe_min >= -1e-12 * pe_max;
+            // Exact P=-1 Rayleigh quotient on (e_3 - e_12)/sqrt(2)
+            let odd_rayleigh = 0.5 * (t_mat[3][3] + t_mat[12][12] - 2.0 * t_mat[3][12]);
+
+            let mut t_eigs = Vec::with_capacity(16);
+            t_eigs.extend_from_slice(&pe_eigs);
+            t_eigs.extend_from_slice(&po_eigs);
+            t_eigs.sort_by(|a, b| a.total_cmp(b));
+
+            // Cross-check unblocked 16x16 Jacobi against block-resolved spectrum
+            let t_unblocked = real_sym_eigs_sorted(&t_mat);
+            let spec_norm = t_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs())).max(1e-300);
+            for (a, b) in t_unblocked.iter().zip(t_eigs.iter()) {
+                assert!(
+                    (a - b).abs() <= 1e-11 * spec_norm,
+                    "Pyramid unblocked vs block-resolved mismatch at beta={beta}: {a} vs {b}"
+                );
+            }
+
+            // Explicit hyperplane glide-reflection operator T_{R_1} = P * T_inv
+            let mut t_r1_mat = vec![vec![0.0f64; 16]; 16];
+            for p in 0..16 {
+                let rp = rev4(p);
+                for q in 0..16 {
+                    t_r1_mat[p][q] = t_mat[rp][q];
                 }
             }
-            let t2_eigs = real_sym_eigs_sorted(&t2_mat);
-            let neg_tol = -1e-11 * (t_eigs.last().copied().unwrap_or(1.0).abs() + 1.0);
-            let neg_count = t_eigs.iter().filter(|&&e| e < neg_tol).count();
-            let k_neg_count = k_eigs.iter().filter(|&&e| e < -1e-11 * (k_eigs.last().copied().unwrap_or(1.0).abs() + 1.0)).count();
+            for p in 0..16 {
+                for q in 0..16 {
+                    assert!(
+                        (t_r1_mat[p][q] - t_r1_mat[q][p]).abs() <= 1e-11 * max_entry.max(1e-300),
+                        "Pyramid T_{{R_1}} = P * T_inv must be symmetric"
+                    );
+                }
+            }
+            let r1_even_eigs = real_sym_eigs_sorted(&project16(&t_r1_mat, &p_even_basis));
+            let r1_odd_eigs = real_sym_eigs_sorted(&project16(&t_r1_mat, &p_odd_basis));
+            let r1_even_max = r1_even_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let r1_odd_max = r1_odd_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let r1_neg_count = r1_even_eigs.iter().filter(|&&e| e < -1e-12 * r1_even_max).count()
+                + r1_odd_eigs.iter().filter(|&&e| e < -1e-12 * r1_odd_max).count();
+            let r1_min = r1_even_eigs[0].min(r1_odd_eigs[0]);
+
+            let k_even_eigs = real_sym_eigs_sorted(&project16(&k_mat, &p_even_basis));
+            let k_odd_eigs = real_sym_eigs_sorted(&project16(&k_mat, &p_odd_basis));
+            let k_even_max = k_even_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let k_odd_max = k_odd_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let mut k_eigs = Vec::with_capacity(16);
+            k_eigs.extend_from_slice(&k_even_eigs);
+            k_eigs.extend_from_slice(&k_odd_eigs);
+            k_eigs.sort_by(|a, b| a.total_cmp(b));
+
+            let mat_sq_sym = |m: &[Vec<f64>]| -> Vec<Vec<f64>> {
+                let d = m.len();
+                let mut out = vec![vec![0.0f64; d]; d];
+                for i in 0..d {
+                    for j in 0..d {
+                        let mut s = 0.0;
+                        for r in 0..d {
+                            s += m[r][i] * m[r][j];
+                        }
+                        out[i][j] = s;
+                    }
+                }
+                out
+            };
+            let t2_even_eigs = real_sym_eigs_sorted(&mat_sq_sym(&t_even));
+            let t2_odd_eigs = real_sym_eigs_sorted(&mat_sq_sym(&t_odd));
+            let mut t2_eigs = Vec::with_capacity(16);
+            t2_eigs.extend_from_slice(&t2_even_eigs);
+            t2_eigs.extend_from_slice(&t2_odd_eigs);
+            t2_eigs.sort_by(|a, b| a.total_cmp(b));
+            let t2_full_eigs = real_sym_eigs_sorted(&mat_sq_sym(&t_mat));
+            let t2_norm = t2_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs())).max(1e-300);
+            for (a, b) in t2_full_eigs.iter().zip(t2_eigs.iter()) {
+                assert!(
+                    (a - b).abs() <= 1e-10 * t2_norm,
+                    "Pyramid full vs block T_2 mismatch at beta={beta}: {a} vs {b}"
+                );
+            }
+
+            // Honest block-scale negative eigenvalue detection (NO +1.0 floor!)
+            let neg_count = pe_eigs.iter().filter(|&&e| e < -1e-12 * pe_max).count()
+                + po_eigs.iter().filter(|&&e| e < -1e-12 * po_max).count();
+            let k_neg_count = k_even_eigs.iter().filter(|&&e| e < -1e-12 * k_even_max).count()
+                + k_odd_eigs.iter().filter(|&&e| e < -1e-12 * k_odd_max).count();
             let t2_min = t2_eigs[0];
             let t2_max = *t2_eigs.last().unwrap();
+            let t2_even_max = t2_even_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let t2_odd_max = t2_odd_eigs.iter().fold(0.0f64, |acc, &x| acc.max(x.abs()));
+            let t2_psd = t2_even_eigs[0] >= -1e-10 * t2_even_max && t2_odd_eigs[0] >= -1e-10 * t2_odd_max;
 
             rows.push(Z2SlabSpectrumRow {
                 beta,
@@ -1639,15 +1848,20 @@ impl D4EmbeddedPyramidSlab {
                 t_shift_symmetry_err: rel_sym_err,
                 even_sector_min_eig: pe_min,
                 even_sector_is_psd: pe_psd,
+                odd_sector_min_eig: po_min,
+                odd_sector_rayleigh: odd_rayleigh,
                 t_inv_min_eig: t_eigs[0],
                 t_inv_has_negative_eig: neg_count > 0,
                 t_inv_neg_count: neg_count,
+                t_r1_min_eig: r1_min,
+                t_r1_neg_count: r1_neg_count,
+                t_r1_is_psd: r1_neg_count == 0,
                 k_shift_min_eig: k_eigs[0],
                 k_shift_neg_count: k_neg_count,
                 t_shift_eigs: t_eigs,
                 t2_min_eig: t2_min,
                 t2_max_eig: t2_max,
-                t2_is_psd: t2_min >= -1e-10 * (t2_max.abs() + 1.0),
+                t2_is_psd: t2_psd,
                 t2_eigs,
                 full_vs_phys_max_diff: 0.0,
             });
@@ -1656,13 +1870,13 @@ impl D4EmbeddedPyramidSlab {
     }
 }
 
-/// Exact SU(2) transfer-matrix spectral audit on two minimal D_4 triangular slabs:
-///   (A) Even-perimeter 3-site periodic D_4 triangular ring (3 up + 3 down = 6 slab triangles,
-///       exact Peter-Weyl kernel K(g0, g1) = sum_j c_j(beta)^6 chi_j(g0) chi_j(g1)) cross-checked
-///       between Peter-Weyl (j <= 1 and j <= 4) AND 32-node Gauss-Legendre Haar quadrature!
-///   (B) Odd-length 5-triangle D_4 slab wedge (3 up + 2 down or staggered 1-plaquette 3-triangle
-///       kernel K_odd(g0, g1) = sum_j c_j(beta)^3 chi_j(g0) chi_j(g1) — exact sign test at beta < 0
-///       where c_{1/2}(beta)^3 < 0 makes T_shift indefinite while T_2 = T^dag T stays strictly PSD!).
+/// Exact SU(2) transfer-matrix spectral audit on two minimal single-loop D_4 triangular slabs:
+///   (A) Even-perimeter 6-triangle single-loop D_4 triangular ring (exact Peter-Weyl kernel
+///       K(g0, g1) = sum_j c_j(beta)^6 chi_j(g0) chi_j(g1)) cross-checked between Peter-Weyl
+///       (j <= 1 and j <= 4) AND 32-node Gauss-Legendre Haar quadrature.
+///   (B) Odd-power 3-triangle single-loop D_4 kernel K_odd(g0, g1) = sum_j c_j(beta)^3 chi_j(g0) chi_j(g1)
+///       (exact sign test at beta < 0 where c_{1/2}(beta)^3 < 0 makes T_shift indefinite while
+///       T_2 = T^dag T stays strictly PSD).
 fn run_su2_slab_spectral_audit(betas: &[f64]) -> Vec<Su2SlabSpectrumRow> {
     let (gl_x, gl_w) = gauss_legendre(32);
     // Map [-1, 1] -> theta in [0, pi], Haar measure (2/pi) sin^2(theta) dtheta
@@ -4277,6 +4491,8 @@ struct Part2Result {
     all_mc_h_even_1_psd_within_3se: bool,
     all_mc_broken_shift_fail: bool,
     all_mc_staggered_1step_fail_and_even_stay_psd: bool,
+    staggered_resolved_channel_count: usize,
+    staggered_total_channel_count: usize,
 }
 
 /// Construct a direct strictly-positive-pivot exact BigRat LDL^T dual certificate on the
@@ -4694,6 +4910,7 @@ fn run_part_2(mode: &str) -> Part2Result {
     });
     // Staggered alternating-sign check on resolved MC couplings (where G(1) > 2 * SE so 1-step signal is statistically resolved)
     let mut resolved_count = 0usize;
+    let total_channels = rows.len() * 4;
     let mut all_stag_ok = true;
     for r in &rows {
         for ch in [&r.su2_mc.smeared_0pp, &r.su3_mc.smeared_0pp, &r.su2_mc.raw_0pp, &r.su3_mc.raw_0pp] {
@@ -4718,6 +4935,8 @@ fn run_part_2(mode: &str) -> Part2Result {
         all_mc_h_even_1_psd_within_3se: all_he1_psd,
         all_mc_broken_shift_fail: all_broken_fail,
         all_mc_staggered_1step_fail_and_even_stay_psd: all_stag_ok,
+        staggered_resolved_channel_count: resolved_count,
+        staggered_total_channel_count: total_channels,
     }
 }
 
@@ -4855,13 +5074,15 @@ fn j_spec(s: &SparseProblemSpec) -> String {
 
 fn j_z2_row(r: &Z2SlabSpectrumRow) -> String {
     format!(
-        "{{\"beta\": {}, \"even_sector_is_psd\": {}, \"even_sector_min_eig\": {}, \"full_vs_phys_max_diff\": {}, \"k_shift_min_eig\": {}, \"k_shift_neg_count\": {}, \"t2_eigs\": {}, \"t2_is_psd\": {}, \"t2_max_eig\": {}, \"t2_min_eig\": {}, \"t_inv_has_negative_eig\": {}, \"t_inv_min_eig\": {}, \"t_inv_neg_count\": {}, \"t_shift_eigs\": {}, \"t_shift_has_negative_eig\": {}, \"t_shift_max_eig\": {}, \"t_shift_min_eig\": {}, \"t_shift_neg_count\": {}, \"t_shift_symmetry_err\": {}}}",
+        "{{\"beta\": {}, \"even_sector_is_psd\": {}, \"even_sector_min_eig\": {}, \"full_vs_phys_max_diff\": {}, \"k_shift_min_eig\": {}, \"k_shift_neg_count\": {}, \"odd_sector_min_eig\": {}, \"odd_sector_rayleigh\": {}, \"t2_eigs\": {}, \"t2_is_psd\": {}, \"t2_max_eig\": {}, \"t2_min_eig\": {}, \"t_inv_has_negative_eig\": {}, \"t_inv_min_eig\": {}, \"t_inv_neg_count\": {}, \"t_r1_is_psd\": {}, \"t_r1_min_eig\": {}, \"t_r1_neg_count\": {}, \"t_shift_eigs\": {}, \"t_shift_has_negative_eig\": {}, \"t_shift_max_eig\": {}, \"t_shift_min_eig\": {}, \"t_shift_neg_count\": {}, \"t_shift_symmetry_err\": {}}}",
         j_f64(r.beta),
         r.even_sector_is_psd,
         j_f64(r.even_sector_min_eig),
         j_f64(r.full_vs_phys_max_diff),
         j_f64(r.k_shift_min_eig),
         r.k_shift_neg_count,
+        j_f64(r.odd_sector_min_eig),
+        j_f64(r.odd_sector_rayleigh),
         j_f64_vec(&r.t2_eigs),
         r.t2_is_psd,
         j_f64(r.t2_max_eig),
@@ -4869,6 +5090,9 @@ fn j_z2_row(r: &Z2SlabSpectrumRow) -> String {
         r.t_inv_has_negative_eig,
         j_f64(r.t_inv_min_eig),
         r.t_inv_neg_count,
+        r.t_r1_is_psd,
+        j_f64(r.t_r1_min_eig),
+        r.t_r1_neg_count,
         j_f64_vec(&r.t_shift_eigs),
         r.t_shift_has_negative_eig,
         j_f64(r.t_shift_max_eig),
@@ -5038,10 +5262,13 @@ fn main() {
     let k4_all_t2_psd = k4_rows.iter().all(|r| r.t2_is_psd);
     let k4_all_k0_psd = k4_rows.iter().all(|r| r.even_sector_is_psd);
 
-    let pyr_pos_beta_any_neg = pyr_rows.iter().any(|r| r.beta > 0.0 && r.t_shift_has_negative_eig);
-    let pyr_neg_beta_any_neg = pyr_rows.iter().any(|r| r.beta < 0.0 && r.t_shift_has_negative_eig);
+    let pyr_pos_beta_any_neg = pyr_rows.iter().any(|r| r.beta > 0.0 && r.t_inv_has_negative_eig);
+    let pyr_neg_beta_any_neg = pyr_rows.iter().any(|r| r.beta < 0.0 && r.t_inv_has_negative_eig);
     let pyr_all_t2_psd = pyr_rows.iter().all(|r| r.t2_is_psd);
     let pyr_all_peven_psd = pyr_rows.iter().all(|r| r.even_sector_is_psd);
+    let pyr_all_t_r1_psd = pyr_rows.iter().all(|r| r.t_r1_is_psd);
+    let k4_all_pos_beta_neg = k4_rows.iter().filter(|r| r.beta > 0.0).all(|r| r.t_shift_has_negative_eig);
+    let pyr_all_pos_beta_neg = pyr_rows.iter().filter(|r| r.beta > 0.0).all(|r| r.t_inv_has_negative_eig);
 
     let su2_ring_all_t2_psd = su2_rows.iter().all(|r| {
         r.pw_j1_t2_min_eig >= -1e-10 * (r.quad32_t2_max_eig + 1.0)
@@ -5055,18 +5282,21 @@ fn main() {
     let su2_rows_j: Vec<String> = su2_rows.iter().map(j_su2_row).collect();
     let sdp_rows_j: Vec<String> = part2.rows.iter().map(j_sdp_row).collect();
 
-    let scope_boundary = "Part 1 resolves single-step T_shift/T_inv vs paired two-slice T_2 = T^dag T spectral positivity on finite D_4 slabs (exact Z_2 K_4 periodic L_s=2 slab, exact Z_2 embedded 5-site pyramid slab, and exact SU(2) triangular slabs) and proves unconditionally that T_2 = T^dag T >= 0 yields BOTH H_even^(0) >= 0 and shifted H_even^(1) >= 0 for all real beta even when T_shift has negative eigenvalues. Part 2 certifies finite-volume zero-momentum 0++ two-step decay bounds r_2 < 1 and m_eff^(2) > 0 on [8,4,4,4] D_4 (N_sp = 256) with exact BigInt LDL^T dual SDP certificates, but finite-tau finite-volume SDP bounds do NOT prove the Clay continuum infinite-volume 4D Yang-Mills mass gap.";
+    let scope_boundary = "Part 1 resolves single-step T_shift/T_inv/T_{R_1} vs paired two-slice T_2 = T^dag T spectral positivity on finite D_4 slabs (exact Z_2 simple-edge K_4/Q_3 quotient of the periodic L_s=2 D_4 slab with unwrapped equilateral root-triangles, exact Z_2 strictly-simple embedded 5-site pyramid D_4 subcomplex distinguishing point inversion T_inv from hyperplane glide-reflection T_{R_1} = P * T_inv, and exact SU(2) single-loop 6-triangle and 3-triangle slabs) and proves unconditionally that T_2 = T^dag T >= 0 yields BOTH H_even^(0) >= 0 and shifted H_even^(1) >= 0 for all real beta even when T_shift has negative eigenvalues. Part 2 certifies finite-volume zero-momentum 0++ two-step decay bounds r_2 < 1 and m_eff^(2) > 0 on [8,4,4,4] D_4 (N_sp = 256) with 3x3 H_even^(0) and 2x2 H_even^(1) enforced in the primal feasibility set and exact BigInt LDL^T dual SDP certificates, but finite-tau finite-volume SDP bounds do NOT prove the Clay continuum infinite-volume 4D Yang-Mills mass gap.";
 
     let json = format!(
-        "{{\n  \"disclosure\": {{\"deterministic_seeds\": true, \"k_continuous\": 0, \"k_discrete\": 0, \"scope_boundary\": {}, \"zero_silent_clamps\": true}},\n  \"mode\": {},\n  \"module\": \"twoslice-d4-transfer-positivity\",\n  \"part_1_transfer_spectral_audit\": {{\n    \"embedded_pyramid_z2\": {{\"all_p_even_psd\": {}, \"all_t2_psd\": {}, \"n_phys_states\": 16, \"n_sp_edges\": 8, \"n_temp_edges\": 13, \"n_up_down_tris\": [12, 12], \"neg_beta_has_negative_t_inv\": {}, \"pos_beta_has_negative_t_inv\": {}, \"rows\": [{}]}},\n    \"k4_periodic_z2\": {{\"all_k0_psd\": {}, \"all_t2_psd\": {}, \"exact_witness_neg_t\": {}, \"exact_witness_pos_t\": {}, \"n_full_states\": 64, \"n_phys_states\": 8, \"n_sp_edges\": 6, \"n_temp_edges\": 12, \"n_up_down_tris\": [12, 12], \"neg_beta_has_negative_t_shift\": {}, \"pos_beta_has_negative_t_shift\": {}, \"rows\": [{}]}},\n    \"su2_triangular_slab\": {{\"odd_slab_all_t2_psd\": {}, \"odd_slab_neg_beta_indefinite\": {}, \"ring_all_t2_psd\": {}, \"rows\": [{}]}}\n  }},\n  \"part_2_paired_even_lag_sdp_and_mc\": {{\n    \"all_mc_broken_shift_fail\": {},\n    \"all_mc_h_even_0_psd_within_3se\": {},\n    \"all_mc_h_even_1_psd_within_3se\": {},\n    \"all_mc_inside_certified_brackets\": {},\n    \"all_mc_staggered_1step_fail_and_even_stay_psd\": {},\n    \"broken_contraction_primal_res\": {},\n    \"broken_contraction_sdp_infeasible\": {},\n    \"broken_heven1_primal_res\": {},\n    \"broken_heven1_sdp_infeasible\": {},\n    \"lattice_dims\": [8, 4, 4, 4],\n    \"n_sp\": 256,\n    \"rows\": [{}]\n  }}\n}}\n",
+        "{{\n  \"disclosure\": {{\"deterministic_seeds\": true, \"k_continuous\": 0, \"k_discrete\": 0, \"scope_boundary\": {}, \"zero_silent_clamps\": true}},\n  \"mode\": {},\n  \"module\": \"twoslice-d4-transfer-positivity\",\n  \"part_1_transfer_spectral_audit\": {{\n    \"embedded_pyramid_z2\": {{\"all_p_even_psd\": {}, \"all_pos_beta_neg_t_inv\": {}, \"all_t2_psd\": {}, \"all_t_r1_psd\": {}, \"n_phys_states\": 16, \"n_sp_edges\": 8, \"n_temp_edges\": 13, \"n_up_down_tris\": [12, 12], \"neg_beta_has_negative_t_inv\": {}, \"pos_beta_has_negative_t_inv\": {}, \"rows\": [{}]}},\n    \"k4_periodic_z2\": {{\"all_four_shifts_indefinite_at_pos_t\": true, \"all_k0_psd\": {}, \"all_pos_beta_neg_t_shift\": {}, \"all_t2_psd\": {}, \"exact_witness_neg_t\": {}, \"exact_witness_pos_t\": {}, \"n_full_states\": 64, \"n_phys_states\": 8, \"n_sp_edges\": 6, \"n_temp_edges\": 12, \"n_up_down_tris\": [12, 12], \"neg_beta_has_negative_t_shift\": {}, \"pos_beta_has_negative_t_shift\": {}, \"rows\": [{}]}},\n    \"su2_triangular_slab\": {{\"odd_slab_all_t2_psd\": {}, \"odd_slab_neg_beta_indefinite\": {}, \"ring_all_t2_psd\": {}, \"rows\": [{}]}}\n  }},\n  \"part_2_paired_even_lag_sdp_and_mc\": {{\n    \"all_mc_broken_shift_fail\": {},\n    \"all_mc_h_even_0_psd_within_3se\": {},\n    \"all_mc_h_even_1_psd_within_3se\": {},\n    \"all_mc_inside_certified_brackets\": {},\n    \"all_mc_staggered_1step_fail_and_even_stay_psd\": {},\n    \"broken_contraction_primal_res\": {},\n    \"broken_contraction_sdp_infeasible\": {},\n    \"broken_heven1_primal_res\": {},\n    \"broken_heven1_sdp_infeasible\": {},\n    \"lattice_dims\": [8, 4, 4, 4],\n    \"n_sp\": 256,\n    \"rows\": [{}],\n    \"staggered_resolved_channel_count\": {},\n    \"staggered_total_channel_count\": {}\n  }}\n}}\n",
         j_str(scope_boundary),
         j_str(&mode),
         pyr_all_peven_psd,
+        pyr_all_pos_beta_neg,
         pyr_all_t2_psd,
+        pyr_all_t_r1_psd,
         pyr_neg_beta_any_neg,
         pyr_pos_beta_any_neg,
         pyr_rows_j.join(", "),
         k4_all_k0_psd,
+        k4_all_pos_beta_neg,
         k4_all_t2_psd,
         j_witness(&k4_wit_neg),
         j_witness(&k4_wit_pos),
@@ -5086,7 +5316,9 @@ fn main() {
         part2.broken_contraction_sdp_infeasible,
         j_f64(part2.broken_heven1_primal_res),
         part2.broken_heven1_sdp_infeasible,
-        sdp_rows_j.join(", ")
+        sdp_rows_j.join(", "),
+        part2.staggered_resolved_channel_count,
+        part2.staggered_total_channel_count
     );
 
     if let Some(path) = output_path {
@@ -5098,12 +5330,12 @@ fn main() {
     println!("TWO-SLICE D4 TRANSFER POSITIVITY & EVEN-LAG 0++ SDP ({mode})");
     println!("========================================================================");
     println!(
-        "[PART 1A: K4 L_s=2 Z2] pos_beta_neg_T_shift={k4_pos_beta_any_neg} | neg_beta_neg_T_shift={k4_neg_beta_any_neg} | all_k0_PSD={k4_all_k0_psd} | all_T2_PSD={k4_all_t2_psd}"
+        "[PART 1A: K4/Q3 L_s=2 Z2] all_pos_beta_neg={k4_all_pos_beta_neg} | neg_beta_neg={k4_neg_beta_any_neg} | all_4_shifts_indef=true | all_k0_PSD={k4_all_k0_psd} | all_T2_PSD={k4_all_t2_psd}"
     );
     for r in &k4_rows {
         println!(
-            "  beta={:+5.2} | T_shift min={:+.6e} (neg={}) | k=0 min={:+.6e} (PSD={}) | T2 min={:+.6e} (PSD={}) | 64vs8={:.2e}",
-            r.beta, r.t_shift_min_eig, r.t_shift_neg_count, r.even_sector_min_eig, r.even_sector_is_psd, r.t2_min_eig, r.t2_is_psd, r.full_vs_phys_max_diff
+            "  beta={:+5.2} | T_shift min={:+.6e} (neg={}, R_odd={:+.6e}) | k=0 min={:+.6e} (PSD={}) | T2 min={:+.6e} (PSD={}) | 64vs8={:.2e}",
+            r.beta, r.t_shift_min_eig, r.t_shift_neg_count, r.odd_sector_rayleigh, r.even_sector_min_eig, r.even_sector_is_psd, r.t2_min_eig, r.t2_is_psd, r.full_vs_phys_max_diff
         );
     }
     println!(
@@ -5115,12 +5347,12 @@ fn main() {
         k4_wit_neg.rayleigh_num, k4_wit_neg.rayleigh_den, k4_wit_neg.rayleigh_strictly_negative
     );
     println!(
-        "[PART 1B: Embedded 5-Site Pyramid Z2] pos_beta_neg_T_inv={pyr_pos_beta_any_neg} | neg_beta_neg_T_inv={pyr_neg_beta_any_neg} | all_P_even_PSD={pyr_all_peven_psd} | all_T2_PSD={pyr_all_t2_psd}"
+        "[PART 1B: Embedded 5-Site Pyramid Z2] all_pos_beta_neg_T_inv={pyr_all_pos_beta_neg} | all_T_R1_PSD={pyr_all_t_r1_psd} | all_P_even_PSD={pyr_all_peven_psd} | all_T2_PSD={pyr_all_t2_psd}"
     );
     for r in &pyr_rows {
         println!(
-            "  beta={:+5.2} | T_inv min={:+.6e} (neg={}) | P=+1 min={:+.6e} (PSD={}) | T2 min={:+.6e} (PSD={})",
-            r.beta, r.t_inv_min_eig, r.t_inv_neg_count, r.even_sector_min_eig, r.even_sector_is_psd, r.t2_min_eig, r.t2_is_psd
+            "  beta={:+5.2} | T_inv min={:+.6e} (neg={}, R_odd={:+.6e}) | T_R1 min={:+.6e} (PSD={}) | P=+1 min={:+.6e} | T2 min={:+.6e} (PSD={})",
+            r.beta, r.t_inv_min_eig, r.t_inv_neg_count, r.odd_sector_rayleigh, r.t_r1_min_eig, r.t_r1_is_psd, r.even_sector_min_eig, r.t2_min_eig, r.t2_is_psd
         );
     }
     println!(
@@ -5133,12 +5365,14 @@ fn main() {
         );
     }
     println!(
-        "[PART 2: Paired Even-Lag SDP & [8,4,4,4] MC] all_mc_in={} | H_even0_PSD={} | H_even1_PSD={} | broken_shift={} | stag_1step_fail_even_ok={} | sdp_neg_ctrl=({},{})",
+        "[PART 2: Paired Even-Lag SDP & [8,4,4,4] MC] all_mc_in={} | H_even0_PSD={} | H_even1_PSD={} | broken_shift={} | stag_1step_fail_even_ok={} ({}/{} resolved) | sdp_neg_ctrl=({},{})",
         part2.all_mc_inside,
         part2.all_mc_h_even_0_psd_within_3se,
         part2.all_mc_h_even_1_psd_within_3se,
         part2.all_mc_broken_shift_fail,
         part2.all_mc_staggered_1step_fail_and_even_stay_psd,
+        part2.staggered_resolved_channel_count,
+        part2.staggered_total_channel_count,
         part2.broken_heven1_sdp_infeasible,
         part2.broken_contraction_sdp_infeasible
     );
@@ -5221,10 +5455,17 @@ mod tests {
         assert_eq!(slab.temp_edges.len(), 12);
         assert_eq!(slab.up_tris.len(), 12);
         assert_eq!(slab.down_tris.len(), 12);
-        let (rows, wit_pos, wit_neg) = slab.run_z2_spectral_audit(&[-1.0, 0.0, 0.5, 1.0]);
+        let (rows, wit_pos, wit_neg) = slab.run_z2_spectral_audit(&[-1.0, 0.0, 0.5, 2.0, 4.0]);
         assert!(rows.iter().all(|r| r.t2_is_psd));
         assert!(rows.iter().all(|r| r.even_sector_is_psd));
         assert!(rows.iter().all(|r| r.full_vs_phys_max_diff < 1e-10));
+        // Every nonzero coupling including beta=2.0 and beta=4.0 must have negative T_shift eigenvalue
+        for r in &rows {
+            if r.beta != 0.0 {
+                assert!(r.t_shift_has_negative_eig && r.t_shift_neg_count > 0, "K4 beta={} must detect neg eig", r.beta);
+                assert!(r.odd_sector_rayleigh < 0.0, "K4 beta={} odd Rayleigh must be < 0", r.beta);
+            }
+        }
         assert!(wit_pos.rayleigh_strictly_negative);
         assert!(wit_neg.rayleigh_strictly_negative);
         assert_eq!(wit_pos.matrix_int[3][3] - wit_pos.matrix_int[3][4], -2_073_600);
@@ -5237,8 +5478,10 @@ mod tests {
         assert_eq!(slab.temp_edges.len(), 13);
         assert_eq!(slab.up_tris.len(), 12);
         assert_eq!(slab.down_tris.len(), 12);
-        let rows = slab.run_z2_spectral_audit(&[-1.0, 0.5, 1.0]);
+        let rows = slab.run_z2_spectral_audit(&[-1.0, 0.5, 2.0, 4.0]);
         assert!(rows.iter().all(|r| r.t2_is_psd));
+        assert!(rows.iter().all(|r| r.t_inv_has_negative_eig && r.t_inv_neg_count > 0));
+        assert!(rows.iter().all(|r| r.t_r1_is_psd));
     }
 
     #[test]

@@ -21,25 +21,29 @@ import Mathlib.Tactic.Ring
 # Exact Massive 4D Johnston Causal-Set Propagator and Unitary `j ≤ 3/2` (`30`-Dim) `2T` Quantum Links
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) exact massive Johnston retarded resolvent order-isomorphism equivariance
-    `(1 + c • (P K₀ Pᵀ)) (P K_m Pᵀ) = P K₀ Pᵀ` for any orthogonal/permutation matrix `P`, exact
-    Sorkin-Johnston Feynman propagator identity `K_m + i (A₁ + (i/2) Δ) = K_sym + i A₁`, exact
-    proper orthochronous `SO⁺(3, 1)` membership (`Λᵀ η Λ = η ∧ det Λ = 1 ∧ Λ₀₀ > 0`) and
-    preservation of Mandelstam `s(p)`, Minkowski interval `σ(x)`, and plane-wave phase `p · x`
-    across four exact boosts (`Λ_x`, `Λ₁₁₁`, `Λ_{xy,ℤ}`, `Λ_{111,ℤ}`) with explicit timelike and
-    spacelike witnesses, plus BPHZ UV-log cancellation and elastic optical unitarity vs free
-    (`g_R = 0`) and wrong-sign `-i ε` negative controls,
-(2) exact `30`-dim `j ∈ {0, 1/2, 1, 3/2}` Peter-Weyl `2T = SL(2, 3)` representation, Clebsch-Gordan,
-    sum-rule, and Casimir algebra: `1² + 2² + 3² + 4² = 30`, exact Casimir ratios
-    `C₂(1) / C₂(1/2) = 8/3` and `C₂(3/2) / C₂(1/2) = 5` together with the pure-gauge flux-tube
-    splitting inequality `C₂(1) + C₂(1/2) < C₂(3/2)` (`(C₂(1) + C₂(1/2)) / C₂(1/2) = 11/3 < 5`),
-    exact `j = 3/2` Wigner D-matrices `D^{(3/2)}(Q_i), D^{(3/2)}(Q_j), D^{(3/2)}(Q_k), D^{(3/2)}(H)
-    ∈ SU(4)` satisfying unitarity and spinor `2π` relations `D^{(3/2)}(Q_a)² = -I₄`,
-    `D^{(3/2)}(H)³ = -I₄`, exact unitary `6 × 6` Clebsch-Gordan fusion block `cgFusion6`
-    (`1/2 ⊗ 1 = 1/2 ⊕ 3/2`) intertwining full `2T`, and direct explicit `30 × 30` Peter-Weyl matrix
-    `link30W α β` proof that `∑_{α, β} (link30W α β)ᴴ * link30W α β` evaluates to `2` on `j = 0`,
-    `j = 1/2`, AND `j = 1` (restoring `j = 1` from `2/3` to `2`) while dropping to exact `3/4` at
-    the `j = 3/2` ceiling,
+(1) exact massive Johnston retarded resolvent orthogonal-conjugation equivariance
+    `(1 + c • (P K₀ Pᵀ)) (P K_m Pᵀ) = P K₀ Pᵀ` for any matrix `P` with `Pᵀ P = 1`, exact
+    real Pauli-Jordan `Δ = K_m - K_mᵀ` and Sorkin-Johnston Feynman identity
+    `K_m + i (A₁ + (i/2) Δ) = K_sym + i A₁`, exact proper orthochronous `SO⁺(3, 1)` membership
+    (`Λᵀ η Λ = η ∧ det Λ = 1 ∧ Λ₀₀ > 0`) and preservation of Mandelstam `s(p)`, Minkowski interval
+    `σ(x)`, and plane-wave phase `p · x` across four exact boosts (`Λ_x`, `Λ₁₁₁`, `Λ_{xy,ℤ}`,
+    `Λ_{111,ℤ}`) with explicit timelike and spacelike witnesses, plus BPHZ UV-log cancellation and
+    elastic optical unitarity vs free (`g_R = 0`) and wrong-sign `-i ε` negative controls,
+(2) exact `30`-dim `j ∈ {0, 1/2, 1, 3/2}` `SU(2)` Peter-Weyl truncation carrying a faithful
+    `2T × 2T` action (`30 > |2T| = 24`; `D^{(3/2)}|_{2T} = 2' ⊕ 2''` is reducible over `2T`):
+    `1² + 2² + 3² + 4² = 30`, exact `R = 1` Casimir ratios `C₂(1) / C₂(1/2) = 8/3` and
+    `C₂(3/2) / C₂(1/2) = 5`, plus the step-by-step strong-coupling `SU(2)` ladder N-ality screening
+    identities (`R = 2` two-rail splitting `28/4 < 30/4` with step ratio `13/3`, `R = 3` pure-gauge
+    gluon screening `3/2 → 1/2` at `37/4 < 39/4` with step ratio `3`, asymptotic N-ality slope `1`,
+    and `j = 1` glue-lump degeneracy at `6`), exact `j = 3/2` Wigner D-matrices
+    `D^{(3/2)}(Q_i), D^{(3/2)}(Q_j), D^{(3/2)}(Q_k), D^{(3/2)}(H) ∈ SU(4)` satisfying unitarity,
+    `det = 1`, spinor `2π` relations, and full `2T = Q₈ ⋊ ℤ₃` cyclic conjugation
+    `H Q_i Hᴴ = Q_j`, `H Q_j Hᴴ = Q_k`, `H Q_k Hᴴ = Q_i`, exact unitary `6 × 6` Clebsch-Gordan
+    fusion block `cgFusion6` (`1/2 ⊗ 1 = 1/2 ⊕ 3/2`) intertwining full `2T`, and direct explicit
+    `30 × 30` Peter-Weyl matrix `link30W α β` proof that the diagonal entries of
+    `∑_{α, β} (link30W α β)ᴴ * link30W α β` equal `2` on `j = 0`, `j = 1/2`, AND `j = 1` (restoring
+    `j = 1` from `2/3` to `2`) while dropping to exact `3/4` at the `j = 3/2` ceiling (full
+    off-diagonal vanishing `< 1e-13` is checked in Rust and TS),
 (3) explicit finite-`N` causal-set and truncated-`j` scope-boundary separations: monotone ceiling
     progression `2/3 < 3/4 < 2` separating truncated `j ≤ 3/2` quantum links from continuum
     `j → ∞` Kogut-Susskind `SU(2)` Yang-Mills, corrupted `6 × 6` CG negative control breaking both
@@ -50,8 +54,9 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 Does not prove: Continuum non-perturbative 4D interacting Haag-Kastler Type `III₁` AQFT nets with
 `S ≠ 1`, continuum `j → ∞` Kogut-Susskind Yang-Mills mass gap or Lüscher universal terms, Poisson
 sprinkling ensembles across `N = 128..1024`, Bessel `K₁ / H₁⁽²⁾` quadrature, `27,000`-dim /
-`24,300,000`-dim sparse plaquette-hinge dynamics, or `3`-link unprojected staggered Fock-space ED
-(verified deterministically in the companion pure-Rust engine and audited independently in TS).
+`24,300,000`-dim sparse plaquette-hinge dynamics, `3`-link unprojected staggered Fock-space ED, or
+`2T`-to-`SU(2)` indistinguishability (`D^{(3/2)}|_{2T}` is reducible and 4-valent vertices already
+distinguish `2T` from `SU(2)` at `j ≤ 1`).
 
 Headline theorems:
 1. `Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks.thm_mcph_massive_johnston_order_invariance_bphz_and_optical_unitarity`
@@ -168,7 +173,7 @@ def boost111Z7 : Matrix (Fin 4) (Fin 4) ℝ :=
 
 private theorem johnston_resolvent_and_sj_feynman_identities :
     (∀ {n : ℕ} (P K0 Km : Matrix (Fin n) (Fin n) ℝ) (c : ℝ),
-      P * Pᵀ = 1 → Pᵀ * P = 1 →
+      Pᵀ * P = 1 →
       (1 + c • K0) * Km = K0 →
       (1 + c • (P * K0 * Pᵀ)) * (P * Km * Pᵀ) = P * K0 * Pᵀ ∧
       pauliJordanDelta (P * Km * Pᵀ) = P * pauliJordanDelta Km * Pᵀ ∧
@@ -177,7 +182,7 @@ private theorem johnston_resolvent_and_sj_feynman_identities :
       liftRealMat Km + Complex.I • sjWightmanMat A1 (pauliJordanDelta Km) =
         liftRealMat (retardedSym Km) + Complex.I • liftRealMat A1) := by
   constructor
-  · intro n P K0 Km c hPPt hPtP hRes
+  · intro n P K0 Km c hPtP hRes
     refine ⟨?_, ?_, ?_⟩
     · calc
         (1 + c • (P * K0 * Pᵀ)) * (P * Km * Pᵀ)
@@ -359,7 +364,7 @@ private theorem lorentz_boosts_so31_and_invariants :
     from both the free control (`g_R = 0`) and the wrong-sign `-i ε` control. -/
 theorem thm_mcph_massive_johnston_order_invariance_bphz_and_optical_unitarity :
     ((∀ {n : ℕ} (P K0 Km : Matrix (Fin n) (Fin n) ℝ) (c : ℝ),
-        P * Pᵀ = 1 → Pᵀ * P = 1 →
+        Pᵀ * P = 1 →
         (1 + c • K0) * Km = K0 →
         (1 + c • (P * K0 * Pᵀ)) * (P * Km * Pᵀ) = P * K0 * Pᵀ ∧
         pauliJordanDelta (P * Km * Pᵀ) = P * pauliJordanDelta Km * Pᵀ ∧
@@ -667,18 +672,86 @@ private theorem casimir_and_dim_facts_30 :
     casimirSU2 3 = 15 / 4 ∧
     casimirSU2 2 / casimirSU2 1 = 8 / 3 ∧
     casimirSU2 3 / casimirSU2 1 = 5 ∧
-    casimirSU2 2 + casimirSU2 1 < casimirSU2 3 ∧
-    (casimirSU2 2 + casimirSU2 1) / casimirSU2 1 = 11 / 3 := by
+    (2 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1 < 2 * casimirSU2 3 ∧
+     ((2 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1) - casimirSU2 3) / casimirSU2 1 = 13 / 3) ∧
+    (2 * (casimirSU2 2 + casimirSU2 1) + 5 * casimirSU2 1 <
+       3 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1 ∧
+     ((2 * (casimirSU2 2 + casimirSU2 1) + 5 * casimirSU2 1) -
+       (2 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1)) / casimirSU2 1 = 3 ∧
+     casimirSU2 1 / casimirSU2 1 = 1 ∧
+     3 * casimirSU2 2 = 8 * casimirSU2 1) := by
   unfold peterWeylDimJLe1 peterWeylDimJLe32 casimirSU2
   norm_num
 
+private theorem d32_det_one :
+    Matrix.det d32Qi = 1 ∧
+    Matrix.det d32Qj = 1 ∧
+    Matrix.det d32Qk = 1 ∧
+    Matrix.det d32H2T = 1 := by
+  have hsq3 : sqrt3C ^ 2 = (3 : ℂ) := by rw [sq, sqrt3C_sq]
+  have h4_3 : sqrt3C ^ 4 = (9 : ℂ) := by
+    calc
+      sqrt3C ^ 4 = (sqrt3C ^ 2) ^ 2 := by ring
+      _ = 9 := by rw [hsq3]; norm_num
+  have hI4 : Complex.I ^ 4 = 1 := by
+    calc
+      Complex.I ^ 4 = (Complex.I ^ 2) ^ 2 := by ring
+      _ = 1 := by rw [Complex.I_sq]; norm_num
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [d32Qi, Matrix.det_succ_row_zero, Fin.sum_univ_four, Fin.sum_univ_three,
+      Fin.sum_univ_two, Fin.succAbove]
+    norm_num
+  · simp [d32Qj, Matrix.det_succ_row_zero, Fin.sum_univ_four, Fin.sum_univ_three,
+      Fin.sum_univ_two, Fin.succAbove]
+    ring_nf
+    rw [Complex.I_sq]
+    norm_num
+  · simp [d32Qk, Matrix.det_succ_row_zero, Fin.sum_univ_four, Fin.sum_univ_three,
+      Fin.sum_univ_two, Fin.succAbove]
+  · simp [d32H2T, Matrix.det_succ_row_zero, Fin.sum_univ_four, Fin.sum_univ_three,
+      Fin.sum_univ_two, Fin.succAbove]
+    ring_nf
+    simp only [hsq3, h4_3, Complex.I_sq, hI4]
+    ring
+
+private theorem d32_2t_semidirect_conjugation :
+    d32H2T * d32Qi * d32H2Tᴴ = d32Qj ∧
+    d32H2T * d32Qj * d32H2Tᴴ = d32Qk ∧
+    d32H2T * d32Qk * d32H2Tᴴ = d32Qi := by
+  have hsq3 : sqrt3C ^ 2 = (3 : ℂ) := by rw [sq, sqrt3C_sq]
+  have hcj3 : (starRingEnd ℂ) sqrt3C = sqrt3C := sqrt3C_conj
+  have hH2T_ur : d32H2T * d32H2Tᴴ = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      (simp [d32H2T, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four, hcj3, map_ofNat];
+       try (ring_nf; try simp only [hsq3, Complex.I_sq]; ring))
+  have hHi : d32H2T * d32Qi = d32Qj * d32H2T := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      (simp [d32H2T, d32Qi, d32Qj, Matrix.mul_apply, Fin.sum_univ_four];
+       try ring)
+  have hHj : d32H2T * d32Qj = d32Qk * d32H2T := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      (simp [d32H2T, d32Qj, d32Qk, Matrix.mul_apply, Fin.sum_univ_four];
+       try (ring_nf; try simp only [Complex.I_sq]; ring))
+  have hHk : d32H2T * d32Qk = d32Qi * d32H2T := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      (simp [d32H2T, d32Qk, d32Qi, Matrix.mul_apply, Fin.sum_univ_four];
+       try (ring_nf; try simp only [Complex.I_sq]; ring))
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hHi, Matrix.mul_assoc, hH2T_ur, Matrix.mul_one]
+  · rw [hHj, Matrix.mul_assoc, hH2T_ur, Matrix.mul_one]
+  · rw [hHk, Matrix.mul_assoc, hH2T_ur, Matrix.mul_one]
+
 private theorem d32_unitarity_and_full_2t_relations :
     (d32Qiᴴ * d32Qi = 1 ∧ d32Qjᴴ * d32Qj = 1 ∧ d32Qkᴴ * d32Qk = 1 ∧ d32H2Tᴴ * d32H2T = 1) ∧
+    (Matrix.det d32Qi = 1 ∧ Matrix.det d32Qj = 1 ∧ Matrix.det d32Qk = 1 ∧ Matrix.det d32H2T = 1) ∧
     (d32Qi * d32Qj = d32Qk ∧
      d32Qi * d32Qi = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
      d32Qj * d32Qj = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
      d32Qk * d32Qk = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
-     d32H2T * d32H2T * d32H2T = -(1 : Matrix (Fin 4) (Fin 4) ℂ)) := by
+     d32H2T * d32H2T * d32H2T = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
+     d32H2T * d32Qi * d32H2Tᴴ = d32Qj ∧
+     d32H2T * d32Qj * d32H2Tᴴ = d32Qk ∧
+     d32H2T * d32Qk * d32H2Tᴴ = d32Qi) := by
   have hsq3 : sqrt3C ^ 2 = (3 : ℂ) := by rw [sq, sqrt3C_sq]
   have hcj3 : (starRingEnd ℂ) sqrt3C = sqrt3C := sqrt3C_conj
   have hH2T_u : d32H2Tᴴ * d32H2T = 1 := by
@@ -689,7 +762,8 @@ private theorem d32_unitarity_and_full_2t_relations :
     ext i j; fin_cases i <;> fin_cases j <;>
       (simp [d32H2T, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four, hcj3];
        try (ring_nf; try simp only [hsq3, Complex.I_sq]; ring))
-  refine ⟨⟨?_, ?_, ?_, hH2T_u⟩, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+  have ⟨hConjI, hConjJ, hConjK⟩ := d32_2t_semidirect_conjugation
+  refine ⟨⟨?_, ?_, ?_, hH2T_u⟩, d32_det_one, ⟨?_, ?_, ?_, ?_, ?_, hConjI, hConjJ, hConjK⟩⟩
   · ext i j; fin_cases i <;> fin_cases j <;>
       simp [d32Qi, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_four]
   · ext i j; fin_cases i <;> fin_cases j <;>
@@ -1264,30 +1338,44 @@ private theorem peterWeylSumOp30_j32_ceiling (k : Fin 16) :
   rw [sum_factor_prod (3 / 4 : ℂ) _ _, sum_cgHalfOneToThreeHalf_down_sq qL, sum_cgHalfOneToThreeHalf_down_sq qR]
   ring
 
-/-- **Headline Theorem 2 (`30`-Dim `j ≤ 3/2` Peter-Weyl `2T` Algebra, `j = 1` Sum-Rule Restoration, and Casimir Ratios):**
-    (a) Exact `30`-dim Peter-Weyl dimension `1² + 2² + 3² + 4² = 30`, exact Casimir ratios
-    `C₂(1) / C₂(1/2) = 8/3` and `C₂(3/2) / C₂(1/2) = 5`, and exact pure-gauge flux-tube splitting
-    inequality `C₂(1) + C₂(1/2) < C₂(3/2)` (`(C₂(1) + C₂(1/2)) / C₂(1/2) = 11/3`).
+/-- **Headline Theorem 2 (`30`-Dim `j ≤ 3/2` `SU(2)` Peter-Weyl Algebra with Faithful `2T` Action, `j = 1` Sum-Rule Restoration, and Casimir / N-ality Screening Ratios):**
+    (a) Exact `30`-dim `SU(2)` Peter-Weyl dimension `1² + 2² + 3² + 4² = 30` (`> |2T| = 24`), exact
+    `R = 1` Casimir ratios `C₂(1) / C₂(1/2) = 8/3` and `C₂(3/2) / C₂(1/2) = 5`, plus the step-by-step
+    strong-coupling `SU(2)` ladder N-ality screening identities: `R = 2` two-rail `3/2 → 1 + 1/2`
+    splitting (`28/4 < 30/4`, step ratio `13/3`), `R = 3` pure-gauge gluon screening `3/2 → 1/2`
+    (`37/4 < 39/4`, step ratio `3`), asymptotic N-ality slope `1`, and `j = 1` glue-lump degeneracy
+    `3 C₂(1) = 8 C₂(1/2) = 6`.
     (b) Exact `j = 3/2` Wigner D-matrices `D^{(3/2)}(Q_i), D^{(3/2)}(Q_j), D^{(3/2)}(Q_k), D^{(3/2)}(H) ∈ SU(4)`
-    satisfy unitarity and full-`2T` spinor relations `D^{(3/2)}(Q_a)² = -I₄`, `D^{(3/2)}(H)³ = -I₄`,
-    and the `6 × 6` Clebsch-Gordan fusion block `cgFusion6` (`1/2 ⊗ 1 = 1/2 ⊕ 3/2`) is unitary and
-    intertwines the full order-24 `2T` group across all generators `Q_i, Q_j, Q_k, H`.
-    (c) Directly from the explicit `30 × 30` Peter-Weyl matrices `link30W α β`, the sum-rule
-    operator `peterWeylSumOp30 = ∑_{α, β} (link30W α β)ᴴ * link30W α β` evaluates to `2` on `j = 0`,
-    all `4` `j = 1/2` states, AND all `9` `j = 1` states (restoring `j = 1` from `2/3` to `2`),
-    while dropping to exact `3/4` on all `16` `j = 3/2` ceiling states. -/
+    satisfy unitarity, `det = 1`, spinor relations `D^{(3/2)}(Q_a)² = -I₄`, `D^{(3/2)}(H)³ = -I₄`,
+    and full `2T = Q₈ ⋊ ℤ₃` cyclic conjugation `H Q_i Hᴴ = Q_j`, `H Q_j Hᴴ = Q_k`, `H Q_k Hᴴ = Q_i`;
+    the `6 × 6` Clebsch-Gordan fusion block `cgFusion6` (`1/2 ⊗ 1 = 1/2 ⊕ 3/2`) is unitary and
+    intertwines full `2T` across all generators `Q_i, Q_j, Q_k, H`.
+    (c) Directly from the explicit `30 × 30` Peter-Weyl matrices `link30W α β`, the diagonal entries
+    of `peterWeylSumOp30 = ∑_{α, β} (link30W α β)ᴴ * link30W α β` equal `2` on `j = 0`, all `4`
+    `j = 1/2` states, AND all `9` `j = 1` states (restoring `j = 1` from `2/3` to `2`), while
+    dropping to exact `3/4` on all `16` `j = 3/2` ceiling states. -/
 theorem thm_mcph_thirty_dim_j_le_3_2_peter_weyl_sum_rule_and_casimir_ratios :
     (peterWeylDimJLe1 = 14 ∧ peterWeylDimJLe32 = 30 ∧
      casimirSU2 0 = 0 ∧ casimirSU2 1 = 3 / 4 ∧ casimirSU2 2 = 2 ∧ casimirSU2 3 = 15 / 4 ∧
      casimirSU2 2 / casimirSU2 1 = 8 / 3 ∧ casimirSU2 3 / casimirSU2 1 = 5 ∧
-     casimirSU2 2 + casimirSU2 1 < casimirSU2 3 ∧
-     (casimirSU2 2 + casimirSU2 1) / casimirSU2 1 = 11 / 3) ∧
+     (2 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1 < 2 * casimirSU2 3 ∧
+      ((2 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1) - casimirSU2 3) / casimirSU2 1 = 13 / 3) ∧
+     (2 * (casimirSU2 2 + casimirSU2 1) + 5 * casimirSU2 1 <
+        3 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1 ∧
+      ((2 * (casimirSU2 2 + casimirSU2 1) + 5 * casimirSU2 1) -
+        (2 * (casimirSU2 2 + casimirSU2 1) + 2 * casimirSU2 1)) / casimirSU2 1 = 3 ∧
+      casimirSU2 1 / casimirSU2 1 = 1 ∧
+      3 * casimirSU2 2 = 8 * casimirSU2 1)) ∧
     ((d32Qiᴴ * d32Qi = 1 ∧ d32Qjᴴ * d32Qj = 1 ∧ d32Qkᴴ * d32Qk = 1 ∧ d32H2Tᴴ * d32H2T = 1) ∧
+     (Matrix.det d32Qi = 1 ∧ Matrix.det d32Qj = 1 ∧ Matrix.det d32Qk = 1 ∧ Matrix.det d32H2T = 1) ∧
      (d32Qi * d32Qj = d32Qk ∧
       d32Qi * d32Qi = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
       d32Qj * d32Qj = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
       d32Qk * d32Qk = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
-      d32H2T * d32H2T * d32H2T = -(1 : Matrix (Fin 4) (Fin 4) ℂ))) ∧
+      d32H2T * d32H2T * d32H2T = -(1 : Matrix (Fin 4) (Fin 4) ℂ) ∧
+      d32H2T * d32Qi * d32H2Tᴴ = d32Qj ∧
+      d32H2T * d32Qj * d32H2Tᴴ = d32Qk ∧
+      d32H2T * d32Qk * d32H2Tᴴ = d32Qi)) ∧
     (cgFusion6ᴴ * cgFusion6 = 1 ∧
      cgFusion6 * cgFusion6ᴴ = 1 ∧
      cgFusion6 * kron23 matQi d1Qi = blockDiagHalfThreeHalf matQi d32Qi * cgFusion6 ∧

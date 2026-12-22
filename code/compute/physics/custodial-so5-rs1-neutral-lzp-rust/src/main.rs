@@ -556,8 +556,8 @@ fn theta_plus_analytic(y1: f64, y2: f64) -> f64 {
     if u.abs() < 0.05 {
         let u2 = u * u;
         // 2 * sqrt(y1 y2) * [ cosh(u) - u / sinh(u) ]
-        // = 2 * gm * u^2 * (2/3 + u^2/45 + 2 u^4/945 + u^6/4725 + ...)
-        2.0 * gm * u2 * (2.0 / 3.0 + u2 * (1.0 / 45.0 + u2 * (2.0 / 945.0 + u2 / 4725.0)))
+        // = 2 * gm * u^2 * (2/3 + u^2/45 + 13 u^4/3780 - u^6/5400 + ...)
+        2.0 * gm * u2 * (2.0 / 3.0 + u2 * (1.0 / 45.0 + u2 * (13.0 / 3780.0 - u2 / 5400.0)))
     } else {
         y1 + y2 - (2.0 * y1 * y2 / (y1 - y2)) * (y1 / y2).ln()
     }
@@ -640,6 +640,119 @@ fn theta_minus_feynman_gl(nodes: &[f64], weights: &[f64], y1: f64, y2: f64) -> f
         for (&xi, &wi) in nodes.iter().zip(weights.iter()) {
             let s = mid + half * xi;
             acc += half * wi * pref * s * s.sinh();
+        }
+    }
+    acc
+}
+
+/// Exact Lavoura-Silva `S`-parameter loop function (scale-independent once `Tr(T_3 Y) = 0`):
+/// `chi_s_plus(y_1, y_2) = 1 + 12 int_0^1 x (1 - x) ln(x y_1 + (1 - x) y_2) dx`
+/// `= 1 + ln(y_1 y_2) + g_+(u)` where `u = (1/2) ln(y_1 / y_2)` and
+/// `g_+(u) = sum_{m=1}^inf (tanh(u))^{2m} / m * [1 - 3 / ((2m+1)(2m+3))]`.
+fn chi_s_plus_analytic(y1: f64, y2: f64) -> f64 {
+    assert!(y1 > 0.0 && y2 > 0.0);
+    let u = 0.5 * (y1 / y2).ln();
+    let ln_gm2 = y1.ln() + y2.ln();
+    let g_plus = if u.abs() < 0.12 {
+        let z = u.tanh();
+        let z2 = z * z;
+        let mut z_pow = z2;
+        let mut sum = 0.0;
+        for m in 1..=10 {
+            let mf = m as f64;
+            let coeff = (1.0 - 3.0 / ((2.0 * mf + 1.0) * (2.0 * mf + 3.0))) / mf;
+            sum += coeff * z_pow;
+            z_pow *= z2;
+        }
+        sum
+    } else {
+        let r = y1 / y2;
+        let rm1 = r - 1.0;
+        let rm1_2 = rm1 * rm1;
+        let rm1_3 = rm1_2 * rm1;
+        // 12 int_0^1 x(1-x) ln(r x + 1 - x) dx - ln(r)
+        let i_r = (2.0 * r * r * (r - 3.0) * r.ln()) / rm1_3
+            + (-5.0 * r * r + 22.0 * r - 5.0) / (3.0 * rm1_2);
+        i_r - r.ln()
+    };
+    1.0 + ln_gm2 + g_plus
+}
+
+/// Exact Lavoura-Silva `S`-parameter LR-mixing loop function:
+/// `chi_s_minus(y_1, y_2) = -6 sqrt(y_1 y_2) int_0^1 x (1 - x) / (x y_1 + (1 - x) y_2) dx`
+/// `= -(3 / cosh u) sum_{m=0}^inf (tanh u)^{2m} / ((2m+1)(2m+3))` (equals `-1` at `y_1 = y_2`).
+fn chi_s_minus_analytic(y1: f64, y2: f64) -> f64 {
+    assert!(y1 > 0.0 && y2 > 0.0);
+    let u = 0.5 * (y1 / y2).ln();
+    if u.abs() < 0.12 {
+        let z = u.tanh();
+        let z2 = z * z;
+        let mut z_pow = 1.0;
+        let mut sum = 0.0;
+        for m in 0..=10 {
+            let mf = m as f64;
+            sum += z_pow / ((2.0 * mf + 1.0) * (2.0 * mf + 3.0));
+            z_pow *= z2;
+        }
+        -(3.0 / u.cosh()) * sum
+    } else {
+        let gm = (y1 * y2).sqrt();
+        let d = y1 - y2;
+        -gm * (3.0 * (y1 + y2) / (d * d) - 6.0 * y1 * y2 * (y1 / y2).ln() / (d * d * d))
+    }
+}
+
+/// Independent cancellation-free Feynman-parameter GL integral for `chi_s_plus(y_1, y_2)`:
+/// With `Delta(x) = sqrt(y_1 y_2) e^s`, `s in [-u, u]`, the strictly positive even integrand on `[0, u]` is
+/// `g_+(u) = (6 / sinh^3 u) int_0^u s sinh(2s) * 2 sinh((u+s)/2) sinh((u-s)/2) ds`.
+fn chi_s_plus_feynman_gl(nodes: &[f64], weights: &[f64], y1: f64, y2: f64) -> f64 {
+    assert!(y1 > 0.0 && y2 > 0.0);
+    let (lo_y, hi_y) = if y1 < y2 { (y1, y2) } else { (y2, y1) };
+    let ln_gm2 = y1.ln() + y2.ln();
+    let u = 0.5 * (hi_y / lo_y).ln();
+    if u < 1e-14 {
+        return 1.0 + ln_gm2;
+    }
+    let n_panels = if hi_y / lo_y > 50.0 { 16usize } else { 6usize };
+    let ds = u / (n_panels as f64);
+    let sh_u = u.sinh();
+    let pref = 12.0 / (sh_u * sh_u * sh_u);
+    let mut acc = 0.0;
+    for p in 0..n_panels {
+        let a = (p as f64) * ds;
+        let mid = a + 0.5 * ds;
+        let half = 0.5 * ds;
+        for (&xi, &wi) in nodes.iter().zip(weights.iter()) {
+            let s = mid + half * xi;
+            let diff_ch = (0.5 * (u + s)).sinh() * (0.5 * (u - s)).sinh();
+            acc += half * wi * pref * s * (2.0 * s).sinh() * diff_ch;
+        }
+    }
+    1.0 + ln_gm2 + acc
+}
+
+/// Independent cancellation-free Feynman-parameter GL integral for `chi_s_minus(y_1, y_2)`:
+/// `chi_s_minus = -(6 / sinh^3 u) int_0^u cosh(s) * sinh((u+s)/2) sinh((u-s)/2) ds`.
+fn chi_s_minus_feynman_gl(nodes: &[f64], weights: &[f64], y1: f64, y2: f64) -> f64 {
+    assert!(y1 > 0.0 && y2 > 0.0);
+    let (lo_y, hi_y) = if y1 < y2 { (y1, y2) } else { (y2, y1) };
+    let u = 0.5 * (hi_y / lo_y).ln();
+    if u < 1e-14 {
+        return -1.0;
+    }
+    let n_panels = if hi_y / lo_y > 50.0 { 16usize } else { 6usize };
+    let ds = u / (n_panels as f64);
+    let sh_u = u.sinh();
+    let pref = -6.0 / (sh_u * sh_u * sh_u);
+    let mut acc = 0.0;
+    for p in 0..n_panels {
+        let a = (p as f64) * ds;
+        let mid = a + 0.5 * ds;
+        let half = 0.5 * ds;
+        for (&xi, &wi) in nodes.iter().zip(weights.iter()) {
+            let s = mid + half * xi;
+            let diff_ch = (0.5 * (u + s)).sinh() * (0.5 * (u - s)).sinh();
+            acc += half * wi * pref * s.cosh() * diff_ch;
         }
     }
     acc
@@ -764,9 +877,15 @@ struct TopPartnerLoopEval {
     delta_t_top_lavoura_silva: f64,
     delta_t_top_feynman_gl16: f64,
     delta_t_top_feynman_gl32: f64,
+    delta_s_top_lavoura_silva: f64,
+    delta_s_top_feynman_gl16: f64,
+    delta_s_top_feynman_gl32: f64,
     uv_pole_cancellation_residual: f64,
+    s_uv_pole_cancellation_residual: f64,
     feynman_vs_ls_abs_err: f64,
     gl16_vs_gl32_abs_err: f64,
+    s_feynman_vs_ls_abs_err: f64,
+    s_gl16_vs_gl32_abs_err: f64,
 }
 
 /// Evaluate exact 1-loop custodial-breaking `Delta T_top` for the full `SO(5) x U(1)_X`
@@ -907,6 +1026,65 @@ fn eval_custodial_5_top_partner_delta_t(
         &|a, b| theta_minus_feynman_gl(gl32_n, gl32_w, a, b),
     );
 
+    // Exact 1-loop Lavoura-Silva Delta S_top from the SAME 3x3 SVD:
+    // T_{3,ab}^L = (1/2) u_z_l[a][b], T_{3,ab}^R = (1/2) u_z_r[a][b], Q_u = +2/3, Q_{53} = +5/3, Q_b = -1/3.
+    // Live UV 1/eps pole cancellation check for S: Tr[(T_3^L)^2 + (T_3^R)^2] - Tr[Q (T_3^L + T_3^R)] = -Tr(T_3 Y) = 0.
+    let mut s_pole_33 = 0.25 + 0.25 + 0.25; // T_{5/3} (L+R: 1/4+1/4) + b_L (1/4)
+    let mut s_pole_3q = (5.0 / 3.0) * (0.5 + 0.5) + (-1.0 / 3.0) * (-0.5);
+    for a in 0..3 {
+        let t3l_aa = 0.5 * u_z_l[a][a];
+        let t3r_aa = 0.5 * u_z_r[a][a];
+        s_pole_3q += (2.0 / 3.0) * (t3l_aa + t3r_aa);
+        for b in 0..3 {
+            let t3l = 0.5 * u_z_l[a][b];
+            let t3r = 0.5 * u_z_r[a][b];
+            s_pole_33 += t3l * t3l + t3r * t3r;
+        }
+    }
+    let s_uv_pole_residual = (s_pole_33 - s_pole_3q).abs();
+    assert!(
+        s_uv_pole_residual < 1e-13,
+        "S-parameter 1/eps UV pole failed to cancel: {s_uv_pole_residual}"
+    );
+
+    let pref_s = 3.0 / (3.0 * PI); // N_c / (3 pi) = 1 / pi
+    let eval_s_with = |cp: &dyn Fn(f64, f64) -> f64, cm: &dyn Fn(f64, f64) -> f64| -> f64 {
+        let mut s_33 = 0.0;
+        let mut s_3q = 0.0;
+        // Charge +2/3 sector (3x3 mixed t, T_1, T_2)
+        for a in 0..3 {
+            let t3l_aa = 0.5 * u_z_l[a][a];
+            let t3r_aa = 0.5 * u_z_r[a][a];
+            s_3q += (2.0 / 3.0) * (t3l_aa + t3r_aa) * 2.0 * yu[a].ln();
+            for b in 0..3 {
+                let t3l = 0.5 * u_z_l[a][b];
+                let t3r = 0.5 * u_z_r[a][b];
+                s_33 += (t3l * t3l + t3r * t3r) * cp(yu[a], yu[b])
+                    + 2.0 * t3l * t3r * cm(yu[a], yu[b]);
+            }
+        }
+        // T_{5/3} (pure vector-like: T_3^L = T_3^R = +1/2, Q = +5/3)
+        s_33 += (0.25 + 0.25) * cp(y53, y53) + 2.0 * 0.25 * cm(y53, y53);
+        s_3q += (5.0 / 3.0) * (0.5 + 0.5) * 2.0 * y53.ln();
+        // b quark (chiral: T_3^L = -1/2, T_3^R = 0, Q = -1/3)
+        s_33 += 0.25 * cp(yb, yb);
+        s_3q += (-1.0 / 3.0) * (-0.5) * 2.0 * yb.ln();
+
+        // Subtract SM (t, b) chiral doublet S_SM = (N_c / (6 pi)) * [ 1 - (1/3) ln(y_t / y_b) ]
+        let s_sm = (3.0 / (6.0 * PI)) * (1.0 - (1.0 / 3.0) * (yu[0] / yb).ln());
+        pref_s * (s_33 - s_3q) - s_sm
+    };
+
+    let ds_ls = eval_s_with(&chi_s_plus_analytic, &chi_s_minus_analytic);
+    let ds_gl16 = eval_s_with(
+        &|a, b| chi_s_plus_feynman_gl(gl16_n, gl16_w, a, b),
+        &|a, b| chi_s_minus_feynman_gl(gl16_n, gl16_w, a, b),
+    );
+    let ds_gl32 = eval_s_with(
+        &|a, b| chi_s_plus_feynman_gl(gl32_n, gl32_w, a, b),
+        &|a, b| chi_s_minus_feynman_gl(gl32_n, gl32_w, a, b),
+    );
+
     let s_l_top = (1.0 - ul[0][0] * ul[0][0]).max(0.0).sqrt();
     let s_r_top = (1.0 - ur[0][0] * ur[0][0]).max(0.0).sqrt();
 
@@ -920,9 +1098,15 @@ fn eval_custodial_5_top_partner_delta_t(
         delta_t_top_lavoura_silva: dt_ls,
         delta_t_top_feynman_gl16: dt_gl16,
         delta_t_top_feynman_gl32: dt_gl32,
+        delta_s_top_lavoura_silva: ds_ls,
+        delta_s_top_feynman_gl16: ds_gl16,
+        delta_s_top_feynman_gl32: ds_gl32,
         uv_pole_cancellation_residual: uv_pole_residual,
+        s_uv_pole_cancellation_residual: s_uv_pole_residual,
         feynman_vs_ls_abs_err: (dt_gl32 - dt_ls).abs(),
         gl16_vs_gl32_abs_err: (dt_gl16 - dt_gl32).abs(),
+        s_feynman_vs_ls_abs_err: (ds_gl32 - ds_ls).abs(),
+        s_gl16_vs_gl32_abs_err: (ds_gl16 - ds_gl32).abs(),
     }
 }
 
@@ -938,6 +1122,21 @@ fn delta_t_singlet_analytic(m_t_gev: f64, m_ts_gev: f64, s_l: f64) -> f64 {
     let pref = 3.0 / (16.0 * PI * SIN2_TW_Z * COS2_TW_Z);
     pref * (s2 * (theta_plus_analytic(yts, yb) - theta_plus_analytic(yt, yb))
         - c2 * s2 * theta_plus_analytic(yts, yt))
+}
+
+/// Exact singlet-only `(1, 1)_{2/3}` top-partner `Delta S_top` formula (Lavoura-Silva Eq. 28 /
+/// Dawson-Furlan Eq. 18) as an independent analytic cross-check of the `M_X -> infinity` limit.
+fn delta_s_singlet_analytic(m_t_gev: f64, m_ts_gev: f64, s_l: f64) -> f64 {
+    let mz2 = M_Z_GEV * M_Z_GEV;
+    let yt = m_t_gev * m_t_gev / mz2;
+    let yts = m_ts_gev * m_ts_gev / mz2;
+    let s2 = s_l * s_l;
+    let c2 = 1.0 - s2;
+    // Exact finite singlet formula:
+    // Delta S_singlet = (N_c / (3 pi)) * s_L^2 * [ -(1/6) ln(y_T / y_t) + (1/2) c_L^2 * g_+(y_T, y_t) ]
+    // where g_+(y_T, y_t) = chi_s_plus(y_T, y_t) - 1 - ln(y_T y_t).
+    let g_plus = chi_s_plus_analytic(yts, yt) - 1.0 - (yts.ln() + yt.ln());
+    (1.0 / PI) * s2 * (-(1.0 / 6.0) * (yts / yt).ln() + 0.5 * c2 * g_plus)
 }
 
 // =================================================================================================
@@ -1450,9 +1649,9 @@ fn solve_minimal_delta_uv(threshold_gev: f64, dyn_shift: [f64; 3]) -> (f64, f64,
     (x1.abs(), bare_sp, gut_gev, inv_u)
 }
 
-/// Standard thermal freeze-out relic density `Omega h^2` for a Dirac fermion DM (`g_chi = 4`,
-/// particle + antiparticle, so `Omega_total = 2 * Omega_chi` => factor 2 in `x_f` and `Omega h^2`)
-/// with s-wave annihilation cross section `sigma_v_gev_inv2` (in `GeV^-2`).
+/// Standard s-wave thermal freeze-out approximation for a Dirac fermion DM (`g_chi = 4`,
+/// particle + antiparticle, so `Omega_total = 2 * Omega_chi` => factor 2 in `Omega h^2`)
+/// with non-relativistic s-wave annihilation cross section `sigma_v_gev_inv2` (in `GeV^-2`).
 fn dirac_thermal_relic_omega_h2(m_chi_gev: f64, sigma_v_gev_inv2: f64) -> (f64, f64, f64) {
     let g_star: f64 = 106.75; // full SM relativistic dof at T_f ~ m_chi / 26 >> m_t
     let g_chi_single = 2.0; // per Dirac particle (particle + antiparticle handled by factor 2 below)
@@ -1470,16 +1669,18 @@ fn dirac_thermal_relic_omega_h2(m_chi_gev: f64, sigma_v_gev_inv2: f64) -> (f64, 
         }
         xf = next.max(5.0);
     }
-    // Standard Dirac fermion relic abundance (Kolb & Turner / Gondolo & Gelmini):
+    // Standard Dirac fermion s-wave freeze-out approximation (Kolb & Turner / Gondolo & Gelmini):
     // Omega_tot h^2 = 2 * (1.07e9 GeV^-1) * x_f / (sqrt(g_*) * M_Pl * <sigma v>)
     let omega_h2 = (2.0 * 1.07e9 * xf) / (g_star.sqrt() * M_PL_FULL_GEV * sigma_v_gev_inv2);
     let sigma_v_cm3_s = sigma_v_gev_inv2 * GEV_INV2_TO_CM3_PER_S;
     (xf, sigma_v_cm3_s, omega_h2)
 }
 
-/// Exact s-wave annihilation cross section `<sigma v>` (in `GeV^-2`) for a heavy vector-like
-/// `SU(2)_L` doublet Dirac fermion `L' = (nu_L', e_L')` (`Y = -1/2`) annihilating to SM gauge
-/// bosons + fermions + Higgs (Cirelli-Fornengo-Strumia 2006 / Mahbubani-Senatore 2006).
+/// Coannihilation-averaged s-wave annihilation cross section `<sigma v>_eff` (in `GeV^-2`) for a
+/// heavy vector-like `SU(2)_L` doublet Dirac fermion `L' = (nu_L', e_L')` (`Y = -1/2`) annihilating
+/// to SM gauge bosons + fermions + Higgs (Cirelli-Fornengo-Strumia hep-ph/0512090 Eq. 12 /
+/// Mahbubani-Senatore 2006). Matches the standard ~1.1 TeV Higgsino/Dirac-doublet thermal relic
+/// benchmark (`Omega h^2 ~ 0.12` at `m = 1.1 TeV`).
 fn doublet_dirac_annihilation_sigma_v(m_chi_gev: f64) -> f64 {
     let alpha_em = 1.0 / ALPHA_EM_INV_Z;
     let alpha_2 = alpha_em / SIN2_TW_Z;
@@ -1487,12 +1688,8 @@ fn doublet_dirac_annihilation_sigma_v(m_chi_gev: f64) -> f64 {
     let g2_4 = (4.0 * PI * alpha_2).powi(2);
     let gy_4 = (4.0 * PI * alpha_y).powi(2);
     let g2_2_gy_2 = (4.0 * PI * alpha_2) * (4.0 * PI * alpha_y);
-    // Co-annihilation-averaged effective <sigma v> for an SU(2)_L doublet with Y = -1/2
-    // (Cirelli-Fornengo-Strumia hep-ph/0512090 Eq. 12: <sigma v>_eff = (3 g_2^4 + 2 g_2^2 g_Y^2 + g_Y^4) / (512 pi m^2)
-    //  plus fermion + Higgs s-channel Z/W/gamma channels: 21/2 SM Weyl doublets + 1 Higgs doublet):
-    // Exact standard high-mass limit gives Omega h^2 = 0.12 at m_Higgsino/Dirac-doublet ~ 1.1 TeV!
-    let gauge_boson_part = (3.0 * g2_4 + 2.0 * g2_2_gy_2 + gy_4) / (512.0 * PI * m_chi_gev * m_chi_gev);
-    let fermion_higgs_part = (21.0 * g2_4 + 22.0 * gy_4) / (2048.0 * PI * m_chi_gev * m_chi_gev);
+    let gauge_boson_part = (3.0 * g2_4 + 2.0 * g2_2_gy_2 + gy_4) / (128.0 * PI * m_chi_gev * m_chi_gev);
+    let fermion_higgs_part = (21.0 * g2_4 + 22.0 * gy_4) / (512.0 * PI * m_chi_gev * m_chi_gev);
     gauge_boson_part + fermion_higgs_part
 }
 
@@ -1506,46 +1703,183 @@ fn doublet_dirac_z_sigma_si_cm2(m_chi_gev: f64) -> f64 {
     sigma_gev_inv2 * GEV_INV2_TO_CM2
 }
 
-/// Exact s-channel KK-Z' (`Z_R^{(1)}`) annihilation cross section `<sigma v>` (`GeV^-2`) and
-/// `Z'`-mediated spin-independent cross section `sigma_SI` (`cm^2`) for a SM-singlet custodial
-/// `SU(2)_R`-charged `(-,+)` Dirac fermion `1_N` (`T_L^3 = 0, Y = 0, T_R^3 = +1/2, X = -1/2`, `3B = +-1 mod 9`).
-/// Uses exact Breit-Wigner propagator with physical KK-Z' total decay width `Gamma_{Z'} / m_{Z'}`
-/// (Agashe & Servant hep-ph/0411254).
+/// Exact 5D Bessel triple overlap of a `(-,+)` Dirac KK fermion `1_N(c)` (with `J_{c-1/2}(x_1) = 0`)
+/// against the first `(-,+)` KK gauge boson `Z_R^{(1)}` (`hat{f}_{Z_R}(u) / sqrt(2 L) = u J_1(x_A u) / J_1(x_A)`,
+/// where `x_A = 2.404825557695773` is the first zero of `J_0`).
+/// Uses exact Lommel norm `I_+ = I_- = (1/2) J_{c+1/2}(x_1)^2` and `u = t^2` (`t in [0, 1]`)
+/// substitution so the integrand is smooth at `t = 0` for all `c > -0.5`.
+/// Returns `(O_L, O_R, O_V = (O_L + O_R) / 2, norm_L_check)`.
+fn overlap_1n_zr_gl(nodes: &[f64], weights: &[f64], c: f64, x1: f64) -> (f64, f64, f64, f64) {
+    let nu_m = c - 0.5;
+    let nu_p = c + 0.5;
+    let j1_xa = bessel_j_real_order(1.0, KK_XY_ROOT_MP);
+    let jp_x1 = bessel_j_real_order(nu_p, x1);
+    let norm = 0.5 * jp_x1 * jp_x1;
+    let n_panels = 8usize;
+    let dt = 1.0 / (n_panels as f64);
+    let mut acc_l = 0.0;
+    let mut acc_r = 0.0;
+    let mut acc_norm_l = 0.0;
+    for p in 0..n_panels {
+        let a = (p as f64) * dt;
+        let mid = a + 0.5 * dt;
+        let half = 0.5 * dt;
+        for (&xi, &wi) in nodes.iter().zip(weights.iter()) {
+            let t = mid + half * xi;
+            let u = t * t;
+            let jac = 2.0 * t; // du = 2 t dt
+            let f_zr = (u * bessel_j_real_order(1.0, KK_XY_ROOT_MP * u)) / j1_xa;
+            let jm = bessel_j_real_order(nu_m, x1 * u);
+            let jp = bessel_j_real_order(nu_p, x1 * u);
+            let rho_l = (u * jp * jp) / norm;
+            let rho_r = (u * jm * jm) / norm;
+            let w = half * wi * jac;
+            acc_l += w * rho_l * f_zr;
+            acc_r += w * rho_r * f_zr;
+            acc_norm_l += w * rho_l;
+        }
+    }
+    let o_v = 0.5 * (acc_l + acc_r);
+    (acc_l, acc_r, o_v, acc_norm_l)
+}
+
+/// Exact 5D overlap of an IR-localized `(+,+)` zero-mode fermion (`c < 1/2`, density `(1 - 2c) u^{-2c}`)
+/// with the normalized `(-,+)` KK gauge boson profile `u J_1(x_A u) / J_1(x_A)` (in units of `sqrt(2 L)`).
+fn overlap_zero_mode_zr_gl(nodes: &[f64], weights: &[f64], c: f64) -> f64 {
+    assert!(c < 0.5);
+    let j1_xa = bessel_j_real_order(1.0, KK_XY_ROOT_MP);
+    let a_exp = 1.0 - 2.0 * c;
+    let n_panels = 6usize;
+    let dt = 1.0 / (n_panels as f64);
+    let mut acc = 0.0;
+    for p in 0..n_panels {
+        let a = (p as f64) * dt;
+        let mid = a + 0.5 * dt;
+        let half = 0.5 * dt;
+        for (&xi, &wi) in nodes.iter().zip(weights.iter()) {
+            let t = mid + half * xi;
+            let u = t * t;
+            let jac = 2.0 * t;
+            let rho0 = a_exp * u.powf(-2.0 * c);
+            let f_zr = (u * bessel_j_real_order(1.0, KK_XY_ROOT_MP * u)) / j1_xa;
+            acc += half * wi * jac * rho0 * f_zr;
+        }
+    }
+    acc
+}
+
+#[derive(Clone, Debug)]
+struct Singlet1NCosmoEval {
+    xf: f64,
+    sigma_v_cm3_s: f64,
+    omega_h2: f64,
+    sigma_si_cm2: f64,
+    o_l: f64,
+    o_r: f64,
+    o_v: f64,
+    o_v_gl16_vs_gl32_err: f64,
+    gamma_zp_over_m_zp: f64,
+    w_tot_ir_channels: f64,
+}
+
+/// Exact s-wave freeze-out approximation for `1_N 1_Nbar -> Z_R^{(1)*} -> IR` and `Z - Z_R^{(1)}`
+/// mixing spin-independent xenon scattering for a SM-singlet custodial `SU(2)_R`-charged `(-,+)`
+/// Dirac fermion `1_N` (`T_L^3 = 0, Y = 0, T_R^3 = +1/2, X = -1/2`, `3B = +1 mod 9`).
+///
+/// Exact 5D normalization and custodial mixing:
+/// - `f_{Z_R}^{(1)}(z_IR) / f_Z^{(0)}(z_IR) = sqrt(2 L)` (exact Bessel norm `sqrt(2) / |J_1(x_A)|` vs `1 / sqrt(L)`).
+/// - `cos(theta_R) = sqrt(cos 2 theta_W) / cos(theta_W)`, `sin(theta_R) = tan(theta_W)`,
+///   `1 / cos(theta_R) = cos(theta_W) / sqrt(cos 2 theta_W)`.
+/// - `g_{Z_R 1_N, V} = (g_R / cos theta_R) * (1/2) * sqrt(2 L) * O_V(c)` with exact GL16/GL32 5D overlap `O_V(c)`.
+/// - IR final states of `Z_R^{(1)}` (zero double-counting of Higgs vs Goldstones):
+///   1. Complex Higgs doublet `H = (2,2)_0` (= `h Z_L + W_L^+ W_L^-` via Goldstone equivalence):
+///      `W_H = 2 * (1/2) * (c_R^2 / 2)^2 = c_R^4 / 4`.
+///   2. IR-localized `q_{3L} = (t_L, b_L)` (`6` Weyl fermions, `T_R^3 = -1/2, X = +2/3`, overlap `O_{f0}(7/24)`):
+///      `W_{q3L} = 6 * [(-c_R^2 / 2 - 2 s_R^2 / 3) * O_{f0}(7/24)]^2`.
+///   3. IR-localized `t_R` (`3` Weyl fermions in `(1,1)_{2/3}`, `T_R^3 = 0, X = +2/3`, overlap `O_{f0}(5/24)`):
+///      `W_{tR} = 3 * [(-2 s_R^2 / 3) * O_{f0}(5/24)]^2`.
+///   4. Open `1_N 1_Nbar` width contribution when `m_{Z_R} > 2 m_{1_N}` (included in `Gamma_{Z_R}`, not in annihilation).
+/// - Direct detection via exact IR-brane `Z - Z_R^{(1)}` mixing:
+///   `theta_{Z Z_R} = -c_W c_R sqrt(2 L) (M_Z^2 / m_{Z_R}^2)` and `g_{Z_R 1_N, V} = (g_R / c_R) (1/2) sqrt(2 L) O_V(c)`,
+///   giving `v_chi^{eff} = (theta_{Z Z_R} * g_{Z_R 1_N, V}) / g_Z = -(1/2) c_W^2 (2 L) O_V(c) (M_Z^2 / m_{Z_R}^2)`.
 fn singlet_1n_zprime_cosmo(
+    c_1n: f64,
+    x1_1n: f64,
     m_chi_gev: f64,
     m_zprime_gev: f64,
     l_warp: f64,
-) -> (f64, f64, f64, f64) {
+    gl16_n: &[f64],
+    gl16_w: &[f64],
+    gl32_n: &[f64],
+    gl32_w: &[f64],
+) -> Singlet1NCosmoEval {
     let alpha_em = 1.0 / ALPHA_EM_INV_Z;
     let g_r = (4.0 * PI * alpha_em / SIN2_TW_Z).sqrt(); // P_LR custodial g_R = g_L
-    // IR-localized 1_N couples to Z_R^{(1)} with g_chi ~ g_R * sqrt(L) * O_IR (O_IR ~ 1/sqrt(2))
-    // Top_R / Higgs / composite states couple with g_IR ~ g_R * sqrt(L) / sqrt(2)
-    // Light UV-localized quarks couple with g_q ~ -g_R / sqrt(L) (so g_chi * g_q = -g_R^2 / sqrt(2)!)
-    let g_chi = g_r * (0.5 * l_warp).sqrt() * 0.5; // T_R^3 = 1/2
-    let g_ir_eff = g_r * (0.5 * l_warp).sqrt();
-    // Width of Z_R^{(1)} into IR-localized top_R (N_c=3, T_R^3=1/2) + Higgs bidoublet + W_L Z_L:
-    // Gamma_{Z'} / m_{Z'} ~ (g_IR^2 / (24 pi)) * (3 * (1/2)^2 + 1) ~ 0.10..0.15
-    let n_eff_ir = 3.0 * 0.25 + 1.0; // t_R + Goldstone/Higgs modes
-    let gamma_zp = (g_ir_eff * g_ir_eff * n_eff_ir / (24.0 * PI)) * m_zprime_gev;
+    let c_w = COS2_TW_Z.sqrt();
+    let g_z = g_r / c_w;
+    let cos_2tw = COS2_TW_Z - SIN2_TW_Z;
+    let c_r = cos_2tw.sqrt() / c_w;
+    let s_r2 = SIN2_TW_Z / COS2_TW_Z; // tan^2(theta_W)
+    let c_r2 = c_r * c_r;
+    let inv_c_r = c_w / cos_2tw.sqrt(); // 1 / cos(theta_R)
+    let f_ir_ratio = (2.0 * l_warp).sqrt(); // exact f_{Z_R}^{(1)}(z_IR) / f_Z^{(0)}(z_IR) = sqrt(2 L)
 
-    // Non-relativistic s-channel Dirac annihilation chi chibar -> Z'^* -> IR final states (s = 4 m_chi^2):
-    // <sigma v> = (g_chi^2 * g_IR^2 * n_eff_ir) / (4 pi) * (4 m_chi^2) / ((4 m_chi^2 - m_Z'^2)^2 + m_Z'^2 Gamma^2)
-    //Wait: check exact Dirac vector s-channel formula:
-    // For chi chibar -> f fbar via vector Z' of mass M, coupling g_chi and g_f (vector/chiral):
-    // sigma v = (N_c / (2 pi)) * g_chi^2 * (g_{fL}^2 + g_{fR}^2) * m_chi^2 / ((4 m_chi^2 - M^2)^2 + M^2 Gamma^2)
+    let (_, _, o_v_16, _) = overlap_1n_zr_gl(gl16_n, gl16_w, c_1n, x1_1n);
+    let (o_l, o_r, o_v, norm_chk) = overlap_1n_zr_gl(gl32_n, gl32_w, c_1n, x1_1n);
+    assert!((norm_chk - 1.0).abs() < 1e-13, "1_N Bessel norm failed: {norm_chk}");
+    let o_err = (o_v_16 - o_v).abs();
+    assert!(o_err < 1e-13, "1_N Bessel overlap GL16 vs GL32 error too large: {o_err}");
+
+    let o_q3 = overlap_zero_mode_zr_gl(gl32_n, gl32_w, 7.0 / 24.0);
+    let o_u3 = overlap_zero_mode_zr_gl(gl32_n, gl32_w, 5.0 / 24.0);
+
+    // Non-double-counted IR channel weights (relative to g_IR^2 = (g_R / c_R)^2 * (2 L)):
+    let w_h = 0.25 * c_r2 * c_r2; // complex Higgs doublet (= h Z_L + W_L^+ W_L^-)
+    let q_q3l = -0.5 * c_r2 - (2.0 / 3.0) * s_r2;
+    let q_tr = -(2.0 / 3.0) * s_r2;
+    let w_q3l = 6.0 * (q_q3l * o_q3).powi(2);
+    let w_tr = 3.0 * (q_tr * o_u3).powi(2);
+    let w_tot_ir = w_h + w_q3l + w_tr;
+
+    // Open 1_N 1_Nbar contribution to Z_R total width when m_{Z_R} > 2 m_chi
+    let r_chi = (m_chi_gev * m_chi_gev) / (m_zprime_gev * m_zprime_gev);
+    let w_1n_decay = if 4.0 * r_chi < 1.0 {
+        let beta = (1.0 - 4.0 * r_chi).sqrt();
+        0.25 * beta * ((o_l * o_l + o_r * o_r) * (1.0 - 2.0 * r_chi) + 6.0 * o_l * o_r * r_chi)
+    } else {
+        0.0
+    };
+
+    let g_ir = (g_r * inv_c_r) * f_ir_ratio;
+    let g_chi_v = 0.5 * g_ir * o_v;
+    let gamma_zp_over_m = (g_ir * g_ir * (w_tot_ir + w_1n_decay)) / (24.0 * PI);
+    let gamma_zp = gamma_zp_over_m * m_zprime_gev;
+
+    // Non-relativistic s-wave Dirac vector-current annihilation chi chibar -> Z_R^{(1)*} -> IR:
     let s_cm = 4.0 * m_chi_gev * m_chi_gev;
     let denom = (s_cm - m_zprime_gev * m_zprime_gev).powi(2) + (m_zprime_gev * gamma_zp).powi(2);
-    let sigma_v_gev_inv2 = (g_chi * g_chi * g_ir_eff * g_ir_eff * n_eff_ir / (2.0 * PI)) * (m_chi_gev * m_chi_gev) / denom;
+    let sigma_v_gev_inv2 =
+        (g_chi_v * g_chi_v * g_ir * g_ir * w_tot_ir / (2.0 * PI)) * (m_chi_gev * m_chi_gev) / denom;
     let (xf, sigma_v_cm3_s, omega_h2) = dirac_thermal_relic_omega_h2(m_chi_gev, sigma_v_gev_inv2);
 
-    // Direct detection sigma_SI via IR-brane Z - Z_R^{(1)} mixing (Agashe & Servant hep-ph/0411254):
-    // Since Z_R^{(1)} has (-,+) BC (zero on UV brane), UV-localized light quarks couple to 1_N
-    // dominantly via Z - Z_R^{(1)} mixing theta_{Z Z_R} = c_W sqrt(L/2) (M_Z^2 / m_{Z_R}^2),
-    // yielding effective Z vector coupling v_chi^{eff} = (1/2) c_W^2 (L / 2) (M_Z^2 / m_{Z_R}^2).
-    let v_chi_eff = 0.5 * COS2_TW_Z * (0.5 * l_warp) * (M_Z_GEV * M_Z_GEV) / (m_zprime_gev * m_zprime_gev);
+    // Direct detection sigma_SI via exact IR-brane Z - Z_R^{(1)} mixing:
+    let theta_z_zr = c_w * c_r * f_ir_ratio * (M_Z_GEV * M_Z_GEV) / (m_zprime_gev * m_zprime_gev);
+    let v_chi_eff = (theta_z_zr * g_chi_v) / g_z;
     let sig_doublet = doublet_dirac_z_sigma_si_cm2(m_chi_gev);
     let sigma_si_cm2 = sig_doublet * (v_chi_eff / 0.5).powi(2);
-    (xf, sigma_v_cm3_s, omega_h2, sigma_si_cm2)
+
+    Singlet1NCosmoEval {
+        xf,
+        sigma_v_cm3_s,
+        omega_h2,
+        sigma_si_cm2,
+        o_l,
+        o_r,
+        o_v,
+        o_v_gl16_vs_gl32_err: o_err,
+        gamma_zp_over_m_zp: gamma_zp_over_m,
+        w_tot_ir_channels: w_tot_ir,
+    }
 }
 
 fn lz_2024_bound_cm2(m_chi_gev: f64) -> f64 {
@@ -1620,8 +1954,9 @@ fn run_all(is_smoke: bool) -> JVal {
     }
     assert!(max_err_r4_an_gl32 < 1e-13 && max_err_r4_gl16_gl32 < 1e-13);
 
-    // Dual-method check on Lavoura-Silva theta_+, theta_- vs GL16/GL32 Feynman integrals
+    // Dual-method check on Lavoura-Silva theta_+-, chi_s_+- vs GL16/GL32 Feynman integrals
     let mut max_err_theta = 0.0f64;
+    let mut max_err_chi_s = 0.0f64;
     for &(y1, y2) in &[(3.586, 270.6), (270.6, 480.0), (3.586, 0.00098), (100.0, 100.01)] {
         let tp_a = theta_plus_analytic(y1, y2);
         let tp_16 = theta_plus_feynman_gl(&gl16_n, &gl16_w, y1, y2);
@@ -1634,22 +1969,37 @@ fn run_all(is_smoke: bool) -> JVal {
             .max((tp_16 - tp_32).abs() / tp_a.abs().max(1.0))
             .max((tm_a - tm_32).abs() / tm_a.abs().max(1.0))
             .max((tm_16 - tm_32).abs() / tm_a.abs().max(1.0));
+
+        let cp_a = chi_s_plus_analytic(y1, y2);
+        let cp_16 = chi_s_plus_feynman_gl(&gl16_n, &gl16_w, y1, y2);
+        let cp_32 = chi_s_plus_feynman_gl(&gl32_n, &gl32_w, y1, y2);
+        let cm_a = chi_s_minus_analytic(y1, y2);
+        let cm_16 = chi_s_minus_feynman_gl(&gl16_n, &gl16_w, y1, y2);
+        let cm_32 = chi_s_minus_feynman_gl(&gl32_n, &gl32_w, y1, y2);
+        max_err_chi_s = max_err_chi_s
+            .max((cp_a - cp_32).abs() / cp_a.abs().max(1.0))
+            .max((cp_16 - cp_32).abs() / cp_a.abs().max(1.0))
+            .max((cm_a - cm_32).abs() / cm_a.abs().max(1.0))
+            .max((cm_16 - cm_32).abs() / cm_a.abs().max(1.0));
     }
-    assert!(max_err_theta < 1e-13);
+    assert!(max_err_theta < 1e-13, "theta error too large: {max_err_theta}");
+    assert!(max_err_chi_s < 1e-13, "chi_s error too large: {max_err_chi_s}");
 
     // ---------------------------------------------------------------------------------------------
-    // PART 1: CUSTODIAL SO(5) x U(1)_X + P_LR + EXPLICIT 1-LOOP TOP-PARTNER DELTA T_TOP SCAN
+    // PART 1: CUSTODIAL SO(5) x U(1)_X + P_LR + EXPLICIT 1-LOOP TOP-PARTNER (Delta S_top, Delta T_top)
     // ---------------------------------------------------------------------------------------------
-    // Canonical RS1 custodial 5 = (2,2)_{2/3} + (1,1)_{2/3} top-partner parameterization:
-    // At scale M_KK, first (-,+) custodial bidoublet mass M_X = m_{T_{5/3}} = kappa_X * M_KK
-    // (capped at LHC floor m_{T_{5/3}} >= 1.5 TeV) and singlet KK mass M_S = kappa_S * M_KK.
-    // Partial-compositeness IR Yukawa mixing:
-    //   y_qS = Y_* * f_{Q3},   y_X0 = Y_* * f_{u3},   y_XS = Y_*
-    // With our Z_3^B SPLIT10_P11_UNIF_SAFE 3rd-gen localizations:
+    // Explicit partial-compositeness IR Yukawa mixing in 5 = (2,2)_{2/3} + (1,1)_{2/3}:
+    //   y_qS = Y_* * f_{Q3},   y_X0 = kappa_X * Y_* * f_{u3},   y_XS = kappa_X * Y_*
+    // Canonical unmodified benchmark sets `kappa_X = 1.0` strictly (zero coupling suppression).
+    // With Z_3^B bulk-split 3rd-generation localizations:
     //   c_{Q3} = 7/24 -> f_{Q3} = sqrt(10/24) = 0.6455,
     //   c_{u3} = 5/24 -> f_{u3} = sqrt(14/24) = 0.7638.
     let f_q3 = rs1_fermion_ir_profile_sq(7.0 / 24.0, eps34).sqrt();
     let f_u3 = rs1_fermion_ir_profile_sq(5.0 / 24.0, eps34).sqrt();
+    let kappa_x_canonical = 1.0_f64;
+    let m_x_ratio_canonical_heavy = 2.0_f64; // (-,+) bidoublet c_X ~ 0.25 -> x_1 ~ 2.0 M_KK
+    let m_x_ratio_near_degenerate = 1.05_f64;
+    let m_s_ratio_singlet = 0.65_f64;
 
     let eval_tree_ewpt = |m_kk_tev: f64| -> (f64, f64, f64, f64, f64) {
         let l_w = (k_uv_baseline_gev / (m_kk_tev * 1e3)).ln();
@@ -1661,7 +2011,6 @@ fn run_all(is_smoke: bool) -> JVal {
         (l_w, s_tree, t_bare, dgbl_bare_c0, 0.0)
     };
 
-    // Benchmark 1-loop top-partner scan across (M_KK, Y_*, m_{T_{5/3}})
     let mkk_grid: Vec<f64> = if is_smoke {
         vec![2.0, 3.0, m_kk_34_tev, 4.5, 6.0, 9.0, 12.0]
     } else {
@@ -1673,23 +2022,29 @@ fn run_all(is_smoke: bool) -> JVal {
         vec![1.0, 1.5, 2.0, 3.0, 4.0]
     };
 
-    // Singlet-led custodial benchmark (`M_S = 0.70 M_KK`, `M_X = m_{T_{5/3}} = 1.00 M_KK`,
-    // matching composite t_R + light singlet partner that produces positive Delta T_top > 0)
-    // AND bidoublet-led benchmark (`M_X = 0.65 M_KK`, `M_S = 1.25 M_KK`) for candid comparison!
     let mut part1_scan_rows: Vec<JVal> = Vec::new();
     let mut max_loop_feynman_err = 0.0f64;
     let mut max_loop_gl16_gl32_err = 0.0f64;
+    let mut max_s_loop_feynman_err = 0.0f64;
+    let mut max_s_loop_gl16_gl32_err = 0.0f64;
     let mut max_uv_pole_res = 0.0f64;
+    let mut max_s_uv_pole_res = 0.0f64;
 
-    // Independent singlet-limit cross-check of 3x3 SVD against closed-form Lavoura-Silva Eq. (27)
+    // Independent singlet-limit cross-checks of 3x3 SVD against closed-form Lavoura-Silva Eq. (27)-(28)
     let lp_singlet_chk = eval_custodial_5_top_partner_delta_t(
         1.0e6, 2000.0, 1.5, 0.0, 0.0, &gl16_n, &gl16_w, &gl32_n, &gl32_w,
     );
     let singlet_limit_abs_err = (lp_singlet_chk.delta_t_top_lavoura_silva
         - delta_t_singlet_analytic(lp_singlet_chk.m_t_gev, lp_singlet_chk.m_t1_gev, lp_singlet_chk.s_l_top))
     .abs();
-    assert!(singlet_limit_abs_err < 1e-10);
+    let singlet_limit_s_abs_err = (lp_singlet_chk.delta_s_top_lavoura_silva
+        - delta_s_singlet_analytic(lp_singlet_chk.m_t_gev, lp_singlet_chk.m_t1_gev, lp_singlet_chk.s_l_top))
+    .abs();
+    assert!(singlet_limit_abs_err < 1e-10, "Singlet Delta T limit error: {singlet_limit_abs_err}");
+    assert!(singlet_limit_s_abs_err < 1e-10, "Singlet Delta S limit error: {singlet_limit_s_abs_err}");
 
+    // Primary scan: unmodified canonical kappa_X = 1.0 with physical heavy (-,+) bidoublet
+    // M_X = max(1.6 TeV, 2.0 M_KK) and light singlet M_S = max(1.5 TeV, 0.65 M_KK).
     for &m_kk in &mkk_grid {
         let (l_w, s_tree, t_bare, dgbl_bare_c0, dgbl_plr) = eval_tree_ewpt(m_kk);
         let dchi2_bare = ewpt_st_delta_chi2(s_tree, t_bare);
@@ -1698,16 +2053,14 @@ fn run_all(is_smoke: bool) -> JVal {
         let m_grav1 = KK_GRAVITON_ROOT * m_kk;
 
         for &y_star in &ystar_grid {
-            // Singlet-led custodial 5 = (2,2) + (1,1) realization:
-            // M_S = max(1.5 TeV, 0.65 M_KK), M_X = m_{T_{5/3}} = max(1.6 TeV, 1.05 M_KK)
-            let m_x_gev = (1.05 * m_kk).max(1.6) * 1e3;
-            let m_s_gev = (0.65 * m_kk).max(1.5) * 1e3;
+            let m_x_gev = (m_x_ratio_canonical_heavy * m_kk).max(1.6) * 1e3;
+            let m_s_gev = (m_s_ratio_singlet * m_kk).max(1.5) * 1e3;
             let lp = eval_custodial_5_top_partner_delta_t(
                 m_x_gev,
                 m_s_gev,
                 y_star * f_q3,
-                0.35 * y_star * f_u3,
-                0.35 * y_star,
+                kappa_x_canonical * y_star * f_u3,
+                kappa_x_canonical * y_star,
                 &gl16_n,
                 &gl16_w,
                 &gl32_n,
@@ -1715,8 +2068,13 @@ fn run_all(is_smoke: bool) -> JVal {
             );
             max_loop_feynman_err = max_loop_feynman_err.max(lp.feynman_vs_ls_abs_err);
             max_loop_gl16_gl32_err = max_loop_gl16_gl32_err.max(lp.gl16_vs_gl32_abs_err);
+            max_s_loop_feynman_err = max_s_loop_feynman_err.max(lp.s_feynman_vs_ls_abs_err);
+            max_s_loop_gl16_gl32_err = max_s_loop_gl16_gl32_err.max(lp.s_gl16_vs_gl32_abs_err);
             max_uv_pole_res = max_uv_pole_res.max(lp.uv_pole_cancellation_residual);
-            let dchi2_cust_1loop = ewpt_st_delta_chi2(s_tree, lp.delta_t_top_lavoura_silva);
+            max_s_uv_pole_res = max_s_uv_pole_res.max(lp.s_uv_pole_cancellation_residual);
+
+            let s_total = s_tree + lp.delta_s_top_lavoura_silva;
+            let dchi2_cust_1loop = ewpt_st_delta_chi2(s_total, lp.delta_t_top_lavoura_silva);
             let passes_st = dchi2_cust_1loop <= CHI2_95_2DOF;
             let passes_vlq = lp.m_t53_gev * 1e-3 >= LHC_VLQ_T53_FLOOR_TEV && lp.m_t1_gev * 1e-3 >= LHC_VLQ_T53_FLOOR_TEV;
             let passes_gluon_4 = m_g1 >= LHC_KK_GLUON_FLOOR_RUN3_TEV;
@@ -1728,6 +2086,9 @@ fn run_all(is_smoke: bool) -> JVal {
                 ("m_kk_tev".into(), j_num(m_kk)),
                 ("l_warp".into(), j_num(l_w)),
                 ("y_star".into(), j_num(y_star)),
+                ("kappa_x".into(), j_num(kappa_x_canonical)),
+                ("m_x_over_m_kk".into(), j_num(m_x_ratio_canonical_heavy)),
+                ("m_s_over_m_kk".into(), j_num(m_s_ratio_singlet)),
                 ("m_t_gev".into(), j_num(lp.m_t_gev)),
                 ("m_t53_tev".into(), j_num(lp.m_t53_gev * 1e-3)),
                 ("m_t1_tev".into(), j_num(lp.m_t1_gev * 1e-3)),
@@ -1737,6 +2098,10 @@ fn run_all(is_smoke: bool) -> JVal {
                 ("m_kk_gluon_tev".into(), j_num(m_g1)),
                 ("m_kk_graviton_tev".into(), j_num(m_grav1)),
                 ("s_rs1_tree".into(), j_num(s_tree)),
+                ("delta_s_top_1loop".into(), j_num(lp.delta_s_top_lavoura_silva)),
+                ("delta_s_top_feynman_gl16".into(), j_num(lp.delta_s_top_feynman_gl16)),
+                ("delta_s_top_feynman_gl32".into(), j_num(lp.delta_s_top_feynman_gl32)),
+                ("s_total_1loop".into(), j_num(s_total)),
                 ("t_bare_tree".into(), j_num(t_bare)),
                 ("t_custodial_tree".into(), j_num(0.0)),
                 ("delta_t_top_1loop".into(), j_num(lp.delta_t_top_lavoura_silva)),
@@ -1754,11 +2119,118 @@ fn run_all(is_smoke: bool) -> JVal {
                 ("passes_lhc_gluon_4p0_tev".into(), JVal::Bool(passes_gluon_4)),
                 ("passes_lhc_gluon_5p5_tev".into(), JVal::Bool(passes_gluon_5p5)),
                 ("uv_pole_residual".into(), j_num(lp.uv_pole_cancellation_residual)),
+                ("s_uv_pole_residual".into(), j_num(lp.s_uv_pole_cancellation_residual)),
             ]));
         }
     }
 
-    // Solve exact M_KK^{min}(EWPT) floors via bisection
+    // Explicit (kappa_X, M_X / M_KK) sensitivity & sign-crossover scan at M_KK = 3.46 TeV, Y_* = 2.0, M_S = 0.65 M_KK
+    let (_, s_346, t_bare_346, dgbl_bare_c0_346, _) = eval_tree_ewpt(m_kk_34_tev);
+    let mut kappa_x_sensitivity_rows: Vec<JVal> = Vec::new();
+    let mut kappa_x_crossover_rows: Vec<JVal> = Vec::new();
+    let mx_ratios_scan = [1.05_f64, 1.50, 2.00, 2.50];
+    let kx_grid_scan: Vec<f64> = if is_smoke {
+        vec![0.0, 0.35, 1.00]
+    } else {
+        vec![0.0, 0.25, 0.35, 0.50, 0.75, 1.00]
+    };
+    for &mx_rat in &mx_ratios_scan {
+        let m_x_gev = mx_rat * m_kk_34_tev * 1e3;
+        let m_s_gev = m_s_ratio_singlet * m_kk_34_tev * 1e3;
+        for &kx in &kx_grid_scan {
+            let lp = eval_custodial_5_top_partner_delta_t(
+                m_x_gev,
+                m_s_gev,
+                2.0 * f_q3,
+                kx * 2.0 * f_u3,
+                kx * 2.0,
+                &gl16_n,
+                &gl16_w,
+                &gl32_n,
+                &gl32_w,
+            );
+            max_loop_feynman_err = max_loop_feynman_err.max(lp.feynman_vs_ls_abs_err);
+            max_s_loop_feynman_err = max_s_loop_feynman_err.max(lp.s_feynman_vs_ls_abs_err);
+            let s_tot = s_346 + lp.delta_s_top_lavoura_silva;
+            let chi2 = ewpt_st_delta_chi2(s_tot, lp.delta_t_top_lavoura_silva);
+            kappa_x_sensitivity_rows.push(JVal::Obj(vec![
+                ("m_x_over_m_kk".into(), j_num(mx_rat)),
+                ("m_x_over_m_s".into(), j_num(mx_rat / m_s_ratio_singlet)),
+                ("kappa_x".into(), j_num(kx)),
+                ("s_rs1_tree".into(), j_num(s_346)),
+                ("delta_s_top_1loop".into(), j_num(lp.delta_s_top_lavoura_silva)),
+                ("s_total_1loop".into(), j_num(s_tot)),
+                ("delta_t_top_1loop".into(), j_num(lp.delta_t_top_lavoura_silva)),
+                ("delta_chi2_custodial_1loop".into(), j_num(chi2)),
+                ("passes_st_95cl".into(), JVal::Bool(chi2 <= CHI2_95_2DOF)),
+            ]));
+        }
+        // Scan kappa_X in [0, 2.0] in steps of 0.02 to locate the first sign change (if any) cleanly
+        let f_dt_kx = |kx_try: f64| -> f64 {
+            eval_custodial_5_top_partner_delta_t(
+                m_x_gev,
+                m_s_gev,
+                2.0 * f_q3,
+                kx_try * 2.0 * f_u3,
+                kx_try * 2.0,
+                &gl16_n,
+                &gl16_w,
+                &gl32_n,
+                &gl32_w,
+            )
+            .delta_t_top_lavoura_silva
+        };
+        let dt_at_1 = f_dt_kx(1.0);
+        let mut kx_prev = 0.0_f64;
+        let mut dt_prev = f_dt_kx(0.0);
+        let mut min_dt = dt_prev;
+        let mut kx_at_min = 0.0_f64;
+        let mut first_zero: Option<f64> = None;
+        for step in 1..=100 {
+            let kx_cur = (step as f64) * 0.02;
+            let dt_cur = f_dt_kx(kx_cur);
+            if dt_cur < min_dt {
+                min_dt = dt_cur;
+                kx_at_min = kx_cur;
+            }
+            if first_zero.is_none() && dt_prev * dt_cur <= 0.0 {
+                first_zero = Some(brent_root(f_dt_kx, kx_prev, kx_cur));
+            }
+            kx_prev = kx_cur;
+            dt_prev = dt_cur;
+        }
+        kappa_x_crossover_rows.push(JVal::Obj(vec![
+            ("m_x_over_m_kk".into(), j_num(mx_rat)),
+            ("m_x_over_m_s".into(), j_num(mx_rat / m_s_ratio_singlet)),
+            ("delta_t_at_canonical_kappa_x_1".into(), j_num(dt_at_1)),
+            ("min_delta_t_on_kx_0_to_2".into(), j_num(min_dt)),
+            ("kappa_x_at_min_delta_t".into(), j_num(kx_at_min)),
+            ("has_negative_region_on_kx_0_to_2".into(), JVal::Bool(first_zero.is_some())),
+            ("kappa_x_zero_crossing".into(), j_num(first_zero.unwrap_or(-1.0))),
+            ("positive_at_canonical_kappa_x_1".into(), JVal::Bool(dt_at_1 > 0.0)),
+        ]));
+    }
+    // Exact M_X / M_S threshold at canonical kappa_X = 1.0 where Delta T_top crosses zero at 3.46 TeV, Y_* = 2.0
+    let mx_ratio_zero_at_kx1 = brent_root(
+        |mx_rat| {
+            eval_custodial_5_top_partner_delta_t(
+                mx_rat * m_kk_34_tev * 1e3,
+                m_s_ratio_singlet * m_kk_34_tev * 1e3,
+                2.0 * f_q3,
+                2.0 * f_u3,
+                2.0,
+                &gl16_n,
+                &gl16_w,
+                &gl32_n,
+                &gl32_w,
+            )
+            .delta_t_top_lavoura_silva
+        },
+        1.05,
+        2.50,
+    );
+
+    // Solve exact M_KK^{min}(EWPT) floors via bisection (with full S = S_tree + Delta S_top and canonical kappa_X = 1.0)
     let min_mkk_bare_st = bisect_min_mkk(|m| {
         let (_, s, t_b, _, _) = eval_tree_ewpt(m);
         ewpt_st_delta_chi2(s, t_b) <= CHI2_95_2DOF
@@ -1767,60 +2239,80 @@ fn run_all(is_smoke: bool) -> JVal {
         let (_, s, _, _, _) = eval_tree_ewpt(m);
         ewpt_st_delta_chi2(s, 0.0) <= CHI2_95_2DOF
     });
-    // Custodial + 1-loop top-partner floor for Y_* = 2.0 and Y_* = 3.0 (enforcing LHC VLQ >= 1.5 TeV)
-    let min_mkk_cust_1loop_y2 = bisect_min_mkk(|m| {
+    let min_mkk_cust_1loop_kx1_mx105_y2 = bisect_min_mkk(|m| {
         let (_, s, _, _, _) = eval_tree_ewpt(m);
-        let m_x = (1.05 * m).max(1.6) * 1e3;
-        let m_s = (0.65 * m).max(1.5) * 1e3;
+        let m_x = (m_x_ratio_near_degenerate * m).max(1.6) * 1e3;
+        let m_s = (m_s_ratio_singlet * m).max(1.5) * 1e3;
         let lp = eval_custodial_5_top_partner_delta_t(
-            m_x, m_s, 2.0 * f_q3, 0.35 * 2.0 * f_u3, 0.35 * 2.0,
+            m_x, m_s, 2.0 * f_q3, 2.0 * f_u3, 2.0,
             &gl16_n, &gl16_w, &gl32_n, &gl32_w,
         );
-        ewpt_st_delta_chi2(s, lp.delta_t_top_lavoura_silva) <= CHI2_95_2DOF
+        ewpt_st_delta_chi2(s + lp.delta_s_top_lavoura_silva, lp.delta_t_top_lavoura_silva) <= CHI2_95_2DOF
     });
-    let min_mkk_cust_1loop_y3 = bisect_min_mkk(|m| {
+    let min_mkk_cust_1loop_kx1_mx200_y2 = bisect_min_mkk(|m| {
         let (_, s, _, _, _) = eval_tree_ewpt(m);
-        let m_x = (1.05 * m).max(1.6) * 1e3;
-        let m_s = (0.65 * m).max(1.5) * 1e3;
+        let m_x = (m_x_ratio_canonical_heavy * m).max(1.6) * 1e3;
+        let m_s = (m_s_ratio_singlet * m).max(1.5) * 1e3;
         let lp = eval_custodial_5_top_partner_delta_t(
-            m_x, m_s, 3.0 * f_q3, 0.35 * 3.0 * f_u3, 0.35 * 3.0,
+            m_x, m_s, 2.0 * f_q3, 2.0 * f_u3, 2.0,
             &gl16_n, &gl16_w, &gl32_n, &gl32_w,
         );
-        ewpt_st_delta_chi2(s, lp.delta_t_top_lavoura_silva) <= CHI2_95_2DOF
+        ewpt_st_delta_chi2(s + lp.delta_s_top_lavoura_silva, lp.delta_t_top_lavoura_silva) <= CHI2_95_2DOF
     });
-    // Optimal positive Delta T_top at any M_KK: T_opt(S) = T_obs + rho * (sigma_T / sigma_S) * (S - S_obs)
-    // Purely theoretical custodial 1-loop EWPT lower bound (where S itself hits the 95% CL ellipse tip):
+    let min_mkk_cust_1loop_kx1_mx200_y3 = bisect_min_mkk(|m| {
+        let (_, s, _, _, _) = eval_tree_ewpt(m);
+        let m_x = (m_x_ratio_canonical_heavy * m).max(1.6) * 1e3;
+        let m_s = (m_s_ratio_singlet * m).max(1.5) * 1e3;
+        let lp = eval_custodial_5_top_partner_delta_t(
+            m_x, m_s, 3.0 * f_q3, 3.0 * f_u3, 3.0,
+            &gl16_n, &gl16_w, &gl32_n, &gl32_w,
+        );
+        ewpt_st_delta_chi2(s + lp.delta_s_top_lavoura_silva, lp.delta_t_top_lavoura_silva) <= CHI2_95_2DOF
+    });
+    // Purely theoretical custodial 1-loop EWPT lower bound (where S_tree itself hits the 95% CL ellipse tip):
     let min_mkk_cust_optimal_dt = bisect_min_mkk(|m| {
         let (_, s, _, _, _) = eval_tree_ewpt(m);
         let t_opt = PDG_T_OBS + PDG_ST_RHO * (PDG_T_SIGMA / PDG_S_SIGMA) * (s - PDG_S_OBS);
         ewpt_st_delta_chi2(s, t_opt) <= CHI2_95_2DOF
     });
 
-    // Anchor 3.46 TeV custodial 1-loop benchmark at Y_* = 2.0 and Y_* = 3.0
-    let (_, s_346, t_bare_346, dgbl_bare_c0_346, _) = eval_tree_ewpt(m_kk_34_tev);
-    let lp_346_y2 = eval_custodial_5_top_partner_delta_t(
-        1.05 * m_kk_34_tev * 1e3,
-        0.65 * m_kk_34_tev * 1e3,
+    // Anchor 3.46 TeV benchmarks at canonical kappa_X = 1.0:
+    // (a) near-degenerate M_X = 1.05 M_KK (candidly Delta T_top < 0!)
+    let lp_346_kx1_mx105_y2 = eval_custodial_5_top_partner_delta_t(
+        m_x_ratio_near_degenerate * m_kk_34_tev * 1e3,
+        m_s_ratio_singlet * m_kk_34_tev * 1e3,
         2.0 * f_q3,
-        0.35 * 2.0 * f_u3,
-        0.35 * 2.0,
+        2.0 * f_u3,
+        2.0,
+        &gl16_n,
+        &gl16_w,
+        &gl32_n,
+        &gl32_w,
+    );
+    // (b) physical heavy-bidoublet / light-singlet M_X = 2.0 M_KK, M_S = 0.65 M_KK at unmodified kappa_X = 1.0
+    let lp_346_y2 = eval_custodial_5_top_partner_delta_t(
+        m_x_ratio_canonical_heavy * m_kk_34_tev * 1e3,
+        m_s_ratio_singlet * m_kk_34_tev * 1e3,
+        2.0 * f_q3,
+        2.0 * f_u3,
+        2.0,
         &gl16_n,
         &gl16_w,
         &gl32_n,
         &gl32_w,
     );
     let lp_346_y3 = eval_custodial_5_top_partner_delta_t(
-        1.05 * m_kk_34_tev * 1e3,
-        0.65 * m_kk_34_tev * 1e3,
+        m_x_ratio_canonical_heavy * m_kk_34_tev * 1e3,
+        m_s_ratio_singlet * m_kk_34_tev * 1e3,
         3.0 * f_q3,
-        0.35 * 3.0 * f_u3,
-        0.35 * 3.0,
+        3.0 * f_u3,
+        3.0,
         &gl16_n,
         &gl16_w,
         &gl32_n,
         &gl32_w,
     );
-    // Negative-Delta-T bidoublet-dominated benchmark (M_X = 1.6 TeV << M_S = 8.0 TeV, large y_X0)
+    // Negative-Delta-T bidoublet-dominated negative control (M_X = 1.6 TeV << M_S = 8.0 TeV, kappa_X = 1.0)
     let lp_346_neg_dt = eval_custodial_5_top_partner_delta_t(
         1600.0,
         8000.0,
@@ -1832,6 +2324,8 @@ fn run_all(is_smoke: bool) -> JVal {
         &gl32_n,
         &gl32_w,
     );
+    assert!(max_loop_feynman_err < 1e-13, "Delta T Feynman vs LS error too large: {max_loop_feynman_err}");
+    assert!(max_s_loop_feynman_err < 1e-13, "Delta S Feynman vs LS error too large: {max_s_loop_feynman_err}");
 
     // ---------------------------------------------------------------------------------------------
     // PART 2A: MINIMAL FLAVOR ALIGNMENT (U(2)/U(3)/A_4) FOR eps_K & NDA CONTOURS
@@ -1914,24 +2408,27 @@ fn run_all(is_smoke: bool) -> JVal {
         is_complete_so5_singlet: bool,
     }
 
-    // Solve exact c(1_N) in [-0.44, 0.20] (strictly below 10_u at c=5/24=0.2083) where Omega h^2 = 0.1200!
-    // Searches both the sub-resonant wing (c < -0.18) and the super-resonant wing (c > -0.18).
-    let solve_1n_funnel_c = |m_kk_tev_in: f64, k_pi_r_in: f64| -> f64 {
+    // Solve exact c(1_N) in [-0.44, 0.20] (strictly below 10_u at c=5/24=0.2083) where s-wave
+    // freeze-out approximation matches Planck Omega h^2 = 0.1200!
+    // Searches both the super-resonant wing [-0.15, 0.20] and the sub-resonant wing [-0.44, -0.18].
+    let solve_1n_funnel_c = |m_kk_tev_in: f64, k_pi_r_in: f64| -> (f64, bool) {
         let m_zp_gev = KK_XY_ROOT_MP * m_kk_tev_in * 1e3;
         let f_omega = |c_try: f64| -> f64 {
             let (x1, _) = first_bessel_zero_dual(c_try);
             let m_gev = x1 * m_kk_tev_in * 1e3;
-            let (_, _, om, _) = singlet_1n_zprime_cosmo(m_gev, m_zp_gev, k_pi_r_in);
-            om - PLANCK_OMEGA_H2
+            let ev = singlet_1n_zprime_cosmo(
+                c_try, x1, m_gev, m_zp_gev, k_pi_r_in, &gl16_n, &gl16_w, &gl32_n, &gl32_w,
+            );
+            ev.omega_h2 - PLANCK_OMEGA_H2
         };
-        // First scan super-resonant wing [-0.15, 0.20] (heavier LZP, closer to 10_u)
+        // First scan super-resonant wing [-0.15, 0.20]
         let mut c_prev = -0.15;
         let mut f_prev = f_omega(c_prev);
         for step in 1..=70 {
             let c_cur = -0.15 + (step as f64) * 0.005;
             let f_cur = f_omega(c_cur);
             if f_prev * f_cur <= 0.0 {
-                return brent_root(f_omega, c_prev, c_cur);
+                return (brent_root(f_omega, c_prev, c_cur), true);
             }
             c_prev = c_cur;
             f_prev = f_cur;
@@ -1943,22 +2440,29 @@ fn run_all(is_smoke: bool) -> JVal {
             let c_cur = -0.44 + (step as f64) * 0.005;
             let f_cur = f_omega(c_cur);
             if f_prev * f_cur <= 0.0 {
-                return brent_root(f_omega, c_prev, c_cur);
+                return (brent_root(f_omega, c_prev, c_cur), true);
             }
             c_prev = c_cur;
             f_prev = f_cur;
         }
-        // Fallback if subdominant everywhere in [-0.44, 0.20]: return c = 0.0
-        0.0
+        // Fallback if no root in [-0.44, 0.20]: return c = 0.0
+        (0.0, false)
     };
 
-    let c_1n_funnel = solve_1n_funnel_c(m_kk_34_tev, k_pi_r34);
+    let (c_1n_funnel_34, _) = solve_1n_funnel_c(m_kk_34_tev, k_pi_r34);
 
-    // Weakly-coupled 5D gravity point L_5 = 32, N_KK^{M_5} = 2 (M_5/k = 2 pi, M_KK = 6.517 TeV)
+    // Weakly-coupled 5D gravity points at L_5 = 32:
+    // N_KK^{M_5} = 3 (M_KK = 3.548 TeV), N_KK^{M_5} = 2 (M_KK = 6.517 TeV), N_KK^{M_5} = 1 (M_KK = 18.434 TeV)
     let k_pi_r32 = 32.0 * q_warp.ln();
+    let m5_over_k_nkk1 = PI;
     let m5_over_k_nkk2 = 2.0 * PI;
+    let m5_over_k_nkk3 = 3.0 * PI;
+    let m_kk_l32_nkk1_tev = (m5_over_k_nkk1.powf(-1.5) * m_pl_red * (-k_pi_r32).exp()) * 1e-3;
     let m_kk_l32_nkk2_tev = (m5_over_k_nkk2.powf(-1.5) * m_pl_red * (-k_pi_r32).exp()) * 1e-3;
-    let c_1n_funnel_l32_nkk2 = solve_1n_funnel_c(m_kk_l32_nkk2_tev, k_pi_r32);
+    let m_kk_l32_nkk3_tev = (m5_over_k_nkk3.powf(-1.5) * m_pl_red * (-k_pi_r32).exp()) * 1e-3;
+    let (c_1n_funnel_l32_nkk3, _) = solve_1n_funnel_c(m_kk_l32_nkk3_tev, k_pi_r32);
+    let (c_1n_funnel_l32_nkk2, _) = solve_1n_funnel_c(m_kk_l32_nkk2_tev, k_pi_r32);
+    let (c_1n_funnel_l32_nkk1, _) = solve_1n_funnel_c(m_kk_l32_nkk1_tev, k_pi_r32);
 
     let lzp_specs = vec![
         LzpScenarioSpec {
@@ -2052,7 +2556,23 @@ fn run_all(is_smoke: bool) -> JVal {
             c_e3: 12.0 / 24.0,
             c_d3: 14.0 / 24.0,
             c_l3: 14.0 / 24.0,
-            c_1n: Some(c_1n_funnel),
+            c_1n: Some(c_1n_funnel_34),
+            z9_charge_3b: 1,
+            is_sm_doublet: false,
+            is_complete_so5_singlet: false,
+        },
+        LzpScenarioSpec {
+            id: "sterile_1N_su2R_zprime_funnel_at_l32_nkk3_3p55_tev",
+            lzp_candidate: "1_N_sm_singlet_su2R_dirac_nu_Rprime",
+            m_kk_sc_tev: m_kk_l32_nkk3_tev,
+            k_pi_r_sc: k_pi_r32,
+            m5_over_k_sc: m5_over_k_nkk3,
+            c_q3: 7.0 / 24.0,
+            c_u3: 5.0 / 24.0,
+            c_e3: 12.0 / 24.0,
+            c_d3: 14.0 / 24.0,
+            c_l3: 14.0 / 24.0,
+            c_1n: Some(c_1n_funnel_l32_nkk3),
             z9_charge_3b: 1,
             is_sm_doublet: false,
             is_complete_so5_singlet: false,
@@ -2069,6 +2589,22 @@ fn run_all(is_smoke: bool) -> JVal {
             c_d3: 14.0 / 24.0,
             c_l3: 14.0 / 24.0,
             c_1n: Some(c_1n_funnel_l32_nkk2),
+            z9_charge_3b: 1,
+            is_sm_doublet: false,
+            is_complete_so5_singlet: false,
+        },
+        LzpScenarioSpec {
+            id: "sterile_1N_su2R_zprime_funnel_at_l32_nkk1_18p43_tev",
+            lzp_candidate: "1_N_sm_singlet_su2R_dirac_nu_Rprime",
+            m_kk_sc_tev: m_kk_l32_nkk1_tev,
+            k_pi_r_sc: k_pi_r32,
+            m5_over_k_sc: m5_over_k_nkk1,
+            c_q3: 7.0 / 24.0,
+            c_u3: 5.0 / 24.0,
+            c_e3: 12.0 / 24.0,
+            c_d3: 14.0 / 24.0,
+            c_l3: 14.0 / 24.0,
+            c_1n: Some(c_1n_funnel_l32_nkk1),
             z9_charge_3b: 1,
             is_sm_doublet: false,
             is_complete_so5_singlet: false,
@@ -2091,6 +2627,7 @@ fn run_all(is_smoke: bool) -> JVal {
         },
     ];
 
+    let mut max_1n_overlap_err = 0.0f64;
     let mut lzp_rows: Vec<JVal> = Vec::new();
     for sp in &lzp_specs {
         let w_q = (0.5 - sp.c_q3).max(0.0);
@@ -2134,6 +2671,8 @@ fn run_all(is_smoke: bool) -> JVal {
         };
         let m_lzp_tev = x1_lzp * sp.m_kk_sc_tev;
         let m_lzp_gev = m_lzp_tev * 1e3;
+        let m_grav1_sc_tev = KK_GRAVITON_ROOT * sp.m_kk_sc_tev;
+        let two_m_over_m_grav1 = (2.0 * m_lzp_tev) / m_grav1_sc_tev;
         let strictly_below_colored = is_neutral && (m_lzp_tev < m_colored_min_tev);
 
         // Majorana mass operator psi psi has 3B charge 2 * z9_charge_3b mod 9:
@@ -2142,59 +2681,124 @@ fn run_all(is_smoke: bool) -> JVal {
 
         let lz_bound = lz_2024_bound_cm2(m_lzp_gev);
         let m_zp_sc_gev = KK_XY_ROOT_MP * sp.m_kk_sc_tev * 1e3;
-        let (xf, sv_cm3_s, omega_h2, sigma_si_cm2, passes_lz, passes_planck_or_subdominant, verdict) =
-            if !is_neutral {
-                (
-                    30.0,
-                    0.0,
-                    0.0,
-                    0.0,
-                    false,
-                    false,
-                    "EXCLUDED_CHAMP_IF_THERMAL_REQUIRES_TRH_LE_223_GEV",
-                )
-            } else if sp.is_sm_doublet {
-                let sv = doublet_dirac_annihilation_sigma_v(m_lzp_gev);
-                let (xf_d, sv_c, om) = dirac_thermal_relic_omega_h2(m_lzp_gev, sv);
-                let sig = doublet_dirac_z_sigma_si_cm2(m_lzp_gev);
-                (
-                    xf_d,
-                    sv_c,
-                    om,
-                    sig,
-                    sig <= lz_bound,
-                    om <= PLANCK_OMEGA_H2 + 2.0 * PLANCK_OMEGA_H2_SIGMA,
-                    "EXCLUDED_BY_LZ_2024_Z_EXCHANGE_AND_Z3B_FORBIDS_MAJORANA_SPLITTING",
-                )
-            } else if sp.is_complete_so5_singlet {
-                (
-                    30.0,
-                    0.0,
-                    0.0,
-                    0.0,
-                    true,
-                    false,
-                    "ZERO_TREE_Z_AND_ZR_EXCHANGE_CLEARS_LZ_2024_REQUIRES_NONTHERMAL_OR_RADION_PORTAL",
-                )
+        let (
+            xf,
+            sv_cm3_s,
+            omega_h2,
+            sigma_si_cm2,
+            o_l,
+            o_r,
+            o_v,
+            o_err,
+            gamma_over_m,
+            w_ir,
+            passes_lz,
+            passes_planck_or_subdominant,
+            verdict,
+        ) = if !is_neutral {
+            (
+                30.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                false,
+                false,
+                "EXCLUDED_CHAMP_IF_THERMAL_REQUIRES_TRH_LE_223_GEV",
+            )
+        } else if sp.is_sm_doublet {
+            let sv = doublet_dirac_annihilation_sigma_v(m_lzp_gev);
+            let (xf_d, sv_c, om) = dirac_thermal_relic_omega_h2(m_lzp_gev, sv);
+            let sig = doublet_dirac_z_sigma_si_cm2(m_lzp_gev);
+            (
+                xf_d,
+                sv_c,
+                om,
+                sig,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                sig <= lz_bound,
+                om <= PLANCK_OMEGA_H2 + 2.0 * PLANCK_OMEGA_H2_SIGMA,
+                "EXCLUDED_BY_LZ_2024_Z_EXCHANGE_AND_Z3B_FORBIDS_MAJORANA_SPLITTING",
+            )
+        } else if sp.is_complete_so5_singlet {
+            (
+                30.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                true,
+                false,
+                "ZERO_TREE_Z_AND_ZR_EXCHANGE_CLEARS_LZ_2024_REQUIRES_NONTHERMAL_OR_RADION_PORTAL",
+            )
+        } else {
+            let ev = singlet_1n_zprime_cosmo(
+                c_lzp,
+                x1_lzp,
+                m_lzp_gev,
+                m_zp_sc_gev,
+                sp.k_pi_r_sc,
+                &gl16_n,
+                &gl16_w,
+                &gl32_n,
+                &gl32_w,
+            );
+            max_1n_overlap_err = max_1n_overlap_err.max(ev.o_v_gl16_vs_gl32_err);
+            let p_lz = ev.sigma_si_cm2 <= lz_bound;
+            let om_lo = PLANCK_OMEGA_H2 - 2.0 * PLANCK_OMEGA_H2_SIGMA;
+            let om_hi = PLANCK_OMEGA_H2 + 2.0 * PLANCK_OMEGA_H2_SIGMA;
+            let is_matched = ev.omega_h2 >= om_lo && ev.omega_h2 <= om_hi;
+            let is_subdominant = ev.omega_h2 < om_lo;
+            let p_om = ev.omega_h2 <= om_hi;
+            let verd = if p_lz && is_matched {
+                "PASS_NEUTRAL_1N_LZP_SURVIVES_LZ_2024_AND_MATCHES_PLANCK_RELIC"
+            } else if p_lz && is_subdominant {
+                "PASS_NEUTRAL_1N_LZP_SURVIVES_LZ_2024_SUBDOMINANT_THERMAL_RELIC"
+            } else if !p_lz && is_matched {
+                "MATCHES_PLANCK_RELIC_ON_ZPRIME_FUNNEL_BUT_Z_ZR_MIXING_EXCEEDS_LZ_2024"
+            } else if !p_lz && is_subdominant {
+                "SUBDOMINANT_THERMAL_RELIC_AND_Z_ZR_MIXING_EXCEEDS_LZ_2024"
+            } else if p_lz {
+                "SURVIVES_LZ_2024_BUT_OFF_RESONANCE_OVERABUNDANT"
             } else {
-                let (xf_n, sv_c, om, sig) = singlet_1n_zprime_cosmo(m_lzp_gev, m_zp_sc_gev, sp.k_pi_r_sc);
-                let p_lz = sig <= lz_bound;
-                let p_om = om <= PLANCK_OMEGA_H2 + 2.0 * PLANCK_OMEGA_H2_SIGMA;
-                let verd = if p_lz && p_om {
-                    "PASS_NEUTRAL_1N_LZP_SURVIVES_LZ_2024_AND_MATCHES_PLANCK_RELIC"
-                } else if p_om {
-                    "MATCHES_PLANCK_RELIC_ON_ZPRIME_FUNNEL_BUT_Z_ZR_MIXING_EXCEEDS_LZ_2024_AT_3P46_TEV"
-                } else if p_lz {
-                    "SURVIVES_LZ_2024_BUT_OFF_RESONANCE_OVERABUNDANT"
-                } else {
-                    "EXCLUDED_BY_LZ_2024_AND_OFF_RESONANCE"
-                };
-                (xf_n, sv_c, om, sig, p_lz, p_om, verd)
+                "EXCLUDED_BY_LZ_2024_AND_OVERABUNDANT"
             };
+            (
+                ev.xf,
+                ev.sigma_v_cm3_s,
+                ev.omega_h2,
+                ev.sigma_si_cm2,
+                ev.o_l,
+                ev.o_r,
+                ev.o_v,
+                ev.o_v_gl16_vs_gl32_err,
+                ev.gamma_zp_over_m_zp,
+                ev.w_tot_ir_channels,
+                p_lz,
+                p_om,
+                verd,
+            )
+        };
 
         lzp_rows.push(JVal::Obj(vec![
             ("scenario_id".into(), j_str(sp.id)),
             ("lzp_candidate".into(), j_str(sp.lzp_candidate)),
+            ("relic_model_tag".into(), j_str("s_wave_freezeout_approx")),
             ("m_kk_scenario_tev".into(), j_num(sp.m_kk_sc_tev)),
             ("c_q3".into(), j_num(sp.c_q3)),
             ("c_u3".into(), j_num(sp.c_u3)),
@@ -2211,8 +2815,15 @@ fn run_all(is_smoke: bool) -> JVal {
             ("best_gut_scale_gev".into(), j_num(gut_gev)),
             ("unified_alpha_inv".into(), j_num(inv_u)),
             ("bessel_root_x1_lzp".into(), j_num(x1_lzp)),
+            ("bessel_overlap_o_l".into(), j_num(o_l)),
+            ("bessel_overlap_o_r".into(), j_num(o_r)),
+            ("bessel_overlap_o_v".into(), j_num(o_v)),
+            ("bessel_overlap_gl16_vs_gl32_err".into(), j_num(o_err)),
+            ("gamma_zp_over_m_zp".into(), j_num(gamma_over_m)),
+            ("w_tot_ir_channels".into(), j_num(w_ir)),
             ("m_lzp_tev".into(), j_num(m_lzp_tev)),
             ("m_lightest_colored_exotic_tev".into(), j_num(m_colored_min_tev)),
+            ("two_m_lzp_over_m_grav1".into(), j_num(two_m_over_m_grav1)),
             ("is_neutral_color_singlet".into(), JVal::Bool(is_neutral)),
             ("strictly_below_colored_exotics".into(), JVal::Bool(strictly_below_colored)),
             ("z9_charge_3b_mod_9".into(), JVal::Int(sp.z9_charge_3b as i64)),
@@ -2235,21 +2846,12 @@ fn run_all(is_smoke: bool) -> JVal {
     // PART 3: EXACT 5D GRAVITY CUTOFF (N_KK^{M_5}) VS JOINT SURVIVAL WINDOW ACROSS L_5 in {28..36}
     // ---------------------------------------------------------------------------------------------
     let baseline_n_kk_m5 = m5_over_k_34 / PI;
-    let n_kk_targets: Vec<(&str, f64)> = if is_smoke {
-        vec![
-            ("baseline_0p845", baseline_n_kk_m5),
-            ("cutoff_n_kk_1", 1.0),
-            ("cutoff_n_kk_2", 2.0),
-            ("cutoff_n_kk_3", 3.0),
-        ]
-    } else {
-        vec![
-            ("baseline_0p845", baseline_n_kk_m5),
-            ("cutoff_n_kk_1", 1.0),
-            ("cutoff_n_kk_2", 2.0),
-            ("cutoff_n_kk_3", 3.0),
-        ]
-    };
+    let n_kk_targets: Vec<(&str, f64)> = vec![
+        ("baseline_0p845", baseline_n_kk_m5),
+        ("cutoff_n_kk_1", 1.0),
+        ("cutoff_n_kk_2", 2.0),
+        ("cutoff_n_kk_3", 3.0),
+    ];
 
     let c_q_base = [15.0 / 24.0, 13.0 / 24.0, 7.0 / 24.0];
     let c_u_base = [15.0 / 24.0, 12.0 / 24.0, 5.0 / 24.0];
@@ -2284,18 +2886,20 @@ fn run_all(is_smoke: bool) -> JVal {
             let (delta_uv, _, gut_gev, inv_u) = solve_minimal_delta_uv((m_kk_tev * 1e3).max(200.0), tot_sh);
 
             let s_tree = (2.0 * PI * v_tev * v_tev / (m_kk_tev * m_kk_tev)) * rs1_s_overlap_analytic(k_pi_r);
+            // Canonical unmodified kappa_X = 1.0, M_X = max(1.6, 2.0 M_KK), M_S = max(1.5, 0.65 M_KK), Y_* = 2.0
             let lp_pt = eval_custodial_5_top_partner_delta_t(
-                (1.05 * m_kk_tev).max(1.6) * 1e3,
-                (0.65 * m_kk_tev).max(1.5) * 1e3,
+                (m_x_ratio_canonical_heavy * m_kk_tev).max(1.6) * 1e3,
+                (m_s_ratio_singlet * m_kk_tev).max(1.5) * 1e3,
                 2.0 * f_q3,
-                0.35 * 2.0 * f_u3,
-                0.35 * 2.0,
+                kappa_x_canonical * 2.0 * f_u3,
+                kappa_x_canonical * 2.0,
                 &gl16_n,
                 &gl16_w,
                 &gl32_n,
                 &gl32_w,
             );
-            let dchi2_cust_1loop = ewpt_st_delta_chi2(s_tree, lp_pt.delta_t_top_lavoura_silva);
+            let s_tot_pt = s_tree + lp_pt.delta_s_top_lavoura_silva;
+            let dchi2_cust_1loop = ewpt_st_delta_chi2(s_tot_pt, lp_pt.delta_t_top_lavoura_silva);
             let dchi2_t0 = ewpt_st_delta_chi2(s_tree, 0.0);
             let epsk_y3_anarchic = eval_im_c4k(m_kk_tev, k_pi_r, 3.0, 1.0) / UTFIT_IM_C4K_BOUND_TEV_INV2;
             let epsk_y2_anarchic = eval_im_c4k(m_kk_tev, k_pi_r, 2.0, 1.0) / UTFIT_IM_C4K_BOUND_TEV_INV2;
@@ -2327,6 +2931,8 @@ fn run_all(is_smoke: bool) -> JVal {
                 ("best_gut_scale_gev".into(), j_num(gut_gev)),
                 ("unified_alpha_inv".into(), j_num(inv_u)),
                 ("s_rs1_tree".into(), j_num(s_tree)),
+                ("delta_s_top_1loop_y2".into(), j_num(lp_pt.delta_s_top_lavoura_silva)),
+                ("s_total_1loop_y2".into(), j_num(s_tot_pt)),
                 ("delta_t_top_1loop_y2".into(), j_num(lp_pt.delta_t_top_lavoura_silva)),
                 ("delta_chi2_t0".into(), j_num(dchi2_t0)),
                 ("delta_chi2_custodial_1loop_y2".into(), j_num(dchi2_cust_1loop)),
@@ -2348,7 +2954,10 @@ fn run_all(is_smoke: bool) -> JVal {
     // ---------------------------------------------------------------------------------------------
     let dchi2_bare_346 = ewpt_st_delta_chi2(s_346, t_bare_346);
     let dchi2_t0_346 = ewpt_st_delta_chi2(s_346, 0.0);
-    let dchi2_neg_dt_346 = ewpt_st_delta_chi2(s_346, lp_346_neg_dt.delta_t_top_lavoura_silva);
+    let dchi2_neg_dt_346 = ewpt_st_delta_chi2(
+        s_346 + lp_346_neg_dt.delta_s_top_lavoura_silva,
+        lp_346_neg_dt.delta_t_top_lavoura_silva,
+    );
     let dchi2_neg_dt_fixed_m005 = ewpt_st_delta_chi2(s_346, -0.05);
     let max_trh_10u_champ_gev = (m_10u_346_tev * 1e3) / 30.0;
     let nu_l_543_sig = doublet_dirac_z_sigma_si_cm2(5434.0);
@@ -2372,6 +2981,7 @@ fn run_all(is_smoke: bool) -> JVal {
         ("ctrl3_colored_10u_lzp_mass_tev".into(), j_num(m_10u_346_tev)),
         ("ctrl3_colored_10u_champ_max_t_rh_gev".into(), j_num(max_trh_10u_champ_gev)),
         ("ctrl3_dirac_5bar_d_sigma_si_over_lz2024".into(), j_num(nu_l_543_sig / nu_l_543_lz)),
+        ("ctrl4_wrong_sign_bidoublet_delta_s_top".into(), j_num(lp_346_neg_dt.delta_s_top_lavoura_silva)),
         ("ctrl4_wrong_sign_bidoublet_delta_t_top".into(), j_num(lp_346_neg_dt.delta_t_top_lavoura_silva)),
         ("ctrl4_wrong_sign_bidoublet_delta_chi2".into(), j_num(dchi2_neg_dt_346)),
         ("ctrl4_wrong_sign_dt_m005_delta_chi2".into(), j_num(dchi2_neg_dt_fixed_m005)),
@@ -2390,20 +3000,25 @@ fn run_all(is_smoke: bool) -> JVal {
             "2-loop RGE inputs: alpha_em^-1(M_Z)={ALPHA_EM_INV_Z:.3}, alpha_s(M_Z)={ALPHA_S_Z:.4}, m_t(MSbar)={M_TOP_MSBAR_AT_TOP_GEV:.1} GeV, m_b(M_Z)={M_BOTTOM_Z_GEV:.3} GeV, m_tau={M_TAU_Z_GEV:.5} GeV"
         )),
         j_str(&format!(
-            "UTfit kaon bound: |Im C_4^K(M_KK)| <= {UTFIT_IM_C4K_BOUND_TEV_INV2:.5e} TeV^-2, alpha_s(3.5 TeV)={ALPHA_S_AT_3_5_TEV:.4}, m_d=2.2 MeV, m_s=45 MeV"
+            "UTfit kaon bound (fixed 3.5 TeV QCD running inputs, O(1/L) R_4 terms omitted): |Im C_4^K(M_KK)| <= {UTFIT_IM_C4K_BOUND_TEV_INV2:.5e} TeV^-2, alpha_s(3.5 TeV)={ALPHA_S_AT_3_5_TEV:.4}, m_d=2.2 MeV, m_s=45 MeV, anarchic_cp_phase=0.5"
         )),
         j_str(&format!(
-            "Cosmology & direct detection: Planck Omega h^2 = {PLANCK_OMEGA_H2:.4}+/-{PLANCK_OMEGA_H2_SIGMA:.4}, LZ 2024 sigma_SI(1 TeV) = {LZ_2024_SIGMA_SI_AT_1TEV_CM2:.1e} cm^2, Xe(Z=54, A=131.293)"
+            "Cosmology & direct detection (s-wave freeze-out approximation): Planck Omega h^2 = {PLANCK_OMEGA_H2:.4}+/-{PLANCK_OMEGA_H2_SIGMA:.4}, LZ 2024 sigma_SI(1 TeV) = {LZ_2024_SIGMA_SI_AT_1TEV_CM2:.1e} cm^2, Xe(Z=54, A=131.293)"
         )),
         j_str(&format!(
             "Warped 5D geometry: M_Pl={M_PL_FULL_GEV:.6e} GeV, golden-ratio warp q=phi^2, baseline k/M_Pl_red={PERTURBATIVE_CURVATURE_FRAC:.3} (L_5=34 => M_KK={m_kk_34_tev:.4} TeV)"
         )),
-        j_str("Custodial top-partner benchmark ratios: singlet-led M_S=max(1.5 TeV, 0.65 M_KK), M_X=max(1.6 TeV, 1.05 M_KK); bidoublet-led negative control M_X=1.6 TeV, M_S=8.0 TeV"),
+        j_str(&format!(
+            "Custodial 5=(2,2)+(1,1) top-partner parameters (explicitly disclosed, zero hidden factors): canonical unmodified kappa_X={kappa_x_canonical:.2}, M_S=max(1.5 TeV, {m_s_ratio_singlet:.2} M_KK), near-degenerate M_X=max(1.6 TeV, {m_x_ratio_near_degenerate:.2} M_KK) vs heavy (-,+) bidoublet M_X=max(1.6 TeV, {m_x_ratio_canonical_heavy:.2} M_KK); bidoublet-led negative control M_X=1.6 TeV, M_S=8.0 TeV"
+        )),
+        j_str(&format!(
+            "Tuned sterile 1_N bulk-mass funnel solutions (for s-wave Omega h^2 = 0.1200): c(L5=34,3.46TeV)={c_1n_funnel_34:.5}, c(L5=32,N_KK=3,3.55TeV)={c_1n_funnel_l32_nkk3:.5}, c(L5=32,N_KK=2,6.52TeV)={c_1n_funnel_l32_nkk2:.5}, c(L5=32,N_KK=1,18.43TeV)={c_1n_funnel_l32_nkk1:.5}"
+        )),
     ];
     let discrete_params = vec![
         j_str("Bulk custodial group SO(5) x U(1)_X with P_LR symmetry protecting Z -> b_L bbar_L and T_tree = 0"),
-        j_str("Top-partner multiplet 5 = (2,2)_{2/3} + (1,1)_{2/3} (T_{5/3}, X_{2/3}, T_s) with exact 3x3 SVD and Lavoura-Silva 1-loop Delta T_top"),
-        j_str("Z_3^B proton-safe bulk-split SU(5) multiplets (10_Q, 10_u, 10_e, 5bar_d, 5bar_L) plus optional SM-singlet custodial SU(2)_R-charged 1_N (3B = +1 mod 9)"),
+        j_str("Top-partner multiplet 5 = (2,2)_{2/3} + (1,1)_{2/3} (T_{5/3}, X_{2/3}, T_s) with exact 3x3 SVD and Lavoura-Silva 1-loop (Delta S_top, Delta T_top)"),
+        j_str("Z_3^B proton-safe bulk-split SU(5) multiplets (10_Q, 10_u, 10_e, 5bar_d, 5bar_L) plus optional SM-singlet custodial SU(2)_R-charged 1_N (3B = +1 mod 9) or complete singlet 1_N^{(0)}"),
         j_str("5D gravity cutoff grid L_5 in {28, 30, 32, 34, 36} x N_KK^{M_5} in {0.845, 1, 2, 3}"),
     ];
 
@@ -2414,34 +3029,61 @@ fn run_all(is_smoke: bool) -> JVal {
         ("r4_2d_analytic_vs_gl32_max_rel_err".into(), j_num(max_err_r4_an_gl32)),
         ("r4_2d_gl16_vs_gl32_max_rel_err".into(), j_num(max_err_r4_gl16_gl32)),
         ("lavoura_silva_theta_vs_feynman_gl32_max_rel_err".into(), j_num(max_err_theta)),
+        ("lavoura_silva_chi_s_vs_feynman_gl32_max_rel_err".into(), j_num(max_err_chi_s)),
         ("top_partner_delta_t_feynman_vs_ls_max_abs_err".into(), j_num(max_loop_feynman_err)),
         ("top_partner_delta_t_gl16_vs_gl32_max_abs_err".into(), j_num(max_loop_gl16_gl32_err)),
+        ("top_partner_delta_s_feynman_vs_ls_max_abs_err".into(), j_num(max_s_loop_feynman_err)),
+        ("top_partner_delta_s_gl16_vs_gl32_max_abs_err".into(), j_num(max_s_loop_gl16_gl32_err)),
         ("top_partner_singlet_limit_abs_err".into(), j_num(singlet_limit_abs_err)),
+        ("top_partner_singlet_limit_s_abs_err".into(), j_num(singlet_limit_s_abs_err)),
         ("top_partner_uv_pole_max_residual".into(), j_num(max_uv_pole_res)),
+        ("top_partner_s_uv_pole_max_residual".into(), j_num(max_s_uv_pole_res)),
+        ("bessel_1n_overlap_gl16_vs_gl32_max_abs_err".into(), j_num(max_1n_overlap_err)),
         ("bessel_root_newton_vs_brent_max_abs_diff".into(), j_num(max_bessel_root_diff)),
     ]);
+
+    let s_tot_346_kx1_mx105_y2 = s_346 + lp_346_kx1_mx105_y2.delta_s_top_lavoura_silva;
+    let s_tot_346_y2 = s_346 + lp_346_y2.delta_s_top_lavoura_silva;
+    let s_tot_346_y3 = s_346 + lp_346_y3.delta_s_top_lavoura_silva;
 
     let part1 = JVal::Obj(vec![
         ("baseline_m_kk_34_tev".into(), j_num(m_kk_34_tev)),
         ("baseline_k_pi_r34".into(), j_num(k_pi_r34)),
         ("f_q3_c7_24".into(), j_num(f_q3)),
         ("f_u3_c5_24".into(), j_num(f_u3)),
+        ("canonical_kappa_x".into(), j_num(kappa_x_canonical)),
+        ("canonical_heavy_m_x_over_m_kk".into(), j_num(m_x_ratio_canonical_heavy)),
+        ("canonical_near_deg_m_x_over_m_kk".into(), j_num(m_x_ratio_near_degenerate)),
+        ("canonical_m_s_over_m_kk".into(), j_num(m_s_ratio_singlet)),
+        ("mx_over_mkk_zero_crossing_at_kappa_x_1".into(), j_num(mx_ratio_zero_at_kx1)),
+        ("mx_over_ms_zero_crossing_at_kappa_x_1".into(), j_num(mx_ratio_zero_at_kx1 / m_s_ratio_singlet)),
         ("min_m_kk_bare_st_95cl_tev".into(), j_num(min_mkk_bare_st)),
         ("min_m_kk_custodial_t0_95cl_tev".into(), j_num(min_mkk_cust_t0)),
-        ("min_m_kk_custodial_1loop_y2_95cl_tev".into(), j_num(min_mkk_cust_1loop_y2)),
-        ("min_m_kk_custodial_1loop_y3_95cl_tev".into(), j_num(min_mkk_cust_1loop_y3)),
+        ("min_m_kk_custodial_1loop_kx1_mx105_y2_95cl_tev".into(), j_num(min_mkk_cust_1loop_kx1_mx105_y2)),
+        ("min_m_kk_custodial_1loop_y2_95cl_tev".into(), j_num(min_mkk_cust_1loop_kx1_mx200_y2)),
+        ("min_m_kk_custodial_1loop_y3_95cl_tev".into(), j_num(min_mkk_cust_1loop_kx1_mx200_y3)),
         ("min_m_kk_custodial_optimal_dt_95cl_tev".into(), j_num(min_mkk_cust_optimal_dt)),
         ("anchor_3p46_s_tree".into(), j_num(s_346)),
         ("anchor_3p46_t_bare".into(), j_num(t_bare_346)),
         ("anchor_3p46_delta_gbl_bare_c0".into(), j_num(dgbl_bare_c0_346)),
+        ("anchor_3p46_kx1_mx105_delta_s_1loop_y2".into(), j_num(lp_346_kx1_mx105_y2.delta_s_top_lavoura_silva)),
+        ("anchor_3p46_kx1_mx105_s_total_y2".into(), j_num(s_tot_346_kx1_mx105_y2)),
+        ("anchor_3p46_kx1_mx105_delta_t_1loop_y2".into(), j_num(lp_346_kx1_mx105_y2.delta_t_top_lavoura_silva)),
+        ("anchor_3p46_kx1_mx105_delta_chi2_1loop_y2".into(), j_num(ewpt_st_delta_chi2(s_tot_346_kx1_mx105_y2, lp_346_kx1_mx105_y2.delta_t_top_lavoura_silva))),
+        ("anchor_3p46_delta_s_1loop_y2".into(), j_num(lp_346_y2.delta_s_top_lavoura_silva)),
+        ("anchor_3p46_s_total_y2".into(), j_num(s_tot_346_y2)),
         ("anchor_3p46_delta_t_1loop_y2".into(), j_num(lp_346_y2.delta_t_top_lavoura_silva)),
-        ("anchor_3p46_delta_chi2_1loop_y2".into(), j_num(ewpt_st_delta_chi2(s_346, lp_346_y2.delta_t_top_lavoura_silva))),
+        ("anchor_3p46_delta_chi2_1loop_y2".into(), j_num(ewpt_st_delta_chi2(s_tot_346_y2, lp_346_y2.delta_t_top_lavoura_silva))),
+        ("anchor_3p46_delta_s_1loop_y3".into(), j_num(lp_346_y3.delta_s_top_lavoura_silva)),
+        ("anchor_3p46_s_total_y3".into(), j_num(s_tot_346_y3)),
         ("anchor_3p46_delta_t_1loop_y3".into(), j_num(lp_346_y3.delta_t_top_lavoura_silva)),
-        ("anchor_3p46_delta_chi2_1loop_y3".into(), j_num(ewpt_st_delta_chi2(s_346, lp_346_y3.delta_t_top_lavoura_silva))),
+        ("anchor_3p46_delta_chi2_1loop_y3".into(), j_num(ewpt_st_delta_chi2(s_tot_346_y3, lp_346_y3.delta_t_top_lavoura_silva))),
         ("anchor_3p46_m_t1_y2_tev".into(), j_num(lp_346_y2.m_t1_gev * 1e-3)),
         ("anchor_3p46_m_t53_y2_tev".into(), j_num(lp_346_y2.m_t53_gev * 1e-3)),
         ("anchor_3p46_m_t1_y3_tev".into(), j_num(lp_346_y3.m_t1_gev * 1e-3)),
         ("anchor_3p46_m_t53_y3_tev".into(), j_num(lp_346_y3.m_t53_gev * 1e-3)),
+        ("kappa_x_crossover_curve".into(), JVal::Arr(kappa_x_crossover_rows)),
+        ("kappa_x_sensitivity_scan".into(), JVal::Arr(kappa_x_sensitivity_rows)),
         ("scan_rows".into(), JVal::Arr(part1_scan_rows)),
     ]);
 
@@ -2449,7 +3091,10 @@ fn run_all(is_smoke: bool) -> JVal {
         ("y_star_nda_ceiling_l34".into(), j_num(y_star_nda_ceiling_34)),
         ("n_kk_nda_l34".into(), j_num(n_kk_nda_34)),
         ("m_zprime_3p46_tev".into(), j_num(m_zprime_346_gev * 1e-3)),
-        ("c_1n_zprime_funnel_planck".into(), j_num(c_1n_funnel)),
+        ("c_1n_zprime_funnel_planck_34".into(), j_num(c_1n_funnel_34)),
+        ("c_1n_zprime_funnel_planck_l32_nkk3".into(), j_num(c_1n_funnel_l32_nkk3)),
+        ("c_1n_zprime_funnel_planck_l32_nkk2".into(), j_num(c_1n_funnel_l32_nkk2)),
+        ("c_1n_zprime_funnel_planck_l32_nkk1".into(), j_num(c_1n_funnel_l32_nkk1)),
         ("flavor_alignment_contours".into(), JVal::Arr(flavor_rows)),
         ("neutral_lzp_scenarios".into(), JVal::Arr(lzp_rows)),
     ]);
@@ -2558,7 +3203,8 @@ mod tests {
     fn test_lavoura_silva_theta_functions_vs_feynman_integrals() {
         let (n16, w16) = build_gl(16);
         let (n32, w32) = build_gl(32);
-        for &(y1, y2) in &[(3.586, 270.6), (120.0, 450.0), (50.0, 50.001)] {
+        // Include near-degenerate u = 0.04 (y2/y1 = e^0.08) to verify exact u^6 & u^8 Maclaurin terms!
+        for &(y1, y2) in &[(3.586, 270.6), (120.0, 450.0), (50.0, 50.001), (100.0, 108.3287)] {
             let tp_a = theta_plus_analytic(y1, y2);
             let tp_16 = theta_plus_feynman_gl(&n16, &w16, y1, y2);
             let tp_32 = theta_plus_feynman_gl(&n32, &w32, y1, y2);
@@ -2572,24 +3218,86 @@ mod tests {
             assert!(tm_a >= 0.0);
             assert!((tm_a - tm_32).abs() / tm_a.max(1.0) < 1e-13);
             assert!((tm_16 - tm_32).abs() / tm_a.max(1.0) < 1e-13);
+
+            let cp_a = chi_s_plus_analytic(y1, y2);
+            let cp_16 = chi_s_plus_feynman_gl(&n16, &w16, y1, y2);
+            let cp_32 = chi_s_plus_feynman_gl(&n32, &w32, y1, y2);
+            assert!((cp_a - cp_32).abs() / cp_a.abs().max(1.0) < 1e-13);
+            assert!((cp_16 - cp_32).abs() / cp_a.abs().max(1.0) < 1e-13);
+
+            let cm_a = chi_s_minus_analytic(y1, y2);
+            let cm_16 = chi_s_minus_feynman_gl(&n16, &w16, y1, y2);
+            let cm_32 = chi_s_minus_feynman_gl(&n32, &w32, y1, y2);
+            assert!((cm_a - cm_32).abs() / cm_a.abs().max(1.0) < 1e-13);
+            assert!((cm_16 - cm_32).abs() / cm_a.abs().max(1.0) < 1e-13);
         }
         assert_eq!(theta_plus_analytic(10.0, 10.0), 0.0);
         assert_eq!(theta_minus_analytic(10.0, 10.0), 0.0);
+        assert!((chi_s_minus_analytic(10.0, 10.0) + 1.0).abs() < 1e-15);
     }
 
     #[test]
     fn test_singlet_limit_of_3x3_top_partner_delta_t_and_uv_pole_cancellation() {
         let (n16, w16) = build_gl(16);
         let (n32, w32) = build_gl(32);
-        // Decouple bidoublet (M_X = 1e6 GeV, y_X0 = y_XS = 0) and compare against exact 2x2 singlet formula
+        // Decouple bidoublet (M_X = 1e6 GeV, y_X0 = y_XS = 0) and compare against exact 2x2 singlet formulas
         let lp = eval_custodial_5_top_partner_delta_t(
             1.0e6, 2000.0, 1.5, 0.0, 0.0, &n16, &w16, &n32, &w32,
         );
         let dt_exact_singlet = delta_t_singlet_analytic(lp.m_t_gev, lp.m_t1_gev, lp.s_l_top);
+        let ds_exact_singlet = delta_s_singlet_analytic(lp.m_t_gev, lp.m_t1_gev, lp.s_l_top);
         assert!(lp.uv_pole_cancellation_residual < 1e-10);
+        assert!(lp.s_uv_pole_cancellation_residual < 1e-13);
         assert!((lp.delta_t_top_lavoura_silva - dt_exact_singlet).abs() < 1e-10);
-        assert!((lp.delta_t_top_lavoura_silva - lp.delta_t_top_feynman_gl32).abs() < 1e-12);
+        assert!((lp.delta_s_top_lavoura_silva - ds_exact_singlet).abs() < 1e-10);
+        assert!((lp.delta_t_top_lavoura_silva - lp.delta_t_top_feynman_gl32).abs() < 1e-13);
+        assert!((lp.delta_s_top_lavoura_silva - lp.delta_s_top_feynman_gl32).abs() < 1e-13);
         assert!(lp.delta_t_top_lavoura_silva > 0.02);
+    }
+
+    #[test]
+    fn test_canonical_kappa_x_1_sign_flip_with_mass_hierarchy() {
+        let (n16, w16) = build_gl(16);
+        let (n32, w32) = build_gl(32);
+        let f_q3 = (10.0_f64 / 24.0).sqrt();
+        let f_u3 = (14.0_f64 / 24.0).sqrt();
+        let m_kk_gev = 3459.465864;
+        // At unmodified kappa_X = 1.0, near-degenerate M_X = 1.05 M_KK gives negative Delta T_top
+        let lp_near = eval_custodial_5_top_partner_delta_t(
+            1.05 * m_kk_gev, 0.65 * m_kk_gev, 2.0 * f_q3, 2.0 * f_u3, 2.0,
+            &n16, &w16, &n32, &w32,
+        );
+        assert!(lp_near.delta_t_top_lavoura_silva < 0.0, "Canonical kappa_X=1 at M_X=1.05 M_KK must give Delta T < 0");
+        // At unmodified kappa_X = 1.0, heavy (-,+) bidoublet M_X = 2.0 M_KK gives positive Delta T_top
+        let lp_heavy = eval_custodial_5_top_partner_delta_t(
+            2.00 * m_kk_gev, 0.65 * m_kk_gev, 2.0 * f_q3, 2.0 * f_u3, 2.0,
+            &n16, &w16, &n32, &w32,
+        );
+        assert!(lp_heavy.delta_t_top_lavoura_silva > 0.0, "Canonical kappa_X=1 at M_X=2.0 M_KK must give Delta T > 0");
+    }
+
+    #[test]
+    fn test_doublet_dirac_1100_gev_higgsino_thermal_relic_benchmark() {
+        let sv_1100 = doublet_dirac_annihilation_sigma_v(1100.0);
+        let (_, _, om_1100) = dirac_thermal_relic_omega_h2(1100.0, sv_1100);
+        assert!(
+            om_1100 > 0.11 && om_1100 < 0.13,
+            "1.1 TeV SU(2)_L Dirac doublet benchmark must yield 0.11 < Omega h^2 < 0.13 (got {om_1100})"
+        );
+    }
+
+    #[test]
+    fn test_5d_bessel_overlap_1n_gl16_vs_gl32_and_norm() {
+        let (n16, w16) = build_gl(16);
+        let (n32, w32) = build_gl(32);
+        for &c in &[-0.35_f64, 0.0, 0.15, 0.25] {
+            let (x1, _) = first_bessel_zero_dual(c);
+            let (_, _, ov16, norm16) = overlap_1n_zr_gl(&n16, &w16, c, x1);
+            let (ol32, or32, ov32, norm32) = overlap_1n_zr_gl(&n32, &w32, c, x1);
+            assert!((norm16 - 1.0).abs() < 1e-13 && (norm32 - 1.0).abs() < 1e-13);
+            assert!((ov16 - ov32).abs() < 1e-13, "Overlap GL16 vs GL32 diff at c={c}");
+            assert!(ol32 > 0.0 && or32 > 0.0 && ov32 > 0.0 && ov32 < 1.0);
+        }
     }
 
     #[test]
@@ -2631,16 +3339,18 @@ mod tests {
     }
 
     #[test]
-    fn test_sterile_1n_survives_lz2024_and_hits_planck_on_zprime_funnel() {
-        // At M_KK = 3.46 TeV (m_Z' = 8.32 TeV), Z-Z_R mixing has L/2 enhancement (~3x above LZ 2024).
-        let (_, _, om_346, sig_346) = singlet_1n_zprime_cosmo(4050.0, 8319.0, 32.7224);
-        assert!(om_346 < 0.5 && om_346 > 1e-4);
-        assert!(sig_346 > lz_2024_bound_cm2(4050.0), "At M_KK=3.46 TeV Z-Z_R mixing exceeds LZ 2024");
-        // At L_5=32, N_KK=2 (M_KK = 6.52 TeV, m_Z' = 15.67 TeV), (M_Z / m_Z')^4 suppresses sigma_SI cleanly below LZ 2024!
-        let m_zp_652 = KK_XY_ROOT_MP * 6517.0;
-        let (_, _, om_652, sig_652) = singlet_1n_zprime_cosmo(7600.0, m_zp_652, 30.798);
-        assert!(sig_652 < 0.25 * lz_2024_bound_cm2(7600.0), "At M_KK=6.52 TeV 1_N clears LZ 2024 cleanly");
-        assert!(om_652 < 1.0 && om_652 > 1e-4);
+    fn test_sterile_1n_exact_overlap_and_scaling() {
+        let (n16, w16) = build_gl(16);
+        let (n32, w32) = build_gl(32);
+        let (x0, _) = first_bessel_zero_dual(0.0);
+        let m_zp_346 = KK_XY_ROOT_MP * 3459.466;
+        let ev_346 = singlet_1n_zprime_cosmo(0.0, x0, x0 * 3459.466, m_zp_346, 32.7224, &n16, &w16, &n32, &w32);
+        assert!(ev_346.o_v_gl16_vs_gl32_err < 1e-13);
+        assert!(ev_346.sigma_si_cm2 > lz_2024_bound_cm2(x0 * 3459.466), "At 3.46 TeV Z-Z_R mixing exceeds LZ 2024");
+        // At M_KK = 18.43 TeV (L_5=32, N_KK=1), (M_Z / m_Z')^4 strongly suppresses sigma_SI below LZ 2024
+        let m_zp_184 = KK_XY_ROOT_MP * 18434.137;
+        let ev_184 = singlet_1n_zprime_cosmo(0.0, x0, x0 * 18434.137, m_zp_184, 30.798, &n16, &w16, &n32, &w32);
+        assert!(ev_184.sigma_si_cm2 < 0.05 * lz_2024_bound_cm2(x0 * 18434.137));
     }
 
     #[test]

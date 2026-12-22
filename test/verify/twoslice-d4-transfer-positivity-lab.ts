@@ -134,6 +134,8 @@ interface Z2Row {
   readonly full_vs_phys_max_diff: number
   readonly k_shift_min_eig: number
   readonly k_shift_neg_count: number
+  readonly odd_sector_min_eig: number
+  readonly odd_sector_rayleigh: number
   readonly t2_eigs: readonly number[]
   readonly t2_is_psd: boolean
   readonly t2_max_eig: number
@@ -141,6 +143,9 @@ interface Z2Row {
   readonly t_inv_has_negative_eig: boolean
   readonly t_inv_min_eig: number
   readonly t_inv_neg_count: number
+  readonly t_r1_is_psd: boolean
+  readonly t_r1_min_eig: number
+  readonly t_r1_neg_count: number
   readonly t_shift_eigs: readonly number[]
   readonly t_shift_has_negative_eig: boolean
   readonly t_shift_max_eig: number
@@ -249,7 +254,9 @@ interface ResultsPayload {
   readonly part_1_transfer_spectral_audit: {
     readonly embedded_pyramid_z2: {
       readonly all_p_even_psd: boolean
+      readonly all_pos_beta_neg_t_inv: boolean
       readonly all_t2_psd: boolean
+      readonly all_t_r1_psd: boolean
       readonly n_phys_states: number
       readonly n_sp_edges: number
       readonly n_temp_edges: number
@@ -259,7 +266,9 @@ interface ResultsPayload {
       readonly rows: readonly Z2Row[]
     }
     readonly k4_periodic_z2: {
+      readonly all_four_shifts_indefinite_at_pos_t: boolean
       readonly all_k0_psd: boolean
+      readonly all_pos_beta_neg_t_shift: boolean
       readonly all_t2_psd: boolean
       readonly exact_witness_neg_t: Z2Witness
       readonly exact_witness_pos_t: Z2Witness
@@ -292,6 +301,8 @@ interface ResultsPayload {
     readonly lattice_dims: readonly [number, number, number, number]
     readonly n_sp: number
     readonly rows: readonly EvenSdpRow[]
+    readonly staggered_resolved_channel_count: number
+    readonly staggered_total_channel_count: number
   }
 }
 
@@ -540,22 +551,28 @@ function validateResultsPayload(payload: ResultsPayload, exactK4Pos: readonly (r
   assert(payload.disclosure.k_continuous === 0 && payload.disclosure.k_discrete === 0, 'Fitted parameters must be 0')
   assert(payload.disclosure.scope_boundary.includes('Clay'), 'Scope boundary must disclose Clay continuum limit')
 
-  // Part 1A: K4 periodic Z2 slab
+  // Part 1A: K4/Q3 periodic Z2 slab
   const k4 = payload.part_1_transfer_spectral_audit.k4_periodic_z2
   assert(k4.n_full_states === 64 && k4.n_phys_states === 8, 'K4 state counts mismatch')
   assert(k4.n_sp_edges === 6 && k4.n_temp_edges === 12, 'K4 edge counts mismatch')
   assert(k4.n_up_down_tris[0] === 12 && k4.n_up_down_tris[1] === 12, 'K4 triangle counts mismatch')
   assert(k4.pos_beta_has_negative_t_shift === true, 'K4 must find negative T_shift eigenvalue at beta > 0')
+  assert(k4.all_pos_beta_neg_t_shift === true, 'K4 must detect negative T_shift eigenvalue at EVERY beta > 0 (including +2.0 and +4.0)')
+  assert(k4.all_four_shifts_indefinite_at_pos_t === true, 'All 4 K4 spatial shifts must be indefinite at t = +1/2')
   assert(k4.neg_beta_has_negative_t_shift === true, 'K4 must find negative T_shift eigenvalue at beta < 0')
   assert(k4.all_k0_psd === true, 'K4 k=0 sector must remain PSD across all couplings')
   assert(k4.all_t2_psd === true, 'K4 paired T_2 = T^dag T must be PSD across all couplings')
   assert(k4.rows.length === 9, `Expected 9 K4 couplings, got ${k4.rows.length}`)
 
   for (const r of k4.rows) {
-    assert(r.t2_is_psd && r.t2_min_eig >= -1e-10 * (r.t2_max_eig + 1), `K4 T_2 non-PSD at beta=${r.beta}`)
+    assert(r.t2_is_psd && r.t2_min_eig >= -1e-10 * Math.abs(r.t2_max_eig), `K4 T_2 non-PSD at beta=${r.beta}`)
     assert(r.full_vs_phys_max_diff < 1e-10, `K4 64 vs 8 mismatch at beta=${r.beta}`)
     assert(r.t_shift_symmetry_err < 1e-11, `K4 symmetry error too large at beta=${r.beta}`)
     assert(r.even_sector_is_psd, `K4 k=0 sector non-PSD at beta=${r.beta}`)
+    if (r.beta !== 0) {
+      assert(r.t_shift_has_negative_eig && r.t_shift_neg_count > 0, `K4 must detect negative T_shift at beta=${r.beta}`)
+      assert(r.odd_sector_rayleigh < 0, `K4 odd Rayleigh must be < 0 at beta=${r.beta}`)
+    }
   }
 
   // Exact bit-for-bit TS BigInt verification of K4 integer kernel at t = +1/2
@@ -589,11 +606,18 @@ function validateResultsPayload(payload: ResultsPayload, exactK4Pos: readonly (r
   const pyr = payload.part_1_transfer_spectral_audit.embedded_pyramid_z2
   assert(pyr.n_phys_states === 16 && pyr.n_sp_edges === 8 && pyr.n_temp_edges === 13, 'Pyramid geometry mismatch')
   assert(pyr.pos_beta_has_negative_t_inv === true, 'Pyramid must find negative T_inv eigenvalue at beta > 0')
+  assert(pyr.all_pos_beta_neg_t_inv === true, 'Pyramid must detect negative T_inv at EVERY beta > 0 (including +2.0 and +4.0)')
   assert(pyr.neg_beta_has_negative_t_inv === true, 'Pyramid must find negative T_inv eigenvalue at beta < 0')
   assert(pyr.all_p_even_psd === true, 'Pyramid P=+1 sector must stay PSD')
+  assert(pyr.all_t_r1_psd === true, 'Pyramid hyperplane glide-reflection T_{R_1} = P * T_inv must be PSD')
   assert(pyr.all_t2_psd === true, 'Pyramid T_2 must stay PSD')
   for (const r of pyr.rows) {
-    assert(r.t2_is_psd && r.t2_min_eig >= -1e-10 * (r.t2_max_eig + 1), `Pyramid T_2 non-PSD at beta=${r.beta}`)
+    assert(r.t2_is_psd && r.t2_min_eig >= -1e-10 * Math.abs(r.t2_max_eig), `Pyramid T_2 non-PSD at beta=${r.beta}`)
+    assert(r.t_r1_is_psd, `Pyramid T_{R_1} non-PSD at beta=${r.beta}`)
+    if (r.beta !== 0) {
+      assert(r.t_inv_has_negative_eig && r.t_inv_neg_count > 0, `Pyramid T_inv must detect neg eig at beta=${r.beta}`)
+      assert(r.odd_sector_rayleigh < 0, `Pyramid odd Rayleigh must be < 0 at beta=${r.beta}`)
+    }
   }
 
   // Part 1C: SU(2) triangular slabs
@@ -624,14 +648,18 @@ function validateResultsPayload(payload: ResultsPayload, exactK4Pos: readonly (r
   )
   assert(p2.broken_heven1_sdp_infeasible === true, 'Broken H_even^(1) SDP control must be infeasible')
   assert(p2.broken_contraction_sdp_infeasible === true, 'Broken contraction SDP control must be infeasible')
+  assert(
+    p2.staggered_resolved_channel_count >= 1 && p2.staggered_total_channel_count === 12,
+    `Unexpected staggered resolved channel count: ${p2.staggered_resolved_channel_count}/${p2.staggered_total_channel_count}`,
+  )
 
   for (const row of p2.rows) {
     // SU(2) 27-var direct even-lag certificate
     assert(row.su2_r2_num < row.su2_r2_den && row.su2_r2_upper < 1.0, `SU(2) r_2 must be < 1 at beta=${row.beta}`)
     assert(row.su2_m_eff_2step_lower > 0.0, `SU(2) m_eff^(2) must be > 0 at beta=${row.beta}`)
     const su2BlockNames = new Set(row.su2_direct_r2_spec.blocks.map(b => b.name))
-    assert(su2BlockNames.has('even_lag_h_even_0_3x3'), 'SU(2) SDP must include active 3x3 H_even^(0) block')
-    assert(su2BlockNames.has('even_lag_h_even_1_2x2'), 'SU(2) SDP must include active 2x2 H_even^(1) block')
+    assert(su2BlockNames.has('even_lag_h_even_0_3x3'), 'SU(2) SDP primal feasibility set must enforce 3x3 H_even^(0) block')
+    assert(su2BlockNames.has('even_lag_h_even_1_2x2'), 'SU(2) SDP primal feasibility set must enforce 2x2 H_even^(1) block')
     const su2Check = verifyDualCertificateTs(row.su2_direct_r2_spec, row.su2_direct_r2_cert)
     assert(su2Check.exactMatchesCert, `SU(2) TS BigInt bound mismatch at beta=${row.beta}`)
     assert(su2Check.exactBound.n >= 0n, `SU(2) dual bound must be >= 0 at beta=${row.beta}`)
@@ -640,8 +668,8 @@ function validateResultsPayload(payload: ResultsPayload, exactK4Pos: readonly (r
     assert(row.su3_r2_num < row.su3_r2_den && row.su3_r2_upper < 1.0, `SU(3) r_2 must be < 1 at beta=${row.beta}`)
     assert(row.su3_m_eff_2step_lower > 0.0, `SU(3) m_eff^(2) must be > 0 at beta=${row.beta}`)
     const su3BlockNames = new Set(row.su3_direct_r2_spec.blocks.map(b => b.name))
-    assert(su3BlockNames.has('even_lag_h_even_0_3x3'), 'SU(3) SDP must include active 3x3 H_even^(0) block')
-    assert(su3BlockNames.has('even_lag_h_even_1_2x2'), 'SU(3) SDP must include active 2x2 H_even^(1) block')
+    assert(su3BlockNames.has('even_lag_h_even_0_3x3'), 'SU(3) SDP primal feasibility set must enforce 3x3 H_even^(0) block')
+    assert(su3BlockNames.has('even_lag_h_even_1_2x2'), 'SU(3) SDP primal feasibility set must enforce 2x2 H_even^(1) block')
     const su3Check = verifyDualCertificateTs(row.su3_direct_r2_spec, row.su3_direct_r2_cert)
     assert(su3Check.exactMatchesCert, `SU(3) TS BigInt bound mismatch at beta=${row.beta}`)
     assert(su3Check.exactBound.n >= 0n, `SU(3) dual bound must be >= 0 at beta=${row.beta}`)
@@ -872,8 +900,8 @@ async function main(): Promise<void> {
   console.log('TWO-SLICE D4 TRANSFER POSITIVITY & EVEN-LAG 0++ SDP LAB: PASS')
   console.log('========================================================================')
   console.log('k4_exact_bigint_kernel_ts_vs_rust: 64/64 entries bit-identical (e_3-e_4 = -4147200 < 0, e_3+e_4 = +82949508 > 0)')
-  console.log('part_1_spectral_audit: K4 & 5-site pyramid single-step T_shift/T_inv indefinite at beta > 0; T_2 = T^dag T PSD across all 9 betas')
-  console.log('part_2_even_lag_sdp_certs: 6/6 BigInt LDL^T dual certs (SU(2) + SU(3), beta in {0.5, 1.0, 2.0}) verified bit-identically with active 3x3 H_even^(0) & 2x2 H_even^(1)')
+  console.log('part_1_spectral_audit: K4/Q3 T_shift & 5-site pyramid T_inv indefinite at ALL beta != 0 (including +2.0, +4.0); pyramid T_{R_1}=P*T_inv PSD; T_2=T^dag T PSD across all 9 betas')
+  console.log(`part_2_even_lag_sdp_certs: 6/6 BigInt LDL^T dual certs (SU(2) + SU(3), beta in {0.5, 1.0, 2.0}) verified bit-identically with 3x3 H_even^(0) & 2x2 H_even^(1) enforced in primal (staggered resolved: ${full.part_2_paired_even_lag_sdp_and_mc.staggered_resolved_channel_count}/${full.part_2_paired_even_lag_sdp_and_mc.staggered_total_channel_count})`)
   console.log(`refuto_presets_verified: default=${DEFAULT_AUDIT_MODULES.length}, flagships=${FLAGSHIP_AUDIT_MODULES.length}, recent=${RECENT_AUDIT_MODULES.length}, new_lean_static_errors=0`)
   console.log(`mutants_killed: ${mutantsKilled}/${mutantsKilled}`)
   console.log(`assertions_passed: ${assertionCount}`)

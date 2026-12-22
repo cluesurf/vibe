@@ -106,7 +106,7 @@ private theorem trapped_boost_gt_one
   rwa [Real.sqrt_sq (le_of_lt hrk)] at hSqrtLt
 
 private theorem superhorizon_boost_lt_one
-    (Ω c rk : ℝ) (hΩ : 0 < Ω) (hc : c < 1) (hrk : 0 < rk) :
+    (Ω c rk : ℝ) (hΩ : 0 < Ω) (hc : c < 1) :
     0 < dynamicalInvTildeASq Ω c rk ∧ dynamicalBoost Ω c rk < 1 := by
   have hInv : 0 < dynamicalInvTildeASq Ω c rk := by
     unfold dynamicalInvTildeASq
@@ -123,7 +123,8 @@ private theorem superhorizon_boost_lt_one
     linarith
   have hSqrtLt : Real.sqrt (rk ^ 2) < Real.sqrt (dynamicalInvTildeASq Ω c rk) :=
     Real.sqrt_lt_sqrt (sq_nonneg rk) hSqLt
-  rwa [Real.sqrt_sq (le_of_lt hrk)] at hSqrtLt
+  rw [Real.sqrt_sq_eq_abs] at hSqrtLt
+  exact lt_of_le_of_lt (le_abs_self rk) hSqrtLt
 
 /-- **Headline Theorem 1:** Dynamical trapped-interior outflow causality, apparent-horizon
     marginal trapping, `scri^+` pure outflow, super-horizon incoming-mode violation, and
@@ -155,7 +156,7 @@ theorem thm_debr_trapped_interior_outflow_and_sbp_energy_monotonicity :
       dynamicalLambdaOut 1 0 0 (-1) R0 1 = 1 / R0 ∧
       0 < dynamicalLambdaOut 1 0 0 (-1) R0 1) ∧
     (∀ alphaT Ω c rk R0 ρ : ℝ,
-      0 < alphaT → 0 < Ω → c < 1 → 0 < rk → 0 < R0 →
+      0 < alphaT → 0 < Ω → c < 1 → 0 < R0 →
       0 < dynamicalLambdaOut alphaT Ω c rk R0 ρ ∧
       0 < excisionBoundaryEnergyFlux
             (dynamicalLambdaOut alphaT Ω c rk R0 ρ)
@@ -255,8 +256,8 @@ theorem thm_debr_trapped_interior_outflow_and_sbp_energy_monotonicity :
       have hFac : 0 < alphaT * rk / (R0 * (1 + ρ ^ 2)) := div_pos (mul_pos hα hrk) hDen
       linarith
     exact ⟨hB, hOut, hIn⟩
-  · intro alphaT Ω c rk R0 ρ hα hΩ hc hrk hR0
-    have hSup := superhorizon_boost_lt_one Ω c rk hΩ hc hrk
+  · intro alphaT Ω c rk R0 ρ hα hΩ hc hR0
+    have hSup := superhorizon_boost_lt_one Ω c rk hΩ hc
     have hSqrt : 0 < Real.sqrt (dynamicalInvTildeASq Ω c rk) := Real.sqrt_pos.mpr hSup.1
     have hDen : 0 < R0 * (1 + ρ ^ 2) := mul_pos hR0 (by positivity)
     have hFac : 0 < alphaT * Real.sqrt (dynamicalInvTildeASq Ω c rk) / (R0 * (1 + ρ ^ 2)) :=
@@ -436,59 +437,111 @@ theorem thm_debr_misner_sharp_horizon_monotonicity_and_bondi_balance :
 
 /-! ## Section 3: Spherical Birkhoff Rigidity, CMC Throat Constant, and 3+1D / Quantum Scope Boundary -/
 
-/-- Static Schwarzschild CMC radial metric inverse `1 / a^2 = 1 - 2 M / r + (C / r^2)^2`
-    (ignoring the subleading `-r / R_0` hyperboloidal term near the throat `r = 3 M / 2`). -/
-def schwarzschildCmcThroatMetric (M C r : ℝ) : ℝ :=
-  1 - 2 * M / r + (C / r ^ 2) ^ 2
+/-- Exact finite-`R_0` static Schwarzschild CMC radial metric inverse
+    `1 / a^2 = 1 - 2 M / r + (r / R_0 - C / r^2)^2` including the hyperboloidal shift `-r / R_0`. -/
+def schwarzschildCmcThroatMetric (M C R0 r : ℝ) : ℝ :=
+  1 - 2 * M / r + (r / R0 - C / r ^ 2) ^ 2
 
 /-- **Headline Theorem 3:** Explicit physical scope boundary for 1+1D spherical dynamical excision:
-    (1) Spherical Birkhoff rigidity: in vacuum (`hRad = 0`, `tildePhi = 0`), the exact Misner-Sharp
-        energy flux vanishes identically (`= 0`), so 1+1D spherical symmetry admits zero vacuum
-        gravitational-wave radiation;
-    (2) CMC throat regularity separation at `r = 3 M / 2`: with zero extrinsic throat constant
-        `C = 0`, `schwarzschildCmcThroatMetric M 0 (3 M / 2) = -1 / 3 < 0` (singular throat),
-        whereas for `C = 2 M^2` (above `C_crit = (3 sqrt(3) / 4) M^2`),
-        `schwarzschildCmcThroatMetric M (2 M^2) (3 M / 2) = 37 / 81 > 0` (regular horizon
+    (1) Vacuum zero-flux and zero-news rigidity: in vacuum (`hRad = 0`, `tildePhi = 0`), the exact
+        Misner-Sharp energy flux vanishes identically (`= 0`), and in the Bondi flux law
+        `dM_B/du = -(N^2)`, zero Bondi flux forces zero news (`-(N^2) = 0 ↔ N = 0`);
+    (2) Exact finite-`R_0` CMC throat regularity separation at `r = 3 M / 2` (for `0 < M / R_0 <= 1/5`):
+        with `C = 0`, `schwarzschildCmcThroatMetric M 0 R0 (3 M / 2) <= -73 / 300 < 0` (singular throat),
+        whereas for EVERY `C > (3 sqrt(3) / 4) M^2 + (27 / 8) M^3 / R_0` (including the constructive
+        witness `C = 2 M^2`), `schwarzschildCmcThroatMetric M C R0 (3 M / 2) > 0` (regular horizon
         penetration deep inside the trapped region `r = 0.75 r_AH`);
     (3) Constructive 3+1D non-spherical and quantum-gravity separation witness: two configurations
         sharing identical spherical monopole mass `M > 0` can differ strictly in non-spherical
         quadrupole gravitational-wave energy `E_GW > 0` and Planck-scale evaporation mass shift
         `δM_Q > 0`, neither of which is determined by 1+1D classical spherical EKG evolution. -/
 theorem thm_debr_spherical_birkhoff_and_3p1d_quantum_scope_boundary :
-    (∀ v alphaT aT Ω c R0 ρ : ℝ,
-      misnerSharpFluxRate v alphaT aT Ω c R0 ρ 0 0 = 0) ∧
-    (∀ M : ℝ, 0 < M →
-      schwarzschildCmcThroatMetric M 0 (3 * M / 2) = -(1 / 3 : ℝ) ∧
-      schwarzschildCmcThroatMetric M 0 (3 * M / 2) < 0 ∧
-      schwarzschildCmcThroatMetric M (2 * M ^ 2) (3 * M / 2) = 37 / 81 ∧
-      0 < schwarzschildCmcThroatMetric M (2 * M ^ 2) (3 * M / 2) ∧
-      (3 * Real.sqrt 3 / 4) * M ^ 2 < 2 * M ^ 2) ∧
+    ((∀ v alphaT aT Ω c R0 ρ : ℝ,
+        misnerSharpFluxRate v alphaT aT Ω c R0 ρ 0 0 = 0) ∧
+      (∀ N : ℝ, -(N ^ 2) = 0 ↔ N = 0)) ∧
+    (∀ M R0 : ℝ, 0 < M → 0 < R0 → M / R0 ≤ 1 / 5 →
+      schwarzschildCmcThroatMetric M 0 R0 (3 * M / 2) ≤ -(73 / 300 : ℝ) ∧
+      schwarzschildCmcThroatMetric M 0 R0 (3 * M / 2) < 0 ∧
+      (∀ C : ℝ, (3 * Real.sqrt 3 / 4) * M ^ 2 + (27 / 8) * M ^ 3 / R0 < C →
+        0 < schwarzschildCmcThroatMetric M C R0 (3 * M / 2)) ∧
+      0 < schwarzschildCmcThroatMetric M (2 * M ^ 2) R0 (3 * M / 2) ∧
+      (3 * Real.sqrt 3 / 4) * M ^ 2 + (27 / 8) * M ^ 3 / R0 < 2 * M ^ 2) ∧
     (∀ M : ℝ, 0 < M →
       ∃ (mSph mNonSph eGw deltaMq : ℝ),
         mSph = M ∧ mNonSph = M ∧ 0 < eGw ∧ 0 < deltaMq ∧
         mNonSph - eGw - deltaMq < mSph) := by
   refine ⟨?_, ?_, ?_⟩
-  · intro v alphaT aT Ω c R0 ρ
-    unfold misnerSharpFluxRate
-    ring
-  · intro M hM
+  · refine ⟨?_, ?_⟩
+    · intro v alphaT aT Ω c R0 ρ
+      unfold misnerSharpFluxRate
+      ring
+    · intro N
+      constructor
+      · intro h
+        have hSq : N ^ 2 = 0 := by linarith
+        exact sq_eq_zero_iff.mp hSq
+      · intro h
+        rw [h]
+        ring
+  · intro M R0 hM hR0 hRatio
     have hMne : M ≠ 0 := hM.ne'
-    have hZero : schwarzschildCmcThroatMetric M 0 (3 * M / 2) = -(1 / 3 : ℝ) := by
+    have hR0ne : R0 ≠ 0 := hR0.ne'
+    have hRatioPos : 0 < M / R0 := div_pos hM hR0
+    have hZeroEq :
+        schwarzschildCmcThroatMetric M 0 R0 (3 * M / 2) =
+          -(1 / 3 : ℝ) + (9 / 4 : ℝ) * (M / R0) ^ 2 := by
       unfold schwarzschildCmcThroatMetric
-      field_simp [hMne]
+      field_simp [hMne, hR0ne]
       ring
-    have hReg : schwarzschildCmcThroatMetric M (2 * M ^ 2) (3 * M / 2) = 37 / 81 := by
-      unfold schwarzschildCmcThroatMetric
-      field_simp [hMne]
-      ring
-    have hSqrt3 : Real.sqrt 3 < 2 := by
-      have hSq : (3 : ℝ) < (2 : ℝ) ^ 2 := by norm_num
-      have hL := Real.sqrt_lt_sqrt (by norm_num) hSq
-      rwa [Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)] at hL
-    have hCcrit : (3 * Real.sqrt 3 / 4) * M ^ 2 < 2 * M ^ 2 := by
-      have hCoeff : 3 * Real.sqrt 3 / 4 < 2 := by linarith
-      exact mul_lt_mul_of_pos_right hCoeff (sq_pos_of_pos hM)
-    refine ⟨hZero, by linarith, hReg, by linarith, hCcrit⟩
+    have hZeroLe : schwarzschildCmcThroatMetric M 0 R0 (3 * M / 2) ≤ -(73 / 300 : ℝ) := by
+      rw [hZeroEq]
+      have hSqLe : (M / R0) ^ 2 ≤ (1 / 5 : ℝ) ^ 2 := by nlinarith
+      nlinarith
+    have hGenPos :
+        ∀ C : ℝ, (3 * Real.sqrt 3 / 4) * M ^ 2 + (27 / 8) * M ^ 3 / R0 < C →
+          0 < schwarzschildCmcThroatMetric M C R0 (3 * M / 2) := by
+      intro C hC
+      have hMetricEq :
+          schwarzschildCmcThroatMetric M C R0 (3 * M / 2) =
+            -(1 / 3 : ℝ) + (4 * C / (9 * M ^ 2) - 3 * M / (2 * R0)) ^ 2 := by
+        unfold schwarzschildCmcThroatMetric
+        field_simp [hMne, hR0ne]
+        ring
+      rw [hMetricEq]
+      have h9M2 : 0 < 9 * M ^ 2 := by positivity
+      have hDiffGt : Real.sqrt 3 / 3 < 4 * C / (9 * M ^ 2) - 3 * M / (2 * R0) := by
+        have h1 :
+            4 * ((3 * Real.sqrt 3 / 4) * M ^ 2 + (27 / 8) * M ^ 3 / R0) / (9 * M ^ 2) <
+              4 * C / (9 * M ^ 2) := by
+          exact div_lt_div_of_pos_right (by linarith) h9M2
+        have hSimp :
+            4 * ((3 * Real.sqrt 3 / 4) * M ^ 2 + (27 / 8) * M ^ 3 / R0) / (9 * M ^ 2) =
+              Real.sqrt 3 / 3 + 3 * M / (2 * R0) := by
+          field_simp [hMne, hR0ne]
+          ring
+        linarith
+      have hSqrt3Pos : 0 < Real.sqrt 3 / 3 := by positivity
+      have hSqGt : (Real.sqrt 3 / 3) ^ 2 < (4 * C / (9 * M ^ 2) - 3 * M / (2 * R0)) ^ 2 := by
+        nlinarith
+      have hSqThird : (Real.sqrt 3 / 3) ^ 2 = (1 / 3 : ℝ) := by
+        rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+        norm_num
+      linarith
+    have hSqrt3Bound : 30 * Real.sqrt 3 < 53 := by
+      have hSq : (30 * Real.sqrt 3) ^ 2 < (53 : ℝ) ^ 2 := by
+        have hS : (30 * Real.sqrt 3) ^ 2 = 2700 := by
+          rw [mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+          norm_num
+        linarith [show (53 : ℝ) ^ 2 = 2809 by norm_num]
+      nlinarith [Real.sqrt_nonneg 3]
+    have hCcritWit : (3 * Real.sqrt 3 / 4) * M ^ 2 + (27 / 8) * M ^ 3 / R0 < 2 * M ^ 2 := by
+      have hMul : (27 / 8 : ℝ) * M ^ 3 / R0 = (27 / 8 : ℝ) * (M / R0) * M ^ 2 := by
+        field_simp [hR0ne]
+      rw [hMul]
+      have hCoeff : 3 * Real.sqrt 3 / 4 + (27 / 8 : ℝ) * (M / R0) < 2 := by linarith
+      have hM2Pos : 0 < M ^ 2 := sq_pos_of_pos hM
+      nlinarith
+    refine ⟨hZeroLe, by linarith, hGenPos, hGenPos (2 * M ^ 2) hCcritWit, hCcritWit⟩
   · intro M hM
     refine ⟨M, M, M / 10, M / 100, rfl, rfl, by positivity, by positivity, by linarith⟩
 

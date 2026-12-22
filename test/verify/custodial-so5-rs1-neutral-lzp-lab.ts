@@ -281,7 +281,7 @@ function thetaPlusTs(y1: number, y2: number): number {
   const gm = Math.sqrt(y1 * y2)
   if (Math.abs(u) < 0.05) {
     const u2 = u * u
-    return 2 * gm * u2 * (2 / 3 + u2 * (1 / 45 + u2 * (2 / 945 + u2 / 4725)))
+    return 2 * gm * u2 * (2 / 3 + u2 * (1 / 45 + u2 * (13 / 3780 - u2 / 5400)))
   }
   return y1 + y2 - ((2 * y1 * y2) / (y1 - y2)) * Math.log(y1 / y2)
 }
@@ -295,6 +295,45 @@ function thetaMinusTs(y1: number, y2: number): number {
     return 4 * gm * u2 * (1 / 3 + u2 * (-1 / 45 + u2 * (2 / 945 - u2 / 4725)))
   }
   return 2 * gm * (((y1 + y2) / (y1 - y2)) * Math.log(y1 / y2) - 2)
+}
+
+function chiSPlusTs(y1: number, y2: number): number {
+  const u = 0.5 * Math.log(y1 / y2)
+  const lnGm2 = Math.log(y1) + Math.log(y2)
+  let gPlus = 0
+  if (Math.abs(u) < 0.12) {
+    const z = Math.tanh(u)
+    const z2 = z * z
+    let zPow = z2
+    for (let m = 1; m <= 10; m += 1) {
+      gPlus += ((1 - 3 / ((2 * m + 1) * (2 * m + 3))) / m) * zPow
+      zPow *= z2
+    }
+  } else {
+    const r = y1 / y2
+    const rm1 = r - 1
+    const iR = (2 * r * r * (r - 3) * Math.log(r)) / (rm1 * rm1 * rm1) + (-5 * r * r + 22 * r - 5) / (3 * rm1 * rm1)
+    gPlus = iR - Math.log(r)
+  }
+  return 1 + lnGm2 + gPlus
+}
+
+function chiSMinusTs(y1: number, y2: number): number {
+  const u = 0.5 * Math.log(y1 / y2)
+  if (Math.abs(u) < 0.12) {
+    const z = Math.tanh(u)
+    const z2 = z * z
+    let zPow = 1
+    let sum = 0
+    for (let m = 0; m <= 10; m += 1) {
+      sum += zPow / ((2 * m + 1) * (2 * m + 3))
+      zPow *= z2
+    }
+    return -(3 / Math.cosh(u)) * sum
+  }
+  const gm = Math.sqrt(y1 * y2)
+  const d = y1 - y2
+  return -gm * ((3 * (y1 + y2)) / (d * d) - (6 * y1 * y2 * Math.log(y1 / y2)) / (d * d * d))
 }
 
 function svd3x3Ts(m: readonly (readonly [number, number, number])[]): {
@@ -381,14 +420,15 @@ function svd3x3Ts(m: readonly (readonly [number, number, number])[]): {
   return { sigmas, ul: ulS, ur: urS }
 }
 
-function evalTopPartnerDeltaTTs(
+function evalTopPartnerLoopTs(
   mXGev: number,
   mSGev: number,
   yQs: number,
   yX0: number,
   yXs: number,
   corruptWCoupling: number = 0,
-): { deltaT: number; uvPoleResidual: number; mT1Gev: number } {
+  corruptSCoupling: number = 0,
+): { deltaT: number; deltaS: number; uvPoleResidual: number; sUvPoleResidual: number; mT1Gev: number } {
   const vRt2 = V_EW_GEV / Math.SQRT2
   const buildM = (mq0: number): [number, number, number][] => [
     [mq0, 0, yQs * vRt2],
@@ -424,17 +464,37 @@ function evalTopPartnerDeltaTTs(
   }
   let poleZ = yb
   let sumZ = 0
+  let sPole33 = 0.75 + corruptSCoupling
+  let sPole3q = (5 / 3) * 1.0 + (-1 / 3) * -0.5
+  let s33 = 0.5 * chiSPlusTs(y53, y53) + 0.5 * chiSMinusTs(y53, y53) + 0.25 * chiSPlusTs(yb, yb)
+  let s3q = (5 / 3) * 2 * Math.log(y53) + (-1 / 3) * -0.5 * 2 * Math.log(yb)
   for (let a = 0; a < 3; a += 1) {
+    const t3lAa = 0.5 * uZL[a]![a]!
+    const t3rAa = 0.5 * uZR[a]![a]!
+    sPole3q += (2 / 3) * (t3lAa + t3rAa)
+    s3q += (2 / 3) * (t3lAa + t3rAa) * 2 * Math.log(yu[a]!)
     for (let b = 0; b < 3; b += 1) {
       const ula = uZL[a]![b]!
       const ura = uZR[a]![b]!
       poleZ += (ula * ula + ura * ura) * 0.5 * (yu[a]! + yu[b]!) - 2 * ula * ura * Math.sqrt(yu[a]! * yu[b]!)
       sumZ += (ula * ula + ura * ura) * thetaPlusTs(yu[a]!, yu[b]!) + 2 * ula * ura * thetaMinusTs(yu[a]!, yu[b]!)
+      const t3l = 0.5 * ula
+      const t3r = 0.5 * ura
+      sPole33 += t3l * t3l + t3r * t3r
+      s33 += (t3l * t3l + t3r * t3r) * chiSPlusTs(yu[a]!, yu[b]!) + 2 * t3l * t3r * chiSMinusTs(yu[a]!, yu[b]!)
     }
   }
   const pref = 3 / (16 * PI * SIN2_TW_Z * COS2_TW_Z)
   const deltaT = pref * (sumW - 0.5 * sumZ - thetaPlusTs(yu[0]!, yb))
-  return { deltaT, uvPoleResidual: Math.abs(poleW - 0.5 * poleZ), mT1Gev: sigmas[1] }
+  const sSm = (3 / (6 * PI)) * (1 - (1 / 3) * Math.log(yu[0]! / yb))
+  const deltaS = (1 / PI) * (s33 - s3q) - sSm
+  return {
+    deltaT,
+    deltaS,
+    uvPoleResidual: Math.abs(poleW - 0.5 * poleZ),
+    sUvPoleResidual: Math.abs(sPole33 - sPole3q),
+    mT1Gev: sigmas[1],
+  }
 }
 
 function gammaLanczosTs(z: number): number {

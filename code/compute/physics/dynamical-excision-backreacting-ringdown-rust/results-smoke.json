@@ -297,7 +297,7 @@
       "incoming_drive_e_rad_ratio_to_true": 2.0739374148772476,
       "incoming_drive_exterior_energy_balance_rel_err": 0.2084065865876807,
       "incoming_drive_m_exc_drop_ratio": 0.20748223194744214,
-      "incoming_mode_admitted_at_cut": false,
+      "incoming_mode_admitted_at_cut": true,
       "m0_background": 0.08753101353171326,
       "outflow_only_causality_violated": true,
       "r_ah": 0.17506202706342652,

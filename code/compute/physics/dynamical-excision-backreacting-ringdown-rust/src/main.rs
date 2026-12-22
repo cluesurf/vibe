@@ -2270,7 +2270,7 @@ fn run_fixed_schwarzschild_linear_limit_comparison(
 }
 
 // =================================================================================================
-// 4. PART 3: PAIRED NEGATIVE CONTROL A — SUPER-HORIZON EXCISION (r_exc > r_AH, lambda_out > 0)
+// 4. PART 3: PAIRED NEGATIVE CONTROL A - SUPER-HORIZON EXCISION (r_exc > r_AH, lambda_out > 0)
 // =================================================================================================
 
 #[derive(Clone, Debug)]

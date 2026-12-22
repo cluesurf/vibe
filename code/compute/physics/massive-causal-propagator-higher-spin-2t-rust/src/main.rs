@@ -1776,6 +1776,7 @@ struct DensityComparisonRow {
     km_mean_b_bare_s0_re: f64,
     km_mean_b_ren_re: f64,
     km_rms_b_ren_re: f64,
+    km_sem_b_ren_re: f64,
     km_rel_rms_b_ren_re: f64,
     km_mean_rho_eff_s: f64,
     km_mean_t_ren_abs: f64,
@@ -1799,20 +1800,22 @@ struct DensityComparisonRow {
     k0_mean_t_ren_abs: f64,
     k0_mean_s_ren_minus_1: f64,
     k0_mean_sigma_mat: f64,
-    // (b1) Continuum massive K_1 (spacelike) + H_1^(2) (timelike) regulated kernel
+    // (b1) Two-sided +i eps^2 lightcone-collar regulated continuum massive kernel (sigma unconstrained;
+    //      T_ren/S_ren evaluated with analytic continuum phase space rho_cont)
     cont_full_mean_b_bare_re: f64,
     cont_full_mean_b_ren_re: f64,
     cont_full_rms_b_ren_re: f64,
+    cont_full_sem_b_ren_re: f64,
     cont_full_rel_rms_b_ren_re: f64,
     cont_full_mean_b_bare_im: f64,
     cont_full_mean_t_ren_abs: f64,
     cont_full_mean_s_ren_minus_1: f64,
-    // (b2) Continuum massive H_1^(2) timelike-only truncation
+    // (b2) One-sided lightcone-collar chop (sigma < 0 only, dropping the spacelike side of +i eps^2)
     cont_tl_mean_b_bare_re: f64,
     cont_tl_mean_b_ren_re: f64,
     cont_tl_rel_rms_b_ren_re: f64,
     cont_tl_mean_b_bare_im: f64,
-    // (b3) Sharp-split exact K_1/H_1^(2)
+    // (b3) Sharp-split exact K_1 (sigma > 0, purely real => -Im(D_F^2) === 0) vs H_1^(2) (sigma < 0)
     cont_sharp_full_mean_b_ren_re: f64,
     cont_sharp_tl_mean_b_ren_re: f64,
 }
@@ -1845,19 +1848,18 @@ struct Part1Report {
     free_control_s_minus_1_abs: f64,
     boost_invariance_n256: Vec<BoostAuditRow>,
     density_comparison: Vec<DensityComparisonRow>,
-    // Candid N_min -> N_max mean drifts and scaling slopes
+    // Candid N_min -> N_max mean drifts, scaling slopes, and two-sided collar cancellation diagnostics
     km_b_ren_drift_fraction: f64,
     km_b_ren_power_slope: f64,
     km_s_ren_drift_fraction: f64,
     km_sigma_mat_drift_fraction: f64,
     k0_b_ren_drift_fraction: f64,
     k0_b_ren_power_slope: f64,
-    cont_full_b_ren_drift_fraction: f64,
-    cont_full_b_ren_power_slope: f64,
     cont_tl_b_ren_drift_fraction: f64,
     cont_tl_b_ren_power_slope: f64,
+    cont_sharp_full_vs_tl_max_diff: f64,
+    cont_full_vs_tl_nmax_suppression_ratio: f64,
     km_rms_slope_b_ren: f64,
-    cont_full_rms_slope_b_ren: f64,
     fixed_clock_control: FixedClockControlRow,
 }
 
@@ -1873,13 +1875,14 @@ fn run_part1(mode: RunMode) -> Part1Report {
     let (boosts_4d, lorentz_boost_eta_err) = build_exact_lorentz_boosts();
     let cont_exact = continuum_bphz_bubble_analytic(mandelstam_s, mass_m);
 
-    // 1. Dual-method verification of K_1(z) (series vs integral quadrature) and timelike analytic
-    //    continuation K_1(i x + delta) -> -(pi/2)(J_1(x) - i Y_1(x)) to < 1e-12!
-    let k1_test_points: [(&str, C64); 6] = [
+    // 1. Dual-method verification of K_1(z) (series/asymptotic vs 4096-point composite midpoint
+    //    quadrature) and timelike continuation K_1(i x) = -(pi/2)(J_1(x) - i Y_1(x)) to < 1e-12!
+    let k1_test_points: [(&str, C64); 7] = [
         ("spacelike_z0.25", c64(0.25, 0.0)),
         ("spacelike_z1.50", c64(1.50, 0.0)),
         ("spacelike_z4.20", c64(4.20, 0.0)),
         ("spacelike_z8.50", c64(8.50, 0.0)),
+        ("spacelike_asymptotic_z12.0", c64(12.0, 0.0)),
         ("lightcone_quadrant_0.6+0.6i", c64(0.6, 0.6)),
         ("timelike_reg_0.25+1.4i", c64(0.25, 1.4)),
     ];
@@ -2028,6 +2031,10 @@ fn run_part1(mode: RunMode) -> Part1Report {
             let (cont_sharp_full_mean_b_ren_re, _, _) = bessel_mean_rms(&sh_f);
             let (cont_sharp_tl_mean_b_ren_re, _, _) = bessel_mean_rms(&sh_t);
 
+            let sqrt_m = (samples.len() as f64).sqrt();
+            let km_sem_b_ren_re = km_rms_b_ren_re / sqrt_m;
+            let cont_full_sem_b_ren_re = cont_full_rms_b_ren_re / sqrt_m;
+
             DensityComparisonRow {
                 n_events: n,
                 ensembles: samples.len(),
@@ -2036,6 +2043,7 @@ fn run_part1(mode: RunMode) -> Part1Report {
                 km_mean_b_bare_s0_re,
                 km_mean_b_ren_re,
                 km_rms_b_ren_re,
+                km_sem_b_ren_re,
                 km_rel_rms_b_ren_re,
                 km_mean_rho_eff_s,
                 km_mean_t_ren_abs,
@@ -2088,6 +2096,7 @@ fn run_part1(mode: RunMode) -> Part1Report {
                 cont_full_mean_b_bare_re,
                 cont_full_mean_b_ren_re,
                 cont_full_rms_b_ren_re,
+                cont_full_sem_b_ren_re,
                 cont_full_rel_rms_b_ren_re,
                 cont_full_mean_b_bare_im,
                 cont_full_mean_t_ren_abs,
@@ -2126,17 +2135,6 @@ fn run_part1(mode: RunMode) -> Part1Report {
             .map(|r| r.k0_mean_b_ren_re.abs())
             .collect::<Vec<_>>(),
     );
-    let cont_full_b_ren_drift_fraction = rel_drift(
-        first_r.cont_full_mean_b_ren_re,
-        last_r.cont_full_mean_b_ren_re,
-    );
-    let cont_full_b_ren_power_slope = fit_power_law_exponent(
-        &ns,
-        &density_comparison
-            .iter()
-            .map(|r| r.cont_full_mean_b_ren_re.abs())
-            .collect::<Vec<_>>(),
-    );
     let cont_tl_b_ren_drift_fraction =
         rel_drift(first_r.cont_tl_mean_b_ren_re, last_r.cont_tl_mean_b_ren_re);
     let cont_tl_b_ren_power_slope = fit_power_law_exponent(
@@ -2146,18 +2144,17 @@ fn run_part1(mode: RunMode) -> Part1Report {
             .map(|r| r.cont_tl_mean_b_ren_re.abs())
             .collect::<Vec<_>>(),
     );
+    let cont_sharp_full_vs_tl_max_diff = density_comparison
+        .iter()
+        .map(|r| (r.cont_sharp_full_mean_b_ren_re - r.cont_sharp_tl_mean_b_ren_re).abs())
+        .fold(0.0_f64, f64::max);
+    let cont_full_vs_tl_nmax_suppression_ratio =
+        last_r.cont_full_mean_b_ren_re.abs() / (last_r.cont_tl_mean_b_ren_re.abs() + 1e-30);
     let km_rms_slope_b_ren = fit_power_law_exponent(
         &ns,
         &density_comparison
             .iter()
             .map(|r| r.km_rel_rms_b_ren_re)
-            .collect::<Vec<_>>(),
-    );
-    let cont_full_rms_slope_b_ren = fit_power_law_exponent(
-        &ns,
-        &density_comparison
-            .iter()
-            .map(|r| r.cont_full_rel_rms_b_ren_re)
             .collect::<Vec<_>>(),
     );
 
@@ -2286,12 +2283,11 @@ fn run_part1(mode: RunMode) -> Part1Report {
         km_sigma_mat_drift_fraction,
         k0_b_ren_drift_fraction,
         k0_b_ren_power_slope,
-        cont_full_b_ren_drift_fraction,
-        cont_full_b_ren_power_slope,
         cont_tl_b_ren_drift_fraction,
         cont_tl_b_ren_power_slope,
+        cont_sharp_full_vs_tl_max_diff,
+        cont_full_vs_tl_nmax_suppression_ratio,
         km_rms_slope_b_ren,
-        cont_full_rms_slope_b_ren,
         fixed_clock_control,
     }
 }
@@ -3956,11 +3952,7 @@ fn solve_unprojected_3link_staggered_ed(
     assert!(dim > 0, "FAIL-CLOSED: empty unprojected Gauss subspace");
 
     // Verify exact 2T Gauss invariance directly in the unprojected 4 x 70 x 2,744 Hilbert space on
-    // a representative basis vector (with maximal multiplicity) across generators Q_i and H at all 4 vertices!
-    let check_idx = basis_meta
-        .iter()
-        .position(|&(js, ns)| js[0] == 1 && ns[0] == 1)
-        .unwrap_or(0);
+    // EVERY basis vector (including all j = 1 and mult = 3 states) across generators Q_i and H at all 4 vertices!
     let mut max_gauss_err = 0.0_f64;
     for v in 0..4 {
         for &gi in &[2_usize, 8] {
@@ -3976,94 +3968,96 @@ fn solve_unprojected_3link_staggered_ed(
             sm[2][2] = g2[1][1];
             sm[3][3] = mat2_det(g2);
 
-            let mut cur = basis_vecs[check_idx].clone();
-            // 1. Matter at vertex v
             let shift = 2 * v;
             let clear = !(3_u8 << shift);
-            let mut nxt: FullVec = BTreeMap::new();
-            for (&(eb, fm, l0, l1, l2), &amp) in &cur {
-                let loc_in = ((fm >> shift) & 3) as usize;
-                let rest = fm & clear;
-                for loc_out in 0..4 {
-                    let c = sm[loc_out][loc_in];
-                    if c.norm_sqr() < 1e-28 {
-                        continue;
-                    }
-                    *nxt.entry((eb, rest | ((loc_out as u8) << shift), l0, l1, l2))
-                        .or_insert(c64(0.0, 0.0)) += c * amp;
-                }
-            }
-            cur = nxt;
-            // 2. External source at vertex v (if any)
-            if has_ext[v] {
-                let mut nxt2: FullVec = BTreeMap::new();
+            for basis_vec in &basis_vecs {
+                let mut cur = basis_vec.clone();
+                // 1. Matter at vertex v
+                let mut nxt: FullVec = BTreeMap::new();
                 for (&(eb, fm, l0, l1, l2), &amp) in &cur {
-                    let e_in = ((eb >> v) & 1) as usize;
-                    let rest = eb & !(1_u8 << v);
-                    for e_out in 0..2 {
-                        let c = g2[e_out][e_in];
+                    let loc_in = ((fm >> shift) & 3) as usize;
+                    let rest = fm & clear;
+                    for loc_out in 0..4 {
+                        let c = sm[loc_out][loc_in];
                         if c.norm_sqr() < 1e-28 {
                             continue;
                         }
-                        *nxt2
-                            .entry((rest | ((e_out as u8) << v), fm, l0, l1, l2))
+                        *nxt.entry((eb, rest | ((loc_out as u8) << shift), l0, l1, l2))
                             .or_insert(c64(0.0, 0.0)) += c * amp;
                     }
                 }
-                cur = nxt2;
-            }
-            // 3. Left link e_{v-1} (R(g)) and right link e_v (L(g))
-            if v > 0 {
-                let ei = v - 1;
-                let mut nxt3: FullVec = BTreeMap::new();
-                for (&(eb, fm, l0, l1, l2), &amp) in &cur {
-                    let ls = [l0, l1, l2];
-                    let lc = ls[ei] as usize;
-                    for lr in 0..LINK_DIM_14 {
-                        let c = rg[lr * LINK_DIM_14 + lc];
-                        if c.norm_sqr() < 1e-28 {
-                            continue;
+                cur = nxt;
+                // 2. External source at vertex v (if any)
+                if has_ext[v] {
+                    let mut nxt2: FullVec = BTreeMap::new();
+                    for (&(eb, fm, l0, l1, l2), &amp) in &cur {
+                        let e_in = ((eb >> v) & 1) as usize;
+                        let rest = eb & !(1_u8 << v);
+                        for e_out in 0..2 {
+                            let c = g2[e_out][e_in];
+                            if c.norm_sqr() < 1e-28 {
+                                continue;
+                            }
+                            *nxt2
+                                .entry((rest | ((e_out as u8) << v), fm, l0, l1, l2))
+                                .or_insert(c64(0.0, 0.0)) += c * amp;
                         }
-                        let mut ls2 = ls;
-                        ls2[ei] = lr as u8;
-                        *nxt3
-                            .entry((eb, fm, ls2[0], ls2[1], ls2[2]))
-                            .or_insert(c64(0.0, 0.0)) += c * amp;
                     }
+                    cur = nxt2;
                 }
-                cur = nxt3;
-            }
-            if v < 3 {
-                let ei = v;
-                let mut nxt4: FullVec = BTreeMap::new();
-                for (&(eb, fm, l0, l1, l2), &amp) in &cur {
-                    let ls = [l0, l1, l2];
-                    let lc = ls[ei] as usize;
-                    for lr in 0..LINK_DIM_14 {
-                        let c = lg[lr * LINK_DIM_14 + lc];
-                        if c.norm_sqr() < 1e-28 {
-                            continue;
+                // 3. Left link e_{v-1} (R(g)) and right link e_v (L(g))
+                if v > 0 {
+                    let ei = v - 1;
+                    let mut nxt3: FullVec = BTreeMap::new();
+                    for (&(eb, fm, l0, l1, l2), &amp) in &cur {
+                        let ls = [l0, l1, l2];
+                        let lc = ls[ei] as usize;
+                        for lr in 0..LINK_DIM_14 {
+                            let c = rg[lr * LINK_DIM_14 + lc];
+                            if c.norm_sqr() < 1e-28 {
+                                continue;
+                            }
+                            let mut ls2 = ls;
+                            ls2[ei] = lr as u8;
+                            *nxt3
+                                .entry((eb, fm, ls2[0], ls2[1], ls2[2]))
+                                .or_insert(c64(0.0, 0.0)) += c * amp;
                         }
-                        let mut ls2 = ls;
-                        ls2[ei] = lr as u8;
-                        *nxt4
-                            .entry((eb, fm, ls2[0], ls2[1], ls2[2]))
-                            .or_insert(c64(0.0, 0.0)) += c * amp;
+                    }
+                    cur = nxt3;
+                }
+                if v < 3 {
+                    let ei = v;
+                    let mut nxt4: FullVec = BTreeMap::new();
+                    for (&(eb, fm, l0, l1, l2), &amp) in &cur {
+                        let ls = [l0, l1, l2];
+                        let lc = ls[ei] as usize;
+                        for lr in 0..LINK_DIM_14 {
+                            let c = lg[lr * LINK_DIM_14 + lc];
+                            if c.norm_sqr() < 1e-28 {
+                                continue;
+                            }
+                            let mut ls2 = ls;
+                            ls2[ei] = lr as u8;
+                            *nxt4
+                                .entry((eb, fm, ls2[0], ls2[1], ls2[2]))
+                                .or_insert(c64(0.0, 0.0)) += c * amp;
+                        }
+                    }
+                    cur = nxt4;
+                }
+                let mut diff_sq = 0.0_f64;
+                for (k, &va) in &cur {
+                    let vb = basis_vec.get(k).copied().unwrap_or_default();
+                    diff_sq += (va - vb).norm_sqr();
+                }
+                for (k, &vb) in basis_vec {
+                    if !cur.contains_key(k) {
+                        diff_sq += vb.norm_sqr();
                     }
                 }
-                cur = nxt4;
+                max_gauss_err = max_gauss_err.max(diff_sq.sqrt());
             }
-            let mut diff_sq = 0.0_f64;
-            for (k, &va) in &cur {
-                let vb = basis_vecs[check_idx].get(k).copied().unwrap_or_default();
-                diff_sq += (va - vb).norm_sqr();
-            }
-            for (k, &vb) in &basis_vecs[check_idx] {
-                if !cur.contains_key(k) {
-                    diff_sq += vb.norm_sqr();
-                }
-            }
-            max_gauss_err = max_gauss_err.max(diff_sq.sqrt());
         }
     }
 
@@ -4385,11 +4379,17 @@ struct Casimir32Row {
     err_1_r1_from_8_3: f64,
     ratio_32_r1: f64,
     err_32_r1_from_5: f64,
-    // Multi-plaquette R = 1..3 ladder slope ratios (j=1 -> 8/3; j=3/2 splits into 1 + 1/2 -> 11/3!)
-    ratio_1_over_half: f64,
-    err_1_from_8_3: f64,
-    ratio_32_over_half: f64,
-    err_32_from_11_3: f64,
+    // Step-by-step SU(2) ladder strong-coupling ratios:
+    //   j=1: R=1->2 -> 8/3; R=2->3 -> 8/3 (with glue-lump degeneracy 6*g_E^2 at R=3, screening for R>=4)
+    //   j=3/2: R=1 (5) -> R=1->2 two-rail 3/2->1+1/2 splitting (13/3) -> R=2->3 pure-gauge gluon
+    //          screening 3/2->1/2 (3, then asymptotic N-ality slope 1 for R>=4)!
+    step_1_to_2_ratio_1: f64,
+    err_step_1_to_2_1_from_8_3: f64,
+    step_2_to_3_ratio_1: f64,
+    step_1_to_2_ratio_32: f64,
+    err_step_1_to_2_32_from_13_3: f64,
+    step_2_to_3_ratio_32: f64,
+    err_step_2_to_3_32_from_3: f64,
 }
 
 struct StringBreakingComparisonRow {
@@ -4735,25 +4735,20 @@ fn run_part2(mode: RunMode) -> Part2Report {
                     v[two_j][l] = lowest_eig_real_sym(dj, edj, hbj, g_e_sq, g_b_cas) - e_vac;
                 }
             }
-            let sigma_half = if max_l == 3 {
-                0.5 * (v[1][2] - v[1][0])
+            let d_half_12 = v[1][1] - v[1][0];
+            let step_1_to_2_ratio_1 = (v[2][1] - v[2][0]) / d_half_12;
+            let step_1_to_2_ratio_32 = (v[3][1] - v[3][0]) / d_half_12;
+            let (step_2_to_3_ratio_1, step_2_to_3_ratio_32) = if max_l == 3 {
+                let d_half_23 = v[1][2] - v[1][1];
+                (
+                    (v[2][2] - v[2][1]) / d_half_23,
+                    (v[3][2] - v[3][1]) / d_half_23,
+                )
             } else {
-                v[1][1] - v[1][0]
-            };
-            let sigma_one = if max_l == 3 {
-                0.5 * (v[2][2] - v[2][0])
-            } else {
-                v[2][1] - v[2][0]
-            };
-            let sigma_32 = if max_l == 3 {
-                0.5 * (v[3][2] - v[3][0])
-            } else {
-                v[3][1] - v[3][0]
+                (0.0, 0.0)
             };
             let r1_r1 = v[2][0] / v[1][0];
             let r32_r1 = v[3][0] / v[1][0];
-            let r1 = sigma_one / sigma_half;
-            let r32 = sigma_32 / sigma_half;
             Casimir32Row {
                 g_e_sq,
                 g_b: g_b_cas,
@@ -4770,10 +4765,17 @@ fn run_part2(mode: RunMode) -> Part2Report {
                 err_1_r1_from_8_3: (r1_r1 - 8.0 / 3.0).abs(),
                 ratio_32_r1: r32_r1,
                 err_32_r1_from_5: (r32_r1 - 5.0).abs(),
-                ratio_1_over_half: r1,
-                err_1_from_8_3: (r1 - 8.0 / 3.0).abs(),
-                ratio_32_over_half: r32,
-                err_32_from_11_3: (r32 - 11.0 / 3.0).abs(),
+                step_1_to_2_ratio_1,
+                err_step_1_to_2_1_from_8_3: (step_1_to_2_ratio_1 - 8.0 / 3.0).abs(),
+                step_2_to_3_ratio_1,
+                step_1_to_2_ratio_32,
+                err_step_1_to_2_32_from_13_3: (step_1_to_2_ratio_32 - 13.0 / 3.0).abs(),
+                step_2_to_3_ratio_32,
+                err_step_2_to_3_32_from_3: if max_l == 3 {
+                    (step_2_to_3_ratio_32 - 3.0).abs()
+                } else {
+                    0.0
+                },
             }
         })
         .collect();
@@ -4963,7 +4965,7 @@ fn serialize_report_json(mode: RunMode, param_disc: &str, p1: &Part1Report, p2: 
     for (i, d) in p1.density_comparison.iter().enumerate() {
         let comma = if i + 1 < p1.density_comparison.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\n        \"n_events\": {},\n        \"ensembles\": {},\n        \"mean_km_vs_k0_rel_diff\": {},\n        \"km_mean_b_bare_re\": {},\n        \"km_mean_b_bare_s0_re\": {},\n        \"km_mean_b_ren_re\": {},\n        \"km_rms_b_ren_re\": {},\n        \"km_rel_rms_b_ren_re\": {},\n        \"km_mean_rho_eff_s\": {},\n        \"km_mean_t_ren_abs\": {},\n        \"km_mean_s_ren_minus_1\": {},\n        \"km_mean_sigma_mat\": {},\n        \"km_rel_rms_sigma_mat\": {},\n        \"km_max_optical_err_s\": {},\n        \"km_max_unitarity_err_s\": {},\n        \"km_max_mat_optical_err\": {},\n        \"km_max_mat_unitarity_err\": {},\n        \"km_min_wrong_sign_optical_err\": {},\n        \"km_min_wrong_sign_unitarity_err\": {},\n        \"km_min_a_bare_eig\": {},\n        \"km_max_solve_res\": {},\n        \"km_max_sj_im_w_err\": {},\n        \"k0_mean_b_bare_re\": {},\n        \"k0_mean_b_ren_re\": {},\n        \"k0_rel_rms_b_ren_re\": {},\n        \"k0_mean_rho_eff_s\": {},\n        \"k0_mean_t_ren_abs\": {},\n        \"k0_mean_s_ren_minus_1\": {},\n        \"k0_mean_sigma_mat\": {},\n        \"cont_full_mean_b_bare_re\": {},\n        \"cont_full_mean_b_ren_re\": {},\n        \"cont_full_rms_b_ren_re\": {},\n        \"cont_full_rel_rms_b_ren_re\": {},\n        \"cont_full_mean_b_bare_im\": {},\n        \"cont_full_mean_t_ren_abs\": {},\n        \"cont_full_mean_s_ren_minus_1\": {},\n        \"cont_tl_mean_b_bare_re\": {},\n        \"cont_tl_mean_b_ren_re\": {},\n        \"cont_tl_rel_rms_b_ren_re\": {},\n        \"cont_tl_mean_b_bare_im\": {},\n        \"cont_sharp_full_mean_b_ren_re\": {},\n        \"cont_sharp_tl_mean_b_ren_re\": {}\n      }}{}\n",
+            "      {{\n        \"n_events\": {},\n        \"ensembles\": {},\n        \"mean_km_vs_k0_rel_diff\": {},\n        \"km_mean_b_bare_re\": {},\n        \"km_mean_b_bare_s0_re\": {},\n        \"km_mean_b_ren_re\": {},\n        \"km_rms_b_ren_re\": {},\n        \"km_sem_b_ren_re\": {},\n        \"km_rel_rms_b_ren_re\": {},\n        \"km_mean_rho_eff_s\": {},\n        \"km_mean_t_ren_abs\": {},\n        \"km_mean_s_ren_minus_1\": {},\n        \"km_mean_sigma_mat\": {},\n        \"km_rel_rms_sigma_mat\": {},\n        \"km_max_optical_err_s\": {},\n        \"km_max_unitarity_err_s\": {},\n        \"km_max_mat_optical_err\": {},\n        \"km_max_mat_unitarity_err\": {},\n        \"km_min_wrong_sign_optical_err\": {},\n        \"km_min_wrong_sign_unitarity_err\": {},\n        \"km_min_a_bare_eig\": {},\n        \"km_max_solve_res\": {},\n        \"km_max_sj_im_w_err\": {},\n        \"k0_mean_b_bare_re\": {},\n        \"k0_mean_b_ren_re\": {},\n        \"k0_rel_rms_b_ren_re\": {},\n        \"k0_mean_rho_eff_s\": {},\n        \"k0_mean_t_ren_abs\": {},\n        \"k0_mean_s_ren_minus_1\": {},\n        \"k0_mean_sigma_mat\": {},\n        \"cont_full_mean_b_bare_re\": {},\n        \"cont_full_mean_b_ren_re\": {},\n        \"cont_full_rms_b_ren_re\": {},\n        \"cont_full_sem_b_ren_re\": {},\n        \"cont_full_rel_rms_b_ren_re\": {},\n        \"cont_full_mean_b_bare_im\": {},\n        \"cont_full_mean_t_ren_abs\": {},\n        \"cont_full_mean_s_ren_minus_1\": {},\n        \"cont_tl_mean_b_bare_re\": {},\n        \"cont_tl_mean_b_ren_re\": {},\n        \"cont_tl_rel_rms_b_ren_re\": {},\n        \"cont_tl_mean_b_bare_im\": {},\n        \"cont_sharp_full_mean_b_ren_re\": {},\n        \"cont_sharp_tl_mean_b_ren_re\": {}\n      }}{}\n",
             d.n_events,
             d.ensembles,
             json_f64(d.mean_km_vs_k0_rel_diff),
@@ -4971,6 +4973,7 @@ fn serialize_report_json(mode: RunMode, param_disc: &str, p1: &Part1Report, p2: 
             json_f64(d.km_mean_b_bare_s0_re),
             json_f64(d.km_mean_b_ren_re),
             json_f64(d.km_rms_b_ren_re),
+            json_f64(d.km_sem_b_ren_re),
             json_f64(d.km_rel_rms_b_ren_re),
             json_f64(d.km_mean_rho_eff_s),
             json_f64(d.km_mean_t_ren_abs),
@@ -4996,6 +4999,7 @@ fn serialize_report_json(mode: RunMode, param_disc: &str, p1: &Part1Report, p2: 
             json_f64(d.cont_full_mean_b_bare_re),
             json_f64(d.cont_full_mean_b_ren_re),
             json_f64(d.cont_full_rms_b_ren_re),
+            json_f64(d.cont_full_sem_b_ren_re),
             json_f64(d.cont_full_rel_rms_b_ren_re),
             json_f64(d.cont_full_mean_b_bare_im),
             json_f64(d.cont_full_mean_t_ren_abs),
@@ -5035,14 +5039,6 @@ fn serialize_report_json(mode: RunMode, param_disc: &str, p1: &Part1Report, p2: 
         json_f64(p1.k0_b_ren_power_slope)
     ));
     s.push_str(&format!(
-        "    \"cont_full_b_ren_drift_fraction\": {},\n",
-        json_f64(p1.cont_full_b_ren_drift_fraction)
-    ));
-    s.push_str(&format!(
-        "    \"cont_full_b_ren_power_slope\": {},\n",
-        json_f64(p1.cont_full_b_ren_power_slope)
-    ));
-    s.push_str(&format!(
         "    \"cont_tl_b_ren_drift_fraction\": {},\n",
         json_f64(p1.cont_tl_b_ren_drift_fraction)
     ));
@@ -5051,12 +5047,16 @@ fn serialize_report_json(mode: RunMode, param_disc: &str, p1: &Part1Report, p2: 
         json_f64(p1.cont_tl_b_ren_power_slope)
     ));
     s.push_str(&format!(
-        "    \"km_rms_slope_b_ren\": {},\n",
-        json_f64(p1.km_rms_slope_b_ren)
+        "    \"cont_sharp_full_vs_tl_max_diff\": {},\n",
+        json_f64(p1.cont_sharp_full_vs_tl_max_diff)
     ));
     s.push_str(&format!(
-        "    \"cont_full_rms_slope_b_ren\": {},\n",
-        json_f64(p1.cont_full_rms_slope_b_ren)
+        "    \"cont_full_vs_tl_nmax_suppression_ratio\": {},\n",
+        json_f64(p1.cont_full_vs_tl_nmax_suppression_ratio)
+    ));
+    s.push_str(&format!(
+        "    \"km_rms_slope_b_ren\": {},\n",
+        json_f64(p1.km_rms_slope_b_ren)
     ));
     let fc = &p1.fixed_clock_control;
     s.push_str(&format!(
@@ -5200,7 +5200,7 @@ fn serialize_report_json(mode: RunMode, param_disc: &str, p1: &Part1Report, p2: 
     for (i, r) in p2.casimir_scaling_rows.iter().enumerate() {
         let comma = if i + 1 < p2.casimir_scaling_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"g_e_sq\": {}, \"g_b\": {}, \"v_half_r1\": {}, \"v_half_r2\": {}, \"v_half_r3\": {}, \"v_one_r1\": {}, \"v_one_r2\": {}, \"v_one_r3\": {}, \"v_three_half_r1\": {}, \"v_three_half_r2\": {}, \"v_three_half_r3\": {}, \"ratio_1_r1\": {}, \"err_1_r1_from_8_3\": {}, \"ratio_32_r1\": {}, \"err_32_r1_from_5\": {}, \"ratio_1_over_half\": {}, \"err_1_from_8_3\": {}, \"ratio_32_over_half\": {}, \"err_32_from_11_3\": {}}}{}\n",
+            "      {{\"g_e_sq\": {}, \"g_b\": {}, \"v_half_r1\": {}, \"v_half_r2\": {}, \"v_half_r3\": {}, \"v_one_r1\": {}, \"v_one_r2\": {}, \"v_one_r3\": {}, \"v_three_half_r1\": {}, \"v_three_half_r2\": {}, \"v_three_half_r3\": {}, \"ratio_1_r1\": {}, \"err_1_r1_from_8_3\": {}, \"ratio_32_r1\": {}, \"err_32_r1_from_5\": {}, \"step_1_to_2_ratio_1\": {}, \"err_step_1_to_2_1_from_8_3\": {}, \"step_2_to_3_ratio_1\": {}, \"step_1_to_2_ratio_32\": {}, \"err_step_1_to_2_32_from_13_3\": {}, \"step_2_to_3_ratio_32\": {}, \"err_step_2_to_3_32_from_3\": {}}}{}\n",
             json_f64(r.g_e_sq),
             json_f64(r.g_b),
             json_f64(r.v_half_r1),
@@ -5216,10 +5216,13 @@ fn serialize_report_json(mode: RunMode, param_disc: &str, p1: &Part1Report, p2: 
             json_f64(r.err_1_r1_from_8_3),
             json_f64(r.ratio_32_r1),
             json_f64(r.err_32_r1_from_5),
-            json_f64(r.ratio_1_over_half),
-            json_f64(r.err_1_from_8_3),
-            json_f64(r.ratio_32_over_half),
-            json_f64(r.err_32_from_11_3),
+            json_f64(r.step_1_to_2_ratio_1),
+            json_f64(r.err_step_1_to_2_1_from_8_3),
+            json_f64(r.step_2_to_3_ratio_1),
+            json_f64(r.step_1_to_2_ratio_32),
+            json_f64(r.err_step_1_to_2_32_from_13_3),
+            json_f64(r.step_2_to_3_ratio_32),
+            json_f64(r.err_step_2_to_3_32_from_3),
             comma
         ));
     }
@@ -5294,7 +5297,11 @@ fn main() {
         i += 1;
     }
 
-    let param_disc = "Part 1: k_continuous = 5 (m=1.5, s=12.0, s_0=0.0, g_R=40.0, c_eps=0.35), k_discrete = 2 (4D Alexandrov diamond V_4=pi/24, N in {128,256,512,1024}, m=8 realizations/N). Part 2: k_continuous = 6 (g_h=0.65 edge, g_B=0.45 tri / 0.35 hinge / 0.25 Casimir, g_E=0.70 hinge / g_E^2 in {1,2,4,8}, M_q=1.4, g_h_sb=0.30), k_discrete = 4 (|2T|=24, dim_link=30 for j<=3/2 vs 14 for j<=1, 1..3-plaquette ladders, 3-link/4-site staggered half-filling N_F=4 chain).";
+    let param_disc = if mode == RunMode::Smoke {
+        "Part 1: k_continuous = 5 (m=1.5, s=12.0, s_0=0.0, g_R=40.0, c_eps=0.35), k_discrete = 2 (4D Alexandrov diamond V_4=pi/24, N in {128,256}, m=4 realizations/N). Part 2: k_continuous = 6 (g_h=0.65 edge, g_B=0.45 tri / 0.35 hinge / 0.25 Casimir, g_E=0.70 hinge / g_E^2 in {2,8}, M_q=1.4, g_h_sb=0.30), k_discrete = 4 (|2T|=24, dim_link=30 for j<=3/2 SU(2) Peter-Weyl vs 14 for j<=1, 1..2-plaquette SU(2) ladders, 3-link/4-site staggered half-filling N_F=4 chain)."
+    } else {
+        "Part 1: k_continuous = 5 (m=1.5, s=12.0, s_0=0.0, g_R=40.0, c_eps=0.35), k_discrete = 2 (4D Alexandrov diamond V_4=pi/24, N in {128,256,512,1024}, m=8 realizations/N). Part 2: k_continuous = 6 (g_h=0.65 edge, g_B=0.45 tri / 0.35 hinge / 0.25 Casimir, g_E=0.70 hinge / g_E^2 in {1,2,4,8}, M_q=1.4, g_h_sb=0.30), k_discrete = 4 (|2T|=24, dim_link=30 for j<=3/2 SU(2) Peter-Weyl vs 14 for j<=1, 1..3-plaquette SU(2) ladders, 3-link/4-site staggered half-filling N_F=4 chain)."
+    };
 
     let p1 = run_part1(mode);
     let p2 = run_part2(mode);
@@ -5318,28 +5325,29 @@ fn main() {
         );
         for d in &p1.density_comparison {
             println!(
-                "  N={:4} (m={}): K_m B_ren={:+.5} (+/-{:.1}%), K_0 B_ren={:+.5}, K_1+H_1 B_ren={:+.5} (+/-{:.1}%), TL-only B_ren={:+.5}, opt={:.2e}",
+                "  N={:4} (m={}): K_m B_ren={:+.5} (SD {:.1}%, SEM {:.5}), K_0={:+.5}, 2-sided collar={:+.5} (SEM {:.5}), 1-sided chop={:+.5}, opt={:.2e}",
                 d.n_events,
                 d.ensembles,
                 d.km_mean_b_ren_re,
                 100.0 * d.km_rel_rms_b_ren_re,
+                d.km_sem_b_ren_re,
                 d.k0_mean_b_ren_re,
                 d.cont_full_mean_b_ren_re,
-                100.0 * d.cont_full_rel_rms_b_ren_re,
+                d.cont_full_sem_b_ren_re,
                 d.cont_tl_mean_b_ren_re,
                 d.km_max_optical_err_s
             );
         }
         println!(
-            "  Drifts: K_m={:.1}% (slope {:+.3}), K_0={:.1}% (slope {:+.3}), K_1+H_1={:.1}% (slope {:+.3}), TL-only={:.1}% (slope {:+.3})",
+            "  Drifts: K_m={:.1}% (slope {:+.3}), K_0={:.1}% (slope {:+.3}), 1-sided chop={:.1}% (slope {:+.3}), sharp_full_vs_tl={:.2e}, 2-sided/1-sided@Nmax={:.4}",
             100.0 * p1.km_b_ren_drift_fraction,
             p1.km_b_ren_power_slope,
             100.0 * p1.k0_b_ren_drift_fraction,
             p1.k0_b_ren_power_slope,
-            100.0 * p1.cont_full_b_ren_drift_fraction,
-            p1.cont_full_b_ren_power_slope,
             100.0 * p1.cont_tl_b_ren_drift_fraction,
-            p1.cont_tl_b_ren_power_slope
+            p1.cont_tl_b_ren_power_slope,
+            p1.cont_sharp_full_vs_tl_max_diff,
+            p1.cont_full_vs_tl_nmax_suppression_ratio
         );
         println!(
             "  Part 2: dim=30, W_cov={:.2e}, sum_rule=(j0:{:.4}, j1/2:{:.4}, j1:{:.4}, j3/2:{:.4} vs j<=1 j1:{:.4})",
@@ -5362,15 +5370,18 @@ fn main() {
         );
         for r in &p2.casimir_scaling_rows {
             println!(
-                "  Casimir g_E^2={:.1}: R=1 (1/1/2={:.6} err {:.2e}, 3/2/1/2={:.6} err {:.2e}) | ladder slope (1/1/2={:.6}, 3/2 split={:.6} err_11/3 {:.2e})",
+                "  Casimir g_E^2={:.1}: R=1 (1/1/2={:.6} err {:.2e}, 3/2/1/2={:.6} err {:.2e}) | step1->2 (1:{:.6}, 3/2:{:.6} err_13/3 {:.2e}) | step2->3 (1:{:.6}, 3/2:{:.6} err_3 {:.2e})",
                 r.g_e_sq,
                 r.ratio_1_r1,
                 r.err_1_r1_from_8_3,
                 r.ratio_32_r1,
                 r.err_32_r1_from_5,
-                r.ratio_1_over_half,
-                r.ratio_32_over_half,
-                r.err_32_from_11_3
+                r.step_1_to_2_ratio_1,
+                r.step_1_to_2_ratio_32,
+                r.err_step_1_to_2_32_from_13_3,
+                r.step_2_to_3_ratio_1,
+                r.step_2_to_3_ratio_32,
+                r.err_step_2_to_3_32_from_3
             );
         }
         for r in &p2.sb_comparison_rows {
@@ -5409,6 +5420,7 @@ mod tests {
             c64(1.75, 0.0),
             c64(5.2, 0.0),
             c64(8.0, 0.0),
+            c64(12.0, 0.0),
             c64(0.5, 0.9),
             c64(0.2, 1.8),
         ] {
