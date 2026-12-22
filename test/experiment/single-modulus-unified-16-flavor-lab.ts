@@ -6,7 +6,7 @@
 //   node --experimental-strip-types test/experiment/single-modulus-unified-16-flavor-lab.ts
 // =================================================================================================
 
-import { runSingleModulusUnified16FlavorLab } from '../../code/physics/single-modulus-unified-16-flavor-lab.ts'
+import { runSingleModulusUnified16FlavorLab } from '../../code/physics/single-modulus-unified-16-flavor-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {

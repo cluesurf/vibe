@@ -26,7 +26,7 @@
 //        whose original tactic script merely broke on syntax).
 //
 // Usage:
-//   npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts [--modules=Mod1,Mod2]
+//   npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts [--modules=Mod1,Mod2] [--flagships] [--recent]
 //     [--max-mutants-per-module=3] [--concurrency=2] [--self-test] [--json] [--timing] [--timeout-ms=90000]
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -48,6 +48,23 @@ export const DEFAULT_AUDIT_MODULES: readonly string[] = [
   'MultiPlaquette2TQLinkFermionAndCausalSetScattering',
   'MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus',
   'CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5',
+]
+
+export const FLAGSHIP_AUDIT_MODULES: readonly string[] = [
+  'Uniqueness4D',
+  'Geometry',
+  'CuspGrowth',
+  'D4HypercubePurityAndQutritGapBootstrap',
+  'D4ChiralSU5PfaffianAndGrassmannBlocking',
+  'D4HurwitzInclinedO4AndCurvedWaveStability',
+  'D4HawkingPagePLRigidityAndModularScaling',
+]
+
+export const RECENT_AUDIT_MODULES: readonly string[] = [
+  'ZeroMomentumGlueballSDPAndLargeVolumeOverlap',
+  'HyperboloidalExcisionRingdownAndCasimirDeSitterUplift',
+  'Renormalized4DCausalScatteringAndUnitary2TLinks',
+  'DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology',
 ]
 
 export type StaticSeverity = 'error' | 'advisory'
@@ -192,6 +209,10 @@ function parseCliArgs(argv: readonly string[]): CliOptions {
     const argument = argv[i]!
     if (argument === '--self-test') {
       runSelfTest = true
+    } else if (argument === '--flagships') {
+      modules = [...FLAGSHIP_AUDIT_MODULES]
+    } else if (argument === '--recent') {
+      modules = [...RECENT_AUDIT_MODULES]
     } else if (argument === '--json') {
       jsonOutput = true
     } else if (argument === '--timing') {

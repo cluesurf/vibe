@@ -7,32 +7,79 @@
 
 import assert from 'node:assert/strict'
 
+type Vector3 = [number, number, number]
+type Vector4 = [number, number, number, number]
+type Matrix3 = [Vector3, Vector3, Vector3]
+type Matrix4 = [Vector4, Vector4, Vector4, Vector4]
+type Simplex4 = [Vector4, Vector4, Vector4, Vector4, Vector4]
+type Facet = { n: Vector4; vol3: number }
+
+function rowAt(matrix: number[][], index: number): number[] {
+  const row = matrix[index]
+  if (row === undefined) {
+    throw new RangeError(`Matrix row ${index} out of bounds`)
+  }
+  return row
+}
+
+function entryAt(row: readonly number[], index: number): number {
+  const value = row[index]
+  if (value === undefined) {
+    throw new RangeError(`Vector entry ${index} out of bounds`)
+  }
+  return value
+}
+
+function toVector3(values: readonly number[]): Vector3 {
+  const [v0, v1, v2] = values
+  if (v0 === undefined || v1 === undefined || v2 === undefined || values.length !== 3) {
+    throw new RangeError(`Expected 3-vector, got length ${values.length}`)
+  }
+  return [v0, v1, v2]
+}
+
+function toVector4(values: readonly number[]): Vector4 {
+  const [v0, v1, v2, v3] = values
+  if (v0 === undefined || v1 === undefined || v2 === undefined || v3 === undefined || values.length !== 4) {
+    throw new RangeError(`Expected 4-vector, got length ${values.length}`)
+  }
+  return [v0, v1, v2, v3]
+}
+
 // ---------------------------------------------------------------------------
 // 1. Exact Euclidean 4D Schlafli Identity on a Deforming 4-Simplex in R^4
 // ---------------------------------------------------------------------------
-function det4(m: number[][]): number {
-  const a = m.map((r) => [...r])
+function det4(m: Matrix4): number {
+  const a: number[][] = m.map((r) => [...r])
   let det = 1
   for (let i = 0; i < 4; i++) {
     let pivot = i
     for (let r = i + 1; r < 4; r++) {
-      if (Math.abs(a[r][i]) > Math.abs(a[pivot][i])) pivot = r
+      if (Math.abs(entryAt(rowAt(a, r), i)) > Math.abs(entryAt(rowAt(a, pivot), i))) pivot = r
     }
-    if (Math.abs(a[pivot][i]) < 1e-15) return 0
+    if (Math.abs(entryAt(rowAt(a, pivot), i)) < 1e-15) return 0
     if (pivot !== i) {
-      ;[a[i], a[pivot]] = [a[pivot], a[i]]
+      const rowI = rowAt(a, i)
+      const rowPivot = rowAt(a, pivot)
+      a[i] = rowPivot
+      a[pivot] = rowI
       det = -det
     }
-    det *= a[i][i]
+    const pivotRow = rowAt(a, i)
+    const diag = entryAt(pivotRow, i)
+    det *= diag
     for (let r = i + 1; r < 4; r++) {
-      const f = a[r][i] / a[i][i]
-      for (let c = i + 1; c < 4; c++) a[r][c] -= f * a[i][c]
+      const targetRow = rowAt(a, r)
+      const f = entryAt(targetRow, i) / diag
+      for (let c = i + 1; c < 4; c++) {
+        targetRow[c] = entryAt(targetRow, c) - f * entryAt(pivotRow, c)
+      }
     }
   }
   return det
 }
 
-function det3(m: number[][]): number {
+function det3(m: Matrix3): number {
   return (
     m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
     m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
@@ -40,15 +87,15 @@ function det3(m: number[][]): number {
   )
 }
 
-function dot4(u: number[], v: number[]): number {
+function dot4(u: Vector4, v: Vector4): number {
   return u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
 }
 
-function sub4(u: number[], v: number[]): number[] {
+function sub4(u: Vector4, v: Vector4): Vector4 {
   return [u[0] - v[0], u[1] - v[1], u[2] - v[2], u[3] - v[3]]
 }
 
-function simplex4Vertices(t: number): number[][] {
+function simplex4Vertices(t: number): Simplex4 {
   // Smoothly deforming non-degenerate 4-simplex in R^4
   return [
     [0, 0, 0, 0],
@@ -59,7 +106,7 @@ function simplex4Vertices(t: number): number[][] {
   ]
 }
 
-function triangleArea4D(p0: number[], p1: number[], p2: number[]): number {
+function triangleArea4D(p0: Vector4, p1: Vector4, p2: Vector4): number {
   const u = sub4(p1, p0)
   const v = sub4(p2, p0)
   const uu = dot4(u, u)
@@ -68,26 +115,31 @@ function triangleArea4D(p0: number[], p1: number[], p2: number[]): number {
   return 0.5 * Math.sqrt(Math.max(0, uu * vv - uv * uv))
 }
 
-function facetNormalAndVolume(verts: number[][], omitIdx: number): { n: number[]; vol3: number } {
+function facetNormalAndVolume(verts: Simplex4, omitIdx: 0 | 1 | 2 | 3 | 4): Facet {
   const pts = verts.filter((_, idx) => idx !== omitIdx)
-  const e1 = sub4(pts[1], pts[0])
-  const e2 = sub4(pts[2], pts[0])
-  const e3 = sub4(pts[3], pts[0])
+  const [p0, p1, p2, p3] = pts
+  if (!p0 || !p1 || !p2 || !p3) {
+    throw new RangeError(`Expected 4 facet vertices, got ${pts.length}`)
+  }
+  const e1 = sub4(p1, p0)
+  const e2 = sub4(p2, p0)
+  const e3 = sub4(p3, p0)
   // 4D cross product of (e1, e2, e3)
-  const raw = [0, 0, 0, 0]
+  const raw: Vector4 = [0, 0, 0, 0]
   for (let c = 0; c < 4; c++) {
-    const sub: number[][] = []
-    for (const e of [e1, e2, e3]) {
-      sub.push(e.filter((_, k) => k !== c))
-    }
+    const sub: Matrix3 = [
+      toVector3(e1.filter((_, k) => k !== c)),
+      toVector3(e2.filter((_, k) => k !== c)),
+      toVector3(e3.filter((_, k) => k !== c)),
+    ]
     raw[c] = (c % 2 === 0 ? 1 : -1) * det3(sub)
   }
   const norm = Math.hypot(...raw)
   const vol3 = norm / 6
-  let n = raw.map((x) => x / norm)
+  let n: Vector4 = toVector4(raw.map((x) => x / norm))
   // Orient outward: dot(n, omittedVertex - pts[0]) < 0
-  const toOmitted = sub4(verts[omitIdx], pts[0])
-  if (dot4(n, toOmitted) > 0) n = n.map((x) => -x)
+  const toOmitted = sub4(verts[omitIdx], p0)
+  if (dot4(n, toOmitted) > 0) n = [-n[0], -n[1], -n[2], -n[3]]
   return { n, vol3 }
 }
 
@@ -100,33 +152,54 @@ function verify4DSchlafli(): { minkowskiClosureErr: number; schlafliErr: number;
   const vp2 = simplex4Vertices(t0 + 2 * h)
   const vm2 = simplex4Vertices(t0 - 2 * h)
 
-  const mat = [1, 2, 3, 4].map((i) => sub4(v0[i], v0[0]))
+  const mat: Matrix4 = [
+    sub4(v0[1], v0[0]),
+    sub4(v0[2], v0[0]),
+    sub4(v0[3], v0[0]),
+    sub4(v0[4], v0[0]),
+  ]
   const vol4 = Math.abs(det4(mat)) / 24
 
-  const f0 = [0, 1, 2, 3, 4].map((i) => facetNormalAndVolume(v0, i))
-  const fp1 = [0, 1, 2, 3, 4].map((i) => facetNormalAndVolume(vp1, i))
-  const fm1 = [0, 1, 2, 3, 4].map((i) => facetNormalAndVolume(vm1, i))
-  const fp2 = [0, 1, 2, 3, 4].map((i) => facetNormalAndVolume(vp2, i))
-  const fm2 = [0, 1, 2, 3, 4].map((i) => facetNormalAndVolume(vm2, i))
+  const facetIndices = [0, 1, 2, 3, 4] as const
+  const f0 = facetIndices.map((i) => facetNormalAndVolume(v0, i))
+  const fp1 = facetIndices.map((i) => facetNormalAndVolume(vp1, i))
+  const fm1 = facetIndices.map((i) => facetNormalAndVolume(vm1, i))
+  const fp2 = facetIndices.map((i) => facetNormalAndVolume(vp2, i))
+  const fm2 = facetIndices.map((i) => facetNormalAndVolume(vm2, i))
 
   // Check Minkowski closure: sum_i V_i n_i = 0
-  const closure = [0, 0, 0, 0]
-  for (let i = 0; i < 5; i++) {
-    for (let c = 0; c < 4; c++) closure[c] += f0[i].vol3 * f0[i].n[c]
+  const closure: Vector4 = [0, 0, 0, 0]
+  for (const facet of f0) {
+    closure[0] += facet.vol3 * facet.n[0]
+    closure[1] += facet.vol3 * facet.n[1]
+    closure[2] += facet.vol3 * facet.n[2]
+    closure[3] += facet.vol3 * facet.n[3]
   }
   const minkowskiClosureErr = Math.hypot(...closure)
   assert.ok(minkowskiClosureErr < 1e-13, `Minkowski closure failed: ${minkowskiClosureErr}`)
 
   // Check 4D Schlafli: sum_{i<j} A_{ij} dtheta_{ij}/dt = 0 (4th-order Richardson stencil)
-  const angle = (fa: { n: number[] }, fb: { n: number[] }) =>
+  const angle = (fa: { n: Vector4 }, fb: { n: Vector4 }) =>
     Math.acos(Math.max(-1, Math.min(1, -dot4(fa.n, fb.n))))
   let schlafliSum = 0
   for (let i = 0; i < 5; i++) {
     for (let j = i + 1; j < 5; j++) {
       const hingePts = v0.filter((_, idx) => idx !== i && idx !== j)
-      const area = triangleArea4D(hingePts[0], hingePts[1], hingePts[2])
+      const [h0, h1, h2] = hingePts
+      const fp2i = fp2[i]
+      const fp2j = fp2[j]
+      const fp1i = fp1[i]
+      const fp1j = fp1[j]
+      const fm1i = fm1[i]
+      const fm1j = fm1[j]
+      const fm2i = fm2[i]
+      const fm2j = fm2[j]
+      if (!h0 || !h1 || !h2 || !fp2i || !fp2j || !fp1i || !fp1j || !fm1i || !fm1j || !fm2i || !fm2j) {
+        throw new RangeError(`Missing hinge or facet data at (${i}, ${j})`)
+      }
+      const area = triangleArea4D(h0, h1, h2)
       const dTheta =
-        (-angle(fp2[i], fp2[j]) + 8 * angle(fp1[i], fp1[j]) - 8 * angle(fm1[i], fm1[j]) + angle(fm2[i], fm2[j])) /
+        (-angle(fp2i, fp2j) + 8 * angle(fp1i, fp1j) - 8 * angle(fm1i, fm1j) + angle(fm2i, fm2j)) /
         (12 * h)
       schlafliSum += area * dTheta
     }
@@ -193,12 +266,12 @@ function verifyFloquetPrethermalization(): { ratioLowFreq: number; ratioHighFreq
 // 4. D4 6-Forward-Link Transfer Matrix Reflection Positivity
 // ---------------------------------------------------------------------------
 function verify6ForwardLinkD4TransferMatrix(): { forwardCount: number; minQuadForm: number } {
-  const rootsD4: number[][] = []
+  const rootsD4: Vector4[] = []
   for (let i = 0; i < 4; i++) {
     for (let j = i + 1; j < 4; j++) {
       for (const si of [-1, 1]) {
         for (const sj of [-1, 1]) {
-          const r = [0, 0, 0, 0]
+          const r: Vector4 = [0, 0, 0, 0]
           r[i] = si
           r[j] = sj
           rootsD4.push(r)
@@ -212,7 +285,7 @@ function verify6ForwardLinkD4TransferMatrix(): { forwardCount: number; minQuadFo
   // Build K (6 x 4) and T = K^T K (4 x 4), verify v^T T v >= 0 across 100 deterministic vectors
   let minQuadForm = Infinity
   for (let k = 0; k < 100; k++) {
-    const v = [Math.cos(k), Math.sin(2 * k), Math.cos(3 * k), Math.sin(5 * k)]
+    const v: Vector4 = [Math.cos(k), Math.sin(2 * k), Math.cos(3 * k), Math.sin(5 * k)]
     let q = 0
     for (const r of forwardRoots) {
       const kv = dot4(r, v)
@@ -241,20 +314,22 @@ function verifyDiscreteToContinuum(): { maxD4Anisotropy: number; z4Anisotropy: n
     angles.push(Math.atan2(s, c))
   }
   angles.sort((a, b) => a - b)
-  let hurwitzMaxGap = 2 * Math.PI - (angles[angles.length - 1] - angles[0])
+  const firstAngle = entryAt(angles, 0)
+  const lastAngle = entryAt(angles, angles.length - 1)
+  let hurwitzMaxGap = 2 * Math.PI - (lastAngle - firstAngle)
   for (let i = 1; i < angles.length; i++) {
-    const g = angles[i] - angles[i - 1]
+    const g = entryAt(angles, i) - entryAt(angles, i - 1)
     if (g > hurwitzMaxGap) hurwitzMaxGap = g
   }
   assert.ok(hurwitzMaxGap < 0.005, `Hurwitz orbit not dense enough: maxGap=${hurwitzMaxGap}`)
 
   // 5b. D4 O(a^4) isotropic Laplacian vs Z4 O(a^4) anisotropic breaking on f(x) = x_0^4
-  const rootsD4: number[][] = []
+  const rootsD4: Vector4[] = []
   for (let i = 0; i < 4; i++) {
     for (let j = i + 1; j < 4; j++) {
       for (const si of [-1, 1]) {
         for (const sj of [-1, 1]) {
-          const r = [0, 0, 0, 0]
+          const r: Vector4 = [0, 0, 0, 0]
           r[i] = si
           r[j] = sj
           rootsD4.push(r)
@@ -262,7 +337,7 @@ function verifyDiscreteToContinuum(): { maxD4Anisotropy: number; z4Anisotropy: n
       }
     }
   }
-  const rootsZ4 = [
+  const rootsZ4: Vector4[] = [
     [1, 0, 0, 0], [-1, 0, 0, 0],
     [0, 1, 0, 0], [0, -1, 0, 0],
     [0, 0, 1, 0], [0, 0, -1, 0],
@@ -272,7 +347,7 @@ function verifyDiscreteToContinuum(): { maxD4Anisotropy: number; z4Anisotropy: n
   // Exact isotropic D4 average: (1/24) sum (a r_0)^4 = (1/24) * 12 * a^4 = 0.5 a^4
   // Wait: check isotropy across rotated unit directions u on S^3:
   // (1/24) sum_{r in D4} (u . r)^4 should be CONSTANT = 1/2 for EVERY unit vector u in R^4!
-  const testDirs = [
+  const testDirs: Vector4[] = [
     [1, 0, 0, 0],
     [1 / Math.sqrt(2), 1 / Math.sqrt(2), 0, 0],
     [0.5, 0.5, 0.5, 0.5],

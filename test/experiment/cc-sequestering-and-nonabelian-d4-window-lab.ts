@@ -9,7 +9,7 @@
 import {
   COSMOLOGY_AND_GAUGE_ANCHORS,
   runCompleteCcAndNonAbelianD4Lab,
-} from '../../code/physics/cc-sequestering-and-nonabelian-d4-window-lab.ts'
+} from '../../code/physics/cc-sequestering-and-nonabelian-d4-window-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

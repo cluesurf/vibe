@@ -7,7 +7,7 @@
 //   node --experimental-strip-types test/experiment/curved-5d-bulk-orbifold-and-horosphere-os-lab.ts
 // =================================================================================================
 
-import { runCurved5DBulkOrbifoldAndHorosphereOSLab } from '../../code/physics/curved-5d-bulk-orbifold-and-horosphere-os-lab.ts'
+import { runCurved5DBulkOrbifoldAndHorosphereOSLab } from '../../code/physics/curved-5d-bulk-orbifold-and-horosphere-os-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

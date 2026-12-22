@@ -9,7 +9,7 @@
 import {
   type BigMatrix,
   runE10UnimodularParentAndE6A2Lab,
-} from '../../code/physics/e10-unimodular-parent-and-e6-a2-unification-lab.ts'
+} from '../../code/physics/e10-unimodular-parent-and-e6-a2-unification-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {

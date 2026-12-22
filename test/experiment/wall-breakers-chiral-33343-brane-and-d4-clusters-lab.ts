@@ -9,7 +9,7 @@
 import {
   PART2_ANCHORS,
   runCompleteWallBreakers5BLab,
-} from '../../code/physics/wall-breakers-chiral-33343-brane-and-d4-clusters-lab.ts'
+} from '../../code/physics/wall-breakers-chiral-33343-brane-and-d4-clusters-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

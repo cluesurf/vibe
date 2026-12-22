@@ -1,0 +1,16 @@
+[package]
+name = "twoslice-d4-transfer-positivity-rust"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/cluesurf/vibe"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[profile.test]
+opt-level = 2

@@ -7,7 +7,7 @@
 //   node --experimental-strip-types test/experiment/five-d-bkls-fluid-gravity-and-busemann-conformal-bridge-lab.ts
 // =================================================================================================
 
-import { runFiveDBklsFluidGravityAndBusemannConformalBridgeLab } from '../../code/physics/five-d-bkls-fluid-gravity-and-busemann-conformal-bridge-lab.ts'
+import { runFiveDBklsFluidGravityAndBusemannConformalBridgeLab } from '../../code/physics/five-d-bkls-fluid-gravity-and-busemann-conformal-bridge-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

@@ -9,7 +9,7 @@
 import {
   EMPIRICAL_ANCHORS,
   runQuarkCkmAndModuliStabilizationLab,
-} from '../../code/physics/quark-ckm-and-moduli-stabilization-lab.ts'
+} from '../../code/physics/quark-ckm-and-moduli-stabilization-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {

@@ -7,7 +7,7 @@
 //   node --experimental-strip-types test/experiment/unified-tube-domain-o52-and-nonlinear-d4-regge-gravity-lab.ts
 // =================================================================================================
 
-import { runUnifiedTubeO52AndNonlinearD4ReggeLab } from '../../code/physics/unified-tube-domain-o52-and-nonlinear-d4-regge-gravity-lab.ts'
+import { runUnifiedTubeO52AndNonlinearD4ReggeLab } from '../../code/physics/unified-tube-domain-o52-and-nonlinear-d4-regge-gravity-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

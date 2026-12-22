@@ -8,7 +8,7 @@
 //   node --experimental-strip-types test/experiment/twotime-sp2-ghostfree-formfactor-and-cdt-relative-entropy-gravity-lab.ts
 // =================================================================================================
 
-import { runTwoTimeSp2GhostFreeAndCdtRelativeEntropyLab } from '../../code/physics/twotime-sp2-ghostfree-formfactor-and-cdt-relative-entropy-gravity-lab.ts'
+import { runTwoTimeSp2GhostFreeAndCdtRelativeEntropyLab } from '../../code/physics/twotime-sp2-ghostfree-formfactor-and-cdt-relative-entropy-gravity-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

@@ -15,7 +15,7 @@ import {
   LAB_ANCHORS,
   runEwThroatAndHyperbolicWgcLab,
   type UvAnchorId,
-} from '../../code/physics/ew-throat-hierarchy-and-hyperbolic-field-wgc-lab.ts'
+} from '../../code/physics/ew-throat-hierarchy-and-hyperbolic-field-wgc-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

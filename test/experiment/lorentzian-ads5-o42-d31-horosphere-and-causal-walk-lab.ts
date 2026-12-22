@@ -7,7 +7,7 @@
 //   node --experimental-strip-types test/experiment/lorentzian-ads5-o42-d31-horosphere-and-causal-walk-lab.ts
 // =================================================================================================
 
-import { runLorentzianAds5O42D31Lab } from '../../code/physics/lorentzian-ads5-o42-d31-horosphere-and-causal-walk-lab.ts'
+import { runLorentzianAds5O42D31Lab } from '../../code/physics/lorentzian-ads5-o42-d31-horosphere-and-causal-walk-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

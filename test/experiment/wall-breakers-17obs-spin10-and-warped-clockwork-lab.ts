@@ -12,7 +12,7 @@ import {
   GOLDEN_WARP_STEP_W,
   runWallBreakersLab,
   type Spin10WallBreakerRow,
-} from '../../code/physics/wall-breakers-17obs-spin10-and-warped-clockwork-lab.ts'
+} from '../../code/physics/wall-breakers-17obs-spin10-and-warped-clockwork-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

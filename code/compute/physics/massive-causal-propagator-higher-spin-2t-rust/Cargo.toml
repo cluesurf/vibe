@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "massive-causal-propagator-higher-spin-2t-rust"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[profile.test]
+opt-level = 2

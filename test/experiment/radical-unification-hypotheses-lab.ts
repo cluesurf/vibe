@@ -9,7 +9,7 @@
 import {
   EMPIRICAL_ANCHORS,
   runRadicalUnificationHypothesesLab,
-} from '../../code/physics/radical-unification-hypotheses-lab.ts'
+} from '../../code/physics/radical-unification-hypotheses-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {
