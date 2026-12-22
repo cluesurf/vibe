@@ -231,6 +231,11 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     dir: 'text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4',
     mainTex: 'paper.tex',
   },
+  {
+    id: '0058',
+    dir: 'text/0058-causal-set-covariant-1loop-renormalization',
+    mainTex: 'paper.tex',
+  },
 ]
 
 type LabelKind =
