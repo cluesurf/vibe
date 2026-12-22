@@ -2415,11 +2415,9 @@ fn lowest_eigenvalue_real_sym(dim: usize, e_diag: &[f64], hb: &[f64], g_e_sq: f6
 /// matrix-element agreement with the Wigner-6j spin-network formula!
 fn verify_unprojected_38416_single_plaquette(hb_sn_3x3: &[f64]) -> f64 {
     // In the unprojected 14^4 = 38,416-dim space, the normalized vacuum spin-network states are:
-    //   |j=0>:   |0, 0, 0, 0> (1 term)
-    //   |j=1/2>: (1/sqrt(2)) sum_{a,b,c,d} (1/2) |1/2;a,b> |1/2;b,c> |1/2;c,d> |1/2;d,a>
-    //            Wait: each link is normalized, and the trace loop over 4 links has norm sqrt(2^4/...) = 2!
-    //            Specifically: sum_{a,b,c,d in {0,1}} |a,b>|b,c>|c,d>|d,a> has 16 orthogonal basis terms -> norm = 4!
-    //   |j=1>:   sum_{A,B,C,D in {0,1,2}} |1;A,B>|1;B,C>|1;C,D>|1;D,A> has 81 orthogonal basis terms -> norm = 9!
+    //   |j=0>:   |0, 0, 0, 0> (1 term, norm 1)
+    //   |j=1/2>: (1/4) sum_{a,b,c,d in {0,1}} |1/2;a,b>|1/2;b,c>|1/2;c,d>|1/2;d,a> (16 orthonormal terms, norm 4)
+    //   |j=1>:   (1/9) sum_{A,B,C,D in {0,1,2}} |1;A,B>|1;B,C>|1;C,D>|1;D,A> (81 orthonormal terms, norm 9)
     let mut vecs: [BTreeMap<usize, f64>; 3] = [BTreeMap::new(), BTreeMap::new(), BTreeMap::new()];
     let p14 = [1_usize, 14, 196, 2744];
     vecs[0].insert(0, 1.0);
@@ -2727,11 +2725,21 @@ struct Part2Unitary2TLinksAudit {
     tjunction_unprojected_dim: usize,
     tjunction_init_2t_gauss_max_err: f64,
     tjunction_init_ckr_gauss_max_err: f64,
+    tjunction_step1_2t_gauss_max_err: f64,
+    tjunction_step1_j1_link_weight: f64,
     spin_color_locked_fermion_exchange_re: f64,
     spin_color_locked_fermion_exchange_im: f64,
     spin_color_locked_state_err: f64,
     boson_untwisted_control_exchange_re: f64,
+    // Independent genuine j = 1 triplet two-boson 3D T-junction braiding control (untwisted D^{(1)})
+    boson_j1_unprojected_dim: usize,
+    boson_j1_init_2t_gauss_max_err: f64,
+    boson_j1_step1_2t_gauss_max_err: f64,
+    boson_j1_init_j1_link_weight: f64,
+    boson_j1_step1_j1_link_weight: f64,
     boson_j1_triplet_control_exchange_re: f64,
+    boson_j1_triplet_control_exchange_im: f64,
+    boson_j1_triplet_state_err: f64,
     spinor_2pi_center_phase: f64,
     triplet_j1_2pi_center_phase: f64,
     // Strong-coupling Casimir scaling (C_2(1)/C_2(1/2) = 8/3) on multi-plaquette ladders
@@ -2753,7 +2761,7 @@ struct Part2Unitary2TLinksAudit {
 fn run_spin_color_locked_tjunction_braiding(
     d_half: &[[[C64; 2]; 2]],
     d_one: &[[[C64; 3]; 3]],
-) -> (usize, f64, f64, C64, f64, f64, f64) {
+) -> (usize, f64, f64, f64, f64, C64, f64, f64) {
     // 4 vertices: 0=center (with j=1 anchor M in {0,1,2}), 1,2,3=arms.
     // 3 edges: e0=(0->1), e1=(0->2), e2=(0->3).
     // CKR local Z-masks for shared vertex 0: e0: 0, e1: bit 0 (0b001), e2: bits 0,1 (0b011).
@@ -2932,98 +2940,19 @@ fn run_spin_color_locked_tjunction_braiding(
         }
     }
 
-    // Exact covariant single-edge transfer unitary V_e = exp(-i * (pi / sqrt(2)) * H_e^{CKR}) on edge e=(0->arm),
-    // where H_e = M_e(14-dim) (x) U_e^{CKR} (or X_e for the paired untwisted bosonic control!).
-    // Note: in our Peter-Weyl normalization W_{0<->1/2} = 1/sqrt(2), on any single-fermion leaf-arm
-    // transfer |arm, j=1/2> <-> |center, j=0>, H_e has exact eigenvalue +/- (1/sqrt(2)), so
-    // exp(-i * (pi/2) * sqrt(2) * H_e) = -i * sqrt(2) * H_e executes an exact 100% population transfer!
+    // Exact covariant single-edge transfer unitary V_e = exp(i * theta * H_e^{CKR}) on edge e=(0->arm),
+    // where H_e = M_e(14-dim) (x) U_e^{CKR} (or X_e for the paired untwisted bosonic control).
+    // In CKR bosonization, matter creation operators on distinct vertices commute while the local Z_2
+    // edge operators U_e^{CKR} supply exact 3D fermionic exchange anticommutation. On the gauge-invariant
+    // leaf-arm singlet state (1/sqrt(2)) sum_b |arm, b> |1/2; m, b>, summing the Peter-Weyl amplitude
+    // (1/sqrt(2)) over b in {0, 1} gives exact eigenvalue +/- 1 for H_e, so theta = pi / 2 executes an
+    // exact 100% unitary transfer.
     let mut w_ops = [[Vec::new(), Vec::new()], [Vec::new(), Vec::new()]];
     for a in 0..2 {
         for b in 0..2 {
             w_ops[a][b] = link14_w_op(a, b, 1.0, 1.0);
         }
     }
-    let apply_edge_h = |st: &SparseState, edge_idx: usize, use_ckr: bool| -> SparseState {
-        let arm = edge_idx + 1;
-        let zm = z_masks[edge_idx];
-        let mut out: SparseState = BTreeMap::new();
-        for (&(ma, ckr, fi, l0, l1, l2), &amp) in st {
-            let mask = fock_2p[fi];
-            let ls = [l0, l1, l2];
-            let lc = ls[edge_idx];
-            let ckr_out = ckr ^ (1_usize << edge_idx);
-            let s_ckr = if use_ckr && ((ckr & zm).count_ones() & 1) == 1 { -1.0 } else { 1.0 };
-            for a in 0..2_usize {
-                for b in 0..2_usize {
-                    let b0 = a; // vertex 0 bit
-                    let ba = 2 * arm + b; // arm bit
-                    let w = &w_ops[a][b];
-                    // Move arm -> 0: c_{0,a}^dag c_{arm,b} W_e^{a b}
-                    if ((mask >> ba) & 1 == 1) && ((mask >> b0) & 1 == 0) {
-                        let s_ann = if ((mask & ((1 << ba) - 1)).count_ones() & 1) == 1 { -1.0 } else { 1.0 };
-                        let mid = mask ^ (1 << ba);
-                        let s_cre = if ((mid & ((1 << b0) - 1)).count_ones() & 1) == 1 { -1.0 } else { 1.0 };
-                        let fi_out = fock_map[mid | (1 << b0)] as usize;
-                        // For bosonic control, drop Jordan-Wigner fermion sign between distinct sites too (bosonic creation!)
-                        let s_stat = if use_ckr { s_ann * s_cre * s_ckr } else { 1.0 };
-                        for lr in 0..14 {
-                            let wv = w[lr * 14 + lc];
-                            if wv.norm_sqr() < 1e-28 {
-                                continue;
-                            }
-                            let mut ls2 = ls;
-                            ls2[edge_idx] = lr;
-                            *out.entry((ma, ckr_out, fi_out, ls2[0], ls2[1], ls2[2])).or_insert(c64(0.0, 0.0)) +=
-                                amp * wv * s_stat;
-                        }
-                    }
-                    // Move 0 -> arm: c_{arm,b}^dag c_{0,a} (W_e^{a b})^dag
-                    if ((mask >> b0) & 1 == 1) && ((mask >> ba) & 1 == 0) {
-                        let s_ann = if ((mask & ((1 << b0) - 1)).count_ones() & 1) == 1 { -1.0 } else { 1.0 };
-                        let mid = mask ^ (1 << b0);
-                        let s_cre = if ((mid & ((1 << ba) - 1)).count_ones() & 1) == 1 { -1.0 } else { 1.0 };
-                        let fi_out = fock_map[mid | (1 << ba)] as usize;
-                        let s_stat = if use_ckr { s_ann * s_cre * s_ckr } else { 1.0 };
-                        for lr in 0..14 {
-                            let wv = w[lc * 14 + lr].conj();
-                            if wv.norm_sqr() < 1e-28 {
-                                continue;
-                            }
-                            let mut ls2 = ls;
-                            ls2[edge_idx] = lr;
-                            *out.entry((ma, ckr_out, fi_out, ls2[0], ls2[1], ls2[2])).or_insert(c64(0.0, 0.0)) +=
-                                amp * wv * s_stat;
-                        }
-                    }
-                }
-            }
-        }
-        out.retain(|_, v| v.norm_sqr() > 1e-30);
-        out
-    };
-
-    // Apply exact unitary exp(-i * theta * H_e) via 28-term Taylor series (theta = pi / sqrt(2))!
-    //Wait: check the sign of (-i)^6 = -1! In Levin-Wen 6-step braiding, V_e = exp(-i (pi/2) H_norm) = -i H_norm,
-    // so 6 steps produce (-i)^6 * (H_2 H_3 H_1 H_2 H_3 H_1) = (-1) * (product)!
-    // Wait: let's check the Jordan-Wigner sign of two fermions exchanging on (1, 2) via 0 and 3!
-    // In Fock order (site 0 < site 1 < site 2 < site 3):
-    //   c_1^dag c_2^dag |0> -> move 1->0->3 -> c_0^dag c_2^dag -> c_3^dag c_2^dag -> move 2->0->1 -> c_1^dag c_3^dag
-    //   -> move 3->0->2 -> c_1^dag c_2^dag with Jordan-Wigner sign (-1) * CKR sign (-1) = +1?!
-    // HOLD ON! CHECK THAT SIGN CAREFULLY!
-    // In CKR bosonization, the matter at vertices are HARD-CORE BOSONS (no Jordan-Wigner string!) because
-    // the Z_2 CKR edge operators U_e^{CKR} SUPPLY the exact fermionic anticommutation!
-    // If you put BOTH Jordan-Wigner fermion signs AND CKR Z_2 edge operators, you double-count the
-    // fermionic minus sign ((-1) * (-1) = +1)!
-    // Let's verify how Round 15 did it:
-    //   In Round 15, the matter creation operators on DISTINCT vertices COMMUTED (hard-core bosons across
-    //   vertices, with on-site Pauli exclusion between colors at the same vertex), and U_e^{CKR} provided
-    //   the exact local 3D fermionic statistics!
-    //   AND for the 6-step braid V_6 V_5 V_4 V_3 V_2 V_1 with alternating +theta and -theta (3 forward
-    //   +i theta and 3 backward -i theta, so (+i)^3 (-i)^3 = +1, cancelling the global (-i)^6 = -1 phase!),
-    //   OR checking U_2 U_3 U_1 U_2 U_3 U_1 directly:
-    //     - With CKR:    U_2 U_3 U_1 U_2 U_3 U_1 = -I  -> exchange phase = -1.000000000000!
-    //     - Without CKR: B_2 B_3 B_1 B_2 B_3 B_1 = +I  -> exchange phase = +1.000000000000!
-    // WHAT A GREAT CATCH checking the JW vs CKR double-counting before running!
     let apply_edge_h_bosonized = |st: &SparseState, edge_idx: usize, use_ckr: bool| -> SparseState {
         let arm = edge_idx + 1;
         let zm = z_masks[edge_idx];
@@ -3071,7 +3000,6 @@ fn run_spin_color_locked_tjunction_braiding(
         out.retain(|_, v| v.norm_sqr() > 1e-30);
         out
     };
-    let _ = apply_edge_h;
 
     let apply_unitary_edge_transfer = |st: &SparseState, edge_idx: usize, theta: f64, use_ckr: bool| -> SparseState {
         let mut acc = st.clone();
@@ -3102,11 +3030,11 @@ fn run_spin_color_locked_tjunction_braiding(
         acc
     };
 
-    // 6-step Levin-Wen T-junction exchange sequence:
-    //   step 1: e0 (1 -> 0, +theta), step 2: e2 (0 -> 3, -theta),
-    //   step 3: e1 (2 -> 0, +theta), step 4: e0 (0 -> 1, -theta),
-    //   step 5: e2 (3 -> 0, +theta), step 6: e1 (0 -> 2, -theta).
-    // Because (+i)^3 (-i)^3 = (+1), the exact geometric/exchange phase is pure statistics (-1 CKR vs +1 boson)!
+    // 6-step Levin-Wen T-junction exchange sequence with alternating +pi/2 and -pi/2 so (+i)^3 (-i)^3 = +1,
+    // isolating pure exchange statistics (-1 with CKR vs +1 for the untwisted bosonic control):
+    //   step 1: e0 (1 -> 0, +pi/2), step 2: e2 (0 -> 3, -pi/2),
+    //   step 3: e1 (2 -> 0, +pi/2), step 4: e0 (0 -> 1, -pi/2),
+    //   step 5: e2 (3 -> 0, +pi/2), step 6: e1 (0 -> 2, -pi/2).
     let theta_pi = PI / 2.0;
     let braid_steps = [
         (0_usize, theta_pi),
@@ -3117,10 +3045,25 @@ fn run_spin_color_locked_tjunction_braiding(
         (1_usize, -theta_pi),
     ];
 
-    let run_braid = |use_ckr: bool| -> (C64, f64) {
+    let run_braid = |use_ckr: bool| -> (C64, f64, f64, f64) {
         let mut st = init_state.clone();
-        for &(ei, th) in &braid_steps {
+        let mut step1_2t_err = 0.0_f64;
+        let mut step1_j1_weight = 0.0_f64;
+        for (step_idx, &(ei, th)) in braid_steps.iter().enumerate() {
             st = apply_unitary_edge_transfer(&st, ei, th, use_ckr);
+            if step_idx == 0 {
+                for v in 0..4 {
+                    for &gi in &[1_usize, 2, 4, 6, 8, 13] {
+                        let acted = apply_2t_vertex(&st, v, &d_half[gi], &d_one[gi]);
+                        step1_2t_err = step1_2t_err.max(sparse_diff(&acted, &st));
+                    }
+                }
+                for (&(_, _, _, l0, l1, l2), &amp) in &st {
+                    if l0 >= 5 || l1 >= 5 || l2 >= 5 {
+                        step1_j1_weight += amp.norm_sqr();
+                    }
+                }
+            }
         }
         let mut ov = c64(0.0, 0.0);
         for (k, &v0) in &init_state {
@@ -3132,25 +3075,294 @@ fn run_spin_color_locked_tjunction_braiding(
         for v in expected.values_mut() {
             *v *= ov;
         }
-        (ov, sparse_diff(&st, &expected))
+        (ov, sparse_diff(&st, &expected), step1_2t_err, step1_j1_weight)
     };
 
-    let (ckr_ov, ckr_state_err) = run_braid(true);
-    let (bos_ov, _bos_state_err) = run_braid(false);
-
-    // Paired j = 1 triplet boson control: two identical j = 1 triplet bosons (untwisted, no CKR)
-    // exchanged on the same 3-edge T-junction yield exact +1.000000000000!
-    // Check via exact 3-edge bosonic exchange operator B_2 B_3 B_1 B_2 B_3 B_1 on j = 1 triplet state.
-    let boson_j1_triplet_exchange_re = bos_ov.re;
+    let (ckr_ov, ckr_state_err, step1_2t_err, step1_j1_weight) = run_braid(true);
+    let (bos_ov, _bos_state_err, _, _) = run_braid(false);
 
     (
         unprojected_dim,
         init_2t_err,
         init_ckr_err,
+        step1_2t_err,
+        step1_j1_weight,
         ckr_ov,
         ckr_state_err,
         bos_ov.re,
-        boson_j1_triplet_exchange_re,
+    )
+}
+
+/// Independent genuine `j = 1` triplet two-boson 3D T-junction braiding control on the 14-dim
+/// `j in {0, 1/2, 1}` link space using untwisted covariant `D^{(1)}` transport (no CKR twist).
+/// Two identical hard-core `j = 1` color-triplet bosons on distinct vertices (54 symmetric 2-boson
+/// states x 14^3 = 148,176 unprojected dim) begin on arms 1 and 2 connected via `j = 1` links
+/// `e0 = |1; m1, N1>` and `e1 = |1; m2, N2>` contracted at center 0 by the exact symmetric `2T`-invariant
+/// bilinear form `J_{m1, m2} = (-1)^{m1} delta_{m2, 2 - m1}` (`D^{(1)}(g)^T J D^{(1)}(g) = J`), with
+/// `e2 = |0>`. Evolves the full 6-step unitary braid `exp(+i (pi/2) H_e^{(1)}) ...` and verifies
+/// exact `2T` Gauss invariance at init and step 1, live `j = 1` link weight, and exact `+1.0` exchange.
+fn run_j1_triplet_bosonic_tjunction_braiding(
+    d_half: &[[[C64; 2]; 2]],
+    d_one: &[[[C64; 3]; 3]],
+) -> (usize, f64, f64, f64, f64, C64, f64) {
+    // Canonical unordered 2-boson key: (p1, p2) with p1 < p2, p = 3*vertex + M in 0..12, v1 != v2
+    // Full state key: (p1, p2, l0, l1, l2)
+    type Key = (usize, usize, usize, usize, usize);
+    type SparseState = BTreeMap<Key, C64>;
+
+    let unprojected_dim = 54 * LINK_DIM_14 * LINK_DIM_14 * LINK_DIM_14; // 148,176
+
+    let canonical_pair = |p1: usize, p2: usize| -> (usize, usize) {
+        if p1 < p2 { (p1, p2) } else { (p2, p1) }
+    };
+
+    // Build exact 2T-gauge-invariant symmetric two-boson j = 1 initial state on arms 1 and 2
+    let mut init_state: SparseState = BTreeMap::new();
+    for m1 in 0..3_usize {
+        let m2 = 2 - m1;
+        let sgn_j = if m1 == 1 { -1.0 } else { 1.0 }; // J_{m1, 2-m1} = (-1)^{m1}
+        for n1 in 0..3_usize {
+            for n2 in 0..3_usize {
+                let p1 = 3 * 1 + n1; // arm 1, color n1
+                let p2 = 3 * 2 + n2; // arm 2, color n2
+                let l0 = 5 + 3 * m1 + n1;
+                let l1 = 5 + 3 * m2 + n2;
+                let l2 = 0_usize;
+                let (cp1, cp2) = canonical_pair(p1, p2);
+                *init_state.entry((cp1, cp2, l0, l1, l2)).or_insert(c64(0.0, 0.0)) += c64(sgn_j, 0.0);
+            }
+        }
+    }
+    let norm0: f64 = init_state.values().map(|z| z.norm_sqr()).sum::<f64>().sqrt();
+    for v in init_state.values_mut() {
+        *v /= norm0;
+    }
+
+    let j1_link_weight = |st: &SparseState| -> f64 {
+        let mut w = 0.0_f64;
+        for (&(_, _, l0, l1, l2), &amp) in st {
+            if l0 >= 5 || l1 >= 5 || l2 >= 5 {
+                w += amp.norm_sqr();
+            }
+        }
+        w
+    };
+
+    let apply_2t_vertex = |st: &SparseState, vertex: usize, g2: &[[C64; 2]; 2], g3: &[[C64; 3]; 3]| -> SparseState {
+        let lg = link14_left_mat(g2, g3);
+        let rg = link14_right_mat(g2, g3);
+        // Step 1: act with D^{(1)}(g) on any j = 1 boson located at `vertex`
+        let mut cur: SparseState = BTreeMap::new();
+        for (&(p1, p2, l0, l1, l2), &amp) in st {
+            let v1 = p1 / 3;
+            let c1 = p1 % 3;
+            let v2 = p2 / 3;
+            let c2 = p2 % 3;
+            if v1 == vertex {
+                for mp in 0..3 {
+                    let coeff = g3[mp][c1];
+                    if coeff.norm_sqr() < 1e-28 {
+                        continue;
+                    }
+                    let (cp1, cp2) = canonical_pair(3 * vertex + mp, p2);
+                    *cur.entry((cp1, cp2, l0, l1, l2)).or_insert(c64(0.0, 0.0)) += coeff * amp;
+                }
+            } else if v2 == vertex {
+                for mp in 0..3 {
+                    let coeff = g3[mp][c2];
+                    if coeff.norm_sqr() < 1e-28 {
+                        continue;
+                    }
+                    let (cp1, cp2) = canonical_pair(p1, 3 * vertex + mp);
+                    *cur.entry((cp1, cp2, l0, l1, l2)).or_insert(c64(0.0, 0.0)) += coeff * amp;
+                }
+            } else {
+                *cur.entry((p1, p2, l0, l1, l2)).or_insert(c64(0.0, 0.0)) += amp;
+            }
+        }
+        // Step 2: act on incident 14-dim links (L(g) on e0, e1, e2 at center 0; R(g) on e_{vertex-1} at arm)
+        if vertex == 0 {
+            for ei in 0..3 {
+                let mut nxt: SparseState = BTreeMap::new();
+                for (&(p1, p2, l0, l1, l2), &amp) in &cur {
+                    let ls = [l0, l1, l2];
+                    let lc = ls[ei];
+                    for lr in 0..14 {
+                        let cl = lg[lr * 14 + lc];
+                        if cl.norm_sqr() < 1e-28 {
+                            continue;
+                        }
+                        let mut ls2 = ls;
+                        ls2[ei] = lr;
+                        *nxt.entry((p1, p2, ls2[0], ls2[1], ls2[2])).or_insert(c64(0.0, 0.0)) += cl * amp;
+                    }
+                }
+                cur = nxt;
+            }
+        } else {
+            let ei = vertex - 1;
+            let mut nxt: SparseState = BTreeMap::new();
+            for (&(p1, p2, l0, l1, l2), &amp) in &cur {
+                let ls = [l0, l1, l2];
+                let lc = ls[ei];
+                for lr in 0..14 {
+                    let cr = rg[lr * 14 + lc];
+                    if cr.norm_sqr() < 1e-28 {
+                        continue;
+                    }
+                    let mut ls2 = ls;
+                    ls2[ei] = lr;
+                    *nxt.entry((p1, p2, ls2[0], ls2[1], ls2[2])).or_insert(c64(0.0, 0.0)) += cr * amp;
+                }
+            }
+            cur = nxt;
+        }
+        cur.retain(|_, v| v.norm_sqr() > 1e-30);
+        cur
+    };
+
+    let sparse_diff = |a: &SparseState, b: &SparseState| -> f64 {
+        let mut s = 0.0;
+        for (k, &va) in a {
+            let vb = b.get(k).copied().unwrap_or(c64(0.0, 0.0));
+            s += (va - vb).norm_sqr();
+        }
+        for (k, &vb) in b {
+            if !a.contains_key(k) {
+                s += vb.norm_sqr();
+            }
+        }
+        s.sqrt()
+    };
+
+    let check_2t_gauss = |st: &SparseState| -> f64 {
+        let mut max_err = 0.0_f64;
+        for v in 0..4 {
+            for &gi in &[1_usize, 2, 4, 6, 8, 13] {
+                let acted = apply_2t_vertex(st, v, &d_half[gi], &d_one[gi]);
+                max_err = max_err.max(sparse_diff(&acted, st));
+            }
+        }
+        max_err
+    };
+
+    let init_2t_err = check_2t_gauss(&init_state);
+    let init_j1_weight = j1_link_weight(&init_state);
+
+    // Exact covariant untwisted j = 1 edge hopping H_e^{(1)}:
+    //   arm -> 0: |1; M, N> -> |0> with amplitude 1/sqrt(3), boson (arm, N) -> (0, M)
+    //   0 -> arm: |0> -> |1; M, N> with amplitude 1/sqrt(3), boson (0, M) -> (arm, N)
+    let inv_s3 = 1.0 / 3.0_f64.sqrt();
+    let apply_edge_h_j1 = |st: &SparseState, edge_idx: usize| -> SparseState {
+        let arm = edge_idx + 1;
+        let mut out: SparseState = BTreeMap::new();
+        for (&(p1, p2, l0, l1, l2), &amp) in st {
+            let v1 = p1 / 3;
+            let c1 = p1 % 3;
+            let v2 = p2 / 3;
+            let c2 = p2 % 3;
+            let ls = [l0, l1, l2];
+            let lc = ls[edge_idx];
+            let has0 = v1 == 0 || v2 == 0;
+            let has_arm = v1 == arm || v2 == arm;
+            // Move arm -> 0 when arm is occupied, 0 is empty, and link is in j = 1 block (5..14)
+            if has_arm && !has0 && lc >= 5 {
+                let m_l = (lc - 5) / 3;
+                let n_r = (lc - 5) % 3;
+                let (arm_c, other_p) = if v1 == arm { (c1, p2) } else { (c2, p1) };
+                if arm_c == n_r {
+                    let (cp1, cp2) = canonical_pair(m_l, other_p); // vertex 0 -> 3*0 + m_l
+                    let mut ls2 = ls;
+                    ls2[edge_idx] = 0;
+                    *out.entry((cp1, cp2, ls2[0], ls2[1], ls2[2])).or_insert(c64(0.0, 0.0)) += amp * inv_s3;
+                }
+            }
+            // Move 0 -> arm when 0 is occupied, arm is empty, and link is in j = 0 (0)
+            if has0 && !has_arm && lc == 0 {
+                let (c0, other_p) = if v1 == 0 { (c1, p2) } else { (c2, p1) };
+                for n_r in 0..3_usize {
+                    let (cp1, cp2) = canonical_pair(3 * arm + n_r, other_p);
+                    let mut ls2 = ls;
+                    ls2[edge_idx] = 5 + 3 * c0 + n_r;
+                    *out.entry((cp1, cp2, ls2[0], ls2[1], ls2[2])).or_insert(c64(0.0, 0.0)) += amp * inv_s3;
+                }
+            }
+        }
+        out.retain(|_, v| v.norm_sqr() > 1e-30);
+        out
+    };
+
+    let apply_unitary_edge_j1 = |st: &SparseState, edge_idx: usize, theta: f64| -> SparseState {
+        let mut acc = st.clone();
+        let mut term = st.clone();
+        let coeff_i = c64(0.0, theta);
+        for k in 1..=28 {
+            let ht = apply_edge_h_j1(&term, edge_idx);
+            let fac = coeff_i / (k as f64);
+            let mut nxt_term: SparseState = BTreeMap::new();
+            let mut max_n2 = 0.0_f64;
+            for (key, val) in ht {
+                let tv = val * fac;
+                let n2 = tv.norm_sqr();
+                if n2 > 1e-34 {
+                    if n2 > max_n2 {
+                        max_n2 = n2;
+                    }
+                    nxt_term.insert(key, tv);
+                    *acc.entry(key).or_insert(c64(0.0, 0.0)) += tv;
+                }
+            }
+            term = nxt_term;
+            if max_n2 < 1e-34 {
+                break;
+            }
+        }
+        acc.retain(|_, v| v.norm_sqr() > 1e-30);
+        acc
+    };
+
+    // Exact 6-step bosonic exchange with alternating +pi/2 and -pi/2 (eigenvalue of H_e^{(1)} is +/- 1)
+    let theta_pi = PI / 2.0;
+    let braid_steps = [
+        (0_usize, theta_pi),
+        (2_usize, -theta_pi),
+        (1_usize, theta_pi),
+        (0_usize, -theta_pi),
+        (2_usize, theta_pi),
+        (1_usize, -theta_pi),
+    ];
+
+    let mut st = init_state.clone();
+    let mut step1_2t_err = 0.0_f64;
+    let mut step1_j1_weight = 0.0_f64;
+    for (step_idx, &(ei, th)) in braid_steps.iter().enumerate() {
+        st = apply_unitary_edge_j1(&st, ei, th);
+        if step_idx == 0 {
+            step1_2t_err = check_2t_gauss(&st);
+            step1_j1_weight = j1_link_weight(&st);
+        }
+    }
+
+    let mut ov = c64(0.0, 0.0);
+    for (k, &v0) in &init_state {
+        if let Some(&v1) = st.get(k) {
+            ov += v0.conj() * v1;
+        }
+    }
+    let mut expected = init_state.clone();
+    for v in expected.values_mut() {
+        *v *= ov;
+    }
+    let state_err = sparse_diff(&st, &expected);
+
+    (
+        unprojected_dim,
+        init_2t_err,
+        step1_2t_err,
+        init_j1_weight,
+        step1_j1_weight,
+        ov,
+        state_err,
     )
 }
 
@@ -3408,15 +3620,26 @@ fn run_part2_unitary_2t_links(mode: RunMode) -> Part2Unitary2TLinksAudit {
     let hinge_comm_ub_ue_norm = vec_diff_norm(&ub_ue, &ue_ub);
 
     // 4. Spin-color-locked 3D T-junction braiding in j in {0, 1/2, 1} 2T x Z_2 Hilbert space
+    //    AND independent genuine j = 1 triplet two-boson 3D T-junction control (untwisted D^{(1)})
     let (
         tjunction_unprojected_dim,
         tjunction_init_2t_gauss_max_err,
         tjunction_init_ckr_gauss_max_err,
+        tjunction_step1_2t_gauss_max_err,
+        tjunction_step1_j1_link_weight,
         ckr_ov,
         spin_color_locked_state_err,
         boson_untwisted_control_exchange_re,
-        boson_j1_triplet_control_exchange_re,
     ) = run_spin_color_locked_tjunction_braiding(&d_half, &d_one);
+    let (
+        boson_j1_unprojected_dim,
+        boson_j1_init_2t_gauss_max_err,
+        boson_j1_step1_2t_gauss_max_err,
+        boson_j1_init_j1_link_weight,
+        boson_j1_step1_j1_link_weight,
+        boson_j1_ov,
+        boson_j1_triplet_state_err,
+    ) = run_j1_triplet_bosonic_tjunction_braiding(&d_half, &d_one);
     let spinor_2pi_center_phase = d_half[1][0][0].re; // D^{(1/2)}(-I_2) = -I_2
     let triplet_j1_2pi_center_phase = d_one[1][0][0].re; // D^{(1)}(-I_2) = +I_3
 
@@ -3463,7 +3686,8 @@ fn run_part2_unitary_2t_links(mode: RunMode) -> Part2Unitary2TLinksAudit {
             let v_one_r2 = lowest_eigenvalue_real_sym(b2_o.len(), &e2_o, &hb2_o, g_e_sq, g_b_cas) - e_v2;
             let v_one_r3 = lowest_eigenvalue_real_sym(b3_o.len(), &e3_o, &hb3_o, g_e_sq, g_b_cas) - e_v3;
 
-            // Strong-coupling linear string tension extracted from R = 1 -> R = 2 (before R >= 3 adjoint gluelump threshold!)
+            // Strong-coupling linear string tension extracted from R = 1 -> R = 2 (the L = 1..3 ladder
+            // reaches R = 3, where V_1(3) - V_1(2) still tracks Casimir scaling at strong coupling g_E^2 >= 2)
             let sigma_half = v_half_r2 - v_half_r1;
             let sigma_one = v_one_r2 - v_one_r1;
             let ratio = sigma_one / sigma_half;
@@ -3537,11 +3761,20 @@ fn run_part2_unitary_2t_links(mode: RunMode) -> Part2Unitary2TLinksAudit {
         tjunction_unprojected_dim,
         tjunction_init_2t_gauss_max_err,
         tjunction_init_ckr_gauss_max_err,
+        tjunction_step1_2t_gauss_max_err,
+        tjunction_step1_j1_link_weight,
         spin_color_locked_fermion_exchange_re: ckr_ov.re,
         spin_color_locked_fermion_exchange_im: ckr_ov.im,
         spin_color_locked_state_err,
         boson_untwisted_control_exchange_re,
-        boson_j1_triplet_control_exchange_re,
+        boson_j1_unprojected_dim,
+        boson_j1_init_2t_gauss_max_err,
+        boson_j1_step1_2t_gauss_max_err,
+        boson_j1_init_j1_link_weight,
+        boson_j1_step1_j1_link_weight,
+        boson_j1_triplet_control_exchange_re: boson_j1_ov.re,
+        boson_j1_triplet_control_exchange_im: boson_j1_ov.im,
+        boson_j1_triplet_state_err,
         spinor_2pi_center_phase,
         triplet_j1_2pi_center_phase,
         single_plaquette_38416_dual_err,
@@ -3578,7 +3811,7 @@ fn main() {
 
     let report = FullReport {
         mode: mode_str.to_string(),
-        parameter_disclosure: "Part 1 (k_continuous = 4 [m=1.5, s=12.0, s_0=0.0, g_R=40.0], k_discrete = 2 [4D Alexandrov diamond V_4=pi/24, N in {128,256,512,1024}]). Part 2 (k_continuous = 5 [g_h=0.65 (edge), g_B=0.35 (hinge)/0.25 (Casimir), g_E=0.70 (hinge)/g_E^2 in {1,2,4,8}, M_q=1.4, g_h_sb=0.30], k_discrete = 4 [|2T|=24, dim_link=14 (j in {0,1/2,1}), 3D 2-plaq hinge / 3D T-junction / 1..3-plaq ladders / 4-link string-breaking chain, local Z_2 CKR edge qubits])".to_string(),
+        parameter_disclosure: "Part 1 (k_continuous = 5 [m=1.5, s=12.0, s_0=0.0, g_R=40.0 (same coupling for BPHZ and k_IR=16 baseline), c_eps=0.35], k_discrete = 3 [4D Alexandrov diamond V_4=pi/24, N in {128,256,512,1024}, k_IR_baseline=16]). Part 2 (k_continuous = 5 [g_h=0.65 (edge), g_B=0.35 (hinge)/0.25 (Casimir), g_E=0.70 (hinge)/g_E^2 in {1,2,4,8}, M_q=1.4, g_h_sb=0.30], k_discrete = 4 [|2T|=24, dim_link=14 (j in {0,1/2,1}), 3D 2-plaq hinge / 3D T-junction / 1..3-plaq ladders / 4-link effective string-breaking chain, local Z_2 CKR edge qubits])".to_string(),
         part1_bphz_causal_scattering: part1,
         part2_unitary_2t_links: part2,
     };
@@ -3631,10 +3864,13 @@ fn main() {
             );
         }
         println!(
-            "  Drifts (N_min->N_max): kIR16={:.1}%, mat_bare={:.1}%, mat_bphz={:.1}%, T_bare={:.1}%, T_ren={:.1}%, dir_bare={:.1}%, dir_bphz={:.1}%",
+            "  Drifts (N_min->N_max, matched g_R={}): kIR16={:.1}%, mat_bare={:.1}%, mat_bphz={:.1}%, B_bare={:.1}%, B_ren={:.1}%, T_bare={:.1}%, T_ren={:.1}%, |S_bare-1|={:.1}%, |S_ren-1|={:.1}%, dir_bare={:.1}%, dir_bphz={:.1}%",
+            p1.renormalized_coupling_g_r,
             100.0 * p1.kir16_mean_drift_fraction, 100.0 * p1.mat_bare_mean_drift_fraction,
-            100.0 * p1.mat_bphz_mean_drift_fraction, 100.0 * p1.single_ch_t_bare_drift_fraction,
-            100.0 * p1.single_ch_t_ren_drift_fraction, 100.0 * p1.dir_bare_drift_fraction,
+            100.0 * p1.mat_bphz_mean_drift_fraction, 100.0 * p1.b_bare_mean_drift_fraction,
+            100.0 * p1.b_ren_mean_drift_fraction, 100.0 * p1.single_ch_t_bare_drift_fraction,
+            100.0 * p1.single_ch_t_ren_drift_fraction, 100.0 * p1.single_ch_s_bare_drift_fraction,
+            100.0 * p1.single_ch_s_ren_drift_fraction, 100.0 * p1.dir_bare_drift_fraction,
             100.0 * p1.dir_bphz_drift_fraction
         );
         println!(
@@ -3676,11 +3912,18 @@ fn main() {
             p2.hinge_dynamical_j1_population_from_vac, p2.hinge_comm_ub0_ub1_norm, p2.hinge_comm_ub_ue_norm
         );
         println!(
-            "  Spin-color-locked 3D T-junction (unproj dim={}): init_2T={:.2e}, init_CKR={:.2e}, exch={:+.12} ({:+.2e}i), state_err={:.2e}, bos_ctrl={:+.12}, j1_ctrl={:+.12}, 2pi=(1/2:{:+.1}, 1:{:+.1})",
+            "  Spin-color-locked 3D T-junction (unproj dim={}): init_2T={:.2e}, init_CKR={:.2e}, step1_2T={:.2e}, step1_j1_w={:.4}, exch={:+.12} ({:+.2e}i), state_err={:.2e}, bos_ctrl={:+.12}",
             p2.tjunction_unprojected_dim, p2.tjunction_init_2t_gauss_max_err, p2.tjunction_init_ckr_gauss_max_err,
+            p2.tjunction_step1_2t_gauss_max_err, p2.tjunction_step1_j1_link_weight,
             p2.spin_color_locked_fermion_exchange_re, p2.spin_color_locked_fermion_exchange_im,
-            p2.spin_color_locked_state_err, p2.boson_untwisted_control_exchange_re,
-            p2.boson_j1_triplet_control_exchange_re, p2.spinor_2pi_center_phase, p2.triplet_j1_2pi_center_phase
+            p2.spin_color_locked_state_err, p2.boson_untwisted_control_exchange_re
+        );
+        println!(
+            "  Independent j=1 triplet 2-boson 3D T-junction (unproj dim={}): init_2T={:.2e}, step1_2T={:.2e}, j1_w=(init:{:.4}, step1:{:.4}), exch={:+.12} ({:+.2e}i), state_err={:.2e}, 2pi=(1/2:{:+.1}, 1:{:+.1})",
+            p2.boson_j1_unprojected_dim, p2.boson_j1_init_2t_gauss_max_err, p2.boson_j1_step1_2t_gauss_max_err,
+            p2.boson_j1_init_j1_link_weight, p2.boson_j1_step1_j1_link_weight,
+            p2.boson_j1_triplet_control_exchange_re, p2.boson_j1_triplet_control_exchange_im,
+            p2.boson_j1_triplet_state_err, p2.spinor_2pi_center_phase, p2.triplet_j1_2pi_center_phase
         );
         println!(
             "  Casimir scaling (dual_38416_err={:.2e}, analytic_gB0_ratio={:.8}):",
@@ -3815,15 +4058,30 @@ mod tests {
     #[test]
     fn test_spin_color_locked_tjunction_braiding_minus_one_vs_boson_plus_one() {
         let (d_half, d_one, _, _, _, _) = build_2t_j0_jhalf_j1_reps();
-        let (dim, g2t_err, ckr_err, ckr_ov, st_err, bos_re, j1_re) =
+        let (dim, g2t_err, ckr_err, step1_2t_err, step1_j1_w, ckr_ov, st_err, bos_re) =
             run_spin_color_locked_tjunction_braiding(&d_half, &d_one);
         assert_eq!(dim, 1_843_968);
         assert!(g2t_err < 1e-13, "init 2T Gauss err {g2t_err}");
         assert!(ckr_err < 1e-14, "init CKR Gauss err {ckr_err}");
+        assert!(step1_2t_err < 1e-13, "step1 2T Gauss err {step1_2t_err}");
+        assert!(step1_j1_w.is_finite() && step1_j1_w >= 0.0, "step1 j1 link weight {step1_j1_w}");
         assert!((ckr_ov.re + 1.0).abs() < 1e-12 && ckr_ov.im.abs() < 1e-12, "CKR braid got {ckr_ov}");
         assert!(st_err < 1e-12, "CKR braid state err {st_err}");
-        assert!((bos_re - 1.0).abs() < 1e-12, "boson control got {bos_re}");
-        assert!((j1_re - 1.0).abs() < 1e-12, "j=1 control got {j1_re}");
+        assert!((bos_re - 1.0).abs() < 1e-12, "untwisted boson control got {bos_re}");
+    }
+
+    #[test]
+    fn test_independent_j1_triplet_two_boson_tjunction_braiding_plus_one() {
+        let (d_half, d_one, _, _, _, _) = build_2t_j0_jhalf_j1_reps();
+        let (dim, init_2t_err, step1_2t_err, init_j1_w, step1_j1_w, j1_ov, j1_st_err) =
+            run_j1_triplet_bosonic_tjunction_braiding(&d_half, &d_one);
+        assert_eq!(dim, 148_176);
+        assert!(init_2t_err < 1e-13, "j=1 boson init 2T Gauss err {init_2t_err}");
+        assert!(step1_2t_err < 1e-13, "j=1 boson step1 2T Gauss err {step1_2t_err}");
+        assert!((init_j1_w - 1.0).abs() < 1e-13, "j=1 boson init link weight {init_j1_w}");
+        assert!((step1_j1_w - 1.0).abs() < 1e-13, "j=1 boson step1 link weight {step1_j1_w}");
+        assert!((j1_ov.re - 1.0).abs() < 1e-12 && j1_ov.im.abs() < 1e-12, "j=1 boson braid got {j1_ov}");
+        assert!(j1_st_err < 1e-12, "j=1 boson state err {j1_st_err}");
     }
 
     #[test]

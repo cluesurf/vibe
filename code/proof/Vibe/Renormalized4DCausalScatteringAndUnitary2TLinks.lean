@@ -518,7 +518,7 @@ private theorem d1_unitarity_and_full_2t_relations :
       simp [matQi, Matrix.mul_apply, Fin.sum_univ_two]
   · ext i j; fin_cases i <;> fin_cases j <;>
       (simp [matH2T, Matrix.mul_apply, Fin.sum_univ_two];
-       try (ring_nf; simp [Complex.I_sq]; try norm_num))
+       try (ring_nf; simp [Complex.I_sq]; ring))
 
 private theorem cgFusion4_unitary_and_full_2t_intertwining :
     cgFusion4ᴴ * cgFusion4 = 1 ∧
@@ -734,35 +734,100 @@ def normalizedMatrixTrace {n : ℕ} (X : Matrix (Fin n) (Fin n) ℂ) : ℂ :=
 private theorem peterWeylSumOp_diag (c : Fin 14) :
     peterWeylSumOp c c = ∑ α : Fin 2, ∑ β : Fin 2, ∑ r : Fin 14,
       (starRingEnd ℂ) (link14W α β r c) * link14W α β r c := by
-  simp only [peterWeylSumOp, Matrix.sum_apply, Matrix.mul_apply, Matrix.conjTranspose_apply]
+  simp only [peterWeylSumOp, Matrix.sum_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
+    Complex.star_def]
+
+private theorem peterWeylSumOp_jhalf_entry_eq (ml mr : Fin 2) :
+    let idx : Fin 14 := ⟨1 + 2 * ml.val + mr.val, by omega⟩
+    peterWeylSumOp idx idx = 2 := by
+  intro idx
+  have hsq2 : invSqrt2C * invSqrt2C = (1 / 2 : ℂ) := invSqrt2C_sq
+  have hcj2 : (starRingEnd ℂ) invSqrt2C = invSqrt2C := invSqrt2C_conj
+  have hsq23 : sqrt2Over3C * sqrt2Over3C = (2 / 3 : ℂ) := sqrt2Over3C_sq
+  have hcj23 : (starRingEnd ℂ) sqrt2Over3C = sqrt2Over3C := sqrt2Over3C_conj
+  have hIdxNe0 : idx ≠ 0 := by
+    intro h
+    have hv := congrArg Fin.val h
+    dsimp only [idx] at hv
+    omega
+  have hIdxLt5 : idx.val < 5 := by
+    dsimp only [idx]
+    omega
+  have hIdxDiv : (idx.val - 1) / 2 = ml.val := by
+    dsimp only [idx]
+    omega
+  have hIdxMod : (idx.val - 1) % 2 = mr.val := by
+    dsimp only [idx]
+    omega
+  have hInner : ∀ α β : Fin 2,
+      ∑ r : Fin 14, (starRingEnd ℂ) (link14W α β r idx) * link14W α β r idx =
+        (starRingEnd ℂ) (link14W α β 0 idx) * link14W α β 0 idx +
+        ∑ k : Fin 9,
+          (starRingEnd ℂ) (link14W α β ⟨5 + k.val, by omega⟩ idx) *
+            link14W α β ⟨5 + k.val, by omega⟩ idx := by
+    intro α β
+    have hMidZero : ∀ r : Fin 14, 1 ≤ r.val → r.val < 5 → link14W α β r idx = 0 := by
+      intro r hr1 hr5
+      have hrNe0 : r ≠ 0 := by
+        intro h
+        have hv := congrArg Fin.val h
+        omega
+      have hrNotGe5 : ¬(5 ≤ r.val) := by omega
+      simp [link14W, Matrix.of_apply, hIdxNe0, hIdxLt5, hrNe0, hrNotGe5]
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]
+    simp [hMidZero]
+    ring
+  rw [peterWeylSumOp_diag]
+  simp only [hInner]
+  have hZeroEntry : ∀ α β : Fin 2,
+      link14W α β 0 idx = invSqrt2C * eps2Nat α.val ml.val * eps2Nat β.val mr.val := by
+    intro α β
+    simp [link14W, Matrix.of_apply, hIdxNe0, hIdxLt5, hIdxDiv, hIdxMod]
+  have hHighEntry : ∀ (α β : Fin 2) (k : Fin 9),
+      link14W α β ⟨5 + k.val, by omega⟩ idx =
+        sqrt2Over3C * cgHalfHalfToOne (k.val / 3) α.val ml.val *
+          cgHalfHalfToOne (k.val % 3) β.val mr.val := by
+    intro α β k
+    have hkNe0 : (⟨5 + k.val, by omega⟩ : Fin 14) ≠ 0 := by
+      intro h
+      have hv := congrArg Fin.val h
+      dsimp at hv
+      omega
+    have hkGe5 : 5 ≤ (⟨5 + k.val, by omega⟩ : Fin 14).val := by dsimp; omega
+    have hkDiv : ((⟨5 + k.val, by omega⟩ : Fin 14).val - 5) / 3 = k.val / 3 := by dsimp; omega
+    have hkMod : ((⟨5 + k.val, by omega⟩ : Fin 14).val - 5) % 3 = k.val % 3 := by dsimp; omega
+    simp [link14W, Matrix.of_apply, hIdxNe0, hIdxLt5, hIdxDiv, hIdxMod, hkNe0, hkGe5, hkDiv, hkMod]
+  simp only [hZeroEntry, hHighEntry]
+  fin_cases ml <;> fin_cases mr <;>
+    (simp [Fin.sum_univ_two, Fin.sum_univ_succ, Fin.sum_univ_zero, eps2Nat, cgHalfHalfToOne, hcj2, hcj23];
+     ring_nf;
+     try simp only [show invSqrt2C ^ 2 = (1 / 2 : ℂ) by rw [sq, hsq2],
+       show invSqrt2C ^ 4 = (1 / 4 : ℂ) by
+         rw [show invSqrt2C ^ 4 = (invSqrt2C * invSqrt2C) * (invSqrt2C * invSqrt2C) by ring, hsq2]
+         norm_num,
+       show sqrt2Over3C ^ 2 = (2 / 3 : ℂ) by rw [sq, hsq23]];
+     try norm_num)
 
 private theorem peterWeylSumOp_diag_j0_jhalf :
     peterWeylSumOp 0 0 = 2 ∧
     (∀ k : Fin 4, peterWeylSumOp ⟨1 + k.val, by omega⟩ ⟨1 + k.val, by omega⟩ = 2) := by
   have hsq2 : invSqrt2C * invSqrt2C = (1 / 2 : ℂ) := invSqrt2C_sq
   have hcj2 : (starRingEnd ℂ) invSqrt2C = invSqrt2C := invSqrt2C_conj
-  have hsq23 : sqrt2Over3C * sqrt2Over3C = (2 / 3 : ℂ) := sqrt2Over3C_sq
-  have hcj23 : (starRingEnd ℂ) sqrt2Over3C = sqrt2Over3C := sqrt2Over3C_conj
   constructor
   · rw [peterWeylSumOp_diag]
-    simp only [Fin.sum_univ_two, Fin.sum_univ_succ, Fin.sum_univ_zero, link14W, Matrix.of_apply]
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, link14W, Matrix.of_apply]
     simp [hcj2]
     ring_nf
     rw [show invSqrt2C ^ 2 = invSqrt2C * invSqrt2C by ring, hsq2]
     norm_num
   · intro k
-    rw [peterWeylSumOp_diag]
-    fin_cases k <;>
-    · simp only [Fin.sum_univ_two, Fin.sum_univ_succ, Fin.sum_univ_zero, link14W, Matrix.of_apply,
-        eps2Nat, cgHalfHalfToOne]
-      simp [hcj2, hcj23]
-      ring_nf
-      simp only [show invSqrt2C ^ 2 = (1 / 2 : ℂ) by rw [sq, hsq2],
-        show invSqrt2C ^ 4 = (1 / 4 : ℂ) by
-          rw [show invSqrt2C ^ 4 = (invSqrt2C * invSqrt2C) * (invSqrt2C * invSqrt2C) by ring, hsq2]
-          norm_num,
-        show sqrt2Over3C ^ 2 = (2 / 3 : ℂ) by rw [sq, hsq23]]
-      norm_num
+    have hEq : (⟨1 + k.val, by omega⟩ : Fin 14) =
+        ⟨1 + 2 * (k.val / 2) + k.val % 2, by omega⟩ := by
+      ext
+      dsimp
+      omega
+    rw [hEq]
+    exact peterWeylSumOp_jhalf_entry_eq ⟨k.val / 2, by omega⟩ ⟨k.val % 2, by omega⟩
 
 private theorem peterWeylSumOp_j1_entry_eq (bigL bigR : Fin 3) :
     let idx : Fin 14 := ⟨5 + 3 * bigL.val + bigR.val, by omega⟩
@@ -772,8 +837,10 @@ private theorem peterWeylSumOp_j1_entry_eq (bigL bigR : Fin 3) :
   have hcj2 : (starRingEnd ℂ) invSqrt2C = invSqrt2C := invSqrt2C_conj
   have hsq23 : sqrt2Over3C * sqrt2Over3C = (2 / 3 : ℂ) := sqrt2Over3C_sq
   have hcj23 : (starRingEnd ℂ) sqrt2Over3C = sqrt2Over3C := sqrt2Over3C_conj
-  have hIdxNe0 : idx.val ≠ 0 := by
-    dsimp only [idx]
+  have hIdxNe0 : idx ≠ 0 := by
+    intro h
+    have hv := congrArg Fin.val h
+    dsimp only [idx] at hv
     omega
   have hIdxGe5 : ¬(idx.val < 5) := by
     dsimp only [idx]
@@ -815,7 +882,7 @@ private theorem peterWeylSumOp_j1_entry_eq (bigL bigR : Fin 3) :
          rw [show invSqrt2C ^ 4 = (invSqrt2C * invSqrt2C) * (invSqrt2C * invSqrt2C) by ring, hsq2]
          norm_num,
        show sqrt2Over3C ^ 2 = (2 / 3 : ℂ) by rw [sq, hsq23]];
-     norm_num)
+     try norm_num)
 
 private theorem peterWeylSumOp_diag_j1_trunc :
     (∀ k : Fin 9, peterWeylSumOp ⟨5 + k.val, by omega⟩ ⟨5 + k.val, by omega⟩ = (2 / 3 : ℂ)) ∧

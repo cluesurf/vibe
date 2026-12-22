@@ -255,16 +255,6 @@ private theorem apply_zero_mom_ldlt_cert_tau2
     (hconst : y0 * c0Hi ≤ vG / 2)
     {x : Fin 5 → ℝ} (hx : IsZeroMomHankelFeasible c0Hi vG x) :
     x 2 ≤ rCert * x 0 := by
-  let xSwap : Fin 5 → ℝ := fun i =>
-    match i.val with
-    | 0 => x 0
-    | 1 => x 2
-    | 2 => x 1
-    | 3 => x 3
-    | _ => x 4
-  have hx0_psd : IsPsd (fun (_ _ : Fin 1) => c0Hi - xSwap 0) := hx.2.1
-  have h_tau1_swap : IsPsd (condVarMat vG (xSwap 0) (xSwap 1)) := hx.2.2.2.2
-  have h_tau2_swap : IsPsd (condVarMat vG (xSwap 0) (xSwap 2)) := hx.2.2.2.1
   -- Apply weak duality directly on the 2-block (c0Hi - g_0, condVarMat vG g_0 g_2) projection
   let dim : Fin 2 → ℕ := fun k => match k with | ⟨0, _⟩ => 1 | ⟨1, _⟩ => 2
   let c : Fin 2 → ℝ := fun i => if i.val = 0 then rCert else -1
@@ -299,14 +289,13 @@ private theorem apply_zero_mom_ldlt_cert_tau2
     intro k
     fin_cases k
     · intro u
-      have h := hx0_psd u
-      dsimp [F0, Fi, dim, yVec, xSwap] at h ⊢
+      have h := hx.2.1 u
+      dsimp [F0, Fi, dim, yVec] at h ⊢
       simp at h ⊢
       linarith
     · intro u
-      have h := h_tau1_swap u
-      have _ := h_tau2_swap
-      dsimp [F0, Fi, dim, condVarMat, yVec, xSwap] at h ⊢
+      have h := hx.2.2.2.2 u
+      dsimp [F0, Fi, dim, condVarMat, yVec] at h ⊢
       simp [Fin.sum_univ_two] at h ⊢
       linarith
   have hD_all : ∀ k : Fin 2, ∀ p : Fin (dim k), 0 ≤ D k p := by
@@ -411,7 +400,9 @@ private theorem d4_mod3_zero_two_cycles :
   fin_cases r <;> fin_cases s <;> decide
 
 private theorem d4_mod2_has_two_cycles :
-    ∃ r s : Fin 24, r ≠ s ∧ ∀ μ : Fin 4, (2 : ℤ) ∣ (root24 r μ - root24 s μ) := by
+    ∃ r s : Fin 24, r ≠ s ∧
+      (∀ μ : Fin 4, (2 : ℤ) ∣ (root24 r μ - root24 s μ)) ∧
+      (2 : ℤ) ∣ (∑ μ : Fin 4, (root24 r μ - root24 s μ) / 2) := by
   decide
 
 private theorem z4_mod3_zero_self_loops_and_two_cycles :
@@ -427,7 +418,8 @@ private theorem z4_mod3_zero_self_loops_and_two_cycles :
 /-- **Headline Theorem 2:** Strictly simple `2`-cycle-free `V_lat = 81` torus quotient certification
     paired with `|6Y| = 6` `SM 16_L` anomaly cancellation and the `D_4` admissibility spectral-gap bound:
     (1) `D_4 / (3 D_4)` (`V_lat = 81`) has `0` self-loops and `0` `2`-cycles (all `24` neighbors distinct),
-        whereas `D_4 / (2 D_4)` (`V_lat = 16`) has `2`-cycle collisions (`r - (-r) in 2 D_4`);
+        whereas `D_4 / (2 D_4)` (`V_lat = 16`) has `2`-cycle collisions (`r - (-r) in 2 D_4`, including
+        the exact `D_4` half-sum parity condition);
     (2) Matched-volume `Z^4 / (3 Z^4)` (`V_lat = 81`) has `0` self-loops and `0` `2`-cycles,
         whereas `Z^4 / (2 Z^4)` has `2`-cycle collisions;
     (3) Exact `SM 16_L` linear and cubic `U(1)_Y` anomaly cancellation (`0`, `0`) vs anomalous `14_L`
@@ -437,7 +429,9 @@ private theorem z4_mod3_zero_self_loops_and_two_cycles :
 theorem thm_zmglo_simple_2cycle_free_d4_quotient_and_u1y_admissibility :
     ((∀ r : Fin 24, ¬ (∀ μ : Fin 4, (3 : ℤ) ∣ root24 r μ)) ∧
      (∀ r s : Fin 24, (∀ μ : Fin 4, (3 : ℤ) ∣ (root24 r μ - root24 s μ)) → r = s) ∧
-     (∃ r s : Fin 24, r ≠ s ∧ ∀ μ : Fin 4, (2 : ℤ) ∣ (root24 r μ - root24 s μ))) ∧
+     (∃ r s : Fin 24, r ≠ s ∧
+       (∀ μ : Fin 4, (2 : ℤ) ∣ (root24 r μ - root24 s μ)) ∧
+       (2 : ℤ) ∣ (∑ μ : Fin 4, (root24 r μ - root24 s μ) / 2))) ∧
     ((∀ r : Fin 8, ¬ (∀ μ : Fin 4, (3 : ℤ) ∣ z4Neighbor r μ)) ∧
      (∀ r s : Fin 8, (∀ μ : Fin 4, (3 : ℤ) ∣ (z4Neighbor r μ - z4Neighbor s μ)) → r = s) ∧
      (∃ r s : Fin 8, r ≠ s ∧ ∀ μ : Fin 4, (2 : ℤ) ∣ (z4Neighbor r μ - z4Neighbor s μ))) ∧

@@ -301,7 +301,12 @@ function auditD4QuotientsAndH0Ts(): {
     for (let j = i + 1; j < roots.length; j++) {
       const s = roots[j]!
       if (r.every((c, k) => modPos(c - s[k]!, 3) === 0)) mod3TwoCycles++
-      if (r.every((c, k) => modPos(c - s[k]!, 2) === 0)) mod2TwoCycles++
+      if (
+        r.every((c, k) => modPos(c - s[k]!, 2) === 0) &&
+        modPos(r.reduce((acc, c, k) => acc + (c - s[k]!) / 2, 0), 2) === 0
+      ) {
+        mod2TwoCycles++
+      }
     }
   }
   const r0 = [0, 1, 1, 0]
@@ -378,11 +383,13 @@ async function main(): Promise<void> {
     assert(full.disclosure.k_continuous === 0 && full.disclosure.k_discrete === 0, 'Non-zero fit params')
     assert(full.disclosure.zero_silent_clamps === true && full.disclosure.deterministic_seeds === true, 'Disclosure failed')
     assert(smoke.part_1_zero_momentum_glueball_sdp_and_mc.sweep.length === 4, 'Expected 4 smoke betas')
+    assert(smoke.part_1_zero_momentum_glueball_sdp_and_mc.lean_certificates.length === 1, 'Expected 1 smoke anchor cert')
+    assert(smoke.part_2_large_vol_admissible_overlap.sweep_v81_2cycle_free.length === 2, 'Expected 2 smoke V=81 sweep rows')
     assert(full.part_1_zero_momentum_glueball_sdp_and_mc.sweep.length === 8, 'Expected 8 full betas')
     assert(full.part_2_large_vol_admissible_overlap.landau_gauge_fixed === true, 'Part 2 must be Landau-fixed')
     assert(full.part_2_large_vol_admissible_overlap.sweep_v81_2cycle_free.length === 6, 'Expected 6 V=81 sweep rows')
     assert(full.part_2_large_vol_admissible_overlap.matched_flux_v81_2cycle_free.length === 4, 'Expected 4 V=81 matched-flux rows')
-    return 'smoke(4 betas) + full(8 betas, 6 V=32 + 6 V=81 + 4 V=81 matched-flux rows), Landau-fixed, k_continuous=0, k_discrete=0'
+    return 'smoke(4 betas, 1 cert, 2 V=81 rows) + full(8 betas, 6 V=32 + 6 V=81 + 4 V=81 matched-flux rows), Landau-fixed, k_continuous=0, k_discrete=0'
   })
 
   // G02: Independent pure-TS D4 H_0 straddling, V=81 2-cycle-free quotient, matching packing & U(1)_Y anomaly cross-check
@@ -404,7 +411,7 @@ async function main(): Promise<void> {
         ts.spatialStapleCoeffs[2] === 4,
       'Spatial staple Gram coeffs != [4,4,4]',
     )
-    assert(ts.mod3SelfLoops === 0 && ts.mod3TwoCycles === 0 && ts.mod2TwoCycles > 0, 'D4/(3 D4) 2-cycle check failed')
+    assert(ts.mod3SelfLoops === 0 && ts.mod3TwoCycles === 0 && ts.mod2TwoCycles === 12, 'D4/(3 D4) 2-cycle check failed')
     const d4v81 = g.torus_audits.find((t: { volume_sites: number; lattice_family: string }) => t.volume_sites === 81 && t.lattice_family === 'D4')
     const z4v81 = g.torus_audits.find((t: { volume_sites: number; lattice_family: string }) => t.volume_sites === 81 && t.lattice_family === 'Z4')
     const d4v32 = g.torus_audits.find((t: { volume_sites: number; lattice_family: string }) => t.volume_sites === 32 && t.lattice_family === 'D4')
@@ -421,7 +428,7 @@ async function main(): Promise<void> {
     const p1 = full.part_1_zero_momentum_glueball_sdp_and_mc
     assert(p1.all_mc_inside_certified_brackets === true, 'Not all MC measurements sit inside certified zero-mom SDP brackets')
     assert(smoke.part_1_zero_momentum_glueball_sdp_and_mc.all_mc_inside_certified_brackets === true, 'Smoke MC containment failed')
-    assert(p1.all_mc_h0_hankel_psd_within_2se === true, 'Not all live MC 3x3 H^(0) Hankel matrices PSD within 3 SE')
+    assert(p1.all_mc_h0_hankel_psd_within_3se === true, 'Not all live MC 3x3 H^(0) Hankel matrices PSD within 3 SE')
     assert(p1.all_mc_m_eff_monotone_where_resolved === true, 'Monotone m_eff violated where resolved')
     for (const r of p1.sweep) {
       assert(r.su2_r1_0pp_upper < 1.0 && r.su2_m_eff_0pp_0_lower > 0.0, `SU(2) r1_0pp not < 1 @ beta=${r.beta}`)
@@ -440,7 +447,6 @@ async function main(): Promise<void> {
         neg.power_law_countermodel_m_eff_100 < 0.05,
       'Power-law countermodel failed',
     )
-    const r05 = p1.sweep[0]!
     return `8/8 SU(2)+SU(3) MC inside zero-mom SDP brackets, all H^(0) PSD within 3 SE, m_eff monotone where resolved, SU(2) beta=1.5 smeared m_eff(0)=${p1.sweep[2]!.su2_mc.smeared_0pp.m_eff_0 !== null ? p1.sweep[2]!.su2_mc.smeared_0pp.m_eff_0.toFixed(3) : 'n/a'}, all broken-shift & staggered controls rejected`
   })
 
@@ -500,9 +506,10 @@ async function main(): Promise<void> {
   await runGate('G05', 'Part 2 strictly-simple 2-cycle-free V=81 overlap, polar dual-method, and Luscher GV scaling', () => {
     const p2 = full.part_2_large_vol_admissible_overlap
     const id = p2.identity_check
-    assert(id.d4_v16_free_gw_err < 1e-12 && id.d4_v16_polar_vs_eig_sign_err < 1e-11, 'V=16 dual-method polar/GW failed')
+    assert(id.d4_v16_interacting_gw_err < 1e-12 && id.d4_v16_polar_vs_eig_sign_err < 1e-11, 'V=16 dual-method polar/GW failed')
     assert(id.d4_v81_free_gw_err < 1e-12 && id.d4_v81_interacting_gw_err < 1e-12, 'V=81 D4 GW failed')
-    assert(id.d4_v81_gh5_sq_err < 1e-12 && id.d4_v81_chiral_err < 1e-12, 'V=81 D4 chiral identity failed')
+    assert(id.d4_v81_free_gh5_sq_err < 1e-12 && id.d4_v81_free_chiral_err < 1e-12, 'V=81 D4 free chiral identity failed')
+    assert(id.d4_v81_interacting_gh5_sq_err < 1e-12 && id.d4_v81_interacting_chiral_err < 1e-12, 'V=81 D4 interacting chiral identity failed')
     assert(id.d4_v81_polar_vs_eig_sign_err < 1e-11, `V=81 polar vs eig sign err too large: ${id.d4_v81_polar_vs_eig_sign_err}`)
     assert(id.d4_v81_lu_vs_qr_log_err < 1e-11 && id.d4_v81_lu_vs_qr_phase_err < 1e-11, 'V=81 LU vs QR failed')
     assert(id.z4_v81_free_gw_err < 1e-12 && id.z4_v81_interacting_gw_err < 1e-12, 'V=81 Z4 GW failed')

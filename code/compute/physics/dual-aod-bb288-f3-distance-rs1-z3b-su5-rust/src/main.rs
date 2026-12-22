@@ -2059,11 +2059,16 @@ struct AodMove {
     dst_y: i32,
 }
 
+const DUAL_AOD_LANE_OFFSET_PITCH: f64 = 0.25; // AOD-0 uses +0.25 pitch, AOD-1 uses -0.25 pitch
+const DUAL_AOD_MIN_CLEARANCE_UM: f64 = 2.0; // exact >= 0.5 pitch = 2.0 um continuous-time clearance
+
 #[derive(Clone, Debug, Serialize)]
 struct CompiledAodBatch {
     batch_index: usize,
     move_count: usize,
     rms_dist_um: f64,
+    rms_dx_um: f64,
+    rms_dy_um: f64,
     max_dist_um: f64,
     crossings_verified: usize,
     bystander_pickups_verified: usize,
@@ -2077,6 +2082,8 @@ struct CompiledDualAodSlot {
     array1: Option<CompiledAodBatch>,
     src_collisions_verified: usize,
     dst_collisions_verified: usize,
+    midflight_collisions_verified: usize,
+    min_inter_aod_clearance_um: f64,
     total_crossings_verified: usize,
     total_bystanders_verified: usize,
 }
@@ -2091,6 +2098,8 @@ struct CompiledDualLayerSchedule {
     total_crossings: usize,
     total_bystander_pickups: usize,
     total_inter_aod_collisions: usize,
+    total_midflight_collisions: usize,
+    min_inter_aod_clearance_um: f64,
     slots: Vec<CompiledDualAodSlot>,
 }
 
@@ -2105,6 +2114,8 @@ struct DualAodCompilationReport {
     girth_hx: usize,
     girth_hz: usize,
     grid_spacing_um: f64,
+    dual_aod_lane_offset_pitch: f64,
+    dual_aod_min_clearance_required_um: f64,
     x_layers: usize,
     z_layers: usize,
     single_aod_x_batches: usize,
@@ -2117,6 +2128,8 @@ struct DualAodCompilationReport {
     total_crossings_verified: usize,
     total_bystander_pickups_verified: usize,
     total_inter_aod_collisions_verified: usize,
+    total_midflight_collisions_verified: usize,
+    min_inter_aod_clearance_um: f64,
     total_edges_scheduled: usize,
     rms_shuttle_x_um: f64,
     rms_shuttle_z_um: f64,
@@ -2135,6 +2148,8 @@ struct DualAodNegativeControlReport {
     injected_bystander_pickup_detected: usize,
     injected_inter_aod_src_collision_detected: usize,
     injected_inter_aod_dst_collision_detected: usize,
+    injected_midflight_headon_collision_detected: usize,
+    injected_midflight_headon_min_clearance_um: f64,
     all_negative_controls_caught: bool,
 }
 
@@ -2193,6 +2208,95 @@ fn count_inter_aod_collisions(a: &[[i32; 4]], b: &[[i32; 4]]) -> (usize, usize) 
         }
     }
     (src_coll, dst_coll)
+}
+
+/// Exact continuous-time minimum 2D Euclidean distance between two synchronous linear trajectories
+/// `p0(s) = p0_a + s (p0_b - p0_a)` and `p1(s) = p1_a + s (p1_b - p1_a)` over `s in [0, 1]`.
+#[inline]
+fn min_continuous_segment_distance_pitch(
+    p0_a: (f64, f64),
+    p0_b: (f64, f64),
+    p1_a: (f64, f64),
+    p1_b: (f64, f64),
+) -> f64 {
+    let rx0 = p0_a.0 - p1_a.0;
+    let ry0 = p0_a.1 - p1_a.1;
+    let vx = (p0_b.0 - p0_a.0) - (p1_b.0 - p1_a.0);
+    let vy = (p0_b.1 - p0_a.1) - (p1_b.1 - p1_a.1);
+    let vv = vx * vx + vy * vy;
+    let s_star = if vv > 1e-18 {
+        (-(rx0 * vx + ry0 * vy) / vv).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let dx = rx0 + s_star * vx;
+    let dy = ry0 + s_star * vy;
+    dx.hypot(dy)
+}
+
+/// Exact 4-segment Separated-Lane Manhattan trajectory of one move `[sx, sy, dx, dy]` with lane offset `delta`:
+/// Seg 1: `(sx, sy) -> (sx + delta, sy + delta)` (lane entry)
+/// Seg 2: `(sx + delta, sy + delta) -> (dx + delta, sy + delta)` (X-transit in horizontal lane `Z + delta`)
+/// Seg 3: `(dx + delta, sy + delta) -> (dx + delta, dy + delta)` (Y-transit in vertical lane `Z + delta`)
+/// Seg 4: `(dx + delta, dy + delta) -> (dx, dy)` (lane exit)
+#[inline]
+fn separated_lane_segments(m: [i32; 4], delta: f64) -> [((f64, f64), (f64, f64)); 4] {
+    let sx = m[0] as f64;
+    let sy = m[1] as f64;
+    let dx = m[2] as f64;
+    let dy = m[3] as f64;
+    let p0 = (sx, sy);
+    let p1 = (sx + delta, sy + delta);
+    let p2 = (dx + delta, sy + delta);
+    let p3 = (dx + delta, dy + delta);
+    let p4 = (dx, dy);
+    [(p0, p1), (p1, p2), (p2, p3), (p3, p4)]
+}
+
+/// Fail-closed continuous-time mid-flight space-time clearance verifier across ALL 4 segments
+/// of ALL inter-AOD pairs `(m0 in a, m1 in b)` with lane offsets `(delta0, delta1)`.
+/// Returns `(collision_count_below_threshold, min_clearance_um)`.
+fn verify_midflight_dual_aod_clearance(
+    a: &[[i32; 4]],
+    b: &[[i32; 4]],
+    delta0: f64,
+    delta1: f64,
+    min_clearance_um: f64,
+) -> (usize, f64) {
+    let pitch_um = LATTICE_PITCH_M * 1e6;
+    let min_pitch = (min_clearance_um / pitch_um) - 1e-9;
+    let mut collisions = 0usize;
+    let mut min_dist_pitch = f64::INFINITY;
+    for &m0 in a {
+        let segs0 = separated_lane_segments(m0, delta0);
+        for &m1 in b {
+            let segs1 = separated_lane_segments(m1, delta1);
+            let mut pair_min = f64::INFINITY;
+            for seg in 0..4 {
+                let d = min_continuous_segment_distance_pitch(
+                    segs0[seg].0,
+                    segs0[seg].1,
+                    segs1[seg].0,
+                    segs1[seg].1,
+                );
+                if d < pair_min {
+                    pair_min = d;
+                }
+            }
+            if pair_min < min_dist_pitch {
+                min_dist_pitch = pair_min;
+            }
+            if pair_min < min_pitch {
+                collisions += 1;
+            }
+        }
+    }
+    let min_um = if min_dist_pitch.is_finite() {
+        min_dist_pitch * pitch_um
+    } else {
+        pitch_um
+    };
+    (collisions, min_um)
 }
 
 #[inline]
@@ -2487,21 +2591,30 @@ fn compile_layer_dual_aod(
         assert_eq!(viol, 0, "FAIL-CLOSED intra-AOD crossing");
         assert_eq!(byst, 0, "FAIL-CLOSED bystander pickup");
         let mut b_sum_sq = 0.0f64;
+        let mut b_sum_dx_sq = 0.0f64;
+        let mut b_sum_dy_sq = 0.0f64;
         let mut b_max = 0.0f64;
         let mut moves_xy = Vec::with_capacity(bm.len());
         for mv in &bm {
-            let d = (((mv.dst_x - mv.src_x) as f64).hypot((mv.dst_y - mv.src_y) as f64)) * pitch_um;
+            let dx_um = ((mv.dst_x - mv.src_x) as f64) * pitch_um;
+            let dy_um = ((mv.dst_y - mv.src_y) as f64) * pitch_um;
+            let d = dx_um.hypot(dy_um);
             b_sum_sq += d * d;
+            b_sum_dx_sq += dx_um * dx_um;
+            b_sum_dy_sq += dy_um * dy_um;
             if d > b_max {
                 b_max = d;
             }
             moves_xy.push([mv.src_x, mv.src_y, mv.dst_x, mv.dst_y]);
         }
         scheduled_total += bm.len();
+        let cnt_f = bm.len().max(1) as f64;
         compiled_batches.push(CompiledAodBatch {
             batch_index: bi,
             move_count: bm.len(),
-            rms_dist_um: (b_sum_sq / (bm.len().max(1) as f64)).sqrt(),
+            rms_dist_um: (b_sum_sq / cnt_f).sqrt(),
+            rms_dx_um: (b_sum_dx_sq / cnt_f).sqrt(),
+            rms_dy_um: (b_sum_dy_sq / cnt_f).sqrt(),
             max_dist_um: b_max,
             crossings_verified: viol,
             bystander_pickups_verified: byst,
@@ -2526,6 +2639,8 @@ fn compile_layer_dual_aod(
     let mut total_crossings = 0usize;
     let mut total_bystanders = 0usize;
     let mut total_inter_coll = 0usize;
+    let mut total_midflight_coll = 0usize;
+    let mut layer_min_clear_um = f64::INFINITY;
 
     let mut idx = 0usize;
     let mut slot_idx = 0usize;
@@ -2536,24 +2651,42 @@ fn compile_layer_dual_aod(
         } else {
             None
         };
-        let (src_coll, dst_coll) = if let Some(ref b1) = a1 {
-            count_inter_aod_collisions(&a0.moves_xy, &b1.moves_xy)
+        let (src_coll, dst_coll, mid_coll, min_clear_um) = if let Some(ref b1) = a1 {
+            let (sc, dc) = count_inter_aod_collisions(&a0.moves_xy, &b1.moves_xy);
+            let (mc, cl_um) = verify_midflight_dual_aod_clearance(
+                &a0.moves_xy,
+                &b1.moves_xy,
+                DUAL_AOD_LANE_OFFSET_PITCH,
+                -DUAL_AOD_LANE_OFFSET_PITCH,
+                DUAL_AOD_MIN_CLEARANCE_UM,
+            );
+            (sc, dc, mc, cl_um)
         } else {
-            (0, 0)
+            (0, 0, 0, pitch_um)
         };
         assert_eq!(src_coll, 0, "FAIL-CLOSED inter-AOD source collision");
         assert_eq!(dst_coll, 0, "FAIL-CLOSED inter-AOD destination collision");
+        assert_eq!(
+            mid_coll, 0,
+            "FAIL-CLOSED mid-flight Dual-AOD collision on {sector} layer {layer_index} slot {slot_idx} (min clearance {min_clear_um:.3} um)"
+        );
+        if min_clear_um < layer_min_clear_um {
+            layer_min_clear_um = min_clear_um;
+        }
         let slot_cross = a0.crossings_verified + a1.as_ref().map_or(0, |b| b.crossings_verified);
         let slot_byst = a0.bystander_pickups_verified + a1.as_ref().map_or(0, |b| b.bystander_pickups_verified);
         total_crossings += slot_cross;
         total_bystanders += slot_byst;
         total_inter_coll += src_coll + dst_coll;
+        total_midflight_coll += mid_coll;
         slots.push(CompiledDualAodSlot {
             slot_index: slot_idx,
             array0: a0,
             array1: a1,
             src_collisions_verified: src_coll,
             dst_collisions_verified: dst_coll,
+            midflight_collisions_verified: mid_coll,
+            min_inter_aod_clearance_um: min_clear_um,
             total_crossings_verified: slot_cross,
             total_bystanders_verified: slot_byst,
         });
@@ -2572,6 +2705,8 @@ fn compile_layer_dual_aod(
         total_crossings,
         total_bystander_pickups: total_bystanders,
         total_inter_aod_collisions: total_inter_coll,
+        total_midflight_collisions: total_midflight_coll,
+        min_inter_aod_clearance_um: if layer_min_clear_um.is_finite() { layer_min_clear_um } else { pitch_um },
         slots,
     }
 }
@@ -2654,9 +2789,17 @@ fn compile_code_dual_aod(
     let total_crossings: usize = x_scheds.iter().chain(z_scheds.iter()).map(|s| s.total_crossings).sum();
     let total_bystanders: usize = x_scheds.iter().chain(z_scheds.iter()).map(|s| s.total_bystander_pickups).sum();
     let total_inter_coll: usize = x_scheds.iter().chain(z_scheds.iter()).map(|s| s.total_inter_aod_collisions).sum();
+    let total_midflight_coll: usize = x_scheds.iter().chain(z_scheds.iter()).map(|s| s.total_midflight_collisions).sum();
+    let min_clear_um = x_scheds
+        .iter()
+        .chain(z_scheds.iter())
+        .map(|s| s.min_inter_aod_clearance_um)
+        .fold(f64::INFINITY, f64::min);
     assert_eq!(total_crossings, 0);
     assert_eq!(total_bystanders, 0);
     assert_eq!(total_inter_coll, 0);
+    assert_eq!(total_midflight_coll, 0);
+    assert!(min_clear_um + 1e-9 >= DUAL_AOD_MIN_CLEARANCE_UM);
 
     let total_edges: usize = x_scheds.iter().chain(z_scheds.iter()).map(|s| s.edge_count).sum();
     let mut layer_schedules = Vec::with_capacity(x_scheds.len() + z_scheds.len());
@@ -2673,6 +2816,8 @@ fn compile_code_dual_aod(
         girth_hx: code.girth_hx,
         girth_hz: code.girth_hz,
         grid_spacing_um: LATTICE_PITCH_M * 1e6,
+        dual_aod_lane_offset_pitch: DUAL_AOD_LANE_OFFSET_PITCH,
+        dual_aod_min_clearance_required_um: DUAL_AOD_MIN_CLEARANCE_UM,
         x_layers: x_scheds.len(),
         z_layers: z_scheds.len(),
         single_aod_x_batches: single_x,
@@ -2685,6 +2830,8 @@ fn compile_code_dual_aod(
         total_crossings_verified: total_crossings,
         total_bystander_pickups_verified: total_bystanders,
         total_inter_aod_collisions_verified: total_inter_coll,
+        total_midflight_collisions_verified: total_midflight_coll,
+        min_inter_aod_clearance_um: min_clear_um,
         total_edges_scheduled: total_edges,
         rms_shuttle_x_um: (sum_sq_x / (cnt_x.max(1) as f64)).sqrt(),
         rms_shuttle_z_um: (sum_sq_z / (cnt_z.max(1) as f64)).sqrt(),
@@ -2750,13 +2897,22 @@ fn run_dual_aod_negative_controls(comp: &DualAodCompilationReport) -> DualAodNeg
     a1_dst_coll[0][3] = a0[0][3];
     let (_, dst_c) = count_inter_aod_collisions(a0, &a1_dst_coll);
 
-    let ok = intra_cross > 0 && byst > 0 && src_c > 0 && dst_c > 0;
-    assert!(ok, "Dual-AOD negative control detector must catch all 4 injected faults");
+    // 4. Deliberate mid-flight head-on collision with disjoint endpoints on unseparated lanes (delta=0):
+    // AOD-0 moves (0,0)->(2,0), AOD-1 moves (2,0)->(0,0); endpoints disjoint, exact collision at s=0.5!
+    let headon_a0 = [[0, 0, 2, 0]];
+    let headon_a1 = [[2, 0, 0, 0]];
+    let (mid_c, mid_clear_um) =
+        verify_midflight_dual_aod_clearance(&headon_a0, &headon_a1, 0.0, 0.0, DUAL_AOD_MIN_CLEARANCE_UM);
+
+    let ok = intra_cross > 0 && byst > 0 && src_c > 0 && dst_c > 0 && mid_c > 0 && mid_clear_um < 1e-9;
+    assert!(ok, "Dual-AOD negative control detector must catch all 5 injected faults");
     DualAodNegativeControlReport {
         injected_intra_crossing_detected: intra_cross,
         injected_bystander_pickup_detected: byst,
         injected_inter_aod_src_collision_detected: src_c,
         injected_inter_aod_dst_collision_detected: dst_c,
+        injected_midflight_headon_collision_detected: mid_c,
+        injected_midflight_headon_min_clearance_um: mid_clear_um,
         all_negative_controls_caught: ok,
     }
 }
@@ -2814,58 +2970,82 @@ fn optimize_aod_timing(
         0.0
     };
     let n_anc_total = (code.m_x + code.m_z).max(1) as f64;
+    let lane_shift_dist_m = (2.0_f64.sqrt() * DUAL_AOD_LANE_OFFSET_PITCH) * LATTICE_PITCH_M;
 
     // Each sequential slot executes either 1 batch (Single-AOD) or 1..=2 simultaneous batches (Dual-AOD).
-    // In Dual-AOD, both arrays move synchronously in time T_slot and incur FULL individual round-trip heating.
-    let mut slot_terms: Vec<Vec<(f64, f64)>> = Vec::new();
+    // For any 2-array Dual-AOD slot, both arrays execute the full 4-segment Separated-Lane Manhattan
+    // trajectory [lane-entry, X-transit, Y-transit, lane-exit] with ZERO free detours: every nonzero
+    // segment incurs its own optimized shuttle time T_seg and full round-trip motional heating.
+    // A 1-array slot (or Single-AOD batch) moves in a single straight segment.
+    let mut slots_segments: Vec<Vec<Vec<(f64, f64)>>> = Vec::new();
     for s in x_scheds.iter().chain(z_scheds.iter()) {
         for sl in &s.slots {
             if dual_aod {
-                let mut pair = vec![(
-                    sl.array0.rms_dist_um * 1e-6,
-                    (sl.array0.move_count as f64) / n_anc_total,
-                )];
                 if let Some(ref b1) = sl.array1 {
-                    pair.push((b1.rms_dist_um * 1e-6, (b1.move_count as f64) / n_anc_total));
+                    let w0 = (sl.array0.move_count as f64) / n_anc_total;
+                    let w1 = (b1.move_count as f64) / n_anc_total;
+                    let mut segs: Vec<Vec<(f64, f64)>> = Vec::with_capacity(4);
+                    // Seg 1: Lane entry (+0.25, +0.25) vs (-0.25, -0.25)
+                    segs.push(vec![(lane_shift_dist_m, w0), (lane_shift_dist_m, w1)]);
+                    // Seg 2: X-transit in disjoint horizontal lanes (only if nonzero dx)
+                    let dx0 = sl.array0.rms_dx_um * 1e-6;
+                    let dx1 = b1.rms_dx_um * 1e-6;
+                    if dx0 > 0.0 || dx1 > 0.0 {
+                        segs.push(vec![(dx0, w0), (dx1, w1)]);
+                    }
+                    // Seg 3: Y-transit in disjoint vertical lanes (only if nonzero dy)
+                    let dy0 = sl.array0.rms_dy_um * 1e-6;
+                    let dy1 = b1.rms_dy_um * 1e-6;
+                    if dy0 > 0.0 || dy1 > 0.0 {
+                        segs.push(vec![(dy0, w0), (dy1, w1)]);
+                    }
+                    // Seg 4: Lane exit back onto integer destination sites
+                    segs.push(vec![(lane_shift_dist_m, w0), (lane_shift_dist_m, w1)]);
+                    slots_segments.push(segs);
+                } else {
+                    slots_segments.push(vec![vec![(
+                        sl.array0.rms_dist_um * 1e-6,
+                        (sl.array0.move_count as f64) / n_anc_total,
+                    )]]);
                 }
-                slot_terms.push(pair);
             } else {
-                slot_terms.push(vec![(
+                slots_segments.push(vec![vec![(
                     sl.array0.rms_dist_um * 1e-6,
                     (sl.array0.move_count as f64) / n_anc_total,
-                )]);
+                )]]);
                 if let Some(ref b1) = sl.array1 {
-                    slot_terms.push(vec![(
+                    slots_segments.push(vec![vec![(
                         b1.rms_dist_um * 1e-6,
                         (b1.move_count as f64) / n_anc_total,
-                    )]);
+                    )]]);
                 }
             }
         }
     }
 
     let inv_phi = (5.0_f64.sqrt() - 1.0) / 2.0;
-    let mut slot_times: Vec<f64> = Vec::with_capacity(slot_terms.len());
-    for terms in &slot_terms {
+    let opt_seg_time = |terms: &[(f64, f64)]| -> f64 {
         let obj = |t_s: f64| -> f64 {
             let mut heat = 0.0;
             for &(dist_m, w_frac) in terms {
-                let dn = min_jerk_heating_array_averaged(gl_nodes, gl_weights, dist_m, t_s, op.trap_freq_hz);
-                heat += w_frac * RECOIL_DEPHASING_PER_PHONON * (2.0 * dn);
+                if dist_m > 0.0 {
+                    let dn = min_jerk_heating_array_averaged(gl_nodes, gl_weights, dist_m, t_s, op.trap_freq_hz);
+                    heat += w_frac * RECOIL_DEPHASING_PER_PHONON * (2.0 * dn);
+                }
             }
             heat + (2.0 * t_s) / op.t2_s
         };
         let mut best_t = 120e-6;
         let mut best_v = f64::INFINITY;
         for i in 0..=48 {
-            let t = 15e-6 * (1600.0_f64 / 15.0).powf((i as f64) / 48.0);
+            let t = 10e-6 * (1600.0_f64 / 10.0).powf((i as f64) / 48.0);
             let v = obj(t);
             if v < best_v {
                 best_v = v;
                 best_t = t;
             }
         }
-        let mut lo = (best_t * 0.7).max(10e-6);
+        let mut lo = (best_t * 0.7).max(8e-6);
         let mut hi = (best_t * 1.4).min(2000e-6);
         for _ in 0..22 {
             let c = hi - inv_phi * (hi - lo);
@@ -2876,17 +3056,26 @@ fn optimize_aod_timing(
                 lo = c;
             }
         }
-        slot_times.push(0.5 * (lo + hi));
-    }
+        0.5 * (lo + hi)
+    };
 
     let mut total_dn_per_atom = 0.0f64;
     let mut total_shuttle_s = 0.0f64;
-    for (terms, &t_s) in slot_terms.iter().zip(slot_times.iter()) {
-        for &(dist_m, w_frac) in terms {
-            let dn = min_jerk_heating_array_averaged(gl_nodes, gl_weights, dist_m, t_s, op.trap_freq_hz);
-            total_dn_per_atom += w_frac * (2.0 * dn);
+    let mut slot_one_way_times: Vec<f64> = Vec::with_capacity(slots_segments.len());
+    for segs in &slots_segments {
+        let mut slot_one_way_s = 0.0f64;
+        for terms in segs {
+            let t_seg = opt_seg_time(terms);
+            for &(dist_m, w_frac) in terms {
+                if dist_m > 0.0 {
+                    let dn = min_jerk_heating_array_averaged(gl_nodes, gl_weights, dist_m, t_seg, op.trap_freq_hz);
+                    total_dn_per_atom += w_frac * (2.0 * dn);
+                }
+            }
+            slot_one_way_s += t_seg;
         }
-        total_shuttle_s += 2.0 * t_s + RYDBERG_GATE_DURATION_S;
+        slot_one_way_times.push(slot_one_way_s);
+        total_shuttle_s += 2.0 * slot_one_way_s + RYDBERG_GATE_DURATION_S;
     }
 
     let round_time_s = total_shuttle_s + 2.0 * readout_time_s + reload_time_s;
@@ -2894,15 +3083,16 @@ fn optimize_aod_timing(
     let p_idle = -(-round_time_s / op.t2_s).exp_m1();
     let p_trans = 1.0 - (1.0 - p_heat) * (1.0 - p_idle);
     let cycle_time_ms = (code.rounds_per_cycle as f64) * round_time_s * 1e3;
-    let mean_t_us = (slot_times.iter().sum::<f64>() / (slot_times.len().max(1) as f64)) * 1e6;
+    let mean_t_us =
+        (slot_one_way_times.iter().sum::<f64>() / (slot_one_way_times.len().max(1) as f64)) * 1e6;
 
     PhysicalAodTimingReport {
         schedule_mode: if dual_aod {
-            "dual_crossed_aod_zero_crossing".into()
+            "dual_crossed_aod_separated_lanes".into()
         } else {
             "single_crossed_aod_zero_crossing".into()
         },
-        sequential_slots_per_round: slot_terms.len(),
+        sequential_slots_per_round: slots_segments.len(),
         mean_slot_shuttle_time_us: mean_t_us,
         heating_phonons_per_atom_per_round: total_dn_per_atom,
         p_heat_per_round: p_heat,

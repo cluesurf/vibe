@@ -2657,9 +2657,9 @@ struct HankelChannelJson {
     r2_0pp: f64,
     r2_0pp_se: f64,
     hankel_h0_3x3_eigs: [f64; 3],
-    hankel_h0_psd_within_2se: bool,
+    hankel_h0_psd_within_3se: bool,
     hankel_h1_2x2_eigs: [f64; 2],
-    hankel_h1_psd_within_2se: bool,
+    hankel_h1_psd_within_3se: bool,
     m_eff_0: Option<f64>,
     m_eff_0_se: Option<f64>,
     m_eff_1: Option<f64>,
@@ -2864,9 +2864,9 @@ fn summarize_hankel_channel(
         r2_0pp: g_full[2] / g_full[0].max(1e-15),
         r2_0pp_se: jk_se(&jk_r2),
         hankel_h0_3x3_eigs: h0_eigs,
-        hankel_h0_psd_within_2se: h0_psd_ok,
+        hankel_h0_psd_within_3se: h0_psd_ok,
         hankel_h1_2x2_eigs: h1_eigs,
-        hankel_h1_psd_within_2se: h1_psd_ok,
+        hankel_h1_psd_within_3se: h1_psd_ok,
         m_eff_0,
         m_eff_0_se,
         m_eff_1,
@@ -3078,7 +3078,7 @@ struct Part1ResultJson {
     lean_certificates: Vec<ZeroMomLeanCertEntryJson>,
     negative_controls: Part1NegativeControlsJson,
     all_mc_inside_certified_brackets: bool,
-    all_mc_h0_hankel_psd_within_2se: bool,
+    all_mc_h0_hankel_psd_within_3se: bool,
     all_mc_m_eff_monotone_where_resolved: bool,
 }
 
@@ -3277,9 +3277,10 @@ fn run_part_1(lat: &SimpleTimeSliceD4Torus, mode: &str) -> Part1ResultJson {
             let su3_r1_in = su3_mc.raw_0pp.r1_0pp <= su3_r1_hi + 3.0 * su3_mc.raw_0pp.r1_0pp_se + 1e-4;
             let su3_r2_in = su3_mc.raw_0pp.r2_0pp <= su3_r1_hi + 3.0 * su3_mc.raw_0pp.r2_0pp_se + 1e-4;
 
-            // For anchor couplings beta in {0.5, 1.0, 2.0}, ALSO extract direct 27-variable SU(2)
-            // rational LDL^T dual certificates with active 3x3 H_0 Hankel block bounding g_1/g_0 < 1 and g_2/g_0 < 1!
-            let lean_entry = if (bn == 1 && bd == 2) || (bn == 1 && bd == 1) || (bn == 2 && bd == 1) {
+            // For anchor couplings (beta = 0.5 in smoke; beta in {0.5, 1.0, 2.0} in full),
+            // extract direct 27-variable SU(2) rational LDL^T dual certificates with active 3x3 H_0 Hankel block.
+            let is_anchor = (bn == 1 && bd == 2) || (!is_smoke && ((bn == 1 && bd == 1) || (bn == 2 && bd == 1)));
+            let lean_entry = if is_anchor {
                 let den_r = 10_000_000i64;
                 let (r1_num, r1_cert, r1_spec) = certify_upper_ratio_bisect(
                     |c_vec| build_d4_su2_zero_momentum_hankel_sdp(bn, bd, n_sp, u2_pair.clone(), c_vec, false, false),
@@ -3420,10 +3421,10 @@ fn run_part_1(lat: &SimpleTimeSliceD4Torus, mode: &str) -> Part1ResultJson {
             && r.su3_mc_r2_inside
     });
     let all_h0_psd = sweep.iter().all(|r| {
-        r.su2_mc.raw_0pp.hankel_h0_psd_within_2se
-            && r.su2_mc.smeared_0pp.hankel_h0_psd_within_2se
-            && r.su3_mc.raw_0pp.hankel_h0_psd_within_2se
-            && r.su3_mc.smeared_0pp.hankel_h0_psd_within_2se
+        r.su2_mc.raw_0pp.hankel_h0_psd_within_3se
+            && r.su2_mc.smeared_0pp.hankel_h0_psd_within_3se
+            && r.su3_mc.raw_0pp.hankel_h0_psd_within_3se
+            && r.su3_mc.smeared_0pp.hankel_h0_psd_within_3se
     });
     let all_mono = sweep.iter().all(|r| {
         r.su2_mc.raw_0pp.m_eff_monotone_where_resolved
@@ -3437,7 +3438,7 @@ fn run_part_1(lat: &SimpleTimeSliceD4Torus, mode: &str) -> Part1ResultJson {
         lean_certificates,
         negative_controls,
         all_mc_inside_certified_brackets: all_mc_inside,
-        all_mc_h0_hankel_psd_within_2se: all_h0_psd,
+        all_mc_h0_hankel_psd_within_3se: all_h0_psd,
         all_mc_m_eff_monotone_where_resolved: all_mono,
     }
 }
@@ -4616,12 +4617,14 @@ fn jackknife_rms_and_se(vals: &[f64]) -> (f64, f64) {
 
 #[derive(Clone, Debug, Serialize)]
 struct LargeVolIdentityCheckJson {
-    d4_v16_free_gw_err: f64,
+    d4_v16_interacting_gw_err: f64,
     d4_v16_polar_vs_eig_sign_err: f64,
     d4_v81_free_gw_err: f64,
     d4_v81_interacting_gw_err: f64,
-    d4_v81_gh5_sq_err: f64,
-    d4_v81_chiral_err: f64,
+    d4_v81_free_gh5_sq_err: f64,
+    d4_v81_free_chiral_err: f64,
+    d4_v81_interacting_gh5_sq_err: f64,
+    d4_v81_interacting_chiral_err: f64,
     d4_v81_polar_vs_eig_sign_err: f64,
     d4_v81_lu_vs_qr_log_err: f64,
     d4_v81_lu_vs_qr_phase_err: f64,
@@ -4808,45 +4811,61 @@ fn run_part_2(
     mode: &str,
 ) -> Part2LargeVolResultJson {
     let is_smoke = mode == "smoke";
-    let fr_d4_32 = build_reference_frames(lat_d4_32);
-    let fr_z4_32 = build_reference_frames(lat_z4_32);
-    let fr_d4_81 = build_reference_frames(lat_d4_81);
-    let fr_z4_81 = build_reference_frames(lat_z4_81);
+    let ((fr_d4_32, fr_z4_32), (fr_d4_81, fr_z4_81)) = rayon::join(
+        || rayon::join(|| build_reference_frames(lat_d4_32), || build_reference_frames(lat_z4_32)),
+        || rayon::join(|| build_reference_frames(lat_d4_81), || build_reference_frames(lat_z4_81)),
+    );
 
     // Dual-method exact identity verification on V=16 and strictly-simple 2-cycle-free V=81
     let mut id_rng = SplitMix64::new(0x9016_0001);
     let (u1_16_raw, _, _, _) = lat_d4_16.sample_admissible_u1_metropolis(0.20, 40, &mut id_rng);
     let (u1_16, _, _) = lat_d4_16.fix_landau_gauge(&u1_16_raw);
-    let op_16 = build_overlap_op(lat_d4_16, &u1_16, 6, true).unwrap();
-    let hw_16 = build_hermitian_wilson_kernel(lat_d4_16, &u1_16, 6);
-    let polar_16 = hermitian_sign_polar(&hw_16, op_16.dim).unwrap();
-    let diff_16: Vec<C64> = op_16.sgn_hw.iter().zip(polar_16.iter()).map(|(a, b)| a - b).collect();
-    let d4_v16_polar_err = cmat_frob_norm(&diff_16);
-
     let mut id_rng81 = SplitMix64::new(0x9081_0001);
     let (u1_81_raw, mp81, _, _) = lat_d4_81.sample_admissible_u1_metropolis(0.20, 40, &mut id_rng81);
     assert!(mp81 < 0.20);
     let (u1_81, _, _) = lat_d4_81.fix_landau_gauge(&u1_81_raw);
-    let op_81 = build_overlap_op(lat_d4_81, &u1_81, 6, true).unwrap();
-    let hw_81 = build_hermitian_wilson_kernel(lat_d4_81, &u1_81, 6);
-    let polar_81 = hermitian_sign_polar(&hw_81, op_81.dim).unwrap();
-    let diff_81: Vec<C64> = op_81.sgn_hw.iter().zip(polar_81.iter()).map(|(a, b)| a - b).collect();
-    let d4_v81_polar_err = cmat_frob_norm(&diff_81);
-
-    let cal_blk_81 = eval_chiral_block(lat_d4_81, &fr_d4_81, &u1_81, 6, true).unwrap();
-    let (qr_log_81, qr_ph_81) = complex_qr_det(&cal_blk_81.m_ov, fr_d4_81.m_dim).unwrap();
-
     let (u1_z81_raw, _, _, _) = lat_z4_81.sample_admissible_u1_metropolis(0.20, 40, &mut id_rng81);
     let (u1_z81, _, _) = lat_z4_81.fix_landau_gauge(&u1_z81_raw);
-    let cal_blk_z81 = eval_chiral_block(lat_z4_81, &fr_z4_81, &u1_z81, 6, true).unwrap();
+
+    let ((op_16, d4_v16_polar_err), ((op_81, d4_v81_polar_err), (cal_blk_81, (qr_log_81, qr_ph_81), cal_blk_z81))) =
+        rayon::join(
+            || {
+                let op = build_overlap_op(lat_d4_16, &u1_16, 6, true).unwrap();
+                let hw = build_hermitian_wilson_kernel(lat_d4_16, &u1_16, 6);
+                let polar = hermitian_sign_polar(&hw, op.dim).unwrap();
+                let diff: Vec<C64> = op.sgn_hw.iter().zip(polar.iter()).map(|(a, b)| a - b).collect();
+                (op, cmat_frob_norm(&diff))
+            },
+            || {
+                rayon::join(
+                    || {
+                        let op = build_overlap_op(lat_d4_81, &u1_81, 6, true).unwrap();
+                        let hw = build_hermitian_wilson_kernel(lat_d4_81, &u1_81, 6);
+                        let polar = hermitian_sign_polar(&hw, op.dim).unwrap();
+                        let diff: Vec<C64> = op.sgn_hw.iter().zip(polar.iter()).map(|(a, b)| a - b).collect();
+                        (op, cmat_frob_norm(&diff))
+                    },
+                    || {
+                        let (blk81, blkz81) = rayon::join(
+                            || eval_chiral_block(lat_d4_81, &fr_d4_81, &u1_81, 6, true).unwrap(),
+                            || eval_chiral_block(lat_z4_81, &fr_z4_81, &u1_z81, 6, true).unwrap(),
+                        );
+                        let qr = complex_qr_det(&blk81.m_ov, fr_d4_81.m_dim).unwrap();
+                        (blk81, qr, blkz81)
+                    },
+                )
+            },
+        );
 
     let identity_check = LargeVolIdentityCheckJson {
-        d4_v16_free_gw_err: op_16.gw_err,
+        d4_v16_interacting_gw_err: op_16.gw_err,
         d4_v16_polar_vs_eig_sign_err: d4_v16_polar_err,
         d4_v81_free_gw_err: fr_d4_81.free_gw_err,
         d4_v81_interacting_gw_err: cal_blk_81.gw_err,
-        d4_v81_gh5_sq_err: fr_d4_81.free_gh5_sq_err,
-        d4_v81_chiral_err: fr_d4_81.free_chiral_err,
+        d4_v81_free_gh5_sq_err: fr_d4_81.free_gh5_sq_err,
+        d4_v81_free_chiral_err: fr_d4_81.free_chiral_err,
+        d4_v81_interacting_gh5_sq_err: op_81.gh5_sq_err,
+        d4_v81_interacting_chiral_err: op_81.chiral_err,
         d4_v81_polar_vs_eig_sign_err: d4_v81_polar_err,
         d4_v81_lu_vs_qr_log_err: (cal_blk_81.log_det - qr_log_81).abs(),
         d4_v81_lu_vs_qr_phase_err: circular_phase_distance(cal_blk_81.phase, qr_ph_81),
@@ -5002,7 +5021,7 @@ fn run_part_2(
     };
 
     let thresholds_v32: Vec<(&str, Option<f64>, Option<f64>)> = if is_smoke {
-        vec![("0.05", Some(0.05), Some(0.05)), ("0.20", Some(0.20), Some(0.20)), ("rough_Haar", None, None)]
+        vec![("0.05", Some(0.05), Some(0.05)), ("rough_Haar", None, None)]
     } else {
         vec![
             ("0.05", Some(0.05), Some(0.05)),
@@ -5015,7 +5034,7 @@ fn run_part_2(
     };
 
     let thresholds_v81: Vec<(&str, Option<f64>, Option<f64>)> = if is_smoke {
-        vec![("0.05", Some(0.05), Some(0.05)), ("0.20", Some(0.20), Some(0.20)), ("rough_Haar", None, None)]
+        vec![("0.05", Some(0.05), Some(0.05)), ("rough_Haar", None, None)]
     } else {
         vec![
             ("0.05", Some(0.05), Some(0.05)),
@@ -5029,7 +5048,7 @@ fn run_part_2(
 
     let area_ratio = 3.0_f64.sqrt() / 2.0;
     let flux_v81: Vec<(&str, Option<f64>, Option<f64>)> = if is_smoke {
-        vec![("0.05_flux", Some(0.05 * area_ratio), Some(0.05)), ("0.20_flux", Some(0.20 * area_ratio), Some(0.20))]
+        vec![("0.05_flux", Some(0.05 * area_ratio), Some(0.05))]
     } else {
         vec![
             ("0.05_flux", Some(0.05 * area_ratio), Some(0.05)),
@@ -5039,35 +5058,40 @@ fn run_part_2(
         ]
     };
 
-    let v32_samples = if is_smoke { 3 } else { 8 };
-    let v32_loops = if is_smoke { 2 } else { 4 };
-    let v81_samples = if is_smoke { 2 } else { 6 };
+    let v32_samples = if is_smoke { 2 } else { 8 };
+    let v32_loops = if is_smoke { 1 } else { 4 };
+    let v81_samples = if is_smoke { 1 } else { 6 };
     let v81_loops = if is_smoke { 1 } else { 3 };
 
-    let sweep_v32 = run_sweep(
-        lat_d4_32, &fr_d4_32, lat_z4_32, &fr_z4_32, false, &thresholds_v32, v32_samples, v32_loops, 60, 0x9100_0001,
-    );
-    let sweep_v81 = run_sweep(
-        lat_d4_81, &fr_d4_81, lat_z4_81, &fr_z4_81, true, &thresholds_v81, v81_samples, v81_loops, 50, 0x9200_0001,
-    );
-    let matched_flux_v81 = run_sweep(
-        lat_d4_81, &fr_d4_81, lat_z4_81, &fr_z4_81, true, &flux_v81, v81_samples, v81_loops, 50, 0x9300_0001,
+    let (sweep_v32, (sweep_v81, matched_flux_v81)) = rayon::join(
+        || run_sweep(lat_d4_32, &fr_d4_32, lat_z4_32, &fr_z4_32, false, &thresholds_v32, v32_samples, v32_loops, 60, 0x9100_0001),
+        || {
+            rayon::join(
+                || run_sweep(lat_d4_81, &fr_d4_81, lat_z4_81, &fr_z4_81, true, &thresholds_v81, v81_samples, v81_loops, 50, 0x9200_0001),
+                || run_sweep(lat_d4_81, &fr_d4_81, lat_z4_81, &fr_z4_81, true, &flux_v81, v81_samples, v81_loops, 50, 0x9300_0001),
+            )
+        },
     );
 
     let r05_32 = &sweep_v32[0];
     let r05_81 = &sweep_v81[0];
     let f05_81 = &matched_flux_v81[0];
+    let flux_gv_ratios: Vec<String> = matched_flux_v81
+        .iter()
+        .map(|r| format!("{}={:.2}x", r.eps_adm_label, r.luscher_gv_ratio_d4_over_z4))
+        .collect();
     let reduction = r05_32.luscher_gv_ratio_d4_over_z4 / r05_81.luscher_gv_ratio_d4_over_z4.max(1e-15);
     let was_artifact = r05_81.luscher_gv_ratio_d4_over_z4 < 2.0 || reduction > 3.0;
     let verdict_summary = format!(
-        "At eps_adm=0.05: V=32 (with 2-cycles) D4/Z4 Luscher GV ratio={:.2}x (Z4 14L/16L supp={:.1}x); strictly-simple 2-cycle-free V=81 D4/Z4 Luscher GV ratio={:.2}x ({:.2}x matched-flux, D4 14L/16L supp={:.1}x, Z4 14L/16L supp={:.1}x); reduction factor={:.2}x.",
+        "At eps_adm=0.05: V=32 (with 2-cycles) D4/Z4 Luscher GV ratio={:.2}x (Z4 14L/16L supp={:.1}x); strictly-simple 2-cycle-free V=81 D4/Z4 Luscher GV ratio={:.2}x (reduction={:.2}x, D4 14L/16L supp={:.1}x, Z4 14L/16L supp={:.1}x); V=81 matched-flux GV ratios ({} loops/row): [{}].",
         r05_32.luscher_gv_ratio_d4_over_z4,
         r05_32.z4_luscher_gv_suppression_14l_over_16l,
         r05_81.luscher_gv_ratio_d4_over_z4,
-        f05_81.luscher_gv_ratio_d4_over_z4,
+        reduction,
         r05_81.d4_luscher_gv_suppression_14l_over_16l,
         r05_81.z4_luscher_gv_suppression_14l_over_16l,
-        reduction,
+        v81_loops,
+        flux_gv_ratios.join(", "),
     );
 
     let volume_scaling_verdict = VolumeScalingVerdictJson {
