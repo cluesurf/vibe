@@ -16,9 +16,9 @@ This work does **not** prove global ergodicity or irreducibility of the five loc
 
 ---
 
-## Pillar 1: Simplicial Closure, Cayley-Menger Threshold, Seeds, and Detailed Balance
+## Simplicial Closure and Local Moves
 
-### 1.1 Exact 4D Causal Closure, Action Reduction, and Volume Determinants
+### Simplicial Closure and Volume Threshold
 
 For any closed foliated $S^3 \times S^1$ causal triangulation with count vector $c = (N_0, N_1^{\mathrm{SL}}, N_1^{\mathrm{TL}}, N_2^{\mathrm{SL}}, N_2^{\mathrm{TL}}, N_3^{\mathrm{SL}}, N_3^{\mathrm{TL}}, N_{41}, N_{32})$, the six exact closure relations are:
 - $2 N_3^{\mathrm{SL}} = N_{41}$
@@ -34,18 +34,18 @@ For unit spacelike squared edge length ($1$) and Wick-rotated timelike squared e
 $$V_{41}^2(\alpha) = \frac{8\alpha - 3}{9216}, \qquad V_{32}^2(\alpha) = \frac{12\alpha - 7}{9216},$$
 with joint strict Euclidean positivity if and only if $\alpha > 7/12$. At $\alpha = 1$, $V_{41}^2 = V_{32}^2 = 5/9216 > 0$. At $\alpha = 1/2$, $V_{41}^2 = 1/9216 > 0$ while $V_{32}^2 = -1/9216 < 0$.
 
-### 1.2 Certified Causal Prism Seeds and Ergodic Move Audits
+### Causal Prism Seeds and Local Move Audits
 
 Subdividing each of the $24$ octahedral facets of the 24-cell boundary ($\pm e_i \pm e_j$, $i < j$) along its canonical lowest-index opposite vertex pair yields a closed simplicial $S^3$ complex $(V, E, F, T_{\mathrm{sp}}) = (24, 120, 192, 96)$ with zero diagonal collisions and connected-$S^2$ vertex links ($\chi = 2$). The minimal 16-cell control has $(8, 24, 32, 16)$. Lifting either across $T$ periodic slabs via the four-simplex staircase prism construction gives $(N_0, N_{41}, N_{32}) = (24T, 192T, 192T)$ for the 24-cell and $(8T, 32T, 32T)$ for the 16-cell.
 
-All five foliation-preserving move pairs preserve all six closure relations and $\chi_4 = 0$:
+All five foliation-preserving local CDT Pachner move pairs preserve all six closure relations and $\chi_4 = 0$:
 - `(2,8)/(8,2)`: $\Delta = \pm(1, 4, 2, 6, 8, 3, 12, 6, 0)$, $\Delta(N_{41} - 6 N_0) = 0$, forward proposal ratio $N_3^{\mathrm{SL}} / (N_0 + 1)$, selection weight `0.025 / 0.025`.
 - `(4,6)/(6,4)`: $\Delta = \pm(0, 1, 0, 2, 2, 1, 4, 2, 0)$, $\Delta(N_{41} - 6 N_0) = \pm 2$, forward proposal ratio $N_3^{\mathrm{SL}} / (N_3^{\mathrm{SL}} + 1)$, selection weight `0.380 / 0.380`.
 - `(2,4)/(4,2)`: $\Delta = \pm(0, 0, 1, 0, 4, 0, 5, 0, 2)$, $\Delta(N_{41} - 6 N_0) = 0$, forward proposal ratio $N_4 / (N_4 + 2)$, selection weight `0.070 / 0.070`.
 - `(3,3)` self-inverse: $\Delta = 0$, ratio $1$, selection weight `0.030`.
 - `(4,4)` self-inverse: $\Delta = 0$, ratio $1$, selection weight `0.020`.
 
-#### Table 1.1: Live Manifold Audits and Exact Small-System Boltzmann Cross-Checks (`results-full.json`)
+#### Table 1: Live Manifold Audits and Exact Small-System Boltzmann Cross-Checks (`results-full.json`)
 
 | Audit / Channel | $T$ or Obs | $N_0$ / $M_{\mathrm{exc}}$ | $N_{41}$ / Exact | $N_{32}$ / MC Mean | $\chi_4$ / MC SE | Status / $|z|$ |
 | :--- | :--- | ---: | ---: | ---: | ---: | :---: |
@@ -59,19 +59,19 @@ All five foliation-preserving move pairs preserve all six closure relations and 
 
 ---
 
-## Pillar 2: 56-Point Phase Diagram, Hysteresis, Seed Relaxation, and Curvature-Squared Universality
+## Phase Diagram and Stability
 
-### 2.1 Full 56-Point 24-Cell Phase Grid ($T = 12$, $N_{41}^{\mathrm{target}} = 3{,}600$)
+### Phase Map ($T = 12$, $N_{41}^{\mathrm{target}} = 3{,}600$)
 
-The full $8 \times 7$ grid spans $\kappa_0 \in \{0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4.7, 5.8\}$ and $\Delta \in \{-0.50, -0.32, -0.18, 0.05, 0.15, 0.35, 0.65\}$ (`1,200` tune + `300` post-freeze + `400` meas sweeps at `14,000` moves/sweep). All `56/56` post-run manifold audits pass. Observed phase distribution:
-- **Phase `C` (40 points):** $\kappa_0 \le 4.7, \Delta \ge -0.18$, plus $(1.5, -0.32)$, $(3.0, -0.32)$, $(3.8, -0.32)$, $(4.7, -0.32)$, and the low-volume metastable cylinder trapped at $(0.5, -0.50)$ (`mean_n41 = 1041.4`, `O4 = 0.0815`, `max_slice_frac = 0.139`).
+The full $8 \times 7$ grid spans $\kappa_0 \in \{0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4.7, 5.8\}$ and $\Delta \in \{-0.50, -0.32, -0.18, 0.05, 0.15, 0.35, 0.65\}$ (`1,200` tune + `300` post-freeze + `400` meas sweeps at `14,000` moves/sweep). All `56/56` post-run manifold audits pass. Seven negative-$\Delta$ Phase `B`/`C_b` grid points overshoot target $N_{41} = 3{,}600$ by `1.5x` to `2.95x` (`mean_n41 = 5,366` to `10,627`) after freezing $\kappa_4$. Observed phase distribution:
+- **Phase `C` (40 points):** $\kappa_0 \le 4.7, \Delta \ge -0.18$, plus $(1.5, -0.32)$ and $(3.0, -0.32)$--$(4.7, -0.32)$ (explicitly excluding Phase `C_b` at $(2.2, -0.32)$), and the low-volume metastable cylinder trapped at $(0.5, -0.50)$ (`mean_n41 = 1,041.4`, `O4 = 0.0815`, `max_slice_frac = 0.139`). Exact 40-point ranges: `f_max = 0.097` to `0.215`, `O_3 = 3.5e-5` to `8.8e-3`, `O_4 = 0.029` to `0.088`, `O_2 = 0.401` to `1.890` (deep interior $\kappa_0 \le 3.8, \Delta \ge -0.18$: `f_max <= 0.122`, `O_3 <= 8.0e-4`, `O_4 <= 0.052`, `O_2 = 0.841` to `1.890`).
 - **Phase `B` (9 points):** $\Delta = -0.50$ for all $\kappa_0 \in [1.0, 5.8]$ plus pre-droplet $(0.5, -0.32)$ and $(1.0, -0.32)$ (`max_slice_frac = 0.740` to `0.872`, `O4 = 0.281` to `0.386`, `O2 = 0.102` to `0.387`).
-- **Phase `C_b` (1 point on the $V = 3{,}600$ grid):** $(2.2, -0.32)$ (`O1 = 0.0506 ± 0.0064`, `O2 = 0.665 ± 0.237`, `O3 = 0.0641`, `O4 = 0.1776 ± 0.0815`, `max_slice_frac = 0.493`).
+- **Phase `C_b` (1 point on the $V = 3{,}600$ grid):** $(2.2, -0.32)$ (`O1 = 0.0506 ± 0.0064`, `O2 = 0.665 ± 0.237`, `O3 = 0.0641`, `O4 = 0.1776 ± 0.0815`, `max_slice_frac = 0.493`). The $f_{\max}$ and $O_3$ clauses in the `C_b` classifier are empirical moderate-volume thick-stalk heuristics, whereas asymptotic `C` versus `C_b` separation rests strictly on singular-vertex condensation $O_4$ (verified at $(2.2, -0.32)$ with $O_4 = 0.178$).
 - **Phase `A` (6 points):** $\kappa_0 = 5.8$ for all $\Delta \in [-0.32, 0.65]$ (`O1 = 0.1398` to `0.1499`, `O2 = 0.133` to `0.240`).
 
-### 2.2 Hysteresis, 24-Cell vs 16-Cell Seed Relaxation, and $\lambda_{R^2}$ Probe
+### Hysteresis and Curvature Stability
 
-#### Table 2.1: Hysteresis, Seed Comparison ($V = 4{,}000$), and Curvature-Squared Probe (`results-full.json`)
+#### Table 2: Hysteresis, Seed Comparison ($V = 4{,}000$), and Phase-C Stability Probe (`results-full.json`)
 
 | Diagnostic | $(\kappa_0, \Delta, \lambda_{R^2})$ | $\kappa_4^{\mathrm{frozen}}$ | $\langle N_4 \rangle$ | $O_1$ | $O_2$ | $O_3$ | $O_4$ | $f_{\max}$ | Phase |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
@@ -87,15 +87,15 @@ The full $8 \times 7$ grid spans $\kappa_0 \in \{0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4
 | Curv. $\lambda_{R^2}=0.02$ | `(2.2, +0.60, 0.02)` | `0.8359` | `8,857.5` | `0.0583(1)` | `1.392(5)` | `7.08e-5` | `0.0290(4)` | `0.096` | `C` |
 | Curv. $\lambda_{R^2}=0.05$ | `(2.2, +0.60, 0.05)` | `0.6828` | `8,135.7` | `0.0600(1)` | `1.278(3)` | `9.62e-5` | `0.0334(10)` | `0.097` | `C` |
 
-Hysteresis separations: `C_to_A` (`ΔO_1 = 8.70σ`, `ΔO_3 = 7.34σ`, `ΔO_4 = 7.77σ`, `τ_int(O_1) = 60.0` to `65.4`), `Cb_to_B` (`ΔO_1 = 1.65σ`, `ΔO_3 = 8.34σ`, `ΔO_4 = 2.39σ`), `C_to_Cb` (`ΔO_1 = 0.84σ`, `ΔO_3 = 2.40σ`, `ΔO_4 = 4.29σ`). The 24-cell versus 16-cell vertex-density gap (`0.0624` versus `0.0755`, `τ_int = 67.3` versus `15.9`) reflects the exact initial topological excess separation $(N_{41} - 6 N_0)_{\text{24-cell}} = +48 T = +576$ versus $(N_{41} - 6 N_0)_{\text{16-cell}} = -16 T = -192$ at $T = 12$, which relaxes solely through the low-acceptance (`~0.49%`) `(4,6)/(6,4)` channel. Under $\lambda_{R^2} \in \{0, 0.02, 0.05\}$, Phase `C` remains intact while $\kappa_4^{\mathrm{frozen}}$ drops monotonically (`0.9659 → 0.8359 → 0.6828`).
+Hysteresis separations: `C_to_A` (`ΔO_1 = 8.70σ`, `ΔO_3 = 7.34σ`, `ΔO_4 = 7.77σ`, `τ_int(O_1) = 60.0` to `65.4`), `Cb_to_B` (`ΔO_1 = 1.65σ`, `ΔO_3 = 8.34σ`, `ΔO_4 = 2.39σ`), `C_to_Cb` (`ΔO_1 = 0.84σ`, `ΔO_3 = 2.40σ`, `ΔO_4 = 4.29σ`). Cold and hot hysteresis branches ran at independently tuned $\kappa_4^{\mathrm{frozen}}$ (`1.2181` vs `1.1878` at `(4.7, 0.60)`, `<N_4> = 5,455` vs `4,720`), contributing directly to the `8.70σ` offset alongside slow relaxation. The 24-cell versus 16-cell vertex-density gap (`0.0624` versus `0.0755`, `τ_int = 67.3` versus `15.9`) reflects the exact initial topological excess separation $(N_{41} - 6 N_0)_{\text{24-cell}} = +48 T = +576$ versus $(N_{41} - 6 N_0)_{\text{16-cell}} = -16 T = -192$ at $T = 12$, which relaxes solely through the low-acceptance (`~0.49%`) `(4,6)/(6,4)` channel. Under the unweighted equilateral-reference hinge-variance stability probe $\lambda_{R^2} \sum_t (c_t - c_0)^2$ (distinct from dual-volume-weighted Regge $\sum_t (c_t - c_0)^2 / c_t$) for $\lambda_{R^2} \in \{0, 0.02, 0.05\}$, Phase `C` remains intact while $\kappa_4^{\mathrm{frozen}}$ drops monotonically (`0.9659 → 0.8359 → 0.6828`).
 
 ---
 
-## Pillar 3: Dynamical Spectral Dimension Flow and $S^4$ Volume Profile
+## Dynamical Spectral Flow and Volume Profile
 
-### 3.1 Lazy Dual-Graph Heat Diffusion ($\sigma_{\max} = 280$)
+### Dual-Graph Heat Diffusion ($\sigma_{\max} = 280$)
 
-#### Table 3.1: Spectral Dimension Summary Across All Four Dynamical Phases vs Flat $D_4$ Control (`results-full.json`)
+#### Table 3: Spectral Dimension Summary Across All Four Dynamical Phases vs Flat $D_4$ Control (`results-full.json`)
 
 | Ensemble | $(\kappa_0, \Delta)$ | $T$ | $V$ | $K$ | $d_s(\mathrm{UV})$ | $d_s(\mathrm{IR})$ | $d_s^{\mathrm{peak}}$ | $\sigma_{\mathrm{peak}}$ | Fit $a$ | Fit $b$ | Fit $c$ | RMS |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -105,27 +105,29 @@ Hysteresis separations: `C_to_A` (`ΔO_1 = 8.70σ`, `ΔO_3 = 7.34σ`, `ΔO_4 = 7
 | Phase `A` | `(5.8, +0.60)` | 14 | 4,200 | 24 | `2.094(13)` | `1.447(27)` | `2.233` | 6 | `1.384` | `-6.76` | `0.99` | `0.0196` |
 | Flat $D_4$ $T^4$ | static $L = 16$ | --- | 32,768 | 1 | `4.348` | `4.078` | `4.838` | 7 | `3.872` | `-6.82` | `0.47` | `0.0472` |
 
-### 3.2 Emergent $S^4$ Volume Profile and Covariance Diagonalization
+In the static control, flat $D_4$ recovers from its single-step lazy-walk startup (`2.29` at $\sigma = 2$, `3.33` at $\sigma = 3$) already by $\sigma = 4$ (`4.06`, overshooting to `4.84` at $\sigma = 7$ and holding `4.08` over `[22, 48]`), whereas Phase `C` remains below `3.0` across $\sigma \in [2, 75]$.
 
-- **Full Run (`T = 16`, `V = 8,000`, `768` centered configs):** Peak $\langle N_3(8) \rangle = 320.97 \pm 0.85$, trough $\langle N_3(12) \rangle = 174.60 \pm 0.99$, fitted `v_stalk = 224.38`, `amplitude = 105.02`, `t_0 = 7.94`, `s_0 = 2.92`, `R² = 0.652`, `RMS = 26.59`. Projected fluctuation covariance top eigenvalues: `[3613.8, 1414.4, 900.0, 747.5, 444.3, 347.5]`, `effective_kinetic_stiffness_gamma = 0.428`, leading mode overlap `0.132`, top-3 subspace overlap `0.258`.
-- **Smoke Comparison (`T = 10`, `V = 2,600`, `192` configs):** `v_stalk = 121.50`, `amplitude = 10.32`, `s_0 = 2.00`, `R² = 0.840`, `RMS = 1.60`, top-3 subspace overlap `0.654`, `gamma = 0.284`. The thick `224.4` stalk on `T = 16` candidly reflects slow uniform-cylinder-to-droplet relaxation under local `(8,2)/(6,4)` moves starting from 96-tetrahedron 24-cell slices.
+### Centered Phase C Volume Profile Fit
+
+- **Full Run (`T = 16`, `V = 8,000`, `768` consecutive sweeps in `32` segments of `24` sweeps):** Peak $\langle N_3(8) \rangle = 320.97 \pm 0.85$, trough $\langle N_3(12) \rangle = 174.60 \pm 0.99$ (unblocked per-sweep spread across `768` consecutive post-thermalization sweeps, representing a lower bound on autocorrelation-inflated slice uncertainties), fitted `v_stalk = 224.38`, `amplitude = 105.02`, `t_0 = 7.94`, `s_0 = 2.92`, `R² = 0.652`, `RMS = 26.59`. Projected fluctuation covariance top eigenvalues: `[3613.8, 1414.4, 900.0, 747.5, 444.3, 347.5]`, inverse-variance kinetic stiffness `Gamma_eff = 1/(2 c_1) = 0.428` extracted from the pure kinetic-numerator Hessian $K_{t,t+1} = -2/(\bar{v}_t + \bar{v}_{t+1})$ (omitting background potential derivatives), leading mode overlap `0.132`, top-3 subspace overlap `0.258`.
+- **Smoke Comparison (`T = 10`, `V = 2,600`, `192` sweeps):** `v_stalk = 121.50`, `amplitude = 10.32`, `s_0 = 2.00`, `R² = 0.840`, `RMS = 1.60`, top-3 subspace overlap `0.654`, `gamma = 0.284`. The `T = 16, V = 8,000` Phase `C` run already included an `883`-sweep (`833` tuning plus `50` post-freeze) Phase-`B` pre-droplet warmup at `(1.0, -0.50)` before switching to `(2.2, 0.60)` (unlike the `T = 10` smoke run without pre-droplet), yet still retained the `224.4` stalk and `276.5` secondary shoulder at $t = 15$ under local `(8,2)/(6,4)` moves.
 
 ---
 
-## Pillar 4: Five-Volume Finite-Size Scaling and Binder Cumulant Extrapolation
+## Finite-Size Scaling and Binder Cumulants
 
-#### Table 4.1: Five-Volume Scaling Summary ($T = 10$, 24-Cell Seed, `2.0 * V` Moves/Sweep, `results-full.json`)
+#### Table 4: Five-Volume Scaling Summary ($T = 10$, 24-Cell Seed, `2.0 * V` Moves/Sweep, `results-full.json`)
 
-| $V$ | $C$--$A$ Peak $\kappa_0$ | Interior | $\chi_{\max}(O_1)$ | $B_4^{\min}(O_1)$ | $C$--$C_b$--$B$ Peak $\Delta$ | Interior | $\chi_{\max}(O_4)$ | $B_4^{\min}(O_4)$ |
-| ---: | ---: | :---: | ---: | ---: | ---: | :---: | ---: | ---: |
-| `2,400` | `4.80` | yes | `0.01412(756)` | `0.66511(84)` | `+0.25` | no | `0.01756(223)` | `0.66112(98)` |
-| `4,000` | `4.80` | yes | `0.01961(687)` | `0.66576(31)` | `-0.60` | no | `1.53846(137099)` | `0.50898(12367)` |
-| `6,400` | `6.30` | yes | `0.02213(1181)` | `0.66635(17)` | `-0.60` | no | `0.86469(5052)` | `0.66204(182)` |
-| `10,000` | `6.80` | no | `0.02682(1762)` | `0.66648(12)` | `-0.60` | no | `1.15081(21400)` | `0.64786(1000)` |
-| `16,000` | `6.80` | no | `0.01698(84)` | `0.66656(5)` | `-0.45` | yes | `0.91699(8308)` | `0.66329(19)` |
+| $V$ | $C$--$A$ $\kappa_0(\chi) / \kappa_0(B_4)$ | $\chi_{\max}(O_1)$ | $B_4^{\min}(O_1)$ | $C$--$A$ Phases | $C$--$C_b$--$B$ $\Delta(\chi) / \Delta(B_4)$ | $\chi_{\max}(O_4)$ | $B_4^{\min}(O_4)$ | $C$--$C_b$--$B$ Phases |
+| ---: | :---: | ---: | ---: | :---: | :---: | ---: | ---: | :---: |
+| `2,400` | `4.80 / 4.80` | `0.01412(756)` | `0.66511(84)` | `C` | `+0.25* / +0.25*` | `0.01756(223)` | `0.66112(98)` | `C` |
+| `4,000` | `4.80 / 4.80` | `0.01961(687)` | `0.66576(31)` | `C` | `-0.60* / -0.60*` | `1.53846(137099)` | `0.50898(12367)` | `C, C_b` |
+| `6,400` | `6.30 / 6.30` | `0.02213(1181)` | `0.66635(17)` | `C` | `-0.60* / 0.00` | `0.86469(5052)` | `0.66204(182)` | `B, C_b, C` |
+| `10,000` | `6.80* / 6.80*` | `0.02682(1762)` | `0.66648(12)` | `C, A` | `-0.60* / 0.00` | `1.15081(21400)` | `0.64786(1000)` | `B, C_b, C` |
+| `16,000` | `6.80* / 3.80*` | `0.01698(84)` | `0.66656(5)` | `C, A` | `-0.45 / +0.10` | `0.91699(8308)` | `0.66329(19)` | `C_b, B, C` |
 
-- **`C_to_A` (`Δ = 0.6`, primary `O_1`):** log-log susceptibility slope `α = 0.148 ± 0.319` (`R² = 0.202`), $1/V$ Binder intercept `B_4(∞) = 0.66690` (slope `-4.29 ± 0.32`, `R² = 0.984`), largest-volume `B_4^min = 0.66656 ± 0.00005`. Classification: `consistent_with_second_order_or_continuous` (noting boundary peaks at `V = 10,000` and `16,000`).
-- **`C_to_Cb_and_B` (`κ_0 = 2.2`, primary `O_4`):** log-log susceptibility slope `α = 1.658 ± 1.971` (`R² = 0.441`), $1/V$ Binder intercept `B_4(∞) = 0.64609` (`R² = 0.035`), largest-volume `B_4^min = 0.66329 ± 0.00019` (with sharp dips to `0.509` at `V = 4,000` and `0.648` at `V = 10,000`, and an `11x` coordination jump `0.272 → 0.024` between `Δ = 0.00` and `0.10` at `V = 16,000`). Classification: `first_order_susceptibility_scaling_finite_volume_binder_inconclusive` (matching smoke `α = 1.408 ± 0.862`, `B_4(∞) = 0.664`).
+- **`C_to_A` (`Δ = 0.6`, primary `O_1`):** log-log susceptibility slope `α = 0.148 ± 0.319` (`R² = 0.202`), $1/V$ Binder intercept `B_4(∞) = 0.66690` (slope `-4.29 ± 0.32`, `R² = 0.984`), largest-volume `B_4^min = 0.66656 ± 0.00005`. **Verdict: finite-volume inconclusive (transition window entered only at $V \ge 10{,}000$).** Volumes `V = 2,400`, `4,000`, and `6,400` stay entirely inside Phase `C` across $\kappa_0 \in [3.8, 6.8]$ due to $1/V$ dilution of the `+48 T` 24-cell excess. Both volumes that enter Phase `A` (`V = 10,000` and `16,000`) hit right-boundary peaks at $\kappa_0 = 6.80$ (deep inside Phase `A`, $\tau_{\mathrm{int}} = 64.6$ at `V = 16,000`), while at `V = 16,000`, $B_4^{\min}(O_1) = 0.66656$ sits at the opposite endpoint $\kappa_0 = 3.80$ (deep inside Phase `C`). Asymptotic transition order remains unbracketed on $V \le 16{,}000$ (canonical large-$V$ weak first-order behavior remains open, superseding the raw JSON label `consistent_with_second_order_or_continuous`).
+- **`C_to_Cb_and_B` (`κ_0 = 2.2`, primary `O_4`):** log-log susceptibility slope `α = 1.658 ± 1.971` (`R² = 0.441`), $1/V$ Binder intercept `B_4(∞) = 0.64609` (`R² = 0.035`), largest-volume `B_4^min = 0.66329 ± 0.00019`. **Verdict: finite-volume inconclusive on both susceptibility and Binder scaling.** Volume `V = 2,400` stays entirely in Phase `C`, `4/5` volumes hit scan-grid boundaries for $\chi_{\max}(O_4)$, and across `V = 4,000` to `16,000`, $\chi_{\max}(O_4)$ stays flat (`1.538, 0.865, 1.151, 0.917`), so the 5-point slope $\alpha = 1.658 \pm 1.971$ (`< 0.85σ` from zero) is driven solely by the `2,400 → 4,000` onset jump. The single outlier point `(V = 4,000, Δ = -0.60)` giving `χ_max = 1.538 ± 1.371` and `B_4^min = 0.509 ± 0.124` suffered a `54%` post-freeze volume drop (`<N_41> = 1,836.7` vs target `4,000`, weighted by target `V = 4,000`). At `V = 6,400` to `16,000`, $\chi_{\max}(O_4)$ occurs deep inside Phase `B` ($\Delta = -0.60, -0.45$, $\tau_{\mathrm{int}} = 67.2$ at `V = 16,000`, adjacent to a trapped `C_b` point at $\Delta = -0.60$), separated by `0.55` to `0.60` in $\Delta$ from the `11x` $B/C_b \to C$ coordination jump (`O_4: 0.272 → 0.024` at $\Delta = 0.00, +0.10$) where $B_4^{\min}(O_4)$ occurs (raw JSON label `first_order_susceptibility_scaling_finite_volume_binder_inconclusive`).
 
 ---
 

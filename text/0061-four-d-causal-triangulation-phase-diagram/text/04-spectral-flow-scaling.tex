@@ -27,7 +27,7 @@ To calibrate finite-volume and discretization effects independently of dynamical
 \begin{axis}[
     name=axS1,
     width=0.415\textwidth,
-    height=3.65cm,
+    height=3.40cm,
     xlabel={Diffusion time $\sigma$},
     ylabel={Spectral dimension $d_s(\sigma)$},
     title={(a) Dynamical spectral flow $d_s(\sigma)$},
@@ -90,7 +90,7 @@ To calibrate finite-volume and discretization effects independently of dynamical
     anchor=west,
     xshift=1.95cm,
     width=0.415\textwidth,
-    height=3.65cm,
+    height=3.40cm,
     xlabel={Centered time slice $t$},
     ylabel={Mean volume $\langle N_3(t) \rangle$},
     title={(b) Phase $C$ profile ($T\!=\!16, V\!=\!8\text{k}$)},
@@ -112,7 +112,7 @@ To calibrate finite-volume and discretization effects independently of dynamical
     (5,240.60) (6,275.87) (7,314.18) (8,329.32) (9,310.07)
     (10,270.63) (11,237.43) (12,224.98) (13,224.38) (14,224.38) (15,224.38)
 };
-\addlegendentry{$\cos^3$ fit ($R^2\!=\!0.652$)}
+\addlegendentry{$\cos^3$ fit}
 \addplot[twViolet, thick, mark=*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
     (0,236.93) +- (0,1.10) (1,206.78) +- (0,0.72) (2,190.37) +- (0,0.76)
     (3,212.90) +- (0,0.75) (4,240.29) +- (0,0.82) (5,252.84) +- (0,0.78)
@@ -120,14 +120,14 @@ To calibrate finite-volume and discretization effects independently of dynamical
     (9,313.53) +- (0,0.81) (10,296.68) +- (0,1.48) (11,202.88) +- (0,1.81)
     (12,174.60) +- (0,0.99) (13,221.24) +- (0,1.41) (14,268.52) +- (0,1.00) (15,276.47) +- (0,0.87)
 };
-\addlegendentry{Centered $\langle N_3(t) \rangle$ ($768$ cfg)}
+\addlegendentry{$\langle N_3(t) \rangle$ ($768$ sweeps)}
 \end{axis}
 \end{tikzpicture}
-\caption{Live dynamical geometry diagnostics on thermalized 24-cell ensembles. (a) Lazy dual-graph spectral dimension flow $d_s(\sigma)$ across all four phases contrasted against the static flat $D_4$ four-torus control ($L = 16$, $32{,}768$ sites): Phase~$C$ rises from $2.20 \pm 0.01$ to $3.16 \pm 0.02$ (peak $3.26$ at $\sigma = 170$, AJL fit $a = 3.73$), Phase~$C_b$ peaks earlier at $3.22$ ($\sigma = 62$) before droplet rollover, Phase~$B$ peaks at $2.86$ and drops rapidly, Phase~$A$ settles at $1.45 \pm 0.03$ near the $4/3$ branched-polymer limit, and the flat $D_4$ control holds $4.08$. (b) Centered Phase~$C$ spatial volume profile ($T = 16$, $V = 8{,}000$, $768$ configurations) versus the fitted $\cos^3$ curve ($v_{\mathrm{stalk}} = 224.4$, $A = 105.0$, $s_0 = 2.92$, $R^2 = 0.652$), displaying the thick cylinder-relaxation stalk~\cite{pollard2026repo}.}
+\caption{Live dynamical geometry diagnostics on thermalized 24-cell ensembles. (a) Lazy dual-graph spectral dimension flow $d_s(\sigma)$ across all four phases contrasted against the static flat $D_4$ four-torus control ($L = 16$, $32{,}768$ sites): Phase~$C$ rises from $2.20 \pm 0.01$ to $3.16 \pm 0.02$ (peak $3.26$ at $\sigma = 170$, AJL fit $a = 3.73$), Phase~$C_b$ peaks earlier at $3.22$ ($\sigma = 62$) before droplet rollover, Phase~$B$ peaks at $2.86$ and drops rapidly, Phase~$A$ settles at $1.45 \pm 0.03$ near the $4/3$ branched-polymer limit, and the flat $D_4$ control holds $4.08$. (b) Centered Phase~$C$ spatial volume profile ($T = 16$, $V = 8{,}000$, $768$ consecutive post-thermalization sweeps in $32$ segments of $24$ sweeps, unblocked per-sweep error bars representing a lower bound on autocorrelation-inflated slice uncertainties) versus the fitted $\cos^3$ curve ($v_{\mathrm{stalk}} = 224.4$, $A = 105.0$, $s_0 = 2.92$, $R^2 = 0.652$), displaying the thick cylinder-relaxation stalk~\cite{pollard2026repo}.}
 \label{fig:spectral-profile}
 \end{figure}
 
-Figure~\ref{fig:spectral-profile}(a) and Table~\ref{tab:spectral-summary} separate all four dynamical phases cleanly alongside their Ambj{\o}rn--Jurkiewicz--Loll (AJL) fits $d_s(\sigma) = a - b/(c + \sigma)$~\cite{ambjorn2005spec}. Phase~$C$ ($T = 16$, $V = 8{,}000$, $32$ configurations) exhibits sustained dimensional reduction from $d_s(\mathrm{UV}) = 2.200 \pm 0.009$ ($\sigma \in [2, 8]$) up to $d_s(\mathrm{IR}) = 3.158 \pm 0.024$ ($\sigma \in [60, 190]$) and peak $3.258$ at $\sigma = 170$ before finite-volume wraparound pulls the tail to $2.991$ at $\sigma = 279$. Its AJL asymptote $a = 3.726$ ($\mathrm{RMS} = 0.0235$) moves toward four dimensions while staying candidly below $4.0$ at $V = 8{,}000$. By contrast, Phase~$C_b$ peaks much earlier ($\sigma = 62$, $3.225$) and rolls over to $1.654$ because hub clustering compacts the dual diameter, Phase~$B$ peaks at $2.856$ ($\sigma = 54$) with wide ensemble scatter and plunges to $1.249$, and Phase~$A$ drops monotonically past $\sigma = 6$ onto a flat plateau $1.447 \pm 0.027$ ($a = 1.384$) close to the analytical branched-polymer value $4/3 \approx 1.333$~\cite{jonsson1998}. In the static control, the flat $D_4$ four-torus holds $d_s = 4.078$ over $\sigma \in [22, 48]$ with zero short-distance drop, confirming that dimensional reduction in Phase~$C$ is dynamical rather than an estimator artifact.
+Figure~\ref{fig:spectral-profile}(a) and Table~\ref{tab:spectral-summary} separate all four dynamical phases cleanly alongside their Ambj{\o}rn--Jurkiewicz--Loll (AJL) fits $d_s(\sigma) = a - b/(c + \sigma)$~\cite{ambjorn2005spec}. Phase~$C$ ($T = 16$, $V = 8{,}000$, $32$ configurations) exhibits sustained dimensional reduction from $d_s(\mathrm{UV}) = 2.200 \pm 0.009$ ($\sigma \in [2, 8]$) up to $d_s(\mathrm{IR}) = 3.158 \pm 0.024$ ($\sigma \in [60, 190]$) and peak $3.258$ at $\sigma = 170$ before finite-volume wraparound pulls the tail to $2.991$ at $\sigma = 279$. Its AJL asymptote $a = 3.726$ ($\mathrm{RMS} = 0.0235$) moves toward four dimensions while staying candidly below $4.0$ at $V = 8{,}000$. By contrast, Phase~$C_b$ peaks much earlier ($\sigma = 62$, $3.225$) and rolls over to $1.654$ because hub clustering compacts the dual diameter, Phase~$B$ peaks at $2.856$ ($\sigma = 54$) with wide ensemble scatter and plunges to $1.249$, and Phase~$A$ drops monotonically past $\sigma = 6$ onto a flat plateau $1.447 \pm 0.027$ ($a = 1.384$) close to the analytical branched-polymer value $4/3 \approx 1.333$~\cite{jonsson1998}. In the static control, the flat $D_4$ four-torus recovers from its single-step lazy-walk startup ($2.29$ at $\sigma = 2$, $3.33$ at $\sigma = 3$) already by $\sigma = 4$ ($4.06$, overshooting to $4.84$ at $\sigma = 7$ and holding $4.08$ over $\sigma \in [22, 48]$), whereas Phase~$C$ remains below $3.0$ across $\sigma \in [2, 75]$, confirming that sustained short-scale reduction in Phase~$C$ is dynamical rather than an estimator artifact.
 
 \begin{table}[tb]
 \centering
@@ -164,7 +164,13 @@ whose classical Euclidean four-sphere ($S^4$) saddle is $v(t) = A \cos^3(t / s_0
 \label{thm:cdt-s4-minisuperspace}
 Let $V_4 > 0$, $s_0 > 0$, and $c_1 > 0$, and define $A = 3 V_4 / (4 s_0)$ and $v(t) = A \cos^3(t / s_0)$.
 \begin{enumerate}
-  \item For every $t \in (-\pi s_0 / 2, \pi s_0 / 2)$, $\dot{v}(t) = -(3 A / s_0) \cos^2(t / s_0) \sin(t / s_0)$, and whenever $c_2 = \frac{9}{4 c_1 s_0^2} A^{2/3}$ and $\lambda = \frac{9}{4 c_1 s_0^2}$, the momentum $p(t) = \dot{v}(t) / (2 c_1 v(t))$ satisfies the exact Euler--Lagrange equation of Eq.~\eqref{eq:cdt-minisuperspace-action}:
+  \item For every $t \in (-\pi s_0 / 2, \pi s_0 / 2)$, $\dot{v}(t) = -(3 A / s_0) \cos^2(t / s_0) \sin(t / s_0)$, and whenever
+  \[
+  c_2 \;=\; \frac{9}{4 c_1 s_0^2}\, A^{2/3},
+  \qquad
+  \lambda \;=\; \frac{9}{4 c_1 s_0^2},
+  \]
+  the momentum $p(t) = \dot{v}(t) / (2 c_1 v(t))$ satisfies the exact Euler--Lagrange equation of Eq.~\eqref{eq:cdt-minisuperspace-action}:
   \begin{equation}
   \label{eq:cdt-euler-lagrange}
   \frac{d}{dt}\!\left(\frac{\dot{v}(t)}{2 c_1\, v(t)}\right) \;=\; -\frac{\dot{v}(t)^2}{4 c_1\, v(t)^2} + \frac{c_2}{3}\, v(t)^{-2/3} - \lambda.
@@ -183,9 +189,12 @@ Let $V_4 > 0$, $s_0 > 0$, and $c_1 > 0$, and define $A = 3 V_4 / (4 s_0)$ and $v
 Since $\cos(t / s_0) > 0$ on $(-\pi s_0 / 2, \pi s_0 / 2)$, $p(t) = -\frac{3}{2 c_1 s_0} \tan(t / s_0)$ on an open neighborhood of $t$, differentiating to $-\frac{3}{2 c_1 s_0^2} \sec^2(t / s_0)$. Substituting $v$, $\dot{v}$, $c_2$, and $\lambda$ into the right-hand side of Eq.~\eqref{eq:cdt-euler-lagrange} and applying $\sin^2 + \cos^2 = 1$ gives the identical expression. The antiderivative $\sin u - \frac{1}{3}\sin^3 u$ evaluates Eq.~\eqref{eq:cdt-s4-integrals}. All steps are formally proved in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Circularly centering all $768$ slice-volume profiles of the $T = 16$, $V = 8{,}000$ Phase~$C$ ensemble onto $t = 8$ yields Figure~\ref{fig:spectral-profile}(b). A droplet peak reaches $\langle N_3(8) \rangle = 320.97 \pm 0.85$ above a trough of $174.60 \pm 0.99$ at $t = 12$, fitting $v_{\mathrm{stalk}} + A \cos^3((t - t_0)/s_0)$ with $v_{\mathrm{stalk}} = 224.38$, $A = 105.02$, $t_0 = 7.94$, $s_0 = 2.92$, $R^2 = 0.652$, and $\mathrm{RMS} = 26.59$. Projecting both the empirical covariance $C_{tt'}$ and the discrete minisuperspace kinetic matrix $K_{t, t+1} = -2 / (\bar{v}(t) + \bar{v}(t+1))$ onto the $(T - 2)$-dimensional shape subspace orthogonal to total volume and circular translation yields top covariance eigenvalues $[3{,}613.8,\, 1{,}414.4,\, 900.0,\, 747.5,\, 444.3,\, 347.5]$, effective kinetic stiffness $\Gamma_{\mathrm{eff}} = 1 / (\lambda_{\max}(P C P)\lambda_{\min}(P K P)) = 0.428$, leading mode overlap $0.132$, and top-three subspace overlap $0.258$.
+Circularly centering all $768$ consecutive post-thermalization slice-volume sweeps ($32$ segments of $24$ sweeps) of the $T = 16$, $V = 8{,}000$ Phase~$C$ ensemble onto $t = 8$ yields Figure~\ref{fig:spectral-profile}(b). A droplet peak reaches $\langle N_3(8) \rangle = 320.97 \pm 0.85$ above a trough of $174.60 \pm 0.99$ at $t = 12$ (where these per-sweep error bars report unblocked spread across the $768$ consecutive sweeps and therefore represent a lower bound on autocorrelation-inflated slice uncertainties), fitting $v_{\mathrm{stalk}} + A \cos^3((t - t_0)/s_0)$ with $v_{\mathrm{stalk}} = 224.38$, $A = 105.02$, $t_0 = 7.94$, $s_0 = 2.92$, $R^2 = 0.652$, and $\mathrm{RMS} = 26.59$. Projecting both the empirical covariance $C_{tt'}$ and the discrete pure kinetic-numerator Hessian $K_{t, t+1} = -2 / (\bar{v}_t + \bar{v}_{t+1})$ (omitting background potential derivatives) onto the $(T - 2)$-dimensional shape subspace orthogonal to total volume and circular translation yields top covariance eigenvalues $[3{,}613.8,\, 1{,}414.4,\, 900.0,\, 747.5,\, 444.3,\, 347.5]$, leading mode overlap $0.132$, top-three subspace overlap $0.258$, and inverse-variance kinetic stiffness
+\[
+\Gamma_{\mathrm{eff}} \;=\; \frac{1}{2 c_1} \;=\; \frac{1}{\lambda_{\max}(P C P)\,\lambda_{\min}(P K P)} \;=\; 0.428.
+\]
 
-Contrasting this $T = 16$, $V = 8{,}000$ run against our smaller $T = 10$, $V = 2{,}600$ smoke ensemble ($192$ configurations: $v_{\mathrm{stalk}} = 121.50$, $A = 10.32$, $s_0 = 2.00$, $R^2 = 0.840$, top-three overlap $0.654$, $\Gamma_{\mathrm{eff}} = 0.284$) exposes the finite-time cylinder-to-droplet relaxation barrier directly. Starting from $96$-tetrahedron 24-cell slices across $T = 16$ slabs leaves a thick residual stalk ($224.4$) and secondary shoulder around $t = 14$--$15$ ($268.5$--$276.5$) under local $(8,2)/(6,4)$ thinning moves, explaining candidly why $R^2$ sits at $0.652$ rather than the thin-stalk $R^2 > 0.95$ collapse of minimal-stalk runs~\cite{ambjorn2008nonpert}.
+Contrasting this $T = 16$, $V = 8{,}000$ run against our smaller $T = 10$, $V = 2{,}600$ smoke ensemble ($192$ sweeps: $v_{\mathrm{stalk}} = 121.50$, $A = 10.32$, $s_0 = 2.00$, $R^2 = 0.840$, top-three overlap $0.654$, $\Gamma_{\mathrm{eff}} = 0.284$) exposes the finite-time cylinder-to-droplet relaxation barrier directly. The $T = 16$, $V = 8{,}000$ run already included an $883$-sweep ($833$ tuning plus $50$ post-freeze) Phase-$B$ pre-droplet warmup at $(1.0, -0.50)$ before switching to $(2.2, 0.60)$ (unlike the $T = 10$ smoke run without pre-droplet), yet still retained the thick $224.4$ stalk and $276.5$ secondary shoulder at $t = 15$ ($268.5$ at $t = 14$) under local $(8,2)/(6,4)$ thinning moves, explaining candidly why $R^2$ sits at $0.652$ rather than the thin-stalk $R^2 > 0.95$ collapse of minimal-stalk runs~\cite{ambjorn2008nonpert}.
 
 \subsection{Cumulant Dichotomy}
 \label{subsec:cumulant-dichotomy}
@@ -196,12 +205,11 @@ Separating a continuous transition or crossover from discontinuous two-state coe
 B_4(O) \;=\; 1 - \frac{\langle O^4 \rangle}{3 \langle O^2 \rangle^2}.
 \end{equation}
 
-\needspace{5\baselineskip}
 \begin{theorem}[Fourth-Order Cumulant Scaling Dichotomy]
 \label{thm:cdt-cumulant-dichotomy}
 Let $B_4 = 1 - m_4 / (3 m_2^2)$ denote the fourth-order cumulant~\eqref{eq:cdt-binder-def}.
 \begin{enumerate}
-  \item For a two-peak bimodal distribution placing weight $p \in [0, 1]$ at $\mu_1$ and $1 - p$ at $\mu_2$ ($0 < \mu_1 < \mu_2$), $B_4(p)$ attains its unique global minimum on $[0, 1]$ at $p_* = \mu_2^2 / (\mu_1^2 + \mu_2^2) \in (0, 1)$ with volume-independent dip strictly below $2/3$:
+  \item For a two-peak bimodal distribution placing weight $p \in [0, 1]$ at $\mu_1$ and $1 - p$ at $\mu_2$ ($0 < \mu_1 < \mu_2$), $B_4(p)$ attains its global minimum on $[0, 1]$ at $p_* = \mu_2^2 / (\mu_1^2 + \mu_2^2) \in (0, 1)$ (uniquely by the squared factorization in the proof) with volume-independent dip strictly below $2/3$:
   \begin{equation}
   \label{eq:cdt-bimodal-min}
   B_4(p_*) \;=\; \frac{2}{3} - \frac{1}{3}\left(\frac{\mu_1^2 - \mu_2^2}{2 \mu_1 \mu_2}\right)^2 \;<\; \frac{2}{3},
@@ -223,7 +231,11 @@ Let $B_4 = 1 - m_4 / (3 m_2^2)$ denote the fourth-order cumulant~\eqref{eq:cdt-b
 \end{theorem}
 
 \begin{proof}
-Substituting $p_* = \mu_2^2 / (\mu_1^2 + \mu_2^2)$ into $m_2(p)$ and $m_4(p)$ yields Eq.~\eqref{eq:cdt-bimodal-min}, while $B_4(p) - B_4(p_*)$ factors as $(\mu_1^2 - \mu_2^2)^2 (p(\mu_1^2 + \mu_2^2) - \mu_2^2)^2 / (12 \mu_1^2 \mu_2^2 m_2(p)^2) \ge 0$. Likewise $\frac{1}{4}(\mu_2 - \mu_1)^2 - \Var(p) = (p - 1/2)^2 (\mu_2 - \mu_1)^2 \ge 0$, proving Eq.~\eqref{eq:cdt-bimodal-chi}. Direct expansion gives Eq.~\eqref{eq:cdt-unimodal-bound}, and $2 \sigma^2 (2 \mu^2 + \sigma^2) \mu^2 \le 4 \sigma^2 (\mu^2 + \sigma^2)^2$ yields the $4/3$ bound. All parts are proved in Lean~4~\cite{pollard2026repo}.
+Substituting $p_* = \mu_2^2 / (\mu_1^2 + \mu_2^2)$ into $m_2(p)$ and $m_4(p)$ yields Eq.~\eqref{eq:cdt-bimodal-min}, while the difference satisfies the exact squared factorization
+\[
+B_4(p) - B_4(p_*) \;=\; \frac{(\mu_1^2 - \mu_2^2)^2 \bigl(p(\mu_1^2 + \mu_2^2) - \mu_2^2\bigr)^2}{12\, \mu_1^2 \mu_2^2\, m_2(p)^2} \;\ge\; 0,
+\]
+which vanishes only at $p = p_*$. Likewise $\frac{1}{4}(\mu_2 - \mu_1)^2 - \Var(p) = (p - 1/2)^2 (\mu_2 - \mu_1)^2 \ge 0$ proves Eq.~\eqref{eq:cdt-bimodal-chi}. Direct expansion gives Eq.~\eqref{eq:cdt-unimodal-bound}, and $2 \sigma^2 (2 \mu^2 + \sigma^2) \mu^2 \le 4 \sigma^2 (\mu^2 + \sigma^2)^2$ yields the $4/3$ bound. All parts (with global minimum inequality $\le$) are proved in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Finite-Size Scaling}
@@ -238,7 +250,7 @@ We evaluate Theorem~\ref{thm:cdt-cumulant-dichotomy} across five 24-cell four-vo
 \begin{axis}[
     name=axF1,
     width=0.415\textwidth,
-    height=3.65cm,
+    height=3.35cm,
     xmode=log,
     ymode=log,
     xlabel={Target four-volume $V = N_{41}^{\mathrm{target}}$},
@@ -285,7 +297,7 @@ We evaluate Theorem~\ref{thm:cdt-cumulant-dichotomy} across five 24-cell four-vo
     anchor=west,
     xshift=1.95cm,
     width=0.415\textwidth,
-    height=3.65cm,
+    height=3.35cm,
     xlabel={Inverse volume $10^4 / V$},
     ylabel={Minimum $B_4^{\min}(V)$},
     title={(b) Binder cumulant $B_4^{\min}(V)$},
@@ -322,37 +334,37 @@ We evaluate Theorem~\ref{thm:cdt-cumulant-dichotomy} across five 24-cell four-vo
 \addlegendentry{$C$--$C_b$--$B$ ($0.646$)}
 \end{axis}
 \end{tikzpicture}
-\caption{Five-volume finite-size scaling on 24-cell triangulations ($T = 10$, $V = 2{,}400$ to $16{,}000$, $2.0\, V$ moves per sweep). (a) Log-log peak susceptibility $\chi_{\max}(V)$: $C$--$A$ ($O_1$) stays nearly flat ($\alpha = 0.148 \pm 0.319$), whereas $C$--$C_b$--$B$ ($O_4$) jumps nearly two orders of magnitude once droplet collapse nucleates at $V \ge 4{,}000$ ($\alpha = 1.658 \pm 1.971$). (b) Minimum Binder cumulant $B_4^{\min}(V)$ versus $10^4 / V$: $C$--$A$ climbs monotonically onto $2/3$ ($R^2 = 0.984$, $B_4(\infty) = 0.6669$), while $C$--$C_b$--$B$ dips to $0.509$ ($V = 4{,}000$) and $0.648$ ($V = 10{,}000$) whenever a fixed grid point hits the drifting transition ($B_4(\infty) = 0.646$, finite-volume inconclusive)~\cite{pollard2026repo}.}
+\caption{Five-volume finite-size scaling on 24-cell triangulations ($T = 10$, $V = 2{,}400$ to $16{,}000$, $2.0\, V$ moves per sweep). (a) Log-log peak susceptibility $\chi_{\max}(V)$: $C$--$A$ ($O_1$) stays nearly flat ($\alpha = 0.148 \pm 0.319$) with right-boundary peaks once Phase~$A$ enters at $V \ge 10{,}000$, whereas $C$--$C_b$--$B$ ($O_4$) jumps at $V = 4{,}000$ and stays flat across $V = 4{,}000$--$16{,}000$ ($\alpha = 1.658 \pm 1.971$, $R^2 = 0.441$). (b) Minimum Binder cumulant $B_4^{\min}(V)$ versus $10^4 / V$: $C$--$A$ climbs toward $2/3$ ($B_4(\infty) = 0.6669$) but its $V = 16{,}000$ minimum sits at the opposite endpoint $\kappa_0 = 3.80$ deep in Phase~$C$, while $C$--$C_b$--$B$ dips at the $(V = 4{,}000, \Delta = -0.60)$ volume-drop outlier ($0.509$) and at $V = 10{,}000$ ($0.648$), leaving both transitions finite-volume inconclusive~\cite{pollard2026repo}.}
 \label{fig:fss-binder}
 \end{figure}
 
 \begin{table}[tb]
 \centering
-\caption{Five-volume finite-size scaling across $C$--$A$ ($\Delta = 0.6$, primary $O_1$) and $C$--$C_b$--$B$ ($\kappa_0 = 2.2$, primary $O_4$) on $T = 10$ 24-cell triangulations. Asterisks ($*$) mark susceptibility peaks sitting on a scan-grid boundary~\cite{pollard2026repo}.}
+\caption{Five-volume finite-size scaling across $C$--$A$ ($\Delta = 0.6$, primary $O_1$) and $C$--$C_b$--$B$ ($\kappa_0 = 2.2$, primary $O_4$) on $T = 10$ 24-cell triangulations, listing both peak-$\chi$ and minimum-$B_4$ couplings explicitly. Asterisks ($*$) mark extrema sitting on a scan-grid boundary~\cite{pollard2026repo}.}
 \label{tab:fss-summary}
 \scriptsize
 \renewcommand{\arraystretch}{1.01}
-\setlength{\tabcolsep}{2.7pt}
-\begin{tabular}{@{}rrrrlrrrl@{}}
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular}{@{}rcrrlcrrl@{}}
 \toprule
  & \multicolumn{4}{c}{$C$--$A$ Scan ($\Delta = 0.6$, primary $O_1$)} & \multicolumn{4}{c}{$C$--$C_b$--$B$ Scan ($\kappa_0 = 2.2$, primary $O_4$)} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
-$V$ & $\kappa_0^{\mathrm{peak}}$ & $\chi_{\max}(O_1)$ & $B_4^{\min}(O_1)$ & Phases & $\Delta^{\mathrm{peak}}$ & $\chi_{\max}(O_4)$ & $B_4^{\min}(O_4)$ & Phases \\
+$V$ & $\kappa_0(\chi)/\kappa_0(B_4)$ & $\chi_{\max}(O_1)$ & $B_4^{\min}(O_1)$ & Phases & $\Delta(\chi)/\Delta(B_4)$ & $\chi_{\max}(O_4)$ & $B_4^{\min}(O_4)$ & Phases \\
 \midrule
-$2{,}400$ & $4.80$ & $0.0141(76)$ & $0.66511(84)$ & $C$ & $+0.25^*$ & $0.0176(22)$ & $0.66112(98)$ & $C$ \\
-$4{,}000$ & $4.80$ & $0.0196(69)$ & $0.66576(31)$ & $C$ & $-0.60^*$ & $1.538(1371)$ & $0.509(124)$ & $C, C_b$ \\
-$6{,}400$ & $6.30$ & $0.0221(118)$ & $0.66635(17)$ & $C$ & $-0.60^*$ & $0.865(51)$ & $0.66204(182)$ & $B, C_b, C$ \\
-$10{,}000$ & $6.80^*$ & $0.0268(176)$ & $0.66648(12)$ & $C, A$ & $-0.60^*$ & $1.151(214)$ & $0.6479(100)$ & $B, C_b, C$ \\
-$16{,}000$ & $6.80^*$ & $0.0170(8)$ & $0.66656(5)$ & $C, A$ & $-0.45$ & $0.917(83)$ & $0.66329(19)$ & $C_b, B, C$ \\
+$2{,}400$ & $4.80/4.80$ & $0.0141(76)$ & $0.66511(84)$ & $C$ & ${+}0.25^*\!/{+}0.25^*$ & $0.0176(22)$ & $0.66112(98)$ & $C$ \\
+$4{,}000$ & $4.80/4.80$ & $0.0196(69)$ & $0.66576(31)$ & $C$ & ${-}0.60^*\!/{-}0.60^*$ & $1.538(1371)$ & $0.509(124)$ & $C, C_b$ \\
+$6{,}400$ & $6.30/6.30$ & $0.0221(118)$ & $0.66635(17)$ & $C$ & ${-}0.60^*\!/0.00$ & $0.865(51)$ & $0.66204(182)$ & $B, C_b, C$ \\
+$10{,}000$ & $6.80^*\!/6.80^*$ & $0.0268(176)$ & $0.66648(12)$ & $C, A$ & ${-}0.60^*\!/0.00$ & $1.151(214)$ & $0.6479(100)$ & $B, C_b, C$ \\
+$16{,}000$ & $6.80^*\!/3.80^*$ & $0.0170(8)$ & $0.66656(5)$ & $C, A$ & ${-}0.45/{+}0.10$ & $0.917(83)$ & $0.66329(19)$ & $C_b, B, C$ \\
 \midrule
 $\alpha$ fit & \multicolumn{4}{l}{$\alpha = 0.148 \pm 0.319$ ($R^2 = 0.202$)} & \multicolumn{4}{l}{$\alpha = 1.658 \pm 1.971$ ($R^2 = 0.441$)} \\
-$B_4(\infty)$ & \multicolumn{4}{l}{$0.6669$ ($R^2 = 0.984$, continuous/crossover)} & \multicolumn{4}{l}{$0.646$ ($R^2 = 0.035$, finite-vol.\ inconclusive)} \\
+$B_4(\infty)$ & \multicolumn{4}{l}{$0.6669$ ($R^2 = 0.984$, finite-vol.\ inconclusive)} & \multicolumn{4}{l}{$0.646$ ($R^2 = 0.035$, finite-vol.\ inconclusive)} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Across $C$--$A$ ($\Delta = 0.6$).}
-As volume rises from $2{,}400$ to $16{,}000$, Phase~$A$ enters the scan window ($\kappa_0 \ge 6.3$ at $V = 10{,}000$, $\kappa_0 \ge 5.1$ at $V = 16{,}000$), yet $\chi_{\max}(O_1)$ remains nearly flat ($\alpha = 0.148 \pm 0.319$) while $B_4^{\min}(O_1)$ climbs linearly in $1/V$ onto $2/3$ ($0.66511 \to 0.66656$, $R^2 = 0.984$, $B_4(\infty) = 0.66690$). On $V \le 16{,}000$, this is classified as consistent with continuous or weak-crossover scaling, with two explicit caveats: the susceptibility maximum touches the right scan boundary $\kappa_0 = 6.8$ at $V = 10{,}000$ and $16{,}000$, and larger-volume CDT simulations ($V \ge 40{,}000$--$160{,}000$) typically detect a weak first-order $C$--$A$ transition~\cite{ambjorn2012second,loll2020review}.
+The three smaller volumes ($V = 2{,}400$, $4{,}000$, and $6{,}400$) stay entirely inside Phase~$C$ across $\kappa_0 \in [3.8, 6.8]$ because $1/V$ dilution of the $+48 T$ 24-cell excess~\eqref{eq:cdt-seed-excess} holds $O_1$ below the Phase~$A$ threshold. Only $V = 10{,}000$ ($\kappa_0 \ge 6.3$) and $V = 16{,}000$ ($\kappa_0 \ge 5.1$) enter Phase~$A$, and both volumes hit right-boundary susceptibility peaks at $\kappa_0 = 6.80$ (deep inside Phase~$A$, with $\tau_{\mathrm{int}} = 64.6$ at $V = 16{,}000$). Although $B_4^{\min}(O_1)$ climbs linearly in $1/V$ toward $2/3$ ($0.66511 \to 0.66656$, $R^2 = 0.984$, $B_4(\infty) = 0.66690$), at $V = 16{,}000$ the minimum sits at the opposite endpoint $\kappa_0 = 3.80$ (deep inside Phase~$C$), completely decoupled from $\chi_{\max}(O_1)$ at $\kappa_0 = 6.80$. The $C$--$A$ scan is therefore finite-volume inconclusive rather than continuous: the asymptotic transition order remains unbracketed on $V \le 16{,}000$, leaving canonical large-volume weak first-order $C$--$A$ behavior ($V \ge 40{,}000$--$160{,}000$) explicitly open~\cite{ambjorn2012second,loll2020review}.
 
 \paragraph{Across $C$--$C_b$--$B$ ($\kappa_0 = 2.2$).}
-Here the transition migrates strongly upward in $\Delta$ with volume. At $V = 2{,}400$, all eight points stay in Phase~$C$ ($\chi_{\max} = 0.0176$). Once droplet collapse nucleates at $V \ge 4{,}000$, the $B/C_b \leftrightarrow C$ jump moves from $\Delta \approx -0.32$ ($V = 4{,}000$) through $-0.10$ ($V = 6{,}400$) and $0.00$ ($V = 10{,}000$) into $\Delta \in (0.00, 0.10)$ at $V = 16{,}000$, where $O_4$ drops more than elevenfold ($0.272 \to 0.024$). Because the onset jump from $V = 2{,}400$ to $4{,}000$ dominates the five-point log-log fit ($\alpha = 1.658 \pm 1.971$) and four peaks sit on scan boundaries (only $V = 16{,}000$ peaks cleanly at interior $\Delta = -0.45$), while $B_4^{\min}(O_4)$ plunges when a fixed grid point hits the drifting critical coupling ($0.509$ at $V = 4{,}000$, $0.648$ at $V = 10{,}000$) yet rebounds to $0.66329$ at $V = 16{,}000$ where spacing $0.10$ straddles the jump, our fail-closed classifier records $C$--$C_b$--$B$ candidly as finite-volume inconclusive (matching the smoke classification at $V = 800$--$3{,}200$). Settling the asymptotic order will require adaptive multi-histogram reweighting pinned tightly to $\Delta_c(V)$ at $V \ge 40{,}000$~\cite{ambjorn2017bif}.
+Here the transition migrates strongly upward in $\Delta$ with volume, yet both susceptibility and Binder scaling remain finite-volume inconclusive. At $V = 2{,}400$, all eight points stay in Phase~$C$ ($\chi_{\max} = 0.0176$). Four of the five volumes hit scan-grid boundaries for $\chi_{\max}(O_4)$, and across $V = 4{,}000$--$16{,}000$ the peak susceptibility stays flat rather than growing ($1.538$, $0.865$, $1.151$, $0.917$), so the five-point log-log slope $\alpha = 1.658 \pm 1.971$ ($R^2 = 0.441$, below $0.85\sigma$ from zero) is driven solely by the $2{,}400 \to 4{,}000$ onset jump. Moreover, the single outlier point $(V = 4{,}000, \Delta = -0.60)$ giving $\chi_{\max} = 1.538 \pm 1.371$ and $B_4^{\min} = 0.509 \pm 0.124$ suffered a $54\%$ post-freeze volume drop ($\langle N_{41} \rangle = 1{,}836.7$ versus target $4{,}000$, weighted by target $V = 4{,}000$). At $V = 6{,}400$--$16{,}000$, $\chi_{\max}(O_4)$ occurs deep inside Phase~$B$ ($\Delta = -0.60$ and $-0.45$, with $\tau_{\mathrm{int}} = 67.2$ at $V = 16{,}000$ adjacent to a trapped $C_b$ point at $\Delta = -0.60$), separated by $0.55$--$0.60$ in $\Delta$ from the $11\times$ $B/C_b \to C$ coordination jump ($O_4: 0.272 \to 0.024$ between $\Delta = 0.00$ and $+0.10$ at $V = 16{,}000$) where $B_4^{\min}(O_4)$ occurs ($0.66204$, $0.6479$, and $0.66329$). Settling the asymptotic order will require adaptive multi-histogram reweighting pinned tightly to $\Delta_c(V)$ at $V \ge 40{,}000$~\cite{ambjorn2017bif}.

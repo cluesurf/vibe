@@ -892,8 +892,8 @@ via `pnpm check:paper-dag`:
   the static flat `D₄` four-torus control (recovering from single-step
   startup `2.29` at `σ = 2` to `4.06` by `σ = 4` and holding `4.078`
   over `[22, 48]`), alongside centered Phase `C` volume profile fits
-  (`T = 16`, `V = 8,000`, `768` consecutive sweeps after an `833`-sweep
-  Phase-`B` pre-droplet warmup, `R² = 0.652`, `v_stalk = 224.38`,
+  (`T = 16`, `V = 8,000`, `768` consecutive sweeps after an `883`-sweep
+  (`833` tuning plus `50` post-freeze) Phase-`B` pre-droplet warmup, `R² = 0.652`, `v_stalk = 224.38`,
   secondary shoulder `276.5`, leading-mode overlap `0.132`, top-3
   overlap `0.258` versus `T = 10` smoke `R² = 0.840`, exposing slow
   stalk relaxation) and five-volume finite-size scaling
@@ -942,7 +942,8 @@ via `pnpm check:paper-dag`:
   tested stereographic pullback grid (`8` `D₄` versus `5` fixed-`r_cut`
   `ℤ⁴` candidates), widens the matched `m₀ = 1.5` spectral gap `1.64×`
   (single-ray per-link perturbation distance `2.39×` under unit-RMS
-  link normalization), and cancels `Q = +1` `SM 16_L` torus Hodge
+  link normalization, where `D₄`'s hopping scale lowers per-site
+  `‖ΔH_W‖` RMS by `2√2`), and cancels `Q = +1` `SM 16_L` torus Hodge
   variation to `6.66 × 10⁻¹⁵`. In non-Abelian `SU(2)_L × U(1)_Y`,
   turning on hypercharge breaks exact `W₈` real structure
   (`≤ 6.94 × 10⁻¹⁸` at `ε = 0`) and exposes a strictly nonzero

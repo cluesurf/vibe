@@ -50,7 +50,6 @@ V_{32}^2(\alpha) \;=\; -\frac{\det M_{32}(\alpha)}{9216}.
 \end{equation}
 Requiring strictly positive Euclidean four-volumes for both simplex species fixes a sharp algebraic lower bound on $\alpha$. Explicitly, $M_{41}(\alpha)$ encodes a unit spatial tetrahedron joined to one apex vertex at squared distance $\alpha$, while $M_{32}(\alpha)$ joins a unit spatial triangle on slice $t$ to a unit spatial edge on slice $t+1$ via six timelike edges of squared length $\alpha$.
 
-\needspace{3\baselineskip}
 \begin{theorem}[Simplicial Closure and Volume Threshold]
 \label{thm:cdt-closure-volume}
 Let $c$ be any nine-component simplicial count vector as in Eq.~\eqref{eq:cdt-count-vector}.
@@ -166,10 +165,10 @@ q_{ij} A_{ij} & (i \neq j), \\
 \end{cases}
 \end{equation}
 
-\needspace{5\baselineskip}
+\needspace{3\baselineskip}
 \begin{theorem}[Local Move Closure and Asymmetric Detailed Balance]
 \label{thm:cdt-moves-balance}
-Let $\Delta_m$ denote the nine-component shift vector of each move $m \in \{(2,8), (4,6), (2,4), (3,3), (4,4)\}$ in Table~\ref{tab:moves}.
+Write $\Delta_m$ for the nine-component shift vector in Table~\ref{tab:moves} of each move $m \in \{(2,8), (4,6), (2,4), (3,3), (4,4)\}$.
 \begin{enumerate}
   \item For every closed count vector $c$ satisfying Eqs.~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1}, every move $m$, and every real multiple $s$ (including $s = \pm 1$), $c + s\,\Delta_m$ satisfies all six closure identities and $\chi_4(c + s\,\Delta_m) = 0$.
   \item The invariant $N_{41} - 6 N_0$ is preserved by $(2,8)$, $(2,4)$, $(3,3)$, and $(4,4)$, whereas $(4,6)$ shifts it by $+2s$. Integer combinations of $\Delta_{(2,8)}$, $\Delta_{(4,6)}$, and $\Delta_{(2,4)}$ generate every even-parity closed count triple $(N_0, 2a, 2b)$ uniquely via $N_0 \Delta_{(2,8)} + (a - 3 N_0)\Delta_{(4,6)} + b \Delta_{(2,4)}$.
