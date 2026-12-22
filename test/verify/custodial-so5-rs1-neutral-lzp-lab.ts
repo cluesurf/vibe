@@ -63,6 +63,9 @@ interface Part1ScanRowJson {
   readonly m_kk_tev: number
   readonly l_warp: number
   readonly y_star: number
+  readonly kappa_x: number
+  readonly m_x_over_m_kk: number
+  readonly m_s_over_m_kk: number
   readonly m_t_gev: number
   readonly m_t53_tev: number
   readonly m_t1_tev: number
@@ -72,6 +75,10 @@ interface Part1ScanRowJson {
   readonly m_kk_gluon_tev: number
   readonly m_kk_graviton_tev: number
   readonly s_rs1_tree: number
+  readonly delta_s_top_1loop: number
+  readonly delta_s_top_feynman_gl16: number
+  readonly delta_s_top_feynman_gl32: number
+  readonly s_total_1loop: number
   readonly t_bare_tree: number
   readonly t_custodial_tree: number
   readonly delta_t_top_1loop: number
@@ -89,6 +96,30 @@ interface Part1ScanRowJson {
   readonly passes_lhc_gluon_4p0_tev: boolean
   readonly passes_lhc_gluon_5p5_tev: boolean
   readonly uv_pole_residual: number
+  readonly s_uv_pole_residual: number
+}
+
+interface KappaXCrossoverRowJson {
+  readonly m_x_over_m_kk: number
+  readonly m_x_over_m_s: number
+  readonly delta_t_at_canonical_kappa_x_1: number
+  readonly min_delta_t_on_kx_0_to_2: number
+  readonly kappa_x_at_min_delta_t: number
+  readonly has_negative_region_on_kx_0_to_2: boolean
+  readonly kappa_x_zero_crossing: number
+  readonly positive_at_canonical_kappa_x_1: boolean
+}
+
+interface KappaXSensitivityRowJson {
+  readonly m_x_over_m_kk: number
+  readonly m_x_over_m_s: number
+  readonly kappa_x: number
+  readonly s_rs1_tree: number
+  readonly delta_s_top_1loop: number
+  readonly s_total_1loop: number
+  readonly delta_t_top_1loop: number
+  readonly delta_chi2_custodial_1loop: number
+  readonly passes_st_95cl: boolean
 }
 
 interface FlavorContourRowJson {
@@ -105,6 +136,7 @@ interface FlavorContourRowJson {
 interface NeutralLzpRowJson {
   readonly scenario_id: string
   readonly lzp_candidate: string
+  readonly relic_model_tag: string
   readonly m_kk_scenario_tev: number
   readonly c_q3: number
   readonly c_u3: number
@@ -118,8 +150,15 @@ interface NeutralLzpRowJson {
   readonly delta_uv_exact_central: number
   readonly passes_delta_uv_le_0p05: boolean
   readonly bessel_root_x1_lzp: number
+  readonly bessel_overlap_o_l: number
+  readonly bessel_overlap_o_r: number
+  readonly bessel_overlap_o_v: number
+  readonly bessel_overlap_gl16_vs_gl32_err: number
+  readonly gamma_zp_over_m_zp: number
+  readonly w_tot_ir_channels: number
   readonly m_lzp_tev: number
   readonly m_lightest_colored_exotic_tev: number
+  readonly two_m_lzp_over_m_grav1: number
   readonly is_neutral_color_singlet: boolean
   readonly strictly_below_colored_exotics: boolean
   readonly z9_charge_3b_mod_9: number
@@ -153,6 +192,8 @@ interface GravityCutoffRowJson {
   readonly delta_uv_exact_central: number
   readonly delta_uv_over_su5_nda: number
   readonly s_rs1_tree: number
+  readonly delta_s_top_1loop_y2: number
+  readonly s_total_1loop_y2: number
   readonly delta_t_top_1loop_y2: number
   readonly delta_chi2_t0: number
   readonly delta_chi2_custodial_1loop_y2: number
@@ -184,10 +225,16 @@ interface FullPayloadJson {
     readonly r4_2d_analytic_vs_gl32_max_rel_err: number
     readonly r4_2d_gl16_vs_gl32_max_rel_err: number
     readonly lavoura_silva_theta_vs_feynman_gl32_max_rel_err: number
+    readonly lavoura_silva_chi_s_vs_feynman_gl32_max_rel_err: number
     readonly top_partner_delta_t_feynman_vs_ls_max_abs_err: number
     readonly top_partner_delta_t_gl16_vs_gl32_max_abs_err: number
+    readonly top_partner_delta_s_feynman_vs_ls_max_abs_err: number
+    readonly top_partner_delta_s_gl16_vs_gl32_max_abs_err: number
     readonly top_partner_singlet_limit_abs_err: number
+    readonly top_partner_singlet_limit_s_abs_err: number
     readonly top_partner_uv_pole_max_residual: number
+    readonly top_partner_s_uv_pole_max_residual: number
+    readonly bessel_1n_overlap_gl16_vs_gl32_max_abs_err: number
     readonly bessel_root_newton_vs_brent_max_abs_diff: number
   }
   readonly part1_custodial_so5_ewpt_1loop_top: {
@@ -195,27 +242,47 @@ interface FullPayloadJson {
     readonly baseline_k_pi_r34: number
     readonly f_q3_c7_24: number
     readonly f_u3_c5_24: number
+    readonly canonical_kappa_x: number
+    readonly canonical_heavy_m_x_over_m_kk: number
+    readonly canonical_near_deg_m_x_over_m_kk: number
+    readonly canonical_m_s_over_m_kk: number
+    readonly mx_over_mkk_zero_crossing_at_kappa_x_1: number
+    readonly mx_over_ms_zero_crossing_at_kappa_x_1: number
     readonly min_m_kk_bare_st_95cl_tev: number
     readonly min_m_kk_custodial_t0_95cl_tev: number
+    readonly min_m_kk_custodial_1loop_kx1_mx105_y2_95cl_tev: number
     readonly min_m_kk_custodial_1loop_y2_95cl_tev: number
     readonly min_m_kk_custodial_1loop_y3_95cl_tev: number
     readonly min_m_kk_custodial_optimal_dt_95cl_tev: number
     readonly anchor_3p46_s_tree: number
     readonly anchor_3p46_t_bare: number
     readonly anchor_3p46_delta_gbl_bare_c0: number
+    readonly anchor_3p46_kx1_mx105_delta_s_1loop_y2: number
+    readonly anchor_3p46_kx1_mx105_s_total_y2: number
+    readonly anchor_3p46_kx1_mx105_delta_t_1loop_y2: number
+    readonly anchor_3p46_kx1_mx105_delta_chi2_1loop_y2: number
+    readonly anchor_3p46_delta_s_1loop_y2: number
+    readonly anchor_3p46_s_total_y2: number
     readonly anchor_3p46_delta_t_1loop_y2: number
     readonly anchor_3p46_delta_chi2_1loop_y2: number
+    readonly anchor_3p46_delta_s_1loop_y3: number
+    readonly anchor_3p46_s_total_y3: number
     readonly anchor_3p46_delta_t_1loop_y3: number
     readonly anchor_3p46_delta_chi2_1loop_y3: number
     readonly anchor_3p46_m_t1_y2_tev: number
     readonly anchor_3p46_m_t53_y2_tev: number
+    readonly kappa_x_crossover_curve: readonly KappaXCrossoverRowJson[]
+    readonly kappa_x_sensitivity_scan: readonly KappaXSensitivityRowJson[]
     readonly scan_rows: readonly Part1ScanRowJson[]
   }
   readonly part2_flavor_alignment_and_neutral_lzp: {
     readonly y_star_nda_ceiling_l34: number
     readonly n_kk_nda_l34: number
     readonly m_zprime_3p46_tev: number
-    readonly c_1n_zprime_funnel_planck: number
+    readonly c_1n_zprime_funnel_planck_34: number
+    readonly c_1n_zprime_funnel_planck_l32_nkk3: number
+    readonly c_1n_zprime_funnel_planck_l32_nkk2: number
+    readonly c_1n_zprime_funnel_planck_l32_nkk1: number
     readonly flavor_alignment_contours: readonly FlavorContourRowJson[]
     readonly neutral_lzp_scenarios: readonly NeutralLzpRowJson[]
   }
@@ -232,6 +299,7 @@ interface FullPayloadJson {
       readonly ctrl3_colored_10u_lzp_mass_tev: number
       readonly ctrl3_colored_10u_champ_max_t_rh_gev: number
       readonly ctrl3_dirac_5bar_d_sigma_si_over_lz2024: number
+      readonly ctrl4_wrong_sign_bidoublet_delta_s_top: number
       readonly ctrl4_wrong_sign_bidoublet_delta_t_top: number
       readonly ctrl4_wrong_sign_bidoublet_delta_chi2: number
       readonly ctrl4_wrong_sign_dt_m005_delta_chi2: number
@@ -568,26 +636,147 @@ function lz2024BoundCm2Ts(mChiGev: number): number {
   return LZ_2024_SIGMA_SI_AT_1TEV_CM2 * (mChiGev / 1000)
 }
 
-function singlet1NCosmoTs(mChiGev: number, mZpGev: number, lWarp: number): { omegaH2: number; sigmaSiCm2: number } {
+function buildGlTs(n: number): { nodes: number[]; weights: number[] } {
+  const nodes = new Array<number>(n).fill(0)
+  const weights = new Array<number>(n).fill(0)
+  const m = Math.floor((n + 1) / 2)
+  for (let i = 0; i < m; i += 1) {
+    let x = Math.cos((PI * (i + 0.75)) / (n + 0.5))
+    let dp = 0
+    for (let it = 0; it < 50; it += 1) {
+      let p0 = 1
+      let p1 = x
+      for (let k = 2; k <= n; k += 1) {
+        const pk = ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+        p0 = p1
+        p1 = pk
+      }
+      dp = (n * (x * p1 - p0)) / (x * x - 1)
+      const dx = p1 / dp
+      x -= dx
+      if (Math.abs(dx) < 1e-15) break
+    }
+    const w = 2 / ((1 - x * x) * dp * dp)
+    nodes[i] = -x
+    nodes[n - 1 - i] = x
+    weights[i] = w
+    weights[n - 1 - i] = w
+  }
+  return { nodes, weights }
+}
+
+const GL32_TS = buildGlTs(32)
+
+function overlap1NZrTs(c: number, x1: number): { oL: number; oR: number; oV: number } {
+  const nuM = c - 0.5
+  const nuP = c + 0.5
+  const j1Xa = besselJTs(1.0, KK_XY_ROOT_MP)
+  const jpX1 = besselJTs(nuP, x1)
+  const norm = 0.5 * jpX1 * jpX1
+  const nPanels = 8
+  const dt = 1 / nPanels
+  let accL = 0
+  let accR = 0
+  for (let p = 0; p < nPanels; p += 1) {
+    const mid = p * dt + 0.5 * dt
+    const half = 0.5 * dt
+    for (let k = 0; k < GL32_TS.nodes.length; k += 1) {
+      const t = mid + half * GL32_TS.nodes[k]!
+      const u = t * t
+      const jac = 2 * t
+      const fZr = (u * besselJTs(1.0, KK_XY_ROOT_MP * u)) / j1Xa
+      const jm = besselJTs(nuM, x1 * u)
+      const jp = besselJTs(nuP, x1 * u)
+      const w = half * GL32_TS.weights[k]! * jac
+      accL += w * ((u * jp * jp) / norm) * fZr
+      accR += w * ((u * jm * jm) / norm) * fZr
+    }
+  }
+  return { oL: accL, oR: accR, oV: 0.5 * (accL + accR) }
+}
+
+function overlapZeroModeZrTs(c: number): number {
+  const j1Xa = besselJTs(1.0, KK_XY_ROOT_MP)
+  const aExp = 1 - 2 * c
+  const nPanels = 6
+  const dt = 1 / nPanels
+  let acc = 0
+  for (let p = 0; p < nPanels; p += 1) {
+    const mid = p * dt + 0.5 * dt
+    const half = 0.5 * dt
+    for (let k = 0; k < GL32_TS.nodes.length; k += 1) {
+      const t = mid + half * GL32_TS.nodes[k]!
+      const u = t * t
+      const jac = 2 * t
+      const fZr = (u * besselJTs(1.0, KK_XY_ROOT_MP * u)) / j1Xa
+      acc += half * GL32_TS.weights[k]! * jac * (aExp * u ** (-2 * c)) * fZr
+    }
+  }
+  return acc
+}
+
+function doubletThermalRelicOmegaH2Ts(mChiGev: number): number {
+  const alphaEm = 1 / ALPHA_EM_INV_Z
+  const alpha2 = alphaEm / SIN2_TW_Z
+  const alphaY = alphaEm / COS2_TW_Z
+  const g24 = (4 * PI * alpha2) ** 2
+  const gy4 = (4 * PI * alphaY) ** 2
+  const g22gy2 = 4 * PI * alpha2 * (4 * PI * alphaY)
+  const sv =
+    (3 * g24 + 2 * g22gy2 + gy4) / (128 * PI * mChiGev * mChiGev) +
+    (21 * g24 + 22 * gy4) / (512 * PI * mChiGev * mChiGev)
+  const gStar = 106.75
+  const prefX = 0.038 * 0.5 * 2.5 * (2 / Math.sqrt(gStar)) * M_PL_FULL_GEV * mChiGev * sv
+  let xf = 25
+  for (let i = 0; i < 25; i += 1) xf = Math.max(5, Math.log(Math.max(1, prefX)) - 0.5 * Math.log(Math.max(1, xf)))
+  return (2 * 1.07e9 * xf) / (Math.sqrt(gStar) * M_PL_FULL_GEV * sv)
+}
+
+function singlet1NCosmoTs(
+  c1N: number,
+  x11N: number,
+  mChiGev: number,
+  mZpGev: number,
+  lWarp: number,
+  irRatioFactor: number = Math.sqrt(2 * lWarp),
+): { omegaH2: number; sigmaSiCm2: number; oV: number } {
   const alphaEm = 1 / ALPHA_EM_INV_Z
   const gR = Math.sqrt((4 * PI * alphaEm) / SIN2_TW_Z)
-  const gChi = gR * Math.sqrt(0.5 * lWarp) * 0.5
-  const gIr = gR * Math.sqrt(0.5 * lWarp)
-  const nEff = 1.75
-  const gammaZp = ((gIr * gIr * nEff) / (24 * PI)) * mZpGev
+  const cW = Math.sqrt(COS2_TW_Z)
+  const gZ = gR / cW
+  const cos2tW = COS2_TW_Z - SIN2_TW_Z
+  const cR = Math.sqrt(cos2tW) / cW
+  const sR2 = SIN2_TW_Z / COS2_TW_Z
+  const cR2 = cR * cR
+  const invCR = cW / Math.sqrt(cos2tW)
+
+  const { oL, oR, oV } = overlap1NZrTs(c1N, x11N)
+  const oQ3 = overlapZeroModeZrTs(7 / 24)
+  const oU3 = overlapZeroModeZrTs(5 / 24)
+  const wH = 0.25 * cR2 * cR2
+  const wQ3 = 6 * ((-0.5 * cR2 - (2 / 3) * sR2) * oQ3) ** 2
+  const wTr = 3 * ((-(2 / 3) * sR2) * oU3) ** 2
+  const wTotIr = wH + wQ3 + wTr
+
+  const rChi = (mChiGev * mChiGev) / (mZpGev * mZpGev)
+  const w1N =
+    4 * rChi < 1 ? 0.25 * Math.sqrt(1 - 4 * rChi) * ((oL * oL + oR * oR) * (1 - 2 * rChi) + 6 * oL * oR * rChi) : 0
+  const gIr = gR * invCR * irRatioFactor
+  const gChiV = 0.5 * gIr * oV
+  const gammaZp = ((gIr * gIr * (wTotIr + w1N)) / (24 * PI)) * mZpGev
   const sCm = 4 * mChiGev * mChiGev
   const denom = (sCm - mZpGev * mZpGev) ** 2 + (mZpGev * gammaZp) ** 2
-  const svGevInv2 = ((gChi * gChi * gIr * gIr * nEff) / (2 * PI)) * (mChiGev * mChiGev) / denom
+  const svGevInv2 = ((gChiV * gChiV * gIr * gIr * wTotIr) / (2 * PI)) * (mChiGev * mChiGev) / denom
   const gStar = 106.75
   const prefX = 0.038 * 0.5 * 2.5 * (2 / Math.sqrt(gStar)) * M_PL_FULL_GEV * mChiGev * svGevInv2
   let xf = 25
   for (let i = 0; i < 25; i += 1) xf = Math.max(5, Math.log(Math.max(1, prefX)) - 0.5 * Math.log(Math.max(1, xf)))
   const omegaH2 = (2 * 1.07e9 * xf) / (Math.sqrt(gStar) * M_PL_FULL_GEV * svGevInv2)
-  const vChiEff = 0.5 * COS2_TW_Z * (0.5 * lWarp) * ((M_Z_GEV * M_Z_GEV) / (mZpGev * mZpGev))
+  const thetaZZr = cW * cR * irRatioFactor * ((M_Z_GEV * M_Z_GEV) / (mZpGev * mZpGev))
+  const vChiEff = (thetaZZr * gChiV) / gZ
   const sigmaSiCm2 = doubletSigmaSiCm2Ts(mChiGev) * (vChiEff / 0.5) ** 2
-  // Also touch GEV_INV2_TO_CM3_PER_S for strict sanity
   assert(svGevInv2 * GEV_INV2_TO_CM3_PER_S > 0, 'sigma_v must be positive')
-  return { omegaH2, sigmaSiCm2 }
+  return { omegaH2, sigmaSiCm2, oV }
 }
 
 // =================================================================================================
@@ -633,7 +822,7 @@ async function main(): Promise<void> {
     assert(countNonFinite(smoke) === 0 && countNonFinite(full) === 0, 'Non-finite numbers found')
     assert(full.parameter_disclosure.zero_prngs === true, 'PRNGs must be zero')
     assert(
-      full.parameter_disclosure.k_continuous === 6 && full.parameter_disclosure.k_discrete === 4,
+      full.parameter_disclosure.k_continuous === 7 && full.parameter_disclosure.k_discrete === 4,
       'Unexpected parameter disclosure counts',
     )
     const dm = full.dual_method_checks
@@ -643,45 +832,76 @@ async function main(): Promise<void> {
     assert(dm.r4_2d_analytic_vs_gl32_max_rel_err < 1e-13, 'R4 analytic vs GL32 error too large')
     assert(dm.r4_2d_gl16_vs_gl32_max_rel_err < 1e-13, 'R4 GL16 vs GL32 error too large')
     assert(dm.lavoura_silva_theta_vs_feynman_gl32_max_rel_err < 1e-13, 'theta Feynman error too large')
+    assert(dm.lavoura_silva_chi_s_vs_feynman_gl32_max_rel_err < 1e-13, 'chi_s Feynman error too large')
+    assert(dm.top_partner_delta_t_feynman_vs_ls_max_abs_err < 1e-13, 'Delta T Feynman vs LS error too large')
     assert(dm.top_partner_delta_t_gl16_vs_gl32_max_abs_err < 1e-13, 'Delta T GL16 vs GL32 error too large')
-    assert(dm.top_partner_singlet_limit_abs_err < 1e-13, 'Singlet limit cross-check failed')
+    assert(dm.top_partner_delta_s_feynman_vs_ls_max_abs_err < 1e-13, 'Delta S Feynman vs LS error too large')
+    assert(dm.top_partner_delta_s_gl16_vs_gl32_max_abs_err < 1e-13, 'Delta S GL16 vs GL32 error too large')
+    assert(dm.top_partner_singlet_limit_abs_err < 1e-13, 'Singlet Delta T cross-check failed')
+    assert(dm.top_partner_singlet_limit_s_abs_err < 1e-13, 'Singlet Delta S cross-check failed')
+    assert(dm.top_partner_s_uv_pole_max_residual < 1e-13, 'Delta S UV pole residual too large')
+    assert(dm.bessel_1n_overlap_gl16_vs_gl32_max_abs_err < 1e-13, '1_N Bessel overlap GL16/32 error too large')
     assert(dm.bessel_root_newton_vs_brent_max_abs_diff < 1e-14, 'Bessel Newton vs Brent diff too large')
-    return `smoke SHA=${smoke.payload_sha256.slice(0, 12)} | full SHA=${full.payload_sha256.slice(0, 12)} | R4 GL16/32=${dm.r4_2d_gl16_vs_gl32_max_rel_err.toExponential(2)} | theta=${dm.lavoura_silva_theta_vs_feynman_gl32_max_rel_err.toExponential(2)} | Bessel=${dm.bessel_root_newton_vs_brent_max_abs_diff.toExponential(2)}`
+    return `smoke SHA=${smoke.payload_sha256.slice(0, 12)} | full SHA=${full.payload_sha256.slice(0, 12)} | dT_Feyn=${dm.top_partner_delta_t_feynman_vs_ls_max_abs_err.toExponential(2)} | dS_Feyn=${dm.top_partner_delta_s_feynman_vs_ls_max_abs_err.toExponential(2)} | O_1N=${dm.bessel_1n_overlap_gl16_vs_gl32_max_abs_err.toExponential(2)}`
   })
 
-  // G02: Independent TS Part 1 custodial SO(5) + P_LR + 3x3 SVD 1-loop Delta T_top cross-check
-  await runGate('G02', 'Independent TS custodial SO(5) x U(1)_X + P_LR & 1-loop top-partner Delta T_top', () => {
+  // G02: Independent TS Part 1 custodial SO(5) + P_LR + 3x3 SVD 1-loop (Delta S_top, Delta T_top) cross-check
+  await runGate('G02', 'Independent TS custodial SO(5) x U(1)_X + P_LR & 1-loop (Delta S_top, Delta T_top)', () => {
     const p1 = full.part1_custodial_so5_ewpt_1loop_top
+    assert(p1.canonical_kappa_x === 1.0, 'Canonical kappa_X must be strictly 1.0 (zero hidden suppression)')
     assert(p1.scan_rows.length === 50, `Expected 50 full scan rows, got ${p1.scan_rows.length}`)
     assert(smoke.part1_custodial_so5_ewpt_1loop_top.scan_rows.length === 21, 'Expected 21 smoke scan rows')
+    assert(p1.kappa_x_sensitivity_scan.length === 24, `Expected 24 kappa_X sensitivity rows, got ${p1.kappa_x_sensitivity_scan.length}`)
+    assert(p1.kappa_x_crossover_curve.length === 4, 'Expected 4 kappa_X crossover rows')
+
     let maxDtDiff = 0
+    let maxDsDiff = 0
     let maxChi2Diff = 0
     for (const row of p1.scan_rows) {
+      assert(row.kappa_x === 1.0, 'Scan row must use unmodified kappa_X = 1.0')
       assert(row.t_custodial_tree === 0 && row.delta_gbl_custodial_plr === 0, 'Custodial tree zeros violated')
-      const mXGev = Math.max(1.05 * row.m_kk_tev, 1.6) * 1e3
-      const mSGev = Math.max(0.65 * row.m_kk_tev, 1.5) * 1e3
-      const tsLp = evalTopPartnerDeltaTTs(
+      const mXGev = Math.max(row.m_x_over_m_kk * row.m_kk_tev, 1.6) * 1e3
+      const mSGev = Math.max(row.m_s_over_m_kk * row.m_kk_tev, 1.5) * 1e3
+      const tsLp = evalTopPartnerLoopTs(
         mXGev,
         mSGev,
         row.y_star * p1.f_q3_c7_24,
-        0.35 * row.y_star * p1.f_u3_c5_24,
-        0.35 * row.y_star,
+        row.kappa_x * row.y_star * p1.f_u3_c5_24,
+        row.kappa_x * row.y_star,
       )
       maxDtDiff = Math.max(maxDtDiff, Math.abs(tsLp.deltaT - row.delta_t_top_1loop))
-      assert(tsLp.uvPoleResidual < 1e-10, `TS UV pole residual failed: ${tsLp.uvPoleResidual}`)
-      const tsChi2 = ewptDeltaChi2Ts(row.s_rs1_tree, tsLp.deltaT)
+      maxDsDiff = Math.max(maxDsDiff, Math.abs(tsLp.deltaS - row.delta_s_top_1loop))
+      assert(tsLp.uvPoleResidual < 1e-10, `TS T UV pole residual failed: ${tsLp.uvPoleResidual}`)
+      assert(tsLp.sUvPoleResidual < 1e-13, `TS S UV pole residual failed: ${tsLp.sUvPoleResidual}`)
+      const tsChi2 = ewptDeltaChi2Ts(row.s_rs1_tree + tsLp.deltaS, tsLp.deltaT)
       maxChi2Diff = Math.max(maxChi2Diff, Math.abs(tsChi2 - row.delta_chi2_custodial_1loop))
     }
+    for (const row of p1.kappa_x_sensitivity_scan) {
+      const tsLp = evalTopPartnerLoopTs(
+        row.m_x_over_m_kk * p1.baseline_m_kk_34_tev * 1e3,
+        p1.canonical_m_s_over_m_kk * p1.baseline_m_kk_34_tev * 1e3,
+        2.0 * p1.f_q3_c7_24,
+        row.kappa_x * 2.0 * p1.f_u3_c5_24,
+        row.kappa_x * 2.0,
+      )
+      maxDtDiff = Math.max(maxDtDiff, Math.abs(tsLp.deltaT - row.delta_t_top_1loop))
+      maxDsDiff = Math.max(maxDsDiff, Math.abs(tsLp.deltaS - row.delta_s_top_1loop))
+    }
     assert(maxDtDiff < 1e-10, `TS vs Rust Delta T_top mismatch: ${maxDtDiff}`)
+    assert(maxDsDiff < 1e-12, `TS vs Rust Delta S_top mismatch: ${maxDsDiff}`)
     assert(maxChi2Diff < 1e-9, `TS vs Rust Delta chi^2 mismatch: ${maxChi2Diff}`)
+    // Candid sign checks at unmodified kappa_X = 1.0:
+    assert(p1.anchor_3p46_kx1_mx105_delta_t_1loop_y2 < -0.05, 'Near-deg kappa_X=1 M_X=1.05 M_KK must give negative Delta T')
+    assert(p1.anchor_3p46_kx1_mx105_delta_chi2_1loop_y2 > 25.0, 'Near-deg kappa_X=1 M_X=1.05 M_KK must fail EWPT')
+    assert(p1.anchor_3p46_delta_t_1loop_y2 > 0.03 && p1.anchor_3p46_delta_chi2_1loop_y2 < CHI2_95_2DOF, 'Heavy M_X=2 M_KK kappa_X=1 Y*=2 must pass 95% CL')
+    assert(p1.anchor_3p46_delta_chi2_1loop_y3 < CHI2_95_2DOF, 'Heavy M_X=2 M_KK kappa_X=1 Y*=3 must pass 95% CL')
     assert(
       p1.min_m_kk_custodial_1loop_y2_95cl_tev < p1.min_m_kk_custodial_t0_95cl_tev &&
         p1.min_m_kk_custodial_t0_95cl_tev < p1.min_m_kk_bare_st_95cl_tev,
-      'Expected M_KK_min(1-loop Y*=2) < M_KK_min(T=0) < M_KK_min(bare)',
+      'Expected M_KK_min(1-loop kx=1 M_X=2M_KK) < M_KK_min(T=0) < M_KK_min(bare)',
     )
-    assert(p1.anchor_3p46_delta_chi2_1loop_y2 < CHI2_95_2DOF, '3.46 TeV Y*=2 must pass 95% CL ellipse')
     assert(p1.anchor_3p46_m_t1_y2_tev >= 1.5 && p1.anchor_3p46_m_t53_y2_tev >= 1.5, 'VLQ masses must clear 1.5 TeV')
-    return `50/50 scan rows matched (max |dT|=${maxDtDiff.toExponential(2)}) | M_KK_min: bare=${p1.min_m_kk_bare_st_95cl_tev.toFixed(2)} -> T=0=${p1.min_m_kk_custodial_t0_95cl_tev.toFixed(2)} -> 1-loop(Y*=2)=${p1.min_m_kk_custodial_1loop_y2_95cl_tev.toFixed(2)} TeV | @3.46TeV dT=+${p1.anchor_3p46_delta_t_1loop_y2.toFixed(4)} dChi2=${p1.anchor_3p46_delta_chi2_1loop_y2.toFixed(2)} (PASS)`
+    return `50+24 rows matched (|dT|=${maxDtDiff.toExponential(2)}, |dS|=${maxDsDiff.toExponential(2)}) | kx=1: M_X=1.05 dT=${p1.anchor_3p46_kx1_mx105_delta_t_1loop_y2.toFixed(4)} (FAIL) vs M_X=2.0 dT=+${p1.anchor_3p46_delta_t_1loop_y2.toFixed(4)} dS=+${p1.anchor_3p46_delta_s_1loop_y2.toFixed(4)} dChi2=${p1.anchor_3p46_delta_chi2_1loop_y2.toFixed(2)} (PASS, min=${p1.min_m_kk_custodial_1loop_y2_95cl_tev.toFixed(2)}TeV)`
   })
 
   // G03: Independent TS Part 2A kaon eps_K & minimal bulk flavor alignment contours
@@ -703,12 +923,20 @@ async function main(): Promise<void> {
     return `18/18 contours matched (maxRel=${maxRel.toExponential(2)}) | Y*=3 anarchic=${y3Anarch.ratio_to_utfit_at_3p46_tev.toFixed(2)}x (min ${y3Anarch.min_m_kk_epsk_tev.toFixed(2)} TeV) | Y*=2 eps=0.05=${y2Aligned.ratio_to_utfit_at_3p46_tev.toFixed(2)}x (PASS, Y*/NDA=${y2Aligned.y_star_over_nda_ceiling.toFixed(2)})`
   })
 
-  // G04: Independent TS Part 2B neutral LZP reordering, SU(5) hyperplane, Z_3^B Dirac rigidity, Omega h^2 & LZ 2024
+  // G04: Independent TS Part 2B neutral LZP reordering, SU(5) hyperplane, Z_3^B Dirac rigidity, 5D Bessel overlap, Omega h^2 & LZ 2024
   await runGate('G04', 'Independent TS neutral LZP reordering, SU(5) hyperplane, Dirac rigidity & LZ 2024', () => {
     const rows = full.part2_flavor_alignment_and_neutral_lzp.neutral_lzp_scenarios
-    assert(rows.length === 8, `Expected 8 neutral LZP scenarios, got ${rows.length}`)
+    assert(rows.length === 10, `Expected 10 neutral LZP scenarios, got ${rows.length}`)
+    // Independent check of 1.1 TeV Higgsino / Dirac doublet thermal relic benchmark
+    const omDoublet1100 = doubletThermalRelicOmegaH2Ts(1100)
+    assert(omDoublet1100 > 0.11 && omDoublet1100 < 0.13, `1.1 TeV Dirac doublet benchmark failed: ${omDoublet1100}`)
     let maxRootErr = 0
+    let maxOverlapErr = 0
+    const phi = 0.5 * (1 + Math.sqrt(5))
+    const l34 = 34 * Math.log(phi * phi)
+    const l32 = 32 * Math.log(phi * phi)
     for (const r of rows) {
+      assert(r.relic_model_tag === 's_wave_freezeout_approx', 'Relic model tag must explicitly disclose s-wave approx')
       const wQ = Math.max(0, 0.5 - r.c_q3)
       const wU = Math.max(0, 0.5 - r.c_u3)
       const wE = Math.max(0, 0.5 - r.c_e3)
@@ -724,23 +952,29 @@ async function main(): Promise<void> {
       if (r.scenario_id.startsWith('reordered_5bar_d')) {
         assert(r.strictly_below_colored_exotics && r.passes_delta_uv_le_0p05, `${r.scenario_id} ordering/unif failed`)
         const sigTs = doubletSigmaSiCm2Ts(r.m_lzp_tev * 1e3)
+        const omTs = doubletThermalRelicOmegaH2Ts(r.m_lzp_tev * 1e3)
         assert(Math.abs(sigTs - r.sigma_si_xenon_cm2) / sigTs < 1e-12, 'Doublet sigma_SI mismatch')
+        assert(Math.abs(omTs - r.thermal_omega_h2) / omTs < 1e-12, 'Doublet Omega h^2 mismatch')
         assert(!r.passes_lz_2024 && r.sigma_si_over_lz_2024 > 9e5, '5bar_d must be excluded by LZ 2024 by ~1e6x')
       }
-      if (r.scenario_id === 'sterile_1N_su2R_zprime_funnel_at_l32_nkk2_6p52_tev') {
-        const phi = 0.5 * (1 + Math.sqrt(5))
-        const l32 = 32 * Math.log(phi * phi)
+      if (r.scenario_id.startsWith('sterile_1N_su2R')) {
+        const lUse = r.scenario_id.includes('l32') ? l32 : l34
         const mZpGev = KK_XY_ROOT_MP * r.m_kk_scenario_tev * 1e3
-        const tsC = singlet1NCosmoTs(r.m_lzp_tev * 1e3, mZpGev, l32)
-        assert(Math.abs(tsC.omegaH2 - PLANCK_OMEGA_H2) < 1e-6, 'L5=32 1_N funnel must hit Planck 0.1200')
-        assert(Math.abs(tsC.sigmaSiCm2 - r.sigma_si_xenon_cm2) / tsC.sigmaSiCm2 < 1e-12, '1_N sigma_SI mismatch')
-        assert(r.passes_lz_2024 && r.passes_planck_relic_bound && r.strictly_below_colored_exotics, 'L5=32 1_N must pass')
+        const tsC = singlet1NCosmoTs(r.c_lzp, x1Ts, r.m_lzp_tev * 1e3, mZpGev, lUse)
+        maxOverlapErr = Math.max(maxOverlapErr, Math.abs(tsC.oV - r.bessel_overlap_o_v))
+        assert(Math.abs(tsC.omegaH2 - r.thermal_omega_h2) / tsC.omegaH2 < 1e-11, `1_N Omega h^2 mismatch in ${r.scenario_id}`)
+        assert(Math.abs(tsC.sigmaSiCm2 - r.sigma_si_xenon_cm2) / tsC.sigmaSiCm2 < 1e-11, `1_N sigma_SI mismatch in ${r.scenario_id}`)
       }
     }
     assert(maxRootErr < 1e-12, `TS vs Rust Bessel root mismatch: ${maxRootErr}`)
-    const l32Row = rows.find((r) => r.scenario_id === 'sterile_1N_su2R_zprime_funnel_at_l32_nkk2_6p52_tev')!
-    const d5Row = rows.find((r) => r.scenario_id === 'reordered_5bar_d_c3_24_nu_Lprime')!
-    return `8/8 on SU(5) hyperplane (maxRootErr=${maxRootErr.toExponential(2)}) | 5bar_d: m=${d5Row.m_lzp_tev.toFixed(2)}<6.70 TeV, dUV=${d5Row.delta_uv_exact_central.toFixed(4)}, LZ=${d5Row.sigma_si_over_lz_2024.toExponential(2)}x (EXCL) | 1_N@6.52TeV: Omega=${l32Row.thermal_omega_h2.toFixed(4)}, LZ=${l32Row.sigma_si_over_lz_2024.toFixed(3)}x (PASS)`
+    assert(maxOverlapErr < 1e-12, `TS vs Rust 5D Bessel overlap mismatch: ${maxOverlapErr}`)
+    const c0Row = rows.find((r) => r.scenario_id === 'sterile_1N_su2R_c0_at_3p46_tev')!
+    assert(c0Row.verdict.includes('SUBDOMINANT'), 'Subdominant c=0 1_N verdict must say SUBDOMINANT')
+    const l32N2Row = rows.find((r) => r.scenario_id === 'sterile_1N_su2R_zprime_funnel_at_l32_nkk2_6p52_tev')!
+    const l32N1Row = rows.find((r) => r.scenario_id === 'sterile_1N_su2R_zprime_funnel_at_l32_nkk1_18p43_tev')!
+    assert(l32N2Row.passes_lz_2024 && l32N2Row.passes_planck_relic_bound && l32N2Row.strictly_below_colored_exotics, 'L5=32 N_KK=2 1_N must pass')
+    assert(l32N1Row.passes_lz_2024 && l32N1Row.passes_planck_relic_bound && l32N1Row.strictly_below_colored_exotics, 'L5=32 N_KK=1 1_N must pass')
+    return `10/10 on SU(5) hyperplane (root=${maxRootErr.toExponential(2)}, O_V=${maxOverlapErr.toExponential(2)}) | 1.1TeV doublet Omega=${omDoublet1100.toFixed(3)} | 1_N@6.52TeV: O_V=${l32N2Row.bessel_overlap_o_v.toFixed(3)}, LZ=${l32N2Row.sigma_si_over_lz_2024.toFixed(3)}x (PASS)`
   })
 
   // G05: Independent TS Part 3 5D gravity cutoff N_KK^{M_5} grid & all 4 paired negative controls
@@ -822,16 +1056,16 @@ async function main(): Promise<void> {
     return `3/3 thm_csrn_* theorems, header closes line ${closeIdx + 1} (<=60), 0 banned tokens`
   })
 
-  // G07: Live perturbed-computation mutant suite (12 mutants killed via runMutantSuite)
-  await runGate('G07', 'Live perturbed-computation mutant suite (12 mutants)', async () => {
+  // G07: Live perturbed-computation mutant suite (14 mutants killed via runMutantSuite)
+  await runGate('G07', 'Live perturbed-computation mutant suite (14 mutants)', async () => {
     const p1 = full.part1_custodial_so5_ewpt_1loop_top
     const mutants: MutantCase[] = [
       {
         id: 'M01',
         name: 'flip-pdg-st-correlation-sign',
-        description: 'Flipping PDG (S, T) correlation from +0.92 to -0.92 fails the 95% CL ellipse at 3.46 TeV',
+        description: 'Flipping PDG (S, T) correlation from +0.92 to -0.92 fails the 95% CL ellipse at 3.46 TeV Y*=3 (dS, dT > 0 major axis)',
         run: () => {
-          const badChi2 = ewptDeltaChi2Ts(p1.anchor_3p46_s_tree, p1.anchor_3p46_delta_t_1loop_y2, -PDG_ST_RHO)
+          const badChi2 = ewptDeltaChi2Ts(p1.anchor_3p46_s_total_y3, p1.anchor_3p46_delta_t_1loop_y3, -PDG_ST_RHO)
           assertMutantRejected(() => badChi2 <= CHI2_95_2DOF, 'M01')
         },
       },
@@ -864,9 +1098,9 @@ async function main(): Promise<void> {
       {
         id: 'M05',
         name: 'corrupt-w-coupling-uv-pole-cancellation',
-        description: 'Perturbing W^+ top coupling by +0.05 breaks exact 1/eps UV-pole cancellation',
+        description: 'Perturbing W^+ top coupling by +0.05 breaks exact 1/eps UV-pole cancellation for Delta T',
         run: () => {
-          const bad = evalTopPartnerDeltaTTs(3632, 2249, 2 * p1.f_q3_c7_24, 0.7 * p1.f_u3_c5_24, 0.7, 0.05)
+          const bad = evalTopPartnerLoopTs(6919, 2249, 2 * p1.f_q3_c7_24, 2 * p1.f_u3_c5_24, 2.0, 0.05, 0)
           assertMutantRejected(() => bad.uvPoleResidual < 1e-6, 'M05')
         },
       },
@@ -933,6 +1167,30 @@ async function main(): Promise<void> {
         run: () => {
           const tampered = fullRaw.replace('"zero_prngs": true', '"zero_prngs": false')
           assertMutantRejected(() => verifyPayloadSha256Ts(tampered, full.payload_sha256), 'M12')
+        },
+      },
+      {
+        id: 'M13',
+        name: 'corrupt-s-parameter-uv-pole-cancellation',
+        description: 'Perturbing Delta S_top T_3^2 trace by +0.02 breaks exact 1/eps UV-pole cancellation',
+        run: () => {
+          const bad = evalTopPartnerLoopTs(6919, 2249, 2 * p1.f_q3_c7_24, 2 * p1.f_u3_c5_24, 2.0, 0, 0.02)
+          assertMutantRejected(() => bad.sUvPoleResidual < 1e-6, 'M13')
+        },
+      },
+      {
+        id: 'M14',
+        name: 'downgrade-ir-gauge-ratio-from-sqrt2L-to-sqrtLover2',
+        description: 'Replacing exact f_{Z_R}(z_IR)/f_Z(z_IR) = sqrt(2 L) with sqrt(L/2) breaks 1_N sigma_SI match by 16x',
+        run: () => {
+          const r = full.part2_flavor_alignment_and_neutral_lzp.neutral_lzp_scenarios.find(
+            (s) => s.scenario_id === 'sterile_1N_su2R_zprime_funnel_at_l32_nkk2_6p52_tev',
+          )!
+          const phi = 0.5 * (1 + Math.sqrt(5))
+          const l32 = 32 * Math.log(phi * phi)
+          const mZpGev = KK_XY_ROOT_MP * r.m_kk_scenario_tev * 1e3
+          const bad = singlet1NCosmoTs(r.c_lzp, r.bessel_root_x1_lzp, r.m_lzp_tev * 1e3, mZpGev, l32, Math.sqrt(0.5 * l32))
+          assertMutantRejected(() => Math.abs(bad.sigmaSiCm2 - r.sigma_si_xenon_cm2) / r.sigma_si_xenon_cm2 < 1e-3, 'M14')
         },
       },
     ]

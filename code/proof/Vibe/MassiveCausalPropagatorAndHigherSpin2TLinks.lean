@@ -727,15 +727,15 @@ private theorem d32_2t_semidirect_conjugation :
   have hHi : d32H2T * d32Qi = d32Qj * d32H2T := by
     ext i j; fin_cases i <;> fin_cases j <;>
       (simp [d32H2T, d32Qi, d32Qj, Matrix.mul_apply, Fin.sum_univ_four];
-       try ring)
+       ring_nf; simp only [Complex.I_sq]; ring)
   have hHj : d32H2T * d32Qj = d32Qk * d32H2T := by
     ext i j; fin_cases i <;> fin_cases j <;>
       (simp [d32H2T, d32Qj, d32Qk, Matrix.mul_apply, Fin.sum_univ_four];
-       try (ring_nf; try simp only [Complex.I_sq]; ring))
+       ring)
   have hHk : d32H2T * d32Qk = d32Qi * d32H2T := by
     ext i j; fin_cases i <;> fin_cases j <;>
       (simp [d32H2T, d32Qk, d32Qi, Matrix.mul_apply, Fin.sum_univ_four];
-       try (ring_nf; try simp only [Complex.I_sq]; ring))
+       ring_nf; simp only [Complex.I_sq]; ring)
   refine ⟨?_, ?_, ?_⟩
   · rw [hHi, Matrix.mul_assoc, hH2T_ur, Matrix.mul_one]
   · rw [hHj, Matrix.mul_assoc, hH2T_ur, Matrix.mul_one]

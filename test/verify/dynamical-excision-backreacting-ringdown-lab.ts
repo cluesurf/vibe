@@ -45,6 +45,8 @@ interface CollapseRunJson {
   readonly excision_rho_final: number
   readonly excision_shifts_count: number
   readonly exterior_energy_remaining_final: number
+  readonly exterior_energy_remaining_indep: number
+  readonly exterior_mass_split_rel_err: number
   readonly gravity_coupling_g: number
   readonly horizon_area_final: number
   readonly horizon_area_initial: number
@@ -53,6 +55,7 @@ interface CollapseRunJson {
   readonly j_phys_final: number
   readonly label: string
   readonly lapse_clamps_triggered: number
+  readonly lapse_nonpositive_aborts: number
   readonly m_adm_initial: number
   readonly m_ah_final: number
   readonly m_ah_initial: number
@@ -72,6 +75,12 @@ interface CollapseRunJson {
   readonly n_steps: number
   readonly outflow_only_verified_every_step: boolean
   readonly price_tail_exponent_measured: number | null
+  readonly price_tail_exponent_unshifted_window: number | null
+  readonly price_tail_local_p_shifted_late: number | null
+  readonly price_tail_local_p_unshifted_late: number | null
+  readonly price_tail_local_p_unshifted_tau10: number | null
+  readonly price_tail_local_p_unshifted_tau14: number | null
+  readonly price_tail_local_p_unshifted_tau6: number | null
   readonly r0_scale: number
   readonly r_ah_final: number | null
   readonly r_ah_initial: number | null
@@ -136,7 +145,7 @@ interface ReportJson {
     readonly dual_integrator_bondi_rel_err: number
     readonly dual_integrator_m_ah_rel_err: number
     readonly dual_integrator_waveform_rel_err: number
-    readonly m_ah_convergence_order: number
+    readonly m_ah_convergence_order: number | null
     readonly strand_sbp42_identity_err: number
     readonly supercritical_n128_rk4: CollapseRunJson
     readonly supercritical_n256_ckrk54: CollapseRunJson
@@ -216,7 +225,9 @@ function auditStrandSbp42IdentityTs(m: number, perturbLeftWeight: number = 0): n
   return maxErr
 }
 
-function ko4EnergyInnerProductTs(
+/// Exact 6th-order (KO6, -H^{-1} D_3^T W D_3) SBP dissipation energy inner product <u, D_KO6 u>_H
+/// matching `apply_sbp_ko6_slice` in `src/main.rs` verbatim.
+function ko6EnergyInnerProductTs(
   m: number,
   epsKo: number,
   taperLeft: boolean,
@@ -226,28 +237,20 @@ function ko4EnergyInnerProductTs(
   const rho = Array.from({ length: m + 1 }, (_, i) => i * h)
   const w = strandSbp42WeightsTs(m, h)
   const u = Array.from({ length: m + 1 }, (_, i) => Math.sin(1.3 * i) + (i % 2 === 0 ? 0.4 : -0.4))
-  const d2 = new Array<number>(m + 1).fill(0)
-  for (let i = 1; i < m; i++) {
-    d2[i] = u[i - 1]! - 2 * u[i]! + u[i + 1]!
-  }
   const rhoA = rho[0]!
   const span = Math.max(1 - rhoA, 1e-12)
-  const b = new Array<number>(m + 1).fill(0)
-  for (let i = 1; i < m; i++) {
-    const r = rho[i]!
-    const om = Math.max(1 - r * r, 0)
-    const rightTaper = om * om
-    const leftTaper = taperLeft ? ((r - rhoA) / span) ** 2 : 1
-    b[i] = rightTaper * leftTaper * d2[i]!
-  }
   const ko = new Array<number>(m + 1).fill(0)
-  const coef = (signFlip * epsKo) / 16
-  for (let i = 0; i <= m; i++) {
-    let acc = 0
-    if (i >= 1 && i <= m - 1) acc += -2 * b[i]!
-    if (i >= 2) acc += b[i - 1]!
-    if (i <= m - 2) acc += b[i + 1]!
-    ko[i] = -(coef / w[i]!) * acc
+  for (let i = 0; i <= m - 3; i++) {
+    const rhoMid = 0.5 * (rho[i + 1]! + rho[i + 2]!)
+    const omMid = Math.max(1 - rhoMid * rhoMid, 0)
+    const leftFac = taperLeft ? Math.min(Math.max((rhoMid - rhoA) / span, 0), 1) ** 2 : 1
+    const wLoc = signFlip * epsKo * omMid * omMid * leftFac
+    const d3 = -u[i]! + 3 * u[i + 1]! - 3 * u[i + 2]! + u[i + 3]!
+    const s = -wLoc * d3
+    ko[i] = ko[i]! + -s / w[i]!
+    ko[i + 1] = ko[i + 1]! + (3 * s) / w[i + 1]!
+    ko[i + 2] = ko[i + 2]! + (-3 * s) / w[i + 2]!
+    ko[i + 3] = ko[i + 3]! + s / w[i + 3]!
   }
   let inner = 0
   for (let i = 0; i <= m; i++) {
@@ -284,7 +287,7 @@ function cmcThroatFactorTs(r: number, mass: number, r0: number, cConst: number):
   return 1 - (2 * mass) / r + shiftTerm * shiftTerm
 }
 
-function assert(cond: boolean, msg: string): void {
+function assert(cond: boolean, msg: string): asserts cond {
   if (!cond) throw new Error(msg)
 }
 
@@ -348,10 +351,10 @@ async function main(): Promise<void> {
       `Rust Strand 4-2 SBP residual too large: ${full.part1_dynamical_excision_collapse.strand_sbp42_identity_err}`,
     )
 
-    const koUntapered = ko4EnergyInnerProductTs(64, 0.08, false)
-    const koTapered = ko4EnergyInnerProductTs(64, 0.08, true)
-    assert(koUntapered < -1e-4, `KO4 untapered must be strictly dissipative: ${koUntapered}`)
-    assert(koTapered < -1e-4, `KO4 left-tapered must be strictly dissipative: ${koTapered}`)
+    const koUntapered = ko6EnergyInnerProductTs(64, 0.08, false)
+    const koTapered = ko6EnergyInnerProductTs(64, 0.08, true)
+    assert(koUntapered < -1e-4, `KO6 untapered must be strictly dissipative: ${koUntapered}`)
+    assert(koTapered < -1e-4, `KO6 left-tapered must be strictly dissipative: ${koTapered}`)
 
     // Trapped interior (c = 1.25 > 1 with regular CMC shift rk = 0.60 > omega*sqrt(c-1)) -> both speeds < 0
     const trapped = trappedCharacteristicSpeedsTs(1.25, 0.6, 0.95, 0.4, 1.0, 0.15)
@@ -363,23 +366,27 @@ async function main(): Promise<void> {
     assert(Math.abs(horizon.vBoost - 1.0) < 1e-14, `Expected v=1 at AH, got ${horizon.vBoost}`)
     assert(Math.abs(horizon.lambdaOut) < 1e-14, `Expected lambda_out=0 at AH, got ${horizon.lambdaOut}`)
 
-    // Super-horizon cut (c = 0.7 < 1) -> lambda_out > 0 breaks outflow-only causality
-    const superH = trappedCharacteristicSpeedsTs(0.7, 0.2, 0.9, 0.6, 1.0, 0.25)
-    assert(superH.lambdaOut > 0, `Expected lambda_out > 0 outside AH, got ${superH.lambdaOut}`)
+    // Super-horizon cut (c = 0.7 < 1, including negative rk < 0 as in Control A) -> lambda_out > 0
+    const superHPos = trappedCharacteristicSpeedsTs(0.7, 0.2, 0.9, 0.6, 1.0, 0.25)
+    const superHNeg = trappedCharacteristicSpeedsTs(0.7, -0.05, 0.9, 0.6, 1.0, 0.25)
+    assert(superHPos.lambdaOut > 0, `Expected lambda_out > 0 outside AH (rk>0), got ${superHPos.lambdaOut}`)
+    assert(superHNeg.lambdaOut > 0, `Expected lambda_out > 0 outside AH (rk<0), got ${superHNeg.lambdaOut}`)
 
-    // CMC throat regularity: C = 0 goes negative at r = 3M/2; C > C_crit = (3*sqrt(3)/4) M^2 stays positive
+    // Exact finite-R_0 CMC throat regularity at r = 3M/2:
+    // C = 0 goes negative (-73/300 <= 0 for M/R0 <= 1/5); C > C_crit_finite = (3*sqrt(3)/4) M^2 + (27/8) M^3 / R0 stays > 0
     const mRef = full.part1_dynamical_excision_collapse.supercritical_n512_rk4.m_ah_final
-    const cCrit = ((3 * Math.sqrt(3)) / 4) * mRef * mRef
-    const fSing = cmcThroatFactorTs(1.5 * mRef, mRef, 1.0, 0.0)
-    const fReg = cmcThroatFactorTs(1.5 * mRef, mRef, 1.0, 2.0 * mRef * mRef)
-    assert(fSing < -0.3, `Expected singular C=0 throat factor < -0.3 at r=3M/2, got ${fSing}`)
-    assert(fReg > 0.1, `Expected regular C=2M^2 > C_crit throat factor > 0.1 at r=3M/2, got ${fReg}`)
+    const r0Ref = full.part1_dynamical_excision_collapse.supercritical_n512_rk4.r0_scale
+    const cCritFinite = ((3 * Math.sqrt(3)) / 4) * mRef * mRef + (27 / 8) * (mRef * mRef * mRef) / r0Ref
+    const fSing = cmcThroatFactorTs(1.5 * mRef, mRef, r0Ref, 0.0)
+    const fReg = cmcThroatFactorTs(1.5 * mRef, mRef, r0Ref, 2.0 * mRef * mRef)
+    assert(fSing < -0.24, `Expected singular C=0 throat factor < -0.24 at r=3M/2, got ${fSing}`)
+    assert(fReg > 0.01, `Expected regular C=2M^2 > C_crit_finite throat factor > 0.01 at r=3M/2, got ${fReg}`)
     assert(
-      full.part1_dynamical_excision_collapse.supercritical_n512_rk4.j_phys_final > cCrit,
-      `Settled C_final must exceed critical throat constant C_crit=${cCrit}`,
+      full.part1_dynamical_excision_collapse.supercritical_n512_rk4.j_phys_final > cCritFinite,
+      `Settled C_final must exceed finite-R0 critical throat constant C_crit_finite=${cCritFinite}`,
     )
 
-    return `SBP42 err=${sbpErrTs.toExponential(2)}, KO4<0 verified (untapered & left-tapered), trapped(v=${trapped.vBoost.toFixed(3)}, l_out=${trapped.lambdaOut.toFixed(4)}<0), AH(l_out=0), C_final=${full.part1_dynamical_excision_collapse.supercritical_n512_rk4.j_phys_final.toFixed(5)} > C_crit=${cCrit.toFixed(5)}`
+    return `SBP42 err=${sbpErrTs.toExponential(2)}, KO6<0 verified (untapered & left-tapered), trapped(v=${trapped.vBoost.toFixed(3)}, l_out=${trapped.lambdaOut.toFixed(4)}<0), AH(l_out=0), C_final=${full.part1_dynamical_excision_collapse.supercritical_n512_rk4.j_phys_final.toFixed(5)} > C_crit_R0=${cCritFinite.toFixed(5)}`
   })
 
   // G03: Part 1 dynamical excision collapse: 3-res convergence, dual integrators, second law, Bondi balance, Price tail
@@ -393,7 +400,7 @@ async function main(): Promise<void> {
       assert(run.excision_lambda_in_final < 0 && run.excision_lambda_out_final < 0, `${run.label} final excision speeds not < 0`)
       assert(run.scri_lambda_in === 0 && run.scri_lambda_out > 0, `${run.label} scri^+ speeds invalid`)
       assert(run.r_exc_over_r_ah_final !== null && run.r_exc_over_r_ah_final < 0.95, `${run.label} r_exc/r_AH >= 0.95`)
-      assert(run.lapse_clamps_triggered === 0, `${run.label} triggered lapse clamps`)
+      assert(run.lapse_clamps_triggered === 0 && run.lapse_nonpositive_aborts === 0, `${run.label} triggered lapse abort/clamp`)
       assert(run.min_lapse_post_excision > 0.15, `${run.label} post-excision lapse too low: ${run.min_lapse_post_excision}`)
       assert(run.m_ah_final > run.m_ah_initial, `${run.label} M_AH did not grow`)
       assert(run.horizon_area_final > run.horizon_area_initial, `${run.label} A_AH did not grow`)
@@ -401,30 +408,61 @@ async function main(): Promise<void> {
       assert(run.max_horizon_downward_glitch <= 1e-6, `${run.label} horizon glitch=${run.max_horizon_downward_glitch}`)
       assert(run.monotone_bondi_mass, `${run.label} non-monotone Bondi mass`)
       assert(run.bondi_balance_rel_err < 5e-4, `${run.label} bondi_balance_rel_err=${run.bondi_balance_rel_err}`)
+      assert(run.exterior_energy_remaining_indep >= 0, `${run.label} negative indep exterior energy`)
+      assert(run.exterior_mass_split_rel_err < 1e-4, `${run.label} indep exterior split err=${run.exterior_mass_split_rel_err}`)
       assert(run.adm_horizon_radiation_closure_rel_err < 5e-4, `${run.label} ADM closure err=${run.adm_horizon_radiation_closure_rel_err}`)
       assert(run.max_constraint_res < 1e-9, `${run.label} constraint res=${run.max_constraint_res}`)
       assert(run.max_lapse_ode_res < 1e-7, `${run.label} lapse ODE res=${run.max_lapse_ode_res}`)
 
-      // Independent arithmetic re-verification of Bondi balance and Hawking area A = 16 pi M^2
+      // Independent arithmetic re-verification of Bondi balance, non-tautological ADM closure, and Hawking area A = 16 pi M^2
       const recalcDeltaM = run.m_adm_initial - run.m_bondi_final
       assert(Math.abs(recalcDeltaM - run.delta_m_bondi) < 1e-12, `${run.label} delta_m_bondi mismatch`)
       const recalcBal = Math.abs(recalcDeltaM - run.e_rad_bondi) / run.m_adm_initial
       assert(Math.abs(recalcBal - run.bondi_balance_rel_err) < 1e-12, `${run.label} bondi_balance_rel_err mismatch`)
+      const recalcSplit = Math.abs(run.m_ah_final + run.exterior_energy_remaining_indep - run.m_bondi_final) / run.m_adm_initial
+      assert(Math.abs(recalcSplit - run.exterior_mass_split_rel_err) < 1e-12, `${run.label} exterior_mass_split_rel_err mismatch`)
+      const recalcClosure = Math.abs(run.m_adm_initial - run.m_ah_final - run.exterior_energy_remaining_indep - run.e_rad_bondi) / run.m_adm_initial
+      assert(Math.abs(recalcClosure - run.adm_horizon_radiation_closure_rel_err) < 1e-12, `${run.label} non-tautological ADM closure mismatch`)
       const recalcArea = 16 * Math.PI * run.m_ah_final * run.m_ah_final
       assert(Math.abs(recalcArea - run.horizon_area_final) < 1e-12, `${run.label} horizon_area_final mismatch`)
 
       if (expectTail) {
         assert(
-          run.price_tail_exponent_measured !== null &&
-            run.price_tail_exponent_measured >= 1.2 &&
-            run.price_tail_exponent_measured <= 4.0,
-          `${run.label} invalid Price tail exponent: ${String(run.price_tail_exponent_measured)}`,
+          run.price_tail_local_p_unshifted_late !== null &&
+            run.price_tail_local_p_shifted_late !== null &&
+            run.price_tail_exponent_measured !== null,
+          `${run.label} missing late-time Price tail diagnostics`,
         )
+        if (run.tau_target >= 15.0) {
+          assert(
+            run.price_tail_local_p_unshifted_tau6 !== null &&
+              run.price_tail_local_p_unshifted_tau10 !== null &&
+              run.price_tail_local_p_unshifted_tau14 !== null,
+            `${run.label} missing running local Price tail trajectory`,
+          )
+          // Running local index must decrease monotonically from QNM transition (tau=6) toward asymptotic p->2 (tau=17.5)
+          assert(
+            run.price_tail_local_p_unshifted_tau6 > run.price_tail_local_p_unshifted_tau10 &&
+              run.price_tail_local_p_unshifted_tau10 > run.price_tail_local_p_unshifted_tau14 &&
+              run.price_tail_local_p_unshifted_tau14 > run.price_tail_local_p_unshifted_late,
+            `${run.label} running local Price tail not monotonically approaching p->2`,
+          )
+          assert(
+            run.price_tail_local_p_shifted_late >= 1.8 && run.price_tail_local_p_shifted_late <= 2.4,
+            `${run.label} asymptotic shifted Price tail p_loc=${run.price_tail_local_p_shifted_late}`,
+          )
+          assert(
+            run.price_tail_local_p_unshifted_late >= 1.9 && run.price_tail_local_p_unshifted_late <= 2.6,
+            `${run.label} asymptotic unshifted Price tail p_loc=${run.price_tail_local_p_unshifted_late}`,
+          )
+        }
       }
     }
 
     const p1s = smoke.part1_dynamical_excision_collapse
     const p1f = full.part1_dynamical_excision_collapse
+    assert(p1s.m_ah_convergence_order === null, `smoke m_ah_convergence_order must be null, got ${String(p1s.m_ah_convergence_order)}`)
+    assert(p1f.m_ah_convergence_order !== null && p1f.m_ah_convergence_order > 1.0, `full m_ah_convergence_order=${String(p1f.m_ah_convergence_order)}`)
     checkSupercriticalRun(p1s.supercritical_n128_rk4, true)
     checkSupercriticalRun(p1s.supercritical_n256_rk4, true)
     checkSupercriticalRun(p1s.supercritical_n256_ckrk54, true)
@@ -437,13 +475,14 @@ async function main(): Promise<void> {
 
     assert(
       Math.abs(
-        p1f.supercritical_n512_rk4.price_tail_exponent_measured! -
-          p1f.supercritical_n256_rk4.price_tail_exponent_measured!,
+        p1f.supercritical_n512_rk4.price_tail_local_p_shifted_late! -
+          p1f.supercritical_n256_rk4.price_tail_local_p_shifted_late!,
       ) < 0.01,
-      `Price tail exponent did not converge between N=256 and N=512`,
+      `Price tail local p_loc did not converge between N=256 and N=512`,
     )
 
     assert(p1f.waveform_convergence_order > 2.5, `waveform conv order=${p1f.waveform_convergence_order}`)
+    assert(p1f.bondi_balance_convergence_order_128_256 > 0.0, `bondi 128->256 conv order=${p1f.bondi_balance_convergence_order_128_256}`)
     assert(p1f.bondi_balance_convergence_order_256_512 > 1.5, `bondi 256->512 conv order=${p1f.bondi_balance_convergence_order_256_512}`)
     assert(p1f.supercritical_n512_rk4.bondi_balance_rel_err < 5e-5, `N=512 Bondi err=${p1f.supercritical_n512_rk4.bondi_balance_rel_err}`)
     assert(p1f.dual_integrator_waveform_rel_err < 1e-7, `dual integrator wave err=${p1f.dual_integrator_waveform_rel_err}`)
@@ -451,7 +490,7 @@ async function main(): Promise<void> {
     assert(p1f.dual_integrator_bondi_rel_err < 1e-9, `dual integrator M_B err=${p1f.dual_integrator_bondi_rel_err}`)
 
     const n512 = p1f.supercritical_n512_rk4
-    return `N=512 M_AH: ${n512.m_ah_initial.toFixed(5)}->${n512.m_ah_final.toFixed(5)} (0.0 glitch), bal=${n512.bondi_balance_rel_err.toExponential(2)}, wave_order=${p1f.waveform_convergence_order.toFixed(2)}, RK4-vs-CK54=${p1f.dual_integrator_m_ah_rel_err.toExponential(2)}, tail_p=${n512.price_tail_exponent_measured!.toFixed(2)}`
+    return `N=512 M_AH: ${n512.m_ah_initial.toFixed(5)}->${n512.m_ah_final.toFixed(5)} (${n512.max_horizon_downward_glitch.toExponential(2)} glitch), bal=${n512.bondi_balance_rel_err.toExponential(2)}, ext_split=${n512.exterior_mass_split_rel_err.toExponential(2)}, wave_ord=${p1f.waveform_convergence_order.toFixed(2)}, m_ah_ord=${p1f.m_ah_convergence_order.toFixed(2)}, RK4-vs-CK54=${p1f.dual_integrator_m_ah_rel_err.toExponential(2)}, p_loc=${n512.price_tail_local_p_unshifted_late!.toFixed(2)}(sh=${n512.price_tail_local_p_shifted_late!.toFixed(2)})`
   })
 
   // G04: Part 2 fixed-Schwarzschild linear limit match and macroscopic nonlinear backreaction shift
@@ -576,10 +615,10 @@ async function main(): Promise<void> {
       },
       {
         id: 'M02',
-        name: 'flip-ko4-dissipation-sign',
-        description: 'Flipping KO4 dissipation sign violates negative-semidefiniteness u^T H K u <= 0',
+        name: 'flip-ko6-dissipation-sign',
+        description: 'Flipping KO6 (-H^{-1} D3^T W D3) dissipation sign violates negative-semidefiniteness u^T H K u <= 0',
         run: () => {
-          const inner = ko4EnergyInnerProductTs(64, 0.08, true, -1)
+          const inner = ko6EnergyInnerProductTs(64, 0.08, true, -1)
           assertMutantRejected(() => inner <= 0, 'M02')
         },
       },

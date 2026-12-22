@@ -229,10 +229,11 @@ fn strand_sbp42_weights(n: usize, h: f64) -> Vec<f64> {
     w
 }
 
-/// Negative-semidefinite SBP Kreiss-Oliger dissipation weighted by (1 - rho_mid^2)^2 >= 0
-/// (and smoothly tapered at the left excision boundary when excised), guaranteeing
-/// <u, D_KO u>_H <= 0 while preserving 4th-order accuracy at both scri^+ and the excision cut.
-fn apply_sbp_ko4_slice(
+/// Negative-semidefinite 6th-order (KO6, -H^{-1} D_3^T W D_3) SBP Kreiss-Oliger dissipation
+/// weighted by (1 - rho_mid^2)^2 >= 0 (and smoothly tapered at the left excision boundary when
+/// excised), guaranteeing <u, D_KO6 u>_H <= 0 while preserving 4th-order accuracy at both scri^+
+/// and the excision cut.
+fn apply_sbp_ko6_slice(
     u: &[f64],
     rho: &[f64],
     w_h: &[f64],
@@ -1123,7 +1124,7 @@ fn eval_ekg_rhs_active(
                 * sc.d_psi[i];
     }
     apply_strand_sbp42_d1(&sc.flux_a[i_a..=n], h, &mut sc.d_flux_a[i_a..=n]);
-    apply_sbp_ko4_slice(
+    apply_sbp_ko6_slice(
         &psi[i_a..=n],
         &sc.rho[i_a..=n],
         &sc.w_h_act,
@@ -1131,7 +1132,7 @@ fn eval_ekg_rhs_active(
         i_a > 0,
         &mut sc.ko_psi[i_a..=n],
     );
-    apply_sbp_ko4_slice(
+    apply_sbp_ko6_slice(
         &q_mom[i_a..=n],
         &sc.rho[i_a..=n],
         &sc.w_h_act,
@@ -1180,11 +1181,14 @@ fn eval_ekg_rhs_active(
         }
     }
 
-    // 5. Exact boundary metric ODEs (m_exc, J_phys_exc) when excised (i_a > 0)
+    // 5. Exact SBP-flux-consistent boundary metric ODEs (m_exc, J_phys_exc) when excised (i_a > 0)
     let (rhs_m_exc, rhs_j_phys_exc) = if i_a > 0 && state_valid {
         let r = sc.rho[i_a];
         let om = sc.omega[i_a];
+        let op2_a = 1.0 + r * r;
         let u_a = 1.0 / sc.tilde_a[i_a];
+        // Use the exact same SBP boundary values (sc.h_rad[i_a], sc.tilde_phi[i_a]) that enter
+        // sc.flux_a[i_a] so the discrete boundary mass flux cancels identically across i_a!
         let rhs_m = sc.tilde_alpha[i_a]
             * u_a
             * sc.h_rad[i_a]
@@ -1197,12 +1201,11 @@ fn eval_ekg_rhs_active(
             alpha_5[j] = sc.tilde_alpha[idx] / sc.omega[idx];
         }
         let r_phys_a = r0 * r / om;
-        let dr_drho = r0 * (1.0 + r * r) / (om * om);
+        let dr_drho = r0 * op2_a / (om * om);
         let d_r_alpha = d1_left_o4(&alpha_5, h) / dr_drho;
         let kth_a = sc.r_k[i_a] / (om * r_phys_a);
         let a_a = om * sc.tilde_a[i_a];
         let alpha_a = alpha_5[0];
-        let op2_a = 1.0 + r * r;
         let tp2_a = sc.tilde_phi[i_a] * sc.tilde_phi[i_a];
         let q_src_a = 0.5 * r0 * op2_a * (sc.h_rad[i_a] * sc.h_rad[i_a] + r0 * r0 * r * r * tp2_a);
         let d_r_m_a = (q_src_a - sc.p_ode[i_a] * sc.m_mass[i_a]) / dr_drho;
@@ -1312,6 +1315,8 @@ struct CollapseRunSummary {
     monotone_horizon_mass_second_law: bool,
     max_horizon_downward_glitch: f64,
     exterior_energy_remaining_final: f64,
+    exterior_energy_remaining_indep: f64,
+    exterior_mass_split_rel_err: f64,
     adm_horizon_radiation_closure_rel_err: f64,
     excision_activated: bool,
     excision_shifts_count: usize,
@@ -1329,12 +1334,19 @@ struct CollapseRunSummary {
     min_lapse_rescaled: f64,
     min_lapse_post_excision: f64,
     lapse_clamps_triggered: usize,
+    lapse_nonpositive_aborts: usize,
     max_constraint_res: f64,
     max_lapse_ode_res: f64,
     scri_peak_abs_psi: f64,
     scri_late_abs_psi: f64,
     scri_ringdown_decay_ratio: f64,
     price_tail_exponent_measured: Option<f64>,
+    price_tail_exponent_unshifted_window: Option<f64>,
+    price_tail_local_p_unshifted_tau6: Option<f64>,
+    price_tail_local_p_unshifted_tau10: Option<f64>,
+    price_tail_local_p_unshifted_tau14: Option<f64>,
+    price_tail_local_p_unshifted_late: Option<f64>,
+    price_tail_local_p_shifted_late: Option<f64>,
 }
 
 impl CollapseRunSummary {
@@ -1353,6 +1365,8 @@ impl CollapseRunSummary {
             ("excision_rho_final", JsonVal::Float(self.excision_rho_final)),
             ("excision_shifts_count", JsonVal::UInt(self.excision_shifts_count)),
             ("exterior_energy_remaining_final", JsonVal::Float(self.exterior_energy_remaining_final)),
+            ("exterior_energy_remaining_indep", JsonVal::Float(self.exterior_energy_remaining_indep)),
+            ("exterior_mass_split_rel_err", JsonVal::Float(self.exterior_mass_split_rel_err)),
             ("gravity_coupling_g", JsonVal::Float(self.gravity_coupling_g)),
             ("horizon_area_final", JsonVal::Float(self.horizon_area_final)),
             ("horizon_area_initial", JsonVal::Float(self.horizon_area_initial)),
@@ -1361,6 +1375,7 @@ impl CollapseRunSummary {
             ("j_phys_final", JsonVal::Float(self.j_phys_final)),
             ("label", JsonVal::Str(self.label.clone())),
             ("lapse_clamps_triggered", JsonVal::UInt(self.lapse_clamps_triggered)),
+            ("lapse_nonpositive_aborts", JsonVal::UInt(self.lapse_nonpositive_aborts)),
             ("m_adm_initial", JsonVal::Float(self.m_adm_initial)),
             ("m_ah_final", JsonVal::Float(self.m_ah_final)),
             ("m_ah_initial", JsonVal::Float(self.m_ah_initial)),
@@ -1380,6 +1395,12 @@ impl CollapseRunSummary {
             ("n_steps", JsonVal::UInt(self.n_steps)),
             ("outflow_only_verified_every_step", JsonVal::Bool(self.outflow_only_verified_every_step)),
             ("price_tail_exponent_measured", opt_f64_json(self.price_tail_exponent_measured)),
+            ("price_tail_exponent_unshifted_window", opt_f64_json(self.price_tail_exponent_unshifted_window)),
+            ("price_tail_local_p_shifted_late", opt_f64_json(self.price_tail_local_p_shifted_late)),
+            ("price_tail_local_p_unshifted_late", opt_f64_json(self.price_tail_local_p_unshifted_late)),
+            ("price_tail_local_p_unshifted_tau10", opt_f64_json(self.price_tail_local_p_unshifted_tau10)),
+            ("price_tail_local_p_unshifted_tau14", opt_f64_json(self.price_tail_local_p_unshifted_tau14)),
+            ("price_tail_local_p_unshifted_tau6", opt_f64_json(self.price_tail_local_p_unshifted_tau6)),
             ("r0_scale", JsonVal::Float(self.r0_scale)),
             ("r_ah_final", opt_f64_json(self.r_ah_final)),
             ("r_ah_initial", opt_f64_json(self.r_ah_initial)),
@@ -1396,6 +1417,101 @@ impl CollapseRunSummary {
             ("terminated_early", JsonVal::Bool(self.terminated_early)),
         ])
     }
+}
+
+/// Independent direct radial quadrature of the Misner-Sharp energy density
+/// `dm/drho = Q_src(rho) - P_ode(rho) * m(rho)` from `rho_AH` (or `rho = 0` when no AH exists)
+/// out to `scri^+` (`rho = 1`), completely independent of the integrating-factor subtraction
+/// `M_B(tau_end) - M_AH(tau_end)`.
+fn compute_independent_exterior_energy(
+    sc: &EkgScratch,
+    i_a: usize,
+    r_ah_opt: Option<f64>,
+) -> f64 {
+    let n = sc.n;
+    let h = sc.h;
+    let r0 = sc.r0;
+    let mut dm_drho = vec![0.0_f64; n + 1];
+    for i in i_a..=n {
+        let r = sc.rho[i];
+        let op2 = 1.0 + r * r;
+        let tp2 = sc.tilde_phi[i] * sc.tilde_phi[i];
+        let hr = sc.h_rad[i];
+        let q_src = 0.5 * r0 * op2 * (hr * hr + r0 * r0 * r * r * tp2);
+        dm_drho[i] = q_src - sc.p_ode[i] * sc.m_mass[i];
+    }
+
+    let (i_start, frac) = if let Some(r_ah) = r_ah_opt {
+        // Invert r_ah = r0 * rho / (1 - rho^2) => rho = (-r0 + sqrt(r0^2 + 4 r_ah^2)) / (2 r_ah)
+        let rho_ah = if r_ah > 1e-15 {
+            (-r0 + (r0 * r0 + 4.0 * r_ah * r_ah).sqrt()) / (2.0 * r_ah)
+        } else {
+            0.0
+        };
+        let pos = (rho_ah / h).clamp(i_a as f64, (n - 1) as f64);
+        let idx = (pos.floor() as usize).clamp(i_a, n - 1);
+        (idx, (pos - (idx as f64)).clamp(0.0, 1.0))
+    } else {
+        (0usize, 0.0_f64)
+    };
+
+    // Partial sub-interval [rho_ah, rho[i_start + 1]] via trapezoidal rule
+    let f_ah = dm_drho[i_start] + frac * (dm_drho[i_start + 1] - dm_drho[i_start]);
+    let mut acc = 0.5 * (1.0 - frac) * h * (f_ah + dm_drho[i_start + 1]);
+
+    // Independent composite Simpson's 1/3 rule on [i_start + 1 ..= n] (plus 3/8 or trap on tail)
+    let start_full = i_start + 1;
+    let rem_intervals = n - start_full;
+    if rem_intervals >= 2 {
+        let even_end = if rem_intervals % 2 == 0 { n } else { n - 1 };
+        let mut s_sum = dm_drho[start_full] + dm_drho[even_end];
+        for i in (start_full + 1)..even_end {
+            let wt = if (i - start_full) % 2 == 1 { 4.0 } else { 2.0 };
+            s_sum += wt * dm_drho[i];
+        }
+        acc += (h / 3.0) * s_sum;
+        if even_end < n {
+            acc += 0.5 * h * (dm_drho[n - 1] + dm_drho[n]);
+        }
+    } else if rem_intervals == 1 {
+        acc += 0.5 * h * (dm_drho[start_full] + dm_drho[n]);
+    }
+    acc.max(0.0)
+}
+
+/// Running local power-law decay index `p_loc(tau) = -(tau - origin) * (d psi / d tau) / psi`
+/// evaluated via 4th-order central finite difference on the uniformly sampled `scri^+` trace.
+fn extract_local_price_tail_index(
+    trace: &[(f64, f64)],
+    tau_origin: f64,
+    tau_eval: f64,
+) -> Option<f64> {
+    if trace.len() < 6 {
+        return None;
+    }
+    let mut best_idx = None;
+    let mut best_dist = f64::INFINITY;
+    for (idx, &(t, _)) in trace.iter().enumerate() {
+        if idx >= 2 && idx + 2 < trace.len() {
+            let d = (t - tau_eval).abs();
+            if d < best_dist {
+                best_dist = d;
+                best_idx = Some(idx);
+            }
+        }
+    }
+    let idx = best_idx?;
+    let (t, y) = trace[idx];
+    if best_dist > 0.1 || t <= tau_origin + 0.5 || y.abs() < 1e-13 {
+        return None;
+    }
+    let dt = trace[idx + 1].0 - trace[idx].0;
+    if dt <= 1e-12 {
+        return None;
+    }
+    let dy_dt = (trace[idx - 2].1 - 8.0 * trace[idx - 1].1 + 8.0 * trace[idx + 1].1 - trace[idx + 2].1)
+        / (12.0 * dt);
+    Some(-(t - tau_origin) * dy_dt / y)
 }
 
 fn extract_price_tail_exponent_shifted(
@@ -1463,7 +1579,7 @@ fn run_dynamical_excision_collapse(
 
     let eps_ko = 0.08;
     let scale = (n_grid / 128).max(1);
-    let base_steps_per_unit = 640usize; // dt = 1/640 at N=128 (~0.20 * h), exact aligned sampling across 128/256/512!
+    let base_steps_per_unit = 320usize; // dt = 1/320 at N=128 (~0.40 * h), exact aligned sampling across 128/256/512!
     let n_steps_total = ((tau_target * (base_steps_per_unit as f64)).round() as usize) * scale;
     let dt = tau_target / (n_steps_total as f64);
 
@@ -1539,9 +1655,10 @@ fn run_dynamical_excision_collapse(
     let mut exc_shifts = 0usize;
     let mut max_exc_speed = f64::NEG_INFINITY;
     let mut outflow_ok_all = true;
+    let mut lapse_nonpositive_aborts = 0usize;
 
     let sample_stride = (base_steps_per_unit / 40) * scale; // 40 exact aligned samples per unit tau!
-    let mut scri_trace: Vec<(f64, f64)> = Vec::with_capacity(400);
+    let mut scri_trace: Vec<(f64, f64)> = Vec::with_capacity(800);
     scri_trace.push((0.0, psi[n]));
     let mut peak_scri = psi[n].abs();
 
@@ -1549,6 +1666,9 @@ fn run_dynamical_excision_collapse(
     for step in 0..n_steps_total {
         // FSAL reuse: d_cur and (kp1, kq1) already hold the exact RHS and diagnostics at (psi, q_mom)
         if !d_cur.state_valid {
+            if sc.tilde_alpha[i_a..=n].iter().any(|&a| !a.is_finite() || a <= 0.0) {
+                lapse_nonpositive_aborts += 1;
+            }
             terminated_early = true;
             break;
         }
@@ -1562,9 +1682,10 @@ fn run_dynamical_excision_collapse(
             }
             r_ah_last = Some(r_ah_val);
             m_ah_last = d_cur.m_ah;
-            if excision_enabled {
-                // Coarse-aligned dynamical excision (rho_exc = k_coarse / 128) so N=128, 256, 512
-                // track the EXACT same physical excision radius r_exc(tau) < r_AH(tau)!
+            // Synchronized coarse-aligned dynamical excision: evaluate shifts only on shared
+            // coarse timestamps (step % scale == 0) once the horizon is established (cur_tau >= 1.575)
+            // so N = 128, 256, 512 activate the exact same physical excision radius at the same tau!
+            if excision_enabled && step % scale == 0 && (i_a > 0 || cur_tau >= 1.575 - 1e-9) {
                 let k_cur = i_a / scale;
                 let mut best_k = k_cur;
                 let ratio_lim = if i_a == 0 { 0.92 } else { 0.87 };
@@ -1607,6 +1728,9 @@ fn run_dynamical_excision_collapse(
                         &mut kq1,
                     );
                     if !d_cur.state_valid {
+                        if sc.tilde_alpha[i_a..=n].iter().any(|&a| !a.is_finite() || a <= 0.0) {
+                            lapse_nonpositive_aborts += 1;
+                        }
                         terminated_early = true;
                         break;
                     }
@@ -1848,8 +1972,15 @@ fn run_dynamical_excision_collapse(
     let delta_m = m0 - m_final;
     let bal_err = (delta_m - e_rad).abs() / m0.max(1e-30);
     let m_ah_f = if ah_formed { m_ah_last } else { 0.0 };
-    let ext_rem = (m_final - m_ah_f).max(0.0);
-    let closure_err = (m0 - m_ah_f - ext_rem - e_rad).abs() / m0.max(1e-30);
+    let ext_rem_sub = (m_final - m_ah_f).max(0.0);
+    // Independent radial quadrature of exterior Misner-Sharp energy density (non-tautological!)
+    let ext_rem_indep = if d_fin.state_valid {
+        compute_independent_exterior_energy(&sc, i_a, if ah_formed { r_ah_last } else { None })
+    } else {
+        ext_rem_sub
+    };
+    let ext_split_err = (m_ah_f + ext_rem_indep - m_final).abs() / m0.max(1e-30);
+    let closure_err = (m0 - m_ah_f - ext_rem_indep - e_rad).abs() / m0.max(1e-30);
     let r_exc_final = if i_a > 0 {
         r0 * sc.rho[i_a] / sc.omega[i_a]
     } else {
@@ -1863,20 +1994,33 @@ fn run_dynamical_excision_collapse(
     let scri_late = psi[n].abs();
     let decay_ratio = scri_late / peak_scri.max(1e-30);
 
-    // Measure late-time scri^+ l=0 Price tail exponent (shifted by tau_AH) when settled past tau_AH + 2.5
-    let price_tail = if let Some(t_ah) = tau_ah {
+    // Measure late-time scri^+ l=0 Price tail via both unshifted running local index
+    // p_loc(tau) = -tau * (d psi / d tau) / psi and late-window fits (unshifted and shifted by tau_AH)
+    let (
+        price_tail_shifted_win,
+        price_tail_unshifted_win,
+        p_loc_tau6,
+        p_loc_tau10,
+        p_loc_tau14,
+        p_loc_unshifted_late,
+        p_loc_shifted_late,
+    ) = if let Some(t_ah) = tau_ah {
         if !terminated_early && cur_tau >= t_ah + 2.5 {
-            extract_price_tail_exponent_shifted(
-                &scri_trace,
-                t_ah,
-                t_ah + 0.65 * (cur_tau - t_ah),
-                cur_tau,
-            )
+            let win_lo = (0.75 * cur_tau).max(t_ah + 2.0);
+            let p_sh = extract_price_tail_exponent_shifted(&scri_trace, t_ah, win_lo, cur_tau);
+            let p_un = extract_price_tail_exponent_shifted(&scri_trace, 0.0, win_lo, cur_tau);
+            let p6 = if cur_tau >= 6.2 { extract_local_price_tail_index(&scri_trace, 0.0, 6.0) } else { None };
+            let p10 = if cur_tau >= 10.2 { extract_local_price_tail_index(&scri_trace, 0.0, 10.0) } else { None };
+            let p14 = if cur_tau >= 14.2 { extract_local_price_tail_index(&scri_trace, 0.0, 14.0) } else { None };
+            let t_eval = cur_tau - 0.5;
+            let p_late_un = extract_local_price_tail_index(&scri_trace, 0.0, t_eval);
+            let p_late_sh = extract_local_price_tail_index(&scri_trace, t_ah, t_eval);
+            (p_sh, p_un, p6, p10, p14, p_late_un, p_late_sh)
         } else {
-            None
+            (None, None, None, None, None, None, None)
         }
     } else {
-        None
+        (None, None, None, None, None, None, None)
     };
 
     let summary = CollapseRunSummary {
@@ -1915,7 +2059,9 @@ fn run_dynamical_excision_collapse(
             && m_ah_f > m_ah_init
             && max_ah_down_glitch <= 2e-4 * m_ah_f.max(1e-12),
         max_horizon_downward_glitch: max_ah_down_glitch,
-        exterior_energy_remaining_final: ext_rem,
+        exterior_energy_remaining_final: ext_rem_sub,
+        exterior_energy_remaining_indep: ext_rem_indep,
+        exterior_mass_split_rel_err: ext_split_err,
         adm_horizon_radiation_closure_rel_err: closure_err,
         excision_activated: i_a > 0,
         excision_shifts_count: exc_shifts,
@@ -1936,13 +2082,20 @@ fn run_dynamical_excision_collapse(
         } else {
             min_lapse
         },
-        lapse_clamps_triggered: 0,
+        lapse_clamps_triggered: lapse_nonpositive_aborts,
+        lapse_nonpositive_aborts,
         max_constraint_res: max_c_res,
         max_lapse_ode_res: max_l_res,
         scri_peak_abs_psi: peak_scri,
         scri_late_abs_psi: scri_late,
         scri_ringdown_decay_ratio: decay_ratio,
-        price_tail_exponent_measured: price_tail,
+        price_tail_exponent_measured: price_tail_shifted_win,
+        price_tail_exponent_unshifted_window: price_tail_unshifted_win,
+        price_tail_local_p_unshifted_tau6: p_loc_tau6,
+        price_tail_local_p_unshifted_tau10: p_loc_tau10,
+        price_tail_local_p_unshifted_tau14: p_loc_tau14,
+        price_tail_local_p_unshifted_late: p_loc_unshifted_late,
+        price_tail_local_p_shifted_late: p_loc_shifted_late,
     };
     (summary, scri_trace)
 }
@@ -2031,7 +2184,7 @@ fn eval_fixed_schwarzschild_cmc_linear_rhs(
     }
     let news = sc.d_tau_psi[n];
     apply_strand_sbp42_d1(&sc.flux_a[i_a..=n], h, &mut sc.d_flux_a[i_a..=n]);
-    apply_sbp_ko4_slice(
+    apply_sbp_ko6_slice(
         &psi[i_a..=n],
         &sc.rho[i_a..=n],
         &sc.w_h_act,
@@ -2039,7 +2192,7 @@ fn eval_fixed_schwarzschild_cmc_linear_rhs(
         i_a > 0,
         &mut sc.ko_psi[i_a..=n],
     );
-    apply_sbp_ko4_slice(
+    apply_sbp_ko6_slice(
         &q_mom[i_a..=n],
         &sc.rho[i_a..=n],
         &sc.w_h_act,
@@ -2519,7 +2672,8 @@ fn build_report(is_smoke: bool) -> JsonVal {
     let r0 = 1.0_f64;
     let a_sup = 0.255_f64;
     let a_sub = 0.145_f64;
-    let tau_sup = if is_smoke { 4.2 } else { 5.5 };
+    let tau_sup = if is_smoke { 6.0 } else { 18.0 };
+    let tau_unex = if is_smoke { 4.2 } else { 5.5 };
 
     // Part 1: 3-resolution convergence (N = 128, 256, 512) + dual time integrators (RK4 vs CK-RK54)
     let (sup128, w128) = run_dynamical_excision_collapse(
@@ -2553,7 +2707,7 @@ fn build_report(is_smoke: bool) -> JsonVal {
         TimeIntegrator::CkRk54,
     );
     let (sup512, w512) = if is_smoke {
-        // Smoke mode still runs a shorter N=512 verification or full N=512 to tau=2.6 past AH & settling
+        // Smoke mode runs N=512 to tau=2.6 past AH & settling (emitting null for m_ah_convergence_order)
         run_dynamical_excision_collapse(
             "supercritical_excised_N512_RK4_smoke",
             512,
@@ -2594,11 +2748,13 @@ fn build_report(is_smoke: bool) -> JsonVal {
         / sup512.bondi_balance_rel_err.max(1e-16))
     .log2();
     let m_ah_conv_order = if !is_smoke {
-        ((sup128.m_ah_final - sup256.m_ah_final).abs().max(1e-16)
-            / (sup256.m_ah_final - sup512.m_ah_final).abs().max(1e-16))
-        .log2()
+        Some(
+            ((sup128.m_ah_final - sup256.m_ah_final).abs().max(1e-16)
+                / (sup256.m_ah_final - sup512.m_ah_final).abs().max(1e-16))
+            .log2(),
+        )
     } else {
-        bal_conv_12
+        None
     };
 
     let (_, dual_wave_rel) = l2_trace_diff(&w256, &w256_ck);
@@ -2632,7 +2788,7 @@ fn build_report(is_smoke: bool) -> JsonVal {
         a_sup,
         1.0,
         r0,
-        tau_sup,
+        tau_unex,
         false,
         TimeIntegrator::Rk4,
     );
@@ -2679,7 +2835,7 @@ fn build_report(is_smoke: bool) -> JsonVal {
             ("dual_integrator_bondi_rel_err", JsonVal::Float(dual_bondi_rel)),
             ("dual_integrator_m_ah_rel_err", JsonVal::Float(dual_mah_rel)),
             ("dual_integrator_waveform_rel_err", JsonVal::Float(dual_wave_rel)),
-            ("m_ah_convergence_order", JsonVal::Float(m_ah_conv_order)),
+            ("m_ah_convergence_order", opt_f64_json(m_ah_conv_order)),
             ("strand_sbp42_identity_err", JsonVal::Float(sbp_err)),
             ("supercritical_n128_rk4", sup128.to_json()),
             ("supercritical_n256_ckrk54", sup256_ck.to_json()),
@@ -2783,7 +2939,7 @@ mod tests {
     }
 
     #[test]
-    fn test_strand_sbp42_identity_and_ko4_negative_semidefiniteness() {
+    fn test_strand_sbp42_identity_and_ko6_negative_semidefiniteness() {
         let sbp_err = audit_strand_sbp42_identity(128);
         assert!(sbp_err < 1e-14, "Strand 4-2 SBP identity err = {}", sbp_err);
 
@@ -2795,9 +2951,13 @@ mod tests {
             .map(|i| ((i as f64) * 1.3).sin() + if i % 2 == 0 { 0.4 } else { -0.4 })
             .collect();
         let mut ko = vec![0.0; n + 1];
-        apply_sbp_ko4_slice(&u, &rho, &w, 0.08, false, &mut ko);
+        apply_sbp_ko6_slice(&u, &rho, &w, 0.08, false, &mut ko);
         let inner: f64 = (0..=n).map(|i| w[i] * u[i] * ko[i]).sum();
-        assert!(inner < 0.0, "KO4 dissipation must be strictly negative on oscillatory data: {}", inner);
+        assert!(inner < 0.0, "KO6 dissipation must be strictly negative on oscillatory data: {}", inner);
+        let mut ko_t = vec![0.0; n + 1];
+        apply_sbp_ko6_slice(&u, &rho, &w, 0.08, true, &mut ko_t);
+        let inner_t: f64 = (0..=n).map(|i| w[i] * u[i] * ko_t[i]).sum();
+        assert!(inner_t < 0.0, "Left-tapered KO6 dissipation must be strictly negative: {}", inner_t);
     }
 
     #[test]
@@ -2924,6 +3084,8 @@ mod tests {
         assert!(sup.horizon_area_final > sup.horizon_area_initial);
         assert!(sup.monotone_horizon_mass_second_law);
         assert!(sup.bondi_balance_rel_err < 2e-3);
+        assert!(sup.exterior_mass_split_rel_err < 1e-4, "indep ext split err = {}", sup.exterior_mass_split_rel_err);
+        assert!(sup.adm_horizon_radiation_closure_rel_err < 2e-3);
         assert!(sup.r_exc_over_r_ah_final.unwrap() < 0.95);
     }
 
