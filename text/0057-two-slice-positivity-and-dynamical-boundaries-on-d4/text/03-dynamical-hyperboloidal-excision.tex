@@ -1,0 +1,162 @@
+\section{Dynamical Excision}
+\label{sec:dynamical-excision}
+
+Outflow-only trapped-interior excision achieves fifth-order Bondi energy conservation on a fixed Schwarzschild hyperboloidal background~\cite{pollard2026zero}, yet linear waves on a static metric never confront dynamical horizon formation, metric backreaction, or lapse collapse. When a supercritical scalar pulse curves spacetime dynamically past the trapping threshold $2 G m / r = 1$, an unexcised regular origin suffers severe central lapse collapse that destroys Bondi energy balance and violates Hawking horizon monotonicity. Conversely, cutting the domain outside the apparent horizon admits incoming characteristic modes that inject spurious radiation and break exterior energy closure.
+
+Solving the coupled nonlinear $1+1\text{D}$ spherical Einstein--Klein--Gordon (EKG) system on compactified constant-mean-curvature (CMC) hyperboloidal slices reaching future null infinity $\mathscr{I}^+$~\cite{zenginoglu2008,misner1964,bondi1962} closes this fixed-background gap cleanly. Synchronized coarse-aligned excision strictly inside the trapped interior preserves negative radial characteristic speeds at every step, achieves monotone three-resolution convergence out to $\sim 206\,M_{\mathrm{AH}}$ with zero silent lapse clamps, verifies non-tautological radial energy closure to $6.51 \times 10^{-16}$, tracks the asymptotic null-infinity scalar tail~\cite{price1972,gundlach1994}, and reproduces the fixed-Schwarzschild linear limit at small amplitude before amplifying genuine metric backreaction at finite amplitude.
+
+\subsection{Hyperboloidal Collapse}
+\label{subsec:hyperboloidal-collapse}
+
+In natural geometric units ($G = c = 1$, rescaled scalar field $\phi_{\mathrm{geom}} = \sqrt{4\pi}\,\phi_{\mathrm{canon}}$, Lorentzian signature $(-, +, +, +)$) on a hyperboloidal CMC foliation with extrinsic curvature $K = -3 / R_0$ ($R_0 = 1.0$) and compactified radial coordinate $\rho \in [\rho_{\mathrm{exc}}(\tau), 1]$ ($\Omega(\rho) = 1 - \rho^2 = 0$ at $\mathscr{I}^+$), the radial metric inverse, hyperboloidal boost, and radial characteristic speeds take the exact forms
+\begin{equation}
+\label{eq:de-char-speeds}
+\tilde{a}^{-2} \;=\; \Omega^2(1 - c) + r_k^2,
+\qquad
+v \;=\; \frac{r_k}{\sqrt{\tilde{a}^{-2}}},
+\qquad
+\lambda_{\mathrm{in/out}} \;=\; \frac{\tilde{\alpha}\sqrt{\tilde{a}^{-2}}}{R_0 (1 + \rho^2)}\,(\mp 1 - v),
+\end{equation}
+where $c = 2 G m / r$ is the Misner--Sharp compaction and $r_k$ encodes the extrinsic curvature integral $J_{\mathrm{phys}}$. Inside any regular trapped region ($c > 1$, $\tilde{a}^{-2} > 0$, $r_k > 0$), $\tilde{a}^{-2} < r_k^2$ forces $v > 1$, making both $\lambda_{\mathrm{in}} < 0$ and $\lambda_{\mathrm{out}} < 0$ so every characteristic leaves the computational domain into the excised black-hole interior. At the apparent horizon ($c = 1$), $v = 1$ yields marginal trapping $\lambda_{\mathrm{out}} = 0$, while at $\mathscr{I}^+$ ($\Omega = 0$, $r_k = -1$, $v = -1$), $\lambda_{\mathrm{in}} = 0$ and $\lambda_{\mathrm{out}} = 1 / R_0 > 0$ enforce pure outward radiation.
+
+The numerical solver uses zero free continuous or discrete fit parameters ($k_{\mathrm{continuous}} = 0$, $k_{\mathrm{discrete}} = 0$), zero random number generators, Strand 4-2 diagonal-norm summation-by-parts (SBP) spatial differences~\cite{strand1994} (SBP identity residual $1.11 \times 10^{-16}$ across Rust and TypeScript), negative-semidefinite sixth-order Kreiss--Oliger dissipation $-H^{-1} D_3^T W D_3$~\cite{kreiss1973} smoothly tapered at $\mathscr{I}^+$ and the excision boundary ($\varepsilon_{\mathrm{KO}} = 0.08$ in collapse, $0.04$ in linear-limit tests), a split strong-field Volterra and weak-field log-regularized momentum constraint solver, fourth-order compact-banded elliptic CMC lapse solves with a live non-clamping abort guard (zero lapse clamps and zero aborts across every run), and dual explicit time integrators ($\mathrm{RK4}$ and Carpenter--Kennedy $\mathrm{RK54}$).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2.pdf}
+\caption{Nonlinear spherical EKG hyperboloidal collapse with dynamical trapped-interior excision. (a) Three-resolution running local power-law index $p_{\mathrm{loc}}(\tau)$ converging monotonically from quasinormal ringdown toward the asymptotic $\mathscr{I}^+$ scalar Price law $p = 2$ out to $\tau_{\mathrm{end}} \approx 206\,M_{\mathrm{AH}}$. (b) Monotone Bondi balance convergence and healthy lapse across $N = 128, 256, 512$ excised runs versus catastrophic lapse collapse and $21.9\%$ Bondi error in the unexcised control~\cite{pollard2026repo}.}
+\label{fig:dynamical-excision}
+\end{figure}
+
+Starting from regular initial data ($\rho_c = 0.36$, $w_p = 0.110$, supercritical amplitude $A = 0.255$, $M_{\mathrm{ADM}} = 0.106517$), an apparent horizon forms at $\tau_{\mathrm{AH}} = 1.497$, and synchronized coarse-aligned excision activates at $\tau = 1.575$ ($\rho_{\mathrm{exc}} = 19/128$, $r_{\mathrm{exc}} / r_{\mathrm{AH}} = 0.867 < 1$, $c > 1$). Evolution proceeds smoothly to $\tau_{\mathrm{end}} = 18.0$ ($\sim 206\,M_{\mathrm{AH}}$), settling onto a regular static Schwarzschild CMC throat ($C_{\mathrm{final}} = 0.01388 > C_{\mathrm{crit}}(R_0) = 0.01221$) while preserving strict outflow causality at every step and monotone Hawking horizon area $A_{\mathrm{AH}} = 16\pi M_{\mathrm{AH}}^2$~\cite{hawking1971} (maximum downward glitch $\le 1.82 \times 10^{-14}$). Table~\ref{tab:de-collapse} compiles the three-resolution sweep and dual time-integrator cross-check.
+
+\begin{table}[tb]
+\centering
+\caption{Three-resolution ($N \in \{128, 256, 512\}$) and dual-integrator ($\mathrm{RK4}$ vs.\ $\mathrm{CK\text{-}RK54}$) supercritical spherical EKG collapse with dynamical trapped-interior excision to $\tau_{\mathrm{end}} = 18.0$ ($\sim 206\,M_{\mathrm{AH}}$)~\cite{pollard2026repo}.}
+\label{tab:de-collapse}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Run ($\tau_{\mathrm{end}} = 18.0$) & $M_{\mathrm{AH}}$ init $\to$ fin & $E_{\mathrm{rad}}$ & $E_{\mathrm{ext,indep}}$ & Ext.\ split err & Bondi err & $\min(\tilde{\alpha})$ & $p_{\mathrm{loc}}(17.5)$ unsh / sh \\
+\midrule
+$N = 128$ ($\mathrm{RK4}$) & $0.08031 \to 0.08750$ & $0.018991$ & $2.274 \times 10^{-11}$ & $4.35 \times 10^{-14}$ & $2.41 \times 10^{-4}$ & $0.2062$ & $2.354 / 2.151$ \\
+$N = 256$ ($\mathrm{RK4}$) & $0.07942 \to 0.08754$ & $0.018994$ & $2.273 \times 10^{-11}$ & $5.60 \times 10^{-15}$ & $1.53 \times 10^{-4}$ & $0.2026$ & $2.356 / 2.154$ \\
+$N = 256$ ($\mathrm{CK\text{-}RK54}$) & $0.07942 \to 0.08754$ & $0.018994$ & $2.273 \times 10^{-11}$ & $5.60 \times 10^{-15}$ & $1.53 \times 10^{-4}$ & $0.2026$ & $2.356 / 2.154$ \\
+$N = 512$ ($\mathrm{RK4}$) & $0.07913 \to 0.08753$ & $0.018994$ & $2.270 \times 10^{-11}$ & $6.51 \times 10^{-16}$ & $3.44 \times 10^{-5}$ & $0.2019$ & $2.356 / 2.154$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All monitored observables converge monotonically across $N = 128 \to 256 \to 512$: the $\mathscr{I}^+$ waveform converges at order $3.24$, final horizon mass $M_{\mathrm{AH}}$ at order $+1.70$, Bondi balance error drops monotonically ($2.41 \times 10^{-4} \to 1.53 \times 10^{-4} \to 3.44 \times 10^{-5}$, orders $+0.66$ and $+2.15$), and maximum Bondi upward glitches fall from $9.47 \times 10^{-6}$ to $4.22 \times 10^{-10}$. Integrating the radial Misner--Sharp energy density independently from $\rho_{\mathrm{AH}}$ to $\mathscr{I}^+$ via composite Simpson quadrature matches $M_B(\tau_{\mathrm{end}}) - M_{\mathrm{AH}}(\tau_{\mathrm{end}})$ to $6.51 \times 10^{-16}$ at $N = 512$, yielding non-tautological ADM--horizon--radiation closure error $3.44 \times 10^{-5}$. At $N = 256$, $\mathrm{RK4}$ and Carpenter--Kennedy $\mathrm{RK54}$ agree to $3.09 \times 10^{-11}$ on both $M_{\mathrm{AH}}$ and $M_B$, and to $4.28 \times 10^{-9}$ in waveform $L^2$ norm. On $N = 512$, the fourth-order local tail index $p_{\mathrm{loc}}(\tau) = -\tau\, \partial_\tau \psi_{\mathscr{I}} / \psi_{\mathscr{I}}$ descends monotonically from $11.57$ ($\tau = 6$) through $3.15$ ($\tau = 10$) and $2.44$ ($\tau = 14$) to $2.356$ unshifted ($2.154$ shifted by $\tau_{\mathrm{AH}}$, agreeing across all three grids to $< 0.004$), cleanly approaching the Gundlach--Price--Pullin $\ell = 0$ $\mathscr{I}^+$ Price exponent $p = 2$ (Figure~\ref{fig:dynamical-excision}a)~\cite{gundlach1994}.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Trapped-Interior Outflow Causality and SBP Energy Monotonicity]
+\label{thm:debr-outflow}
+For the hyperboloidal characteristic speeds~\eqref{eq:de-char-speeds} with $\tilde{\alpha}, \Omega, R_0 > 0$:
+\begin{enumerate}
+  \item Inside any regular trapped interior ($c > 1$, $r_k > 0$, $\tilde{a}^{-2} > 0$), $v > 1$, $\lambda_{\mathrm{in}} < 0$, $\lambda_{\mathrm{out}} < 0$, and the excision-plus-$\mathscr{I}^+$ boundary energy flux is non-positive for all boundary field values (with explicit witness $\tilde{\alpha} = 1/2$, $\Omega = 9/10$, $c = 3/2$, $r_k = 1$, $R_0 = 1$, $\rho = 1/5$).
+  \item At the apparent horizon ($c = 1$, $r_k > 0$), $v = 1$, $\lambda_{\mathrm{out}} = 0$, and $\lambda_{\mathrm{in}} < 0$. At $\mathscr{I}^+$ ($\Omega = c = 0$, $r_k = -1$, $\tilde{\alpha} = \rho = 1$), $v = -1$, $\lambda_{\mathrm{in}} = 0$, and $\lambda_{\mathrm{out}} = 1 / R_0 > 0$.
+  \item Outside the apparent horizon ($c < 1$, for all $r_k \in \mathbb{R}$), $\lambda_{\mathrm{out}} > 0$ strictly and an incoming boundary mode injects strictly positive energy into the domain.
+  \item On the $10$-point Strand 4-2 diagonal-norm SBP grid with step $h > 0$, purely outflow advection ($c_{\mathrm{in}} \le 0$ at the left cut or $c_{\mathrm{out}} \ge 0$ at the right boundary) satisfies exact discrete energy dissipation~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $c > 1$ and $r_k > 0$, $\Omega^2(1 - c) < 0$ implies $\tilde{a}^{-2} < r_k^2$, so $v = r_k / \sqrt{\tilde{a}^{-2}} > 1$ and $\mp 1 - v < 0$. Conversely, for $c < 1$ and any $r_k \in \mathbb{R}$, $\tilde{a}^{-2} > r_k^2$ implies $|v| < 1$ and $1 - v > 0$, making $\lambda_{\mathrm{out}} > 0$. The Strand 4-2 SBP identity $H D + D^T H = \diag(-1, 0, \dots, 0, +1)$ yields exact non-positive boundary energy flux under zero inflow~\cite{pollard2026repo}.
+\end{proof}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Misner--Sharp Horizon Monotonicity and Bondi Energy Balance]
+\label{thm:debr-bondi}
+Consider the exact Kodama--Misner--Sharp radial mass flux rate in hyperboloidal CMC variables,
+\begin{equation}
+\label{eq:de-ms-flux}
+\mathcal{F}(v, \tilde{\alpha}, \tilde{a}, \Omega, c, R_0, \rho, h_{\mathrm{rad}}, \tilde{\Phi})
+\;=\; \frac{v\,(\tilde{\alpha} h_{\mathrm{rad}})^2}{\tilde{\alpha} \tilde{a}} + \Omega(1 - c)(\tilde{\alpha} h_{\mathrm{rad}})(R_0 \rho \tilde{\Phi}).
+\end{equation}
+At the apparent horizon ($c = 1$, $v = 1$, $\tilde{\alpha}, \tilde{a} > 0$), $\mathcal{F} = \tilde{\alpha} h_{\mathrm{rad}}^2 / \tilde{a} \ge 0$, whereas at $\mathscr{I}^+$ ($\Omega = c = 0$, $v = -1$, $\tilde{\alpha} = \tilde{a} = \rho = 1$, $h_{\mathrm{rad}} = N$), $\mathcal{F} = -N^2 \le 0$. Consequently, any $C^1$ horizon mass with non-negative accretion rate $F \ge 0$ satisfies monotone growth of both $M_{\mathrm{AH}}(\tau)$ and Hawking area $A_{\mathrm{AH}}(\tau) = 16\pi M_{\mathrm{AH}}(\tau)^2$, and any Bondi mass satisfying $M_B'(u) = -N(u)^2$ with terminal decomposition $M_B(u_2) = M_{\mathrm{AH},f} + E_{\mathrm{ext}}$ ($E_{\mathrm{ext}} \ge 0$) obeys the exact finite-interval balance
+\begin{equation}
+\label{eq:de-global-balance}
+M_B(u_1) \;=\; M_{\mathrm{AH},f} + E_{\mathrm{ext}} + \int_{u_1}^{u_2} N(u)^2\,du,
+\end{equation}
+admitting an explicit non-vacuous exponential settling witness with $M_{\mathrm{AH}}(u) \le M_B(u)$ for all $u$~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Substituting $c = 1, v = 1$ eliminates the cross term in~\eqref{eq:de-ms-flux} and leaves $\tilde{\alpha} h_{\mathrm{rad}}^2 / \tilde{a} \ge 0$, while substituting $\Omega = 0, v = -1, \tilde{\alpha} = \tilde{a} = 1$ gives $-N^2 \le 0$. Applying the fundamental theorem of calculus to $M_{\mathrm{AH}}'$ and $M_B'$ yields area monotonicity and~\eqref{eq:de-global-balance}, witnessed constructively by $M_B(u) = 1 + \frac{1}{4}e^{-2u}$, $N(u) = e^{-u}/\sqrt{2}$, and $M_{\mathrm{AH}}(\tau) = \frac{1}{2} + \frac{1}{2}(1 - e^{-2\tau})$~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Linear Limit}
+\label{subsec:linear-limit}
+
+To confirm that nonlinear backreacting excision connects continuously to fixed-background ringdown while capturing genuine nonlinear curvature feedback, we inject an identical perturbing Gaussian pulse ($\rho_c = 0.45$, $w_p = 0.085$) onto the settled excised black hole ($M_0 = 0.087539$, $C_0 = 0.014320$, $r_{\mathrm{exc}} / r_{\mathrm{AH}} = 0.8194$, $N = 256$, $\tau = 3.0$) under both full nonlinear EKG evolution and the fixed-Schwarzschild linear CMC wave equation on the exact same excised Strand 4-2 grid (Table~\ref{tab:de-linear-limit}). At $\varepsilon = 10^{-3}$, the nonlinear waveform matches the fixed-Schwarzschild linear waveform to $2.04 \times 10^{-5}$ ($0.0020\%$) and radiated energy to $1.01 \times 10^{-5}$. Raising the perturbation amplitude to $\varepsilon = 0.06$ amplifies the nonlinear-to-linear waveform shift by $769.8\times$ (to $1.57\%$), shifts radiated energy by $1.26\%$, and grows the apparent-horizon mass dynamically by $+1.656 \times 10^{-3}$ ($+1.89\%$) while maintaining Bondi error $6.83 \times 10^{-5}$, zero lapse clamps, and strict outflow causality at every step.
+
+\begin{table}[tb]
+\centering
+\caption{Direct comparison between full metric-backreacting nonlinear EKG evolution and the fixed-Schwarzschild linear CMC wave equation on the identical excised Strand 4-2 grid ($N = 256$, $\tau = 3.0$)~\cite{pollard2026repo}.}
+\label{tab:de-linear-limit}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Amplitude $\varepsilon$ & Nonlinear $\Delta M_{\mathrm{AH}}$ & Nonlinear $E_{\mathrm{rad}}$ & Linear $E_{\mathrm{rad}}$ & $E_{\mathrm{rad}}$ rel.\ diff & Waveform $L^2$ diff & Bondi rel.\ err \\
+\midrule
+$0.001$ (linear limit) & $+4.61 \times 10^{-7}$ & $2.97678 \times 10^{-7}$ & $2.97681 \times 10^{-7}$ & $1.01 \times 10^{-5}$ & $2.04 \times 10^{-5}$ & $1.53 \times 10^{-8}$ \\
+$0.060$ (backreacting) & $+1.656 \times 10^{-3}$ & $1.05814 \times 10^{-3}$ & $1.07165 \times 10^{-3}$ & $1.26 \times 10^{-2}$ & $1.57 \times 10^{-2}$ & $6.83 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Negative Controls}
+\label{subsec:de-negative-controls}
+
+Three paired negative controls prove that trapped-interior excision is causally load-bearing (Table~\ref{tab:de-controls} and Figure~\ref{fig:dynamical-excision}b). Placing the excision cut outside the apparent horizon (Control~A, $r_{\mathrm{exc}} = 1.443\,r_{\mathrm{AH}}$) flips $\lambda_{\mathrm{out}}$ to $+0.2723 > 0$, causing incoming modes to inflate radiated energy to $3.28\times$ the true value and break exterior balance by $73.6\%$ (or $2.59\times$ under a Dirichlet mirror). Disabling excision in supercritical collapse (Control~B) collapses the central lapse to $1.38 \times 10^{-4}$ ($1{,}463\times$ below the matched $N = 256$ excised lapse $0.203$), blows up Bondi conservation error to $21.9\%$ ($1{,}432\times$ worse than matched $N = 256$ and $6{,}356\times$ worse than $N = 512$), and shrinks $M_{\mathrm{AH}}$ by $-19.2\%$. Conversely, subcritical ($A = 0.145$) and flat-space ($G = 0$) pulses (Controls~C1 and C2) disperse $100\%$ to $\mathscr{I}^+$ with $M_{\mathrm{AH}} = 0$ and $\sim 2.0 \times 10^{-6}$ Bondi conservation error.
+
+\begin{table}[tb]
+\centering
+\caption{Paired negative controls demonstrating causal failure outside $r_{\mathrm{AH}}$, catastrophic lapse and Bondi breakdown without excision, and clean subcritical or flat-space dispersal ($N = 256$)~\cite{pollard2026repo}.}
+\label{tab:de-controls}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Control & Configuration & Measured Failure or Null Diagnostic \\
+\midrule
+Control A (Super-horizon) & $r_{\mathrm{exc}} = 1.443\,r_{\mathrm{AH}}$ ($c = 0.693$, $v = -0.051$) & $\lambda_{\mathrm{out}} = +0.2723 > 0$, incoming SAT gives $3.28\times$ $E_{\mathrm{rad}}$, $73.6\%$ balance error, $73.4\%$ mass drop, and Dirichlet mirror gives $2.59\times$ $E_{\mathrm{rad}}$ \\
+Control B (Unexcised) & $A = 0.255$, no excision, $\tau = 5.5$ & $\min(\tilde{\alpha}) = 1.38 \times 10^{-4}$ ($1{,}463\times$ drop), Bondi error $21.9\%$, $M_{\mathrm{AH}}$ shrinks $-19.2\%$ ($-0.0153$, second-law breakdown) \\
+Control C1 (Subcritical) & $A = 0.145$, $G = 1$, $\tau = 5.0$ & $M_{\mathrm{AH}} = 0$, $\max c = 0.253$, $E_{\mathrm{rad}} / M_{\mathrm{ADM}} = 0.999998$, Bondi error $2.02 \times 10^{-6}$ \\
+Control C2 (Flat limit) & $A = 0.255$, $G = 0$, $\tau = 5.0$ & $M_{\mathrm{AH}} = 0$, $\max c = 0$, $M_B(\mathrm{end}) = 1.97 \times 10^{-17}$, Bondi error $2.06 \times 10^{-6}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Spherical Birkhoff and CMC Throat Scope Boundary]
+\label{thm:debr-scope}
+Classical $1+1\text{D}$ spherical hyperboloidal excision obeys three exact physical boundaries:
+\begin{enumerate}
+  \item In vacuum ($h_{\mathrm{rad}} = \tilde{\Phi} = 0$), the Misner--Sharp flux~\eqref{eq:de-ms-flux} vanishes identically, and in the Bondi law $-N^2 = 0 \Leftrightarrow N = 0$ (no spherical vacuum radiation).
+  \item For the exact finite-$R_0$ static Schwarzschild CMC radial metric inverse
+  \begin{equation}
+  \label{eq:de-throat-metric}
+  g_{\mathrm{CMC}}(M, C, R_0, r) \;=\; 1 - \frac{2 M}{r} + \left(\frac{r}{R_0} - \frac{C}{r^2}\right)^2,
+  \end{equation}
+  whenever $M, R_0 > 0$ and $M / R_0 \le 1/5$, evaluating at $r = 3M/2$ gives $g_{\mathrm{CMC}}(M, 0, R_0, 3M/2) \le -73/300 < 0$ (singular throat), whereas every constant satisfying
+  \begin{equation}
+  \label{eq:de-ccrit-r0}
+  C \;>\; \frac{3\sqrt{3}}{4}\, M^2 + \frac{27}{8}\,\frac{M^3}{R_0}
+  \end{equation}
+  (including $C = 2M^2$) yields $g_{\mathrm{CMC}}(M, C, R_0, 3M/2) > 0$ inside the trapped region.
+  \item Two spacetimes sharing identical monopole mass $M > 0$ can differ strictly in non-spherical quadrupole gravitational-wave energy $E_{\mathrm{GW}} > 0$ and Planck-scale evaporation shift $\delta M_Q > 0$, neither of which is determined by classical $1+1\text{D}$ spherical EKG collapse~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Vacuum vanishing and $-N^2 = 0 \Leftrightarrow N = 0$ are direct algebraic identities. At $r = 3M/2$, $g_{\mathrm{CMC}} = -1/3 + (4C/(9M^2) - 3M/(2R_0))^2$, which equals $-1/3 + \frac{9}{4}(M/R_0)^2 \le -73/300$ at $C = 0$ and becomes strictly positive whenever $4C/(9M^2) - 3M/(2R_0) > \sqrt{3}/3$, equivalent to~\eqref{eq:de-ccrit-r0}. Setting $E_{\mathrm{GW}} = M/10$ and $\delta M_Q = M/100$ constructs the separation witness~\cite{pollard2026repo}.
+\end{proof}
+
+These spherical collapse bounds leave continuum $h \to 0$ nonlinear regularity, Choptuik critical scaling~\cite{choptuik1993}, $3+1\text{D}$ non-spherical Weyl radiation, and quantum backreaction open. Moving from classical continuum horizons to discrete Lorentzian quantum dynamics raises an equally sharp pair of cutoff questions: whether adding an explicit mass cures causal-set loop density drift, and how higher-spin truncations reshape non-Abelian quantum-link confinement.

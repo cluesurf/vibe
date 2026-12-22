@@ -1,0 +1,185 @@
+\section{Custodial Unification}
+\label{sec:custodial-unification}
+
+Warped five-dimensional $\mathrm{SU}(5)$ grand unification on an orbifold slice of $\mathrm{AdS}_5$~\cite{randall1999,gherghetta2000} protected by discrete baryon parity $\mathbb{Z}_3^B$~\cite{agashe2005} eliminates dimension-$6$ proton decay, yet earlier quantitative audits at $L_5 = 34$ ($M_{\mathrm{KK}} = 3.46\,\mathrm{TeV}$) exposed four simultaneous phenomenological walls~\cite{pollard2026zero}: bare non-custodial electroweak precision fails by $\Delta\chi^2 = 119.14$ alongside $\delta g_{b_L} = -3.69 \times 10^{-3}$, anarchic kaon mixing exceeds the UTfit limit~\cite{bona2008} by $4.51\times$ at $Y_* = 3$, the lightest $\mathbb{Z}_3^B$-odd particle (LZP) is a colored $10_u$ state requiring low reheating ($T_{\mathrm{RH}} \le 223\,\mathrm{GeV}$), and the baseline warp curvature $k / M_{\mathrm{Pl,red}} = 0.231$ places the five-dimensional Planck cutoff at $N_{\mathrm{KK}}^{M_5} = 0.845 < 1$.
+
+Evaluating the full bulk custodial $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ completion with $P_{LR}$ symmetry~\cite{aguiar2003,agashe2006}, exact one-loop Lavoura--Silva $(\Delta S_{\mathrm{top}}, \Delta T_{\mathrm{top}})$~\cite{lavoura1993} from a $3 \times 3$ singular-value decomposition, minimal down-sector flavor alignment, exact $\mathbb{Z}_3^B$ Dirac rigidity, two-loop Machacek--Vaughn gauge running~\cite{machacek1983}, and five-dimensional Bessel overlaps maps out both the surviving corridor and the candid failures. Every quadrature, root-finder, and one-loop integral is $100\%$ deterministic (zero random numbers, $k_{\mathrm{continuous}} = 7$, $k_{\mathrm{discrete}} = 4$) and dual-verified across Rust and TypeScript (Feynman-parameter vs.\ closed-form $|\Delta T|$ to $4.77 \times 10^{-14}$, $|\Delta S|$ to $0$, live $1/\varepsilon$ UV-pole cancellation to $< 10^{-15}$ relative, Bessel overlap $O_V(c)$ to $1.05 \times 10^{-15}$, Newton vs.\ Brent Bessel roots to $9.99 \times 10^{-16}$).
+
+\subsection{Electroweak Precision}
+\label{subsec:electroweak-precision}
+
+Embedding the bulk electroweak sector in $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ with left--right parity $P_{LR}$ ($g_L = g_R$, $T_L^3(b_L) = T_R^3(b_L) = -1/2$, $T_L^3(H) + T_R^3(H) = 0$) cancels both tree-level custodial breaking ($T_{\mathrm{tree}} = 0$) and tree-level $Z \to b_L \bar{b}_L$ shifts ($\delta g_{b_L}^{\mathrm{tree}} = 0$). Even with $T_{\mathrm{tree}} = 0$, however, the PDG~2024 correlated $(S, T)$ fit~\cite{pdg2024} ($S_{\mathrm{obs}} = -0.01 \pm 0.07$, $T_{\mathrm{obs}} = +0.04 \pm 0.06$, $\rho = +0.92$, $95\%$ CL $\Delta\chi^2 \le 5.99$) rejects strict $T = 0$ at $M_{\mathrm{KK}} = 3.46\,\mathrm{TeV}$ ($\Delta\chi^2 = 9.77$, forcing $M_{\mathrm{KK}}^{\min} = 5.62\,\mathrm{TeV}$) because positive $S_{\mathrm{tree}} = 0.0309$ requires positive $\Delta T$ to stay inside the tilted $\rho = +0.92$ ellipse.
+
+Evaluating BOTH one-loop $\Delta T_{\mathrm{top}}$ and $\Delta S_{\mathrm{top}}$ from the exact $3 \times 3$ SVD of the $\mathbf{5} = (2,2)_{2/3} \oplus (1,1)_{2/3}$ top-partner multiplet ($T_{5/3}, X_{2/3}, T_s$) with partial-compositeness Yukawas $y_{qS} = Y_* f_{Q3}$, $y_{X0} = \kappa_X Y_* f_{u3}$, and $y_{XS} = \kappa_X Y_*$ (fixing $S_{\mathrm{total}} = S_{\mathrm{tree}} + \Delta S_{\mathrm{top}}$, $M_S = \max(1.5\,\mathrm{TeV}, 0.65 M_{\mathrm{KK}})$) reveals a sharp mass-hierarchy crossover at canonical unmodified $\kappa_X = 1.0$ (Table~\ref{tab:cu-ewpt} and Figure~\ref{fig:custodial-lzp}a). At $M_{\mathrm{KK}} = 3.46\,\mathrm{TeV}$ and $Y_* = 2.0$, $\Delta T_{\mathrm{top}}$ crosses zero at $M_X / M_{\mathrm{KK}} = 1.485$ ($M_X / M_S = 2.285$). A near-degenerate $(-,+)$ bidoublet ($M_X = 1.05 M_{\mathrm{KK}}$) drives negative $\Delta T_{\mathrm{top}} = -0.0542$ and fails candidly ($\Delta\chi^2 = 29.70$, $M_{\mathrm{KK}}^{\min} = 10.45\,\mathrm{TeV}$, requiring $\kappa_X < 0.7428$ to turn positive). Conversely, a physical UV-leaning heavy $(-,+)$ bidoublet ($M_X = 2.0 M_{\mathrm{KK}}$, $M_X / M_S = 3.08$) keeps $\Delta T_{\mathrm{top}} > 0$ across all $\kappa_X \in [0, 2]$ without coupling suppression, clearing PDG~2024 cleanly at canonical $\kappa_X = 1.0$ ($\Delta\chi^2 = 3.09$, $M_{\mathrm{KK}}^{\min} = 2.38\,\mathrm{TeV}$ at $Y_* = 2.0$, and $\Delta\chi^2 = 0.98$, $M_{\mathrm{KK}}^{\min} = 1.98\,\mathrm{TeV}$ at $Y_* = 3.0$). A wrong-sign negative control ($M_X = 1.6\,\mathrm{TeV}$, $M_S = 8.0\,\mathrm{TeV}$) gives $\Delta T_{\mathrm{top}} = -0.4157$ and $\Delta\chi^2 = 415.36$, confirming strict degradation below $T = 0$.
+
+\begin{table}[tb]
+\centering
+\caption{Bulk custodial $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ + $P_{LR}$ electroweak precision benchmarks with exact one-loop $3 \times 3$ top-partner $(\Delta S_{\mathrm{top}}, \Delta T_{\mathrm{top}})$ evaluated against the PDG~2024 correlated $(S, T)$ fit ($\rho = +0.92$, $95\%$ CL $\Delta\chi^2 \le 5.99$)~\cite{pollard2026repo}.}
+\label{tab:cu-ewpt}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+EWPT regime ($M_S = 0.65 M_{\mathrm{KK}}$) & $M_{\mathrm{KK}}^{\min}$ (TeV) & $S_{\mathrm{tree}}$ & $\Delta S_{\mathrm{top}}$ & $S_{\mathrm{total}}$ & $T$ or $\Delta T_{\mathrm{top}}$ & $\Delta\chi^2$ ($3.46\,\mathrm{TeV}$) & Status \\
+\midrule
+Bare non-custodial $(S, T_{\mathrm{bare}})$ & $5.84$ & $0.0309$ & $0.0000$ & $0.0309$ & $+0.3285$ & $119.14$ & FAIL \\
+Custodial strict $T = 0$ & $5.62$ & $0.0309$ & $0.0000$ & $0.0309$ & $0.0000$ & $9.77$ & tension \\
+Canonical $\kappa_X = 1$, $M_X = 1.05 M_{\mathrm{KK}}$ ($Y_* = 2$) & $10.45$ & $0.0309$ & $+0.0012$ & $0.0320$ & $-0.0542$ & $29.70$ & FAIL \\
+Canonical $\kappa_X = 1$, $M_X = 2.00 M_{\mathrm{KK}}$ ($Y_* = 2$) & $2.38$ & $0.0309$ & $+0.0017$ & $0.0325$ & $+0.0348$ & $3.09$ & PASS \\
+Canonical $\kappa_X = 1$, $M_X = 2.00 M_{\mathrm{KK}}$ ($Y_* = 3$) & $1.98$ & $0.0309$ & $+0.0036$ & $0.0345$ & $+0.0929$ & $0.98$ & PASS \\
+Custodial optimal $\Delta T_{\mathrm{opt}}(S_{\mathrm{tree}})$ floor & $1.51$ & $0.0309$ & $0.0000$ & $0.0309$ & $+0.0722$ & $0.34$ & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4.pdf}
+\caption{Custodial warped unification and neutral sterile dark matter. (a) PDG~2024 correlated $(S, T)$ ellipses at $M_{\mathrm{KK}} = 3.46\,\mathrm{TeV}$ showing canonical $\kappa_X = 1$ failure at near-degenerate $M_X = 1.05 M_{\mathrm{KK}}$ versus passage at heavy $M_X = 2.0 M_{\mathrm{KK}}$ ($Y_* = 2, 3$). (b) Spin-independent xenon cross section normalized to LZ~2024 across Dirac $\bar{5}_d$ ($\sim 10^6\times$ excluded) and sterile $1_N$ funnel scenarios (clearing LZ~2024 at $0.452\times$ for $L_5 = 32, N_{\mathrm{KK}} = 2$ and $0.002\times$ for $N_{\mathrm{KK}} = 1$)~\cite{pollard2026repo}.}
+\label{fig:custodial-lzp}
+\end{figure}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Custodial Cancellation and Positive One-Loop Ellipse Lowering]
+\label{thm:csrn-ewpt}
+Under bulk custodial $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ with $P_{LR}$ symmetry:
+\begin{enumerate}
+  \item Equal infrared Green's functions $g_{\mathrm{IR},L} = g_{\mathrm{IR},R}$ enforce $T_{\mathrm{tree}} = 0$, whereas bare non-custodial $g_{\mathrm{IR},R} = 0$ yields $T_{\mathrm{bare}} > 0$ for all warp factors $L > 1$. Similarly, $g_L = g_R$, $T_L^3(b_L) = T_R^3(b_L)$, and $T_L^3(H) + T_R^3(H) = 0$ enforce $\delta g_{b_L}^{\mathrm{tree}} = 0$, whereas bare $T_R^3(b_L) = 0$ gives $\delta g_{b_L}^{\mathrm{tree}} < 0$.
+  \item The correlated electroweak $\Delta\chi^2(S, T)$ decomposes orthogonally along the ridge $T_{\mathrm{opt}}(S) = T_{\mathrm{obs}} + \rho (\sigma_T / \sigma_S)(S - S_{\mathrm{obs}})$ as
+  \begin{equation}
+  \label{eq:cu-chi2-orth}
+  \Delta\chi^2(S, T) \;=\; \left(\frac{S - S_{\mathrm{obs}}}{\sigma_S}\right)^2 + \frac{\bigl(T - T_{\mathrm{opt}}(S)\bigr)^2}{\sigma_T^2 (1 - \rho^2)},
+  \end{equation}
+  so whenever $T_{\mathrm{opt}}(S) > 0$, every positive shift $0 < \Delta T < 2 T_{\mathrm{opt}}(S)$ strictly reduces $\Delta\chi^2$ below $T = 0$, while every negative shift $\Delta T < 0$ strictly worsens it.
+  \item Whenever $S_{\mathrm{tree}}(m_{T=0}) > S_{\mathrm{obs}}$ lies on the $T = 0$ boundary $\Delta\chi^2 = \chi^2_{\max}$ with $T_{\mathrm{opt}} > 0$, there exists a strictly smaller scale $0 < m_{\mathrm{low}} < m_{T=0}$ clearing $\Delta\chi^2(S_{\mathrm{tree}}(m_{\mathrm{low}}), T_{\mathrm{opt}}) < \chi^2_{\max}$.
+  \item At the rational PDG~2024 anchor $S = 0.031$, strict $T = 0$ fails ($\Delta\chi^2 > 6$), positive $\Delta T_{\mathrm{top}} = +0.088$ passes ($\Delta\chi^2 < 1$), and wrong-sign $\Delta T_{\mathrm{top}} = -0.05$ degrades ($\Delta\chi^2 > 27$)~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Tree-level cancellations and bare sign controls follow algebraically from the Green's-function and $P_{LR}$ coupling formulas. Completing the square in $T$ gives~\eqref{eq:cu-chi2-orth}, which immediately yields the strict sign separation for $\Delta T > 0$ vs.\ $\Delta T < 0$. Because $S_{\mathrm{tree}}(M_{\mathrm{KK}}) \propto M_{\mathrm{KK}}^{-2}$ is continuous and strictly decreasing, removing the strictly positive $(0 - T_{\mathrm{opt}})^2 / [\sigma_T^2(1 - \rho^2)]$ term opens a strict margin permitting $m_{\mathrm{low}} < m_{T=0}$. Rational arithmetic checks the PDG~2024 anchors inside Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Flavor Alignment}
+\label{subsec:flavor-alignment}
+
+With fixed $3.5\,\mathrm{TeV}$ QCD inputs ($\alpha_s = 0.0802$, $m_d = 2.2\,\mathrm{MeV}$, $m_s = 45\,\mathrm{MeV}$, anarchic CP phase $0.5$) and leading two-dimensional nested GL16/GL32 $R_4$ evaluation (omitting subleading $O(1/L)$ propagator terms), Table~\ref{tab:cu-flavor} quantifies the trade-off between Yukawa perturbativity ($Y_*^{\mathrm{NDA}} = 3.591$ at $L_5 = 34$) and down-sector bulk alignment $\epsilon_{\mathrm{align}}$ (such as $\mathrm{U}(2)$, $\mathrm{U}(3)$, or $A_4$ flavor symmetries~\cite{csaki2008}). Anarchic flavor ($\epsilon_{\mathrm{align}} = 1$) fails at $3.46\,\mathrm{TeV}$ across all perturbative $Y_* \in \{1.5, 2.0, 3.0\}$ ($4.51\times$ to $18.06\times$ above UTfit, forcing $M_{\mathrm{KK}}^{\min} = 7.27$ to $14.38\,\mathrm{TeV}$), whereas moderate down-sector alignment $\epsilon_{\mathrm{align}} = 0.05$--$0.20$ lowers the kaon bound to $2.48$--$3.29\,\mathrm{TeV}$ cleanly inside the custodial electroweak window.
+
+\begin{table}[tb]
+\centering
+\caption{Kaon $\epsilon_K$ bounds at $L_5 = 34$ ($Y_*^{\mathrm{NDA}} = 3.591$, fixed $3.5\,\mathrm{TeV}$ QCD inputs) comparing anarchic flavor ($\epsilon_{\mathrm{align}} = 1$) against minimal down-sector bulk alignment $\epsilon_{\mathrm{align}}$~\cite{pollard2026repo}.}
+\label{tab:cu-flavor}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$Y_*$ & $Y_* / Y_*^{\mathrm{NDA}}$ & Anarchic ($3.46\,\mathrm{TeV}$) & Anarchic $M_{\mathrm{KK}}^{\min}$ (TeV) & Max $\epsilon_{\mathrm{align}}$ & Aligned ($3.46\,\mathrm{TeV}$) \\
+\midrule
+$3.0$ & $83.5\%$ & $4.51\times$ UTfit (FAIL) & $7.27$ & $0.2215$ & $\epsilon = 0.20$: $0.90\times$ PASS ($M_{\mathrm{KK}}^{\min} = 3.29\,\mathrm{TeV}$) \\
+$2.0$ & $55.7\%$ & $10.16\times$ UTfit (FAIL) & $10.83$ & $0.0984$ & $\epsilon = 0.05$: $0.51\times$ PASS ($M_{\mathrm{KK}}^{\min} = 2.48\,\mathrm{TeV}$) \\
+$1.5$ & $41.8\%$ & $18.06\times$ UTfit (FAIL) & $14.38$ & $0.0554$ & $\epsilon = 0.05$: $0.90\times$ PASS ($M_{\mathrm{KK}}^{\min} = 3.29\,\mathrm{TeV}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Neutral Relics}
+\label{subsec:neutral-relics}
+
+Reordering the lightest $\mathbb{Z}_3^B$-odd particle below colored $10_u$ exotics without disturbing two-loop $\mathrm{SU}(5)$ gauge unification constrains the bulk-mass profile weights $w_i = \frac{1}{2} - c_i$ to the exact leading-log hyperplane
+\begin{equation}
+\label{eq:cu-su5-hyperplane}
+7 w_Q - 5 w_u - 2 w_e - 3(w_d - w_L) \;=\; 0,
+\qquad
+I(1_N) \;=\; 0.
+\end{equation}
+Setting $c(\bar{5}_d) = c(\bar{5}_L)$ keeps $w_d - w_L = 0$ ($\Delta\delta_{\mathrm{UV}} = 0.0382 \le 0.05$), while any Standard Model singlet $1_N$ carries zero $\mathrm{SU}(5)$ Dynkin invariant $I(1_N) = 0$. Exact $\mathbb{Z}_3^B$ ($3B \bmod 9$), however, enforces \textbf{Dirac rigidity}: every LZP carrying $q \in \{1, 8\} \pmod 9$ has Majorana mass charge $2q \in \{2, 7\} \not\equiv 0 \pmod 9$, strictly forbidding inelastic Majorana splitting. Consequently, an $\mathrm{SU}(2)_L$ doublet $\bar{5}_d$ ($\nu_L'$) scatters off xenon via unsuppressed tree-level SM $Z$ exchange at $\sim 10^6\times$ the LZ~2024 limit~\cite{lz2024} (verified against the Cirelli--Fornengo--Strumia doublet benchmark $\Omega h^2(1.1\,\mathrm{TeV}) = 0.122$~\cite{cirelli2006}) while also inducing unprotected tree-level $Z \to b_R \bar{b}_R$ and $Z \to \tau_L \bar{\tau}_L$ shifts.
+
+Replacing $\bar{5}_d$ with an SM-singlet custodial $\mathrm{SU}(2)_R$-charged Dirac fermion $1_N$ ($T_L^3 = Y = 0$, $T_R^3 = +1/2$, $X = -1/2$, $3B \equiv +1 \pmod 9$) eliminates SM $Z$ coupling while retaining $Z_R^{(1)}$ portal annihilation. Using the exact infrared profile ratio $f_{Z_R}^{(1)}(z_{\mathrm{IR}}) / f_Z^{(0)}(z_{\mathrm{IR}}) = \sqrt{2 L}$, custodial mixing $1 / \cos\theta_R = c_W / \sqrt{\cos 2\theta_W}$, dual-verified GL16/GL32 five-dimensional Bessel triple overlap $O_V(c) = (O_L(c) + O_R(c))/2$, and non-double-counted infrared channel weights ($W_H = 0.1222$, $W_{q3L} = 0.1278$, $W_{tR} = 0.0142$, $W_{\mathrm{tot}} = 0.2642$) in a non-relativistic $s$-wave freeze-out approximation against Planck $\Omega h^2 = 0.1200$~\cite{planck2020} yields Table~\ref{tab:cu-lzp} and Figure~\ref{fig:custodial-lzp}b. At $M_{\mathrm{KK}} \approx 3.5\,\mathrm{TeV}$, the exact $\sqrt{2 L}$ infrared enhancement excludes $1_N$ by $9.6\times$ to $14.7\times$ against LZ~2024. Lifting the scale into the $L_5 = 32$ gravity-EFT corridor clears LZ~2024 and Planck simultaneously: $0.452\times$ LZ~2024 at $N_{\mathrm{KK}} = 2$ ($M_{\mathrm{KK}} = 6.52\,\mathrm{TeV}$, $m_{\mathrm{LZP}} = 5.42\,\mathrm{TeV}$, $2 m_{\mathrm{LZP}} / m_{\mathrm{grav}}^{(1)} = 0.434$ safely below the unmodeled first KK-graviton pole) and $0.002\times$ LZ~2024 at $N_{\mathrm{KK}} = 1$ ($M_{\mathrm{KK}} = 18.43\,\mathrm{TeV}$). A complete $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ singlet $1_N^{(0)}$ has zero tree-level xenon recoil and requires non-thermal production ($T_{\mathrm{RH}} \le 181\,\mathrm{GeV}$) or radion mediation.
+
+\begin{table}[tb]
+\centering
+\caption{Neutral LZP scenarios on the exact leading-log $\mathrm{SU}(5)$ unification hyperplane (masses in TeV, $s$-wave freeze-out approximation vs.\ Planck $\Omega h^2 = 0.1200$ and LZ~2024 xenon recoil limits)~\cite{pollard2026repo}.}
+\label{tab:cu-lzp}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Scenario & $M_{\mathrm{KK}}$ & $c_{\mathrm{LZP}}$ ($O_V$) & $m_{\mathrm{LZP}}$ & $2m/m_{g1}$ & $\Omega h^2$ & $\sigma_{\mathrm{SI}}/\text{LZ}$ & Verdict \\
+\midrule
+Baseline $10_u$ ($c = 5/24$) & $3.46$ & $0.208$ (--) & $6.70$ (col.) & $1.011$ & -- & -- & EXCL.\ CHAMP \\
+$\bar{5}_d$ $\nu_L'$ ($c_d = c_L = 3/24$) & $3.46$ & $0.125$ (--) & $6.21$ & $0.937$ & $3.63$ & $9.55 \times 10^5\times$ & EXCL.\ (LZ) \\
+$\bar{5}_d$ $\nu_L'$ ($c_d = c_L = 0$) & $3.46$ & $0.000$ (--) & $5.43$ & $0.820$ & $2.79$ & $1.09 \times 10^6\times$ & EXCL.\ (LZ) \\
+Sterile $1_N$ ($c = 0$) & $3.46$ & $0.000$ ($0.490$) & $5.43$ & $0.820$ & $0.0105$ & $9.56\times$ & EXCL.\ (LZ) \\
+Sterile $1_N$ (funnel) & $3.46$ & $-0.412$ ($0.377$) & $2.10$ & $0.316$ & $0.1200$ & $14.71\times$ & EXCL.\ (LZ) \\
+$1_N$ ($L_5 = 32, N_{\mathrm{KK}} = 3$) & $3.55$ & $-0.404$ ($0.380$) & $2.25$ & $0.331$ & $0.1200$ & $11.14\times$ & EXCL.\ (LZ) \\
+$1_N$ ($L_5 = 32, N_{\mathrm{KK}} = 2$) & $6.52$ & $-0.340$ ($0.401$) & $5.42$ & $0.434$ & $0.1200$ & $0.452\times$ & PASS (Planck+LZ) \\
+$1_N$ ($L_5 = 32, N_{\mathrm{KK}} = 1$) & $18.43$ & $-0.092$ ($0.469$) & $25.73$ & $0.729$ & $0.1200$ & $0.002\times$ & PASS (Planck+LZ) \\
+Singlet $1_N^{(0)}$ ($c = 0$) & $3.46$ & $0.000$ (--) & $5.43$ & $0.820$ & non-th. & $0$ & $T_{\mathrm{RH}} \le 181\,\mathrm{GeV}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Baryon-Parity Dirac Rigidity and Unification Hyperplane]
+\label{thm:csrn-lzp}
+In $\mathbb{Z}_3^B$-protected bulk-split warped $\mathrm{SU}(5)$:
+\begin{enumerate}
+  \item Exact $\mathbb{Z}_3^B$ ($3B \bmod 9$) forbids $\Delta B = 1, 2$ proton-decay and neutron--antineutron operators while preserving all Standard Model Yukawa couplings and the $\Delta L = 2$ Weinberg operator $LLHH$, and color triality reduces $\mathbb{Z}_3^B$-invariant color singlets to $B \equiv 0 \pmod 3$ while excluding $3B \equiv \pm 1 \pmod 9$ decays.
+  \item Every $\mathbb{Z}_3^B$-stabilized fermion with charge $q \in \{1, 8\} \pmod 9$ satisfies $q + q \not\equiv 0 \pmod 9$, strictly forbidding Majorana mass splitting.
+  \item The five-multiplet plus $1_N$ leading-log $\mathrm{SU}(5)$ unification shift vanishes if and only if~\eqref{eq:cu-su5-hyperplane} holds ($I(\bar{5}_d) = -3/8$, $I(\bar{5}_L) = +3/8$, $I(1_N) = 0$), admitting exact $\mathbb{Z}/24$ coexistence witnesses for both $\bar{5}_d$ ($c_d = c_L = 3/24 < 5/24$) and $1_N$ ($c_N = 0 < 5/24$), with strict mass ordering $x_1(c_{\mathrm{LZP}}) M_{\mathrm{KK}} < x_1(c_{\mathrm{col}}) M_{\mathrm{KK}}$ for any strictly increasing $(-,+)$ Bessel root $x_1(c)$ and $M_{\mathrm{KK}} > 0$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Finite modular arithmetic in $\mathbb{Z}/9\mathbb{Z}$ and integer divisibility establish proton stability, color-triality reduction, and Dirac rigidity. Rational linear algebra on the exact Dynkin indices proves~\eqref{eq:cu-su5-hyperplane} and both $\mathbb{Z}/24$ witnesses, while strict monotonicity of $x_1$ yields the mass ordering~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Gravity Cutoff}
+\label{subsec:gravity-cutoff}
+
+Under the five-dimensional Einstein--Hilbert relation $(k / M_{\mathrm{Pl,red}})^2 (M_5 / k)^3 = 1$, keeping at least one weakly coupled Kaluza--Klein mode below the five-dimensional Planck cutoff ($N_{\mathrm{KK}}^{M_5} = M_5 / (\pi k) \ge 1$) requires $k / M_{\mathrm{Pl,red}} \le \pi^{-3/2} = 0.1796$, excluding the $k / M_{\mathrm{Pl,red}} = 0.231$ baseline ($N_{\mathrm{KK}}^{M_5} = 0.845 < 1$). Confronting the full $(L_5, N_{\mathrm{KK}}^{M_5})$ grid at canonical unmodified $\kappa_X = 1.0$, $M_X = \max(1.6, 2.0 M_{\mathrm{KK}})$, $M_S = \max(1.5, 0.65 M_{\mathrm{KK}})$, and $Y_* = 2.0$ with full $S_{\mathrm{total}} = S_{\mathrm{tree}} + \Delta S_{\mathrm{top}}$ identifies the joint survival window cleanly (Table~\ref{tab:cu-gravity}): $L_5 = 28$ fails $\mathrm{SU}(5)$ NDA threshold bounds, $L_5 = 36$ fails LHC and EWPT bounds, $L_5 = 34$ survives only at the narrow $N_{\mathrm{KK}} = 1$ edge ($M_{\mathrm{KK}} = 2.69\,\mathrm{TeV}$, aligned flavor only), while $L_5 = 32$ ($N_{\mathrm{KK}} \in \{1, 2, 3\}$, $M_{\mathrm{KK}} \in \{18.43, 6.52, 3.55\}\,\mathrm{TeV}$) and $L_5 = 30$ ($N_{\mathrm{KK}} \in \{2, 3\}$) form the joint corridor, with $L_5 = 32, N_{\mathrm{KK}} = 1, 2$ simultaneously supporting thermal $1_N$ dark matter below LZ~2024.
+
+\begin{table}[tb]
+\centering
+\caption{Five-dimensional gravity EFT cutoff $N_{\mathrm{KK}}^{M_5}$ grid across $L_5 \in \{28, 30, 32, 34, 36\}$ evaluated at canonical $\kappa_X = 1.0$, $M_X = 2.0 M_{\mathrm{KK}}$, $Y_* = 2.0$ with full $S_{\mathrm{total}} = S_{\mathrm{tree}} + \Delta S_{\mathrm{top}}$~\cite{pollard2026repo}.}
+\label{tab:cu-gravity}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}rccccccc@{}}
+\toprule
+$L_5$ & $N_{\mathrm{KK}}^{M_5}$ & $k / M_{\mathrm{Pl,red}}$ & $M_{\mathrm{KK}}$ (TeV) & $\Delta\chi^2$ ($Y_* = 2$) & $\Delta\delta_{\mathrm{UV}}$ ($\%$ NDA) & Anarchic $Y_* = 3$ $\epsilon_K$ & Joint (aligned / anarchic) \\
+\midrule
+$28$ & $1$--$3$ & $0.180$--$0.035$ & $866$--$167$ & $4.17$--$4.16$ & $163$--$133\%$ & $< 0.002\times$ & FAIL ($\mathrm{SU}(5)$ NDA) \\
+$30$ & $2$ & $0.0635$ & $44.67$ & $4.07$ & $84.9\%$ & $0.024\times$ & PASS / PASS \\
+$30$ & $3$ & $0.0346$ & $24.32$ & $3.92$ & $74.4\%$ & $0.081\times$ & PASS / PASS \\
+$32$ & $1$ & $0.180$ & $18.43$ & $3.80$ & $43.8\%$ & $0.150\times$ & PASS ($+ 1_N$) / PASS \\
+$32$ & $2$ & $0.0635$ & $6.52$ & $2.94$ & $26.8\%$ & $1.20\times$ & PASS ($+ 1_N$) / borderline \\
+$32$ & $3$ & $0.0346$ & $3.55$ & $3.02$ & $16.9\%$ & $4.04\times$ & PASS / FAIL \\
+$34$ & $0.845$ & $0.231$ & $3.46$ & $3.09$ & $9.6\%$ & $4.51\times$ & FAIL ($N_{\mathrm{KK}} < 1$) \\
+$34$ & $1$ & $0.180$ & $2.69$ & $4.48$ & $13.5\%$ & $7.47\times$ & PASS / FAIL \\
+$34$ & $2$ & $0.0635$ & $0.95$ & $611.0$ & $29.4\%$ & $59.8\times$ & FAIL (LHC + EWPT) \\
+$36$ & $1$--$3$ & $0.180$--$0.035$ & $0.39$--$0.08$ & $> 4247$ & $65$--$73\%$ & $> 224\times$ & FAIL (all) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Gravity Cutoff and Flavor Scope Boundary]
+\label{thm:csrn-scope}
+Three exact algebraic boundaries constrain warped five-dimensional unification:
+\begin{enumerate}
+  \item For any $\pi_{\mathrm{val}} > 0$, $N_{\mathrm{KK}}^{M_5} = (M_5 / k) / \pi_{\mathrm{val}} \ge 1$ holds if and only if $M_5 / k \ge \pi_{\mathrm{val}}$, with conservative sub-unity baseline witness $2.657 / 3.14 < 1$. Under $(k / M_{\mathrm{Pl,red}})^2 (M_5 / k)^3 = 1$, raising $M_5 / k$ strictly lowers $k / M_{\mathrm{Pl,red}}$ and hence strictly lowers $M_{\mathrm{KK}} = k\,\epsilon_{\mathrm{warp}}$ at every fixed warp factor $\epsilon_{\mathrm{warp}} > 0$.
+  \item For positive $(a_{\mathrm{base}}, \epsilon_{\mathrm{align}}, M_{\mathrm{KK}}, C_{\max})$, $|\ImPart C_4^K| = a_{\mathrm{base}} \epsilon_{\mathrm{align}} / M_{\mathrm{KK}}^2 \le C_{\max}$ holds if and only if $\epsilon_{\mathrm{align}} \le C_{\max} M_{\mathrm{KK}}^2 / a_{\mathrm{base}}$.
+  \item Whenever $C_{\max} M_{\mathrm{KK}}^2 < a_{\mathrm{base}}$, the identical $(M_{\mathrm{KK}}, S_{\mathrm{RS1}})$ and $\mathbb{Z}_3^B$ assignment simultaneously permits an aligned UV completion ($0 < \epsilon_{\mathrm{align}} < 1$) clearing the kaon bound and an anarchic completion ($\epsilon_{\mathrm{align}} = 1$) violating it~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Monotonicity of division and cubic powers yields the $N_{\mathrm{KK}}^{M_5}$ equivalence, the $2.657/3.14 < 1$ witness, and the strict Einstein--Hilbert trade-off. Multiplying by $M_{\mathrm{KK}}^2 > 0$ proves the flavor-alignment threshold law, and choosing $\epsilon_{\mathrm{align}} = C_{\max} M_{\mathrm{KK}}^2 / (2 a_{\mathrm{base}})$ constructs the UV-completion separation witness~\cite{pollard2026repo}.
+\end{proof}
+
+Each of the four physical investigations above pairs exact numerical bounds with Lean~4 theorems. Ensuring that neither new formalizations nor foundational legacy modules harbor silent vacuity requires applying automated definition-perturbation auditing across the entire formal stack.
