@@ -1,0 +1,41 @@
+\section{Open Problems}
+\label{sec:open-problems}
+
+Placing all four dynamical constructions side by side clarifies how far finite-cutoff mathematics, deterministic compiled numerics, and kernel-checked formalization have pushed, and where the genuine physics and mathematical walls still stand. Each section closed a specific technical gap that blocked earlier static studies while simultaneously constructing a formal Lean~4 witness marking the exact limit of the argument.
+
+\subsection{Synthesis Ledger}
+\label{subsec:synthesis-ledger}
+
+Table~\ref{tab:synthesis-ledger} consolidates the quantitative progress achieved across the four sectors alongside the sharpest remaining open boundaries. Across all four laboratories, every numerical result is $100\%$ deterministic, verified by independent dual methods, audited against live perturbed-computation mutants ($33/33$ killed across the four suites), and anchored by twelve custom-axiom-free Lean~4 headline theorems compiled with zero placeholders.
+
+\begin{table}[htbp]
+\centering
+\caption{Consolidated ledger of closed finite-cutoff mechanisms and explicit open continuum frontiers.}
+\label{tab:synthesis-ledger}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.3cm}p{5.5cm}X@{}}
+\toprule
+Sector & Closed at Finite Cutoff & Remaining Open Frontier \\
+\midrule
+Gauge Bootstrap & Exact rational $LDL^T$ local Schur contraction across $\mathrm{SU}(2)$/$\mathrm{SU}(3)$ crossover, admissible Landau overlap reversing rough-$D_4$ $\mathrm{U}(1)_Y$ dispersion below $\varepsilon_{\mathrm{adm}}^* = 1.80$ & Zero-momentum $0^{++}$ glueball mass gap across $a \to 0$, $L \to \infty$ loop closure, non-perturbative rough-orbit chiral gauge existence \\
+Link Scattering & Exact 3D local $\mathbb{Z}_2$ CKR fermionic exchange ($-I$ vs.\ $+I$) in $2T$ quantum-link QCA, exact boost-invariant $2$-body causal-set $S$-matrix ($10^{-15}$ optical theorem) & Continuum interacting 4D Haag--Kastler Type~$\mathrm{III}_1$ nets ($S \neq 1$), non-perturbative multi-particle bound-state scattering \\
+Simplicial Gravity & Zero-regulator $d=2,3$ multi-sheet Regge thimbles ($< 1.4 \times 10^{-5}$), 4D vertex-translation $\Delta_{\mathrm{FP}}$ ($1.44 \times 10^{-10}$), 4th-order $\mathscr{I}^+$ collapse to future AH ($2.00 \times 10^{-6}$ Bondi balance) & Continuum ($a \to 0$) 4D quantum-gravity path integral over fluctuating topologies, interior horizon excision for post-horizon ringdown, 3+1D microscopic evaporation \\
+Optical Codes & Zero-violation crossed-AOD compilation on $2T \times \mathbb{Z}_8$ codes with exact $d_{\min} = 6$, $\mathbb{Z}_3^B$-safe bulk-split $10$ $\mathrm{SU}(5)$ orbifold clearing Super-K proton bounds with $p_{\mathrm{CV}} = 0.019$ & Asymptotic $n \to \infty$ crossed-AOD threshold scaling, experimental neutral-atom gate validation, zero-parameter UV derivation of SM couplings and Yukawas \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Remaining Walls}
+\label{subsec:remaining-walls}
+
+Five structural walls govern the next stage of work:
+\begin{enumerate}
+  \item \textbf{Zero-momentum glueball spectrum and continuum limit:} Extending local one-step Schur contraction on $D_4$ to zero-momentum $0^{++}$ time-slice correlators requires bounding multi-plaquette spatial sums without introducing unproved reflection-positivity assumptions, and ultimately bridging the intermediate-coupling crossover to weak-coupling Balaban renormalization as $a \to 0$.
+  \item \textbf{Non-perturbative chiral gauge measure on rough orbits:} While plaquette admissibility restores a clean spectral gap and Berry-holonomy advantage for $D_4$ over $\mathbb{Z}^4$, defining a gauge-invariant non-Abelian chiral fermion measure across rough topological transitions without fine-tuned gauge fixing remains open.
+  \item \textbf{Interacting continuum algebraic quantum field theory:} Finite-complex quantum-link models and finite-$N$ causal sets necessarily inhabit finite-dimensional matrix algebras carrying normalized tracial states. Constructing an interacting four-dimensional Haag--Kastler net of Type~$\mathrm{III}_1$ factors with nontrivial scattering requires a controlled thermodynamic and ultraviolet limit beyond finite-cardinality sprinklings.
+  \item \textbf{Interior horizon excision and multi-simplex simplicial gravity:} Extending the hyperboloidal $\mathscr{I}^+$ solver past apparent-horizon formation via interior excision will permit direct extraction of nonlinear quasi-normal ringdown, while scaling multi-sheet Picard--Lefschetz thimbles to coupled multi-vertex four-simplex complexes tests whether Faddeev--Popov gauge fixing controls higher-codimension Stokes bifurcations.
+  \item \textbf{Zero-parameter flavor and physical neutral-atom compilation:} Replacing the discrete bulk-charge scan with a dynamical moduli-stabilization mechanism that predicts the eleven bulk-split $\mathrm{SU}(5)$ parameters from first principles remains open, as does reducing non-Abelian crossed-AOD batch depth via hardware-aware qubit placement or dual-species optical-tweezer architectures.
+\end{enumerate}
+
+\section*{Acknowledgments}
+The author thanks Claude~Opus~5.5 (Anthropic) and Gemini~4~Neon (Google DeepMind) for iterative assistance in mathematical drafting, deterministic Rust numerical implementation, Lean~4 formal proof engineering, and adversarial verification auditing across all four laboratories. All theorems, numerical outputs, and scope boundaries were independently verified by compiled deterministic binaries and the Lean~4 proof kernel.

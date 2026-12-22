@@ -226,8 +226,64 @@ def make_fig4():
     plt.close(fig)
 
 
+def make_fig3():
+    """Fig 3: Multi-sheet Regge thimble phase cure (left) and nonlinear hyperboloidal scri+ Bondi convergence (right)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.45, 2.58))
+
+    # Panel A: Real-axis vs multi-sheet thimble average phase |<e^{i phi}>| across Lambda
+    lam = np.array([5.0, 10.0, 15.0, 20.0, 30.0])
+    real_d2 = np.array([0.4606, 0.3969, 0.3865, 0.3618, 0.2704])
+    thim_d2 = np.array([0.9842, 0.8251, 0.8588, 0.8752, 0.8924])
+    real_d3 = np.array([0.2192, 0.2245, 0.2106, 0.1939, 0.1500])
+    thim_d3 = np.array([0.9840, 0.8249, 0.8587, 0.8750, 0.8919])
+
+    ax1.plot(lam, thim_d2, "-o", color=TW_EMERALD, linewidth=1.5, markersize=4.5, label=r"Thimble $d=2$")
+    ax1.plot(lam, thim_d3, "--^", color=TW_BLUE, linewidth=1.3, markersize=4.2, label=r"Thimble $d=3$")
+    ax1.plot(lam, real_d2, "-s", color=TW_VIOLET, linewidth=1.2, markersize=3.8, alpha=0.85, label=r"Real axis $d=2$")
+    ax1.plot(lam, real_d3, ":d", color=TW_PINK, linewidth=1.3, markersize=4.0, label=r"Real axis $d=3$")
+    ax1.set_xlim(3.0, 32.0)
+    ax1.set_ylim(0.0, 1.08)
+    ax1.set_xticks(lam)
+    ax1.set_xlabel(r"Cosmological constant $\Lambda$")
+    ax1.set_ylabel(r"Average phase $|\langle e^{i\phi}\rangle|$")
+    ax1.set_title("A. Multi-Sheet Thimble Sign Cure", loc="left", pad=6)
+    style_ax(ax1, grid_axis="y")
+    ax1.legend(loc="center right", frameon=True, facecolor="white", edgecolor=TW_ZINC_RULE, framealpha=0.96, fontsize=6.4)
+
+    # Panel B: Nonlinear hyperboloidal scri+ Bondi mass-loss convergence vs N_r
+    nr_sub = np.array([101.0, 201.0, 401.0])
+    err_sub = np.array([1.94e-4, 5.58e-6, 1.40e-7])
+    nr_sup = np.array([201.0, 301.0])
+    err_sup = np.array([3.89e-5, 2.00e-6])
+    nr_ref = np.array([101.0, 401.0])
+    ref_4 = 1.94e-4 * (nr_ref / 101.0) ** (-4.0)
+
+    ax2.loglog(nr_sub, err_sub, "-o", color=TW_BLUE, linewidth=1.5, markersize=4.8, label=r"Subcritical (order $5.31$)")
+    ax2.loglog(nr_sup, err_sup, "-s", color=TW_PINK, linewidth=1.5, markersize=4.8, label=r"Supercritical AH ($19.4\times$)")
+    ax2.loglog(nr_ref, ref_4, ":", color=TW_ZINC_MID, linewidth=1.1, label=r"$O(N_r^{-4})$ reference")
+    ax2.annotate(r"Future AH" + "\n" + r"$r_{\mathrm{AH}}=0.157$",
+                 xy=(301.0, 2.00e-6), xytext=(220.0, 4.5e-7),
+                 arrowprops=dict(arrowstyle="->", color=TW_PINK, lw=0.9),
+                 fontsize=6.4, color=TW_PINK, fontweight="bold")
+    ax2.set_xticks([100, 200, 300, 400])
+    ax2.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    ax2.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax2.set_xlim(90, 440)
+    ax2.set_ylim(8e-8, 5e-4)
+    ax2.set_xlabel(r"Hyperboloidal grid points $N_r$")
+    ax2.set_ylabel("Bondi balance relative error")
+    ax2.set_title(r"B. Hyperboloidal $\mathscr{I}^+$ Convergence", loc="left", pad=6)
+    style_ax(ax2, grid_axis="both")
+    ax2.legend(loc="lower left", frameon=True, facecolor="white", edgecolor=TW_ZINC_RULE, framealpha=0.96, fontsize=6.4)
+
+    fig.tight_layout(pad=0.7, w_pad=1.3)
+    fig.savefig(OUT_DIR / "fig3-regge-thimble-scri.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
+    make_fig3()
     make_fig4()
-    print("Generated fig1, fig2, fig4 in", OUT_DIR)
+    print("Generated fig1, fig2, fig3, fig4 in", OUT_DIR)

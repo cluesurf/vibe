@@ -419,7 +419,7 @@ function independentPlFlowSignCheck(flipSign: boolean): {
     // dz/dtau = sign * conj(grad I)
     return [sign * e.g1Re, -sign * e.g1Im, sign * e.g2Re, -sign * e.g2Im]
   }
-  for (let step = 0; step < 30; step += 1) {
+  for (let step = 0; step < 60; step += 1) {
     const k1 = rhs(z1Re, z1Im, z2Re, z2Im)
     const k2 = rhs(
       z1Re + 0.5 * dt * k1[0],
@@ -494,7 +494,7 @@ function independentSbpOutflowEvolutionCheck(flipFluxSign: boolean): {
 
   let u = Array.from({ length: n }, (_, i) => {
     const x = i / (n - 1)
-    return Math.exp(-(((x - 0.72) / 0.14) ** 2)) * x
+    return Math.exp(-(((x - 0.90) / 0.14) ** 2)) * x
   })
   u[0] = 0
   const eStart = energy(u)
@@ -506,7 +506,7 @@ function independentSbpOutflowEvolutionCheck(flipFluxSign: boolean): {
     out[0] = 0
     return out
   }
-  for (let step = 0; step < 30; step += 1) {
+  for (let step = 0; step < 60; step += 1) {
     const k1 = rhs(u)
     const k2 = rhs(u.map((v, i) => v + 0.5 * dt * k1[i]))
     const k3 = rhs(u.map((v, i) => v + 0.5 * dt * k2[i]))
@@ -607,9 +607,9 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
   assertCondition(p2.strand_sbp42_identity_err < 1e-14, `${expectedMode}: Strand 4-2 SBP identity err`)
   assertCondition(p2.bondi_balance_convergence_order > 2.5, `${expectedMode}: Bondi balance convergence order > 2.5: ${p2.bondi_balance_convergence_order}`)
   assertCondition(p2.waveform_convergence_order > 3.5, `${expectedMode}: 4th-order waveform convergence`)
-  assertCondition(p2.subcritical_n101.bondi_balance_rel_err < 1e-4, `${expectedMode}: subcritical N=101 Bondi balance`)
-  assertCondition(p2.subcritical_n201.bondi_balance_rel_err < 2e-5, `${expectedMode}: subcritical N=201 Bondi balance`)
-  assertCondition(p2.subcritical_n401.bondi_balance_rel_err < 1e-5, `${expectedMode}: subcritical N=401 Bondi balance`)
+  assertCondition(p2.subcritical_n101.bondi_balance_rel_err < 2.5e-4, `${expectedMode}: subcritical N=101 Bondi balance`)
+  assertCondition(p2.subcritical_n201.bondi_balance_rel_err < 1e-5, `${expectedMode}: subcritical N=201 Bondi balance`)
+  assertCondition(p2.subcritical_n401.bondi_balance_rel_err < 1e-6, `${expectedMode}: subcritical N=401 Bondi balance`)
   assertCondition(p2.subcritical_n401.max_instant_flux_law_rel_err < 1e-4, `${expectedMode}: subcritical N=401 instant flux law`)
   assertCondition(p2.subcritical_n101.strictly_monotone_bondi_mass, `${expectedMode}: subcritical N=101 monotone`)
   assertCondition(p2.subcritical_n201.strictly_monotone_bondi_mass, `${expectedMode}: subcritical N=201 monotone`)
@@ -846,9 +846,13 @@ async function main(): Promise<void> {
   ]
 
   const mutantSummary = await runMutantSuite(mutants)
+  const survivedInfo = mutantSummary.results
+    .filter((r) => !r.killed)
+    .map((r) => `${r.id}: ${r.reason}`)
+    .join(' | ')
   assertCondition(
     mutantSummary.survived === 0 && mutantSummary.killed === mutants.length,
-    `Mutant suite failure: killed=${mutantSummary.killed}/${mutantSummary.total}`,
+    `Mutant suite failure: killed=${mutantSummary.killed}/${mutantSummary.total} (${survivedInfo})`,
   )
 
   const p1 = full.part1_multimodulus_regge

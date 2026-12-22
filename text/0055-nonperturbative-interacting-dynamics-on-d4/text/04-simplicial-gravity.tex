@@ -1,0 +1,165 @@
+\section{Simplicial Gravity}
+\label{sec:simplicial-gravity}
+
+Two persistent bottlenecks separate discrete Lorentzian gravity models from continuum general relativity. On the quantum side, real-time Lorentzian simplicial path integrals~\cite{regge1961,jia2022} oscillate violently across real squared edge lengths, while deforming integration contours into the complex plane~\cite{witten2011,feldbrugge2017} immediately confronts square-root branch cuts wherever triangle areas $A_h(z)$ or four-simplex volumes $V_4(z)$ vanish, alongside gauge-orbit redundancy under simplicial vertex translations~\cite{bahr2009}. On the classical and semiclassical side, evolving strong-field gravitational collapse all the way to future null infinity $\mathscr{I}^+$ without artificial boundary reflections or silent metric-regularization clamps demands exact summation-by-parts operators~\cite{strand1994} and compactified hyperboloidal foliations~\cite{zenginoglu2008,vanoffelen2021}.
+
+Both bottlenecks are addressed below in a paired two-part laboratory. Part~1 eliminates the auxiliary Gaussian damping regulator ($\alpha = 0$) on coupled two-modulus ($d = 2$) and three-modulus ($d = 3$) Lorentzian $D_4$ $16$-cell Regge configurations, tracks analytic continuation continuously across four-sheet and eight-sheet product Riemann covers, audits Stokes-ray intersection jumps directly from upward dual thimbles, and evaluates a genuine four-dimensional $1$--$5$ Pachner-star vertex-translation Faddeev--Popov measure without phase quenching. Part~2 evolves nonlinear $1+1$-dimensional spherical Einstein--Klein--Gordon collapse on a compactified constant-mean-curvature hyperboloidal slice reaching $\mathscr{I}^+$ with zero silent lapse clamps, verifying fourth-order Bondi convergence, Choptuik subcritical-versus-supercritical dichotomy~\cite{choptuik1993}, dynamic future apparent-horizon formation, and an external discrete coupling to a unitary $10$-qubit $\mathbb{Z}[\zeta_9][1/6]$ Page register~\cite{page1993}.
+
+\subsection{Multi-Sheet Thimbles}
+\label{subsec:multisheet-thimbles}
+
+Consider the Lorentzian $16$-cell causal diamond with reference squared edge lengths $s_{\mathrm{eq}} = 2.0$, $s_{\mathrm{sl}} = 0.7975$, $L_0^2 = 1.1664$, orbit multiplicity $16$, and purely real outer-shell spatial Regge confinement so that the holomorphic exponent $I(z) = i S_{\mathrm{Regge}}(z)$ obeys $\RePart I(z) = 0$ identically on the real Lorentzian domain ($\alpha = 0$). Exact Schl\"afli differentiation yields holomorphic gradients $\partial I / \partial z_k$ agreeing with complex central finite differences ($h = 10^{-6}$) to $5.27 \times 10^{-9}$ in $d = 2$ and $1.71 \times 10^{-9}$ in $d = 3$.
+
+Because each dihedral angle and four-volume depends on square roots of polynomial Cayley--Menger determinants, analytic continuation across real zeros of $A_h(z)$ and $V_4(z)$ lifts the integration domain onto a four-sheeted product cover $(s_A, s_V) \in \{+1, -1\}^2$ for $d = 2$ and an eight-sheeted cover $(s_{A_2}, s_{A_3}, s_V) \in \{+1, -1\}^3$ for anisotropic $d = 3$. Encircling any individual branch locus by $2\pi$ flips the associated sheet sign to machine precision ($1.22 \times 10^{-16}$ to $3.72 \times 10^{-16}$), while a full $4\pi$ loop returns to the starting sheet ($2.45 \times 10^{-16}$ to $4.28 \times 10^{-16}$) with exact $4\pi$ Cauchy contour cancellation ($\le 5.17 \times 10^{-15}$). By contrast, naive principal-branch square roots suffer jump discontinuities of $88.97$ to $261.14$ and nonzero Cauchy residuals of $0.86$ to $14.61$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Multi-Sheet Monodromy and Holomorphic Flow]
+\label{thm:mmrt-monodromy-flow}
+On the $2$-sheeted, $4$-sheeted, and $8$-sheeted square-root product covers parameterized by $S_{\mathrm{sheet}}(s, r, \theta) = s\sqrt{r}\,e^{i\theta/2}$ with $s \in \{+1, -1\}$ and $r > 0$, a $2\pi$ rotation negates the active sheet while a $4\pi$ rotation restores it and satisfies exact Cauchy cancellation,
+\begin{equation}
+\label{eq:sg-monodromy}
+\int_{0}^{4\pi} S_{\mathrm{sheet}}(s, r, \theta)\, i r e^{i\theta}\, d\theta \;=\; 0,
+\qquad
+\lim_{\theta \to \pi^-} \sqrt{r}\,e^{i\theta/2} - \lim_{\theta \to -\pi^+} \sqrt{r}\,e^{i\theta/2} \;=\; 2 i \sqrt{r} \;\neq\; 0.
+\end{equation}
+Moreover, along any differentiable $d$-modulus steepest-descent Picard--Lefschetz flow $\dot{z}_k(\tau) = -\overline{\partial I / \partial z_k}$ satisfying Cauchy--Riemann holomorphicity, the real part of the exponent decays monotonically (strictly away from saddles) while the imaginary phase remains identically conserved,
+\begin{equation}
+\label{eq:sg-pl-flow}
+\RePart I\bigl(z(\tau_2)\bigr) \;\le\; \RePart I\bigl(z(\tau_1)\bigr),
+\qquad
+\ImPart I\bigl(z(\tau_2)\bigr) \;=\; \ImPart I\bigl(z(\tau_1)\bigr)
+\qquad (\tau_1 \le \tau_2),
+\end{equation}
+as proved via \texttt{HasDerivAt} and the Fundamental Theorem of Calculus~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Integrating the exact antiderivative $\frac{2}{3} s r^{3/2} e^{3i\theta/2}$ over $[0, 4\pi]$ yields vanishing boundary difference because $e^{6\pi i} = 1$, whereas the principal branch exhibits a jump $2 i \sqrt{r}$ across the negative real axis. Applying the chain rule and Cauchy--Riemann identities to $f(\tau) = I(z(\tau))$ gives $\frac{d}{d\tau}\RePart I = -\sum_k |\partial_k I|^2 \le 0$ and $\frac{d}{d\tau}\ImPart I = 0$, which integrate to~\eqref{eq:sg-pl-flow} by the Fundamental Theorem of Calculus~\cite{pollard2026repo}.
+\end{proof}
+
+Across all ten cosmological-constant rows $\Lambda \in \{5, 10, 15, 20, 30\}$ in both $d = 2$ and $d = 3$, backtracking Newton--Raphson locates the exact Lorentzian saddle with gradient norm below $10^{-13}$. Two independent integration methods are compared on every row: Method~1 integrates along the adaptive branch-following unit-speed steepest-descent thimble (using Envelope-Theorem curved $z_2$ integration in $d = 2$ and Schur-complement fiberwise steepest descent in $d = 3$), while Method~2 evaluates an independent deformed multi-sheet Gauss--Legendre Cauchy contour shifted by an orthogonal $z_1$ bump inside branch clearance plus a $0.04\ \mathrm{rad}$ spatial rotation.
+
+\begin{table}[htbp]
+\centering
+\caption{Coupled $d = 2$ and $d = 3$ zero-regulator ($\alpha = 0$) multi-sheet Regge thimble verification across $\Lambda \in \{5, 10, 15, 20, 30\}$. Every row crosses onto both $s_A = -1$ and $s_V = -1$ sheets.}
+\label{tab:regge-thimbles}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$d$ & $\Lambda$ & Max $|\Delta \ImPart I|$ & Real $|\langle e^{i\phi}\rangle|$ & Thimble $|\langle e^{i\phi}\rangle|$ & Dual-Method Rel.\ Err.\ & Principal Control Err.\ \\
+\midrule
+2 & 5.0  & $0.00899$ & $0.4606$ & $0.9842$ & $7.85 \times 10^{-6}$ & $2.28 \times 10^{25}$ \\
+2 & 10.0 & $0.00517$ & $0.3969$ & $0.8251$ & $3.91 \times 10^{-6}$ & $2.12 \times 10^{70}$ \\
+2 & 15.0 & $0.00495$ & $0.3865$ & $0.8588$ & $3.28 \times 10^{-6}$ & $3.82 \times 10^{69}$ \\
+2 & 20.0 & $0.00480$ & $0.3618$ & $0.8752$ & $2.49 \times 10^{-6}$ & $1.52 \times 10^{69}$ \\
+2 & 30.0 & $0.00459$ & $0.2704$ & $0.8924$ & $1.37 \times 10^{-5}$ & $1.06 \times 10^{71}$ \\
+\midrule
+3 & 5.0  & $0.49699$ & $0.2192$ & $0.9840$ & $9.58 \times 10^{-7}$ & $9.92 \times 10^{24}$ \\
+3 & 10.0 & $0.27509$ & $0.2245$ & $0.8249$ & $1.35 \times 10^{-6}$ & $1.67 \times 10^{70}$ \\
+3 & 15.0 & $0.26634$ & $0.2106$ & $0.8587$ & $3.13 \times 10^{-6}$ & $2.30 \times 10^{69}$ \\
+3 & 20.0 & $0.26037$ & $0.1939$ & $0.8750$ & $6.74 \times 10^{-6}$ & $1.62 \times 10^{70}$ \\
+3 & 30.0 & $0.25142$ & $0.1500$ & $0.8919$ & $9.80 \times 10^{-6}$ & $1.20 \times 10^{71}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:regge-thimbles} confirms three qualitative results: every row genuinely leaves the principal sheet onto $(s_A, s_V) = (-1, -1)$, cures the real-axis oscillatory sign problem (lifting $|\langle e^{i\phi}\rangle|$ from $0.1500$--$0.4606$ to $0.8249$--$0.9842$), and matches between both multi-sheet integration methods to $9.58 \times 10^{-7}$--$1.37 \times 10^{-5}$ (with quadrature refinement convergence $\le 2.45 \times 10^{-5}$), while principal-branch evaluation diverges catastrophically by $10^{24}$ to $10^{71}$.
+
+\subsection{Gauge Measure}
+\label{subsec:gauge-measure}
+
+Three additional audits probe structural subtleties that single-saddle tests miss:
+\begin{enumerate}
+  \item \textbf{Four-dimensional vertex-translation Faddeev--Popov measure:} Displacing the interior vertex $X_0^\mu \mapsto X_0^\mu + \xi^\mu$ of a four-dimensional Lorentzian $1$--$5$ Pachner star nonlinearly transforms all five squared interior edge lengths $s_{0a}(\xi)$ while leaving diffeomorphism-invariant Regge geometry unchanged. Enforcing two inequivalent geometric gauge-fixing slices $\chi^{(1)}(s(\xi)) = 0$ and $\chi^{(2)}(s(\xi)) = 0$ (maximum slice separation $1.2640$, exact Jacobian ratio $|\det(\partial\chi/\partial\xi)|$ varying by a factor of $357.8$ over $[3.01 \times 10^{-4}, 1.08 \times 10^{-1}]$) on the full complex thimble weight $\exp(I - I_*)\det(V)$ without phase quenching yields exact slice invariance when the Faddeev--Popov determinant $\Delta_{\mathrm{FP}}$ is included: relative errors are $1.44 \times 10^{-10}$ for $\langle V_4 \rangle$, $1.28 \times 10^{-10}$ for $\langle A_{\mathrm{slant}} \rangle$, and $1.12 \times 10^{-11}$ for $\langle z_2 \rangle$. Omitting $\Delta_{\mathrm{FP}}$ breaks gauge invariance by $193.91\%$ in $\langle V_4 \rangle$, $284.56\%$ in $\langle A_{\mathrm{slant}} \rangle$, and $6.59\%$ in $\langle z_2 \rangle$.
+  \item \textbf{Upward dual-thimble Stokes normal-form audit:} On a coupled two-modulus cubic-fold normal form $I(z_1, z_2) = e^{i\phi}(z_1^3/3 - a^2 z_1) - c z_2^2 + g z_1 z_2$ (explicitly distinguished from the single-saddle $4\mathrm{D}$ Regge slice above), signed intersection numbers $(n_{\mathrm{dom}}, n_{\mathrm{sub}})$ are computed directly from upward dual-thimble $K_\sigma$ intersections with the real cycle without fitting. Across $\phi \in \{60^\circ, 75^\circ, 85^\circ, 95^\circ, 105^\circ, 120^\circ\}$, the dominant saddle remains active ($n_{\mathrm{dom}} = 1$) while the subdominant saddle jumps cleanly from $n_{\mathrm{sub}} = 1$ ($\phi < 90^\circ$, relative weight $0.4134$--$0.4221$) to $n_{\mathrm{sub}} = 0$ ($\phi > 90^\circ$), achieving total contour agreement $3.77 \times 10^{-6}$ versus a $42.21\%$ discontinuity when the subdominant thimble is dropped.
+  \item \textbf{On-saddle $d = 3$ branch-cut coalescence versus Hessian caustic audit:} Solving the exact $d = 3$ saddle $z_*(\sigma)$ across shear $\sigma \in \{0.00, 0.04, 0.10, 0.18, 0.24\}$ shows that at isotropic shear $\sigma = 0.00$ ($z_{2*} = z_{3*}$), the two slant-area branch loci $A_{\mathrm{sl},2}^2 = 0$ and $A_{\mathrm{sl},3}^2 = 0$ coalesce into an exact codimension-2 branch-cut pinch ($\text{gap} = 0.0$) while the Hessian remains strictly well-conditioned (minimum singular value $131.71$ to $186.83$, condition number $5.90$ to $4.20$). Even with a non-degenerate Hessian, comparing the exact one-loop Gaussian integral directly against the fiberwise three-dimensional multi-sheet contour reveals relative errors of $0.2432$ to $1.4371$, proving that explicit eight-sheet continuation is indispensable beyond quadratic fluctuations.
+\end{enumerate}
+
+\subsection{Hyperboloidal Collapse}
+\label{subsec:hyperboloidal-collapse}
+
+To test strong-field gravitational dynamics and radiation all the way to future null infinity $\mathscr{I}^+$, the $1+1$-dimensional spherical Einstein--Klein--Gordon equations are evolved in $1/\Omega$-free canonical variables $(\psi, P_\psi)$ in natural geometric units ($G = c = \hbar = 1$, rescaled field $\phi_{\mathrm{geom}} = \sqrt{4\pi}\,\phi_{\mathrm{canon}}$) on the compactified constant-mean-curvature slice $\rho \in [0, 1]$ with areal radius
+\begin{equation}
+\label{eq:sg-cmc-radius}
+r(\rho) \;=\; \frac{R_0\, \rho}{\Omega(\rho)},
+\qquad
+\Omega(\rho) \;=\; 1 - \rho^2,
+\qquad
+R_0 \;=\; 1.0,
+\end{equation}
+placing $\mathscr{I}^+$ at $\rho = 1$. Spatial derivatives use Strand~$4$--$2$ diagonal-norm summation-by-parts operators~\cite{strand1994} whose discrete identity $H D_1 + D_1^T H = \mathrm{diag}(-1, 0, \dots, 0, +1)$ holds to $1.11 \times 10^{-16}$, paired with fourth-order Runge--Kutta integration, exact analytical $\ln(\Omega)$ endpoint splitting, fourth-order right-endpoint extrapolation for the momentum integral at $\mathscr{I}^+$, and $\Omega_{\mathrm{mid}}^2$-weighted negative-semidefinite Kreiss--Oliger dissipation ($\varepsilon_{\mathrm{KO}} = 0.08$) that vanishes smoothly at $\mathscr{I}^+$.
+
+Crucially, the coupled Hamiltonian and momentum constraints are solved by a zero-clamp hybrid Safeguarded Anderson and central-finite-difference matrix-free Newton--GMRES solver (two-pass Modified Gram--Schmidt) that fails closed whenever $1/\tilde{a}^2 \le 0$, central lapse $\alpha \le 0$, or constraint residual exceeds $10^{-8}$. Future apparent-horizon onset is tracked by the genuine outgoing null expansion $\Theta_+ \propto 1 - v$ where $v = \tilde{a} r_k \to +1$, cleanly distinguishing future trapped surfaces ($\Theta_+ \to 0$) from past trapped surfaces ($v \to -1$).
+
+\needspace{4\baselineskip}
+\begin{theorem}[Bondi Mass Loss and SBP Outflow Energy]
+\label{thm:mmrt-bondi-sbp}
+Let $M_B(u)$ and $N(u)$ be differentiable Bondi mass and news functions obeying $M_B'(u) = -N(u)^2$ for $u \in [u_1, u_2]$, with $M_B(u_2) \ge M_H \ge 0$. Then Bondi mass decays monotonically and bounds the radiated energy and horizon mass,
+\begin{equation}
+\label{eq:sg-bondi-law}
+M_B(u_2) \;\le\; M_B(u_1),
+\qquad
+M_B(u_1) - M_B(u_2) \;=\; \int_{u_1}^{u_2} N(u)^2\, du,
+\qquad
+0 \;\le\; M_H \;\le\; M_B(u_1) - \int_{u_1}^{u_2} N(u)^2\, du.
+\end{equation}
+On the $10$-node Strand~$4$--$2$ diagonal-norm SBP grid, the matrix $Q = H D_1$ satisfies $Q + Q^T = \mathrm{diag}(-1, 0, \dots, 0, +1)$ with strictly positive weights $H_i > 0$, forcing pure-outflow boundary dissipation $2\langle u, -c D_1 u \rangle_H = -c\, u_9^2 \le 0$ for every outflow speed $c > 0$ and zero spurious numerical reflection at $\mathscr{I}^+$~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Because $-N(u)^2 \le 0$, the Fundamental Theorem of Calculus yields $M_B(u_2) - M_B(u_1) = -\int_{u_1}^{u_2} N(u)^2\, du \le 0$, immediately implying~\eqref{eq:sg-bondi-law}. Explicit algebraic verification of the $10 \times 10$ Strand~$4$--$2$ stencil gives $H_i > 0$ and $Q + Q^T = \mathrm{diag}(-1, 0, \dots, 0, +1)$, so integrating by parts on pure outflow at the right boundary ($\rho = 1$) leaves $-c u_9^2 \le 0$~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure/fig3-regge-thimble-scri.pdf}
+\caption{Multi-sheet Lorentzian Regge thimbles and nonlinear hyperboloidal $\mathscr{I}^+$ collapse. \textbf{A.}~Real-axis oscillatory average phase $|\langle e^{i\phi}\rangle|$ versus multi-sheet steepest-descent thimble phase across $\Lambda \in \{5, 10, 15, 20, 30\}$ for $d = 2$ and $d = 3$, with dual-method agreement below $1.4 \times 10^{-5}$. \textbf{B.}~Fourth-order Bondi mass-loss convergence across $N_r \in \{101, 201, 401\}$ in subcritical evolution (order $5.31$) and $19.4\times$ error drop in supercritical collapse forming a dynamic future apparent horizon ($r_{\mathrm{AH}} = 0.1570$).}
+\label{fig:regge-thimble-scri}
+\end{figure}
+
+Table~\ref{tab:scri-collapse} and Figure~\ref{fig:regge-thimble-scri} report the seven deterministic collapse and control runs. Across subcritical grids $N_r \in \{101, 201, 401\}$ at amplitude $A = 0.145$ (strong curvature $\max 2Gm/r = 0.2527$, $\min\alpha = 0.3847$), the Bondi news waveform converges at order $4.273$, Bondi mass-loss balance converges at order $5.312$ ($1.94 \times 10^{-4} \to 5.58 \times 10^{-6} \to 1.40 \times 10^{-7}$), Bondi mass is strictly monotone on every grid, and late-time residual energy on the slice drops to $1.78 \times 10^{-8}$. Raising the amplitude to $A = 0.255$ at identical scale $R_0 = 1.0$ with initial Bondi mass $M_0 = 0.1065 < R_0 / (3\sqrt{3}) = 0.1925$ (strictly below the Brill--Cavallo--Isenberg constant-mean-curvature limit) dynamically forms a future apparent horizon ($\max 2Gm/r = 0.99984$, $1 - v = 9.94 \times 10^{-4}$) at $\tau_{\mathrm{AH}} = 1.4963$, $r_{\mathrm{AH}} = 0.1570$ ($N_r = 301$, matching $\tau_{\mathrm{AH}} = 1.4973$, $r_{\mathrm{AH}} = 0.1588$ at $N_r = 201$). Without any lapse clamp ($\min\alpha = 0.01564$), the constraint residual remains $1.24 \times 10^{-11}$, the Bondi balance error drops $19.4\times$ from $3.89 \times 10^{-5}$ ($N_r = 201$) to $2.00 \times 10^{-6}$ ($N_r = 301$), Bondi mass stays strictly monotone, and the Penrose--Bondi inequality holds with $16.7\%$ of initial mass radiated:
+\begin{equation}
+\label{eq:sg-penrose-bondi}
+M_H \;=\; 0.07850 \;\le\; M_B(0) - E_{\mathrm{rad}} \;=\; 0.10652 - 0.01783 \;=\; 0.08869.
+\end{equation}
+Both negative controls behave cleanly: $G = 0$ reproduces flat Minkowski dispersion (late residual $7.99 \times 10^{-18}$), and wrong-sign repulsive gravity $G = -0.35$ at the identical supercritical amplitude $A = 0.255$ fails to form a horizon and disperses completely to $\mathscr{I}^+$.
+
+\begin{table}[htbp]
+\centering
+\caption{Nonlinear hyperboloidal $\mathscr{I}^+$ spherical collapse, grid refinement, and negative controls.}
+\label{tab:scri-collapse}
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Run & $N_r$ & $A$ & $G$ & $\max 2Gm/r$ & $\min(1 - v)$ & Constraint Res.\ & Bondi Balance Err.\ \\
+\midrule
+Subcritical & 101 & 0.145 & $+1.0$ & $0.2526$ & $1.0092$ & $1.33 \times 10^{-12}$ & $1.94 \times 10^{-4}$ \\
+Subcritical & 201 & 0.145 & $+1.0$ & $0.2527$ & $1.0049$ & $1.34 \times 10^{-12}$ & $5.58 \times 10^{-6}$ \\
+Subcritical & 401 & 0.145 & $+1.0$ & $0.2527$ & $1.0025$ & $1.33 \times 10^{-12}$ & $1.40 \times 10^{-7}$ \\
+Supercritical (AH) & 201 & 0.255 & $+1.0$ & $0.99986$ & $8.60 \times 10^{-4}$ & $1.27 \times 10^{-11}$ & $3.89 \times 10^{-5}$ \\
+Supercritical (AH) & 301 & 0.255 & $+1.0$ & $0.99984$ & $9.94 \times 10^{-4}$ & $1.24 \times 10^{-11}$ & $2.00 \times 10^{-6}$ \\
+Flat Control & 101 & 0.255 & $0.0$ & $0.0000$ & $1.0100$ & $2.22 \times 10^{-16}$ & $2.24 \times 10^{-4}$ \\
+Repulsive Control & 101 & 0.255 & $-0.35$ & $0.0000$ & $1.0096$ & $1.33 \times 10^{-12}$ & $3.88 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Page Register}
+\label{subsec:page-register}
+
+Passing the dynamically extracted horizon mass $M_H = 0.078500$ and area $A_H = 16\pi M_H^2 = 0.309746$ ($A_H / (4G) = 0.077436$) into a deterministic $10$-qubit ($\dim = 1024$) unitary scrambling register built from exact $\mathbb{Z}[\zeta_9][1/6]$ gates yields audited gate unitarity on every step including $k = 0$ and antipodal bridges ($\max\|U^\dagger U - I\|_F = 1.11 \times 10^{-16}$), dual Jacobi versus complex SVD entanglement-entropy agreement ($1.33 \times 10^{-15}$), and exact Page-curve turnover peaking at $3.00418\ \mathrm{nats}$ at $k = 5$ (analytical Page value $2.96631\ \mathrm{nats}$) and returning to $0.00000\ \mathrm{nats}$ at $k = 10$, contrasted against monotonic thermal Hawking growth to $10\ln 2 = 6.93147\ \mathrm{nats}$. The area step-down to the remnant floor $0.05^2 A_H / 4 = 1.9359 \times 10^{-4}$ at $k = 10$ is explicitly an external discrete schedule rather than a $3+1$-dimensional backreacting quantum evaporation simulation.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Simplicial and Spherical Scope Boundary]
+\label{thm:mmrt-scope-boundary}
+Three constructive witnesses separate the finite-modulus thimble and spherical hyperboloidal results from continuum four-dimensional quantum gravity:
+\begin{enumerate}
+  \item A degenerate two-modulus pinch Hessian witness satisfies $\det H(0) = 0$, proving that higher-codimension caustic bifurcations require explicit branch-cut tracking beyond quadratic saddles.
+  \item A finite-capacity $N_0$-qubit unitary register obeys the Page envelope $\min(k, N_0 - k)$ with turnover at $k = \lfloor N_0 / 2 \rfloor$, independent of microscopic $3+1$-dimensional metric dynamics.
+  \item Two distinct $3+1$-dimensional geometries with nonzero versus vanishing Weyl curvature share the identical spherical macroscopic horizon area $16\pi M^2$, demonstrating that spherical collapse without interior excision does not constrain non-spherical ringdown or microscopic black-hole backreaction~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Each item follows from an explicit finite witness verified in Lean~4: the $2 \times 2$ singular Hessian $\mathrm{diag}(0, 2)$, elementary integer min-envelope arithmetic for $0 \le k \le N_0$, and a record pairing identical mass $M$ with distinct Weyl-tensor invariants~\cite{pollard2026repo}.
+\end{proof}

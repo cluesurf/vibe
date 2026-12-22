@@ -1,0 +1,33 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Discrete formulations of gauge theory, chiral matter, simplicial quantum gravity, and fault-tolerant quantum memory share a structural bottleneck: finite-cutoff algebraic identities are straightforward to state, yet nonperturbative interacting dynamics rapidly expose sign problems, gauge-invariance violations, discretization artifacts, and hardware routing overheads that invalidate naive continuum analogies. The four-dimensional checkerboard lattice $D_4$ offers an unusually symmetric testbed for these questions because its $24$ nearest-neighbor root vectors form a spherical $5$-design eliminating leading $O(a^2)$ rotational anisotropy~\cite{celmaster1982,conway1999}, its minimal triangular plaquettes admit exact site-hyperplane reflection positivity~\cite{osterwalder1978}, and its Coxeter reflections lift directly into five-dimensional hyperbolic honeycombs~\cite{coxeter1956,pollard2026geom}.
+
+Earlier studies established static geometric bounds, one-plaquette loop brackets, single-modulus simplicial contours, and ideal-connectivity code distances on this architecture~\cite{pollard2026geom,pollard2026dyn}. Moving beyond static bounds requires confronting four harder dynamical regimes directly:
+\begin{enumerate}
+  \item Connected gauge correlators across the intermediate-coupling crossover and admissible overlap chiral determinants on $D_4$ compared against hypercubic $\mathbb{Z}^4$ (Section~\ref{sec:gauge-bootstrap}).
+  \item Multi-plaquette non-Abelian quantum-link dynamics with local fermionic exchange together with genuinely boost-invariant two-body scattering on discrete Lorentzian causal sets (Section~\ref{sec:link-scattering}).
+  \item Multi-modulus zero-regulator Lorentzian Regge Picard--Lefschetz thimbles, genuine four-dimensional vertex-translation Faddeev--Popov gauge fixing, and nonlinear spherical gravitational collapse to future null infinity $\mathscr{I}^+$ (Section~\ref{sec:simplicial-gravity}).
+  \item Physical crossed-acousto-optic-deflector (crossed-AOD) no-crossing neutral-atom compilation for lifted non-Abelian quantum low-density parity-check (qLDPC) codes alongside baryon-number-protected bulk-split $\mathrm{SU}(5)$ orbifold flavor models (Section~\ref{sec:optical-codes}).
+\end{enumerate}
+
+Understanding where finite-cutoff leverage succeeds and where continuum or hardware obstructions remain sharp is essential across mathematical physics and quantum engineering alike. Every quantitative study below therefore follows three strict discipline rules. First, all numerical runs are $100\%$ deterministic, dual-verified by independent numerical methods, paired with explicit negative controls designed to fail when key symmetries or sign choices are broken, and guarded by live mutation checks. Second, core algebraic, analytic, and combinatorial guarantees are formalized without custom axioms or placeholders in Lean~4~\cite{pollard2026repo}, with exact rational dual certificates checked inside the proof kernel wherever finite-dimensional semidefinite bounds are claimed. Third, each section concludes with an explicit scope-boundary theorem separating what finite-cutoff or finite-dimensional mechanics genuinely establishes from the open continuum problems: the Clay Millennium Yang--Mills mass gap, nonperturbative four-dimensional chiral gauge theory on rough orbits, continuum interacting Haag--Kastler Type~$\mathrm{III}_1$ nets, continuum four-dimensional quantum gravity, and zero-parameter flavor derivation.
+
+Table~\ref{tab:paper-overview} summarizes the four investigations, their primary verified mechanisms, and the exact boundaries retained in Section~\ref{sec:open-problems}.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of the four nonperturbative investigations, verified mechanisms, and retained scope boundaries.}
+\label{tab:paper-overview}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.7cm}p{4.3cm}X@{}}
+\toprule
+Sector & Verified Mechanism & Explicit Scope Boundary \\
+\midrule
+Gauge Bootstrap (Section~\ref{sec:gauge-bootstrap}) & Single-link Schur variance SDP across $\mathrm{SU}(2)$/$\mathrm{SU}(3)$ crossover, admissible Landau overlap on $D_4$ vs.\ $\mathbb{Z}^4$ & Distinct from zero-momentum $0^{++}$ glueball gap, rough-orbit chiral gauge theory open \\
+Link Scattering (Section~\ref{sec:link-scattering}) & Local $\mathbb{Z}_2$ CKR fermionic exchange in $2T$ quantum-link QCA, exact boost-invariant causal-set $S$-matrix & Finite matrix algebras carry tracial states, distinct from continuum Type~$\mathrm{III}_1$ Haag--Kastler nets \\
+Simplicial Gravity (Section~\ref{sec:simplicial-gravity}) & Multi-sheet $d=2,3$ Regge thimbles, 4D vertex-translation $\Delta_{\mathrm{FP}}$, 4th-order $\mathscr{I}^+$ collapse to future AH & Finite-modulus Regge slices and spherical collapse without interior excision, continuum 4D QG open \\
+Optical Codes (Section~\ref{sec:optical-codes}) & Zero-violation crossed-AOD routing on $2T \times \mathbb{Z}_8$ codes, $\mathbb{Z}_3^B$ bulk-split $\mathrm{SU}(5)$ orbifold flavor & Finite-$n$ hardware crossover and $11$-parameter discrete flux scan, asymptotic threshold and UV flavor open \\
+\bottomrule
+\end{tabularx}
+\end{table}
