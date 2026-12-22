@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: "Vibe Theory (@cluesurf/vibe)"
 message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
 type: software
-version: "2.42.0"
+version: "2.44.0"
 date-released: "2026-12-22"
 license: MIT
 repository-code: "https://github.com/cluesurf/vibe"
@@ -316,3 +316,11 @@ references:
     year: 2026
     doi: "10.5281/zenodo.25518259"
     url: "https://zenodo.org/records/25518259"
+  - type: article
+    title: "Two-Slice Positivity and Dynamical Boundaries on the Four-Dimensional D4 Lattice"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25523829"
+    url: "https://zenodo.org/records/25523829"

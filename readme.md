@@ -860,8 +860,8 @@ Standalone mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
-- _Two-Slice Positivity and Dynamical Boundaries on the Four-Dimensional
-  `D₄` Lattice_
+- [_Two-Slice Positivity and Dynamical Boundaries on the Four-Dimensional
+  `D₄` Lattice_](https://zenodo.org/records/25523829)
   ([source](text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4/),
   [PDF](text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4/paper.pdf)).
   Single-step vs paired two-slice reflection positivity on the 4D
