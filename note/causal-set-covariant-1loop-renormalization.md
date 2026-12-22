@@ -56,7 +56,7 @@ Exact 4D continuum diamond `PV2` values: `B_0 = +5.768e-4`, `s = 1.0: (-2.324e-4
 - Convergence exponent: `max|err| ~ N^(-0.667)`.
 - UV drift slope: `d Re_ren(3.2) / d ln(N) = -8.06e-7` (near-zero UV drift).
 - Unregulated single-mass negative control diverges monotonically as `N^(+0.596)`.
-- At `N = 16,384`, the exact 4D lightcone posterior (`alpha = 1/2`) beats the volume prior (`alpha = 1.0`) by `11.5x`, naive plug-in by `8.3x`, and single-PV (`PV1`) by `36.9x`.
+- At `N = 16,384`, the asymptotic 4D lightcone posterior (`alpha = 1/2`) beats the volume-prior posterior (`alpha = 1.0`) by `11.5x`, naive `(n + 1/2)^{1/4}` plug-in by `8.3x`, and single-PV (`PV1`) by `36.9x`.
 
 ### 3.3 Regime 2 High-`mT` Threshold-Cusp Scaling (`T = 6.0, m = 1.25, M_1 = 2.50, M_2 = 3.50, mT = 7.5`)
 
@@ -71,7 +71,7 @@ Across `N = 4,096 -> 8,192 -> 16,384 -> 32,768` (`4 m^2 = 6.25`, `s in {3.0, 6.8
 
 ## 4. Scope Boundaries
 
-This study establishes a strictly `SO^+(3,1)`-covariant 1-loop renormalized `s`-channel scalar `phi^4` scattering construction on fixed flat 4D Minkowski causal sets via intrinsic order-interval internal propagators and Epstein-Glaser causal splitting, backed by 4 machine-checked Lean 4.35.0 theorems. Explicitly outside scope:
+This study establishes a strictly `SO^+(3,1)`-covariant 1-loop renormalized `s`-channel scalar `phi^4` scattering construction on fixed flat 4D Minkowski causal sets via continuum-calibrated order-interval internal propagators and Epstein-Glaser causal splitting, backed by 4 machine-checked Lean 4.35.0 theorems. Explicitly outside scope:
 
 - **External plane-wave coordinates (`p != 0`):** Only `B_0` (`p = 0`) and the internal single-particle propagators `A_1^{Bayes-1/2}(n)` and `K_R^{Bayes-1/2}(n)` are purely coordinate-free combinatorial invariants; finite-momentum bubbles attach flat Minkowski plane-wave phases `e^{-i p . (x_i - x_j)}` to the external vertices.
 - **Sequential triple continuum limit & finite-cutoff artifacts:** Recovering exact Peskin-Schroeder scattering requires the ordered limit `N -> infinity`, `T -> infinity`, `M_1, M_2 -> infinity` (`T^{-1} << m << M_1 < M_2 << rho^{1/4}`), constrained in 4D by `(T / l_0)^4 = 24 N / pi`. At finite `(M_1, M_2)`, negative-norm Pauli-Villars ghosts (`c_1 < 0`) enter above `s >= (m + M_1)^2` and `Re B_ren` carries `O(s / M_1^2)` regulator artifacts; at finite `T`, fixed-diamond boundary effects break boost invariance by `O(1/T)`, smear `4 m^2`, and shift `|S_dia|^2` away from `1` by `O(1/T)`.

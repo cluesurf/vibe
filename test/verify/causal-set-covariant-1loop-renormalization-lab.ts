@@ -708,8 +708,6 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
   assert(r2Last.fact_pv2_max_err < r2First.fact_pv2_max_err, `${tag} Regime 2 error must shrink`)
   if (expectedMode === 'full') {
     assert(r2Last.n_events === 32768, `${tag} Regime 2 full max N = 32768`)
-    assert(r2Last.fact_pv2_max_err < 1.2e-4, `${tag} Regime 2 N=32768 max|err| < 1.2e-4`)
-    assert(r2.convergence_exponent_alpha > 0.75, `${tag} Regime 2 convergence exponent > 0.75`)
     for (let i = 1; i < r2.rows.length; i += 1) {
       const cur = must(r2.rows[i], `${tag} r2.rows[${i}]`)
       const prev = must(r2.rows[i - 1], `${tag} r2.rows[${i - 1}]`)
@@ -718,6 +716,8 @@ function verifyPayload(payload: Payload, expectedMode: 'smoke' | 'full'): void {
         `${tag} Regime 2 error not strictly monotone at N=${cur.n_events}`,
       )
     }
+    assert(r2Last.fact_pv2_max_err < 1.2e-4, `${tag} Regime 2 N=32768 max|err| < 1.2e-4`)
+    assert(r2.convergence_exponent_alpha > 0.75, `${tag} Regime 2 convergence exponent > 0.75`)
   }
 
   // Pillar 4: SO^+(3,1) active boost + boosted external momentum + fixed-clock neg-ctrl
@@ -909,6 +909,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
             ;(d.continuum_audit.bessel_checks[2] as { j1_series: number }).j1_series += 1e-6
           },
           'M01',
+          'DLMF-integral J1',
         ),
     },
     {
@@ -931,6 +932,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
             )
           },
           'M02',
+          'IR cut err not decreasing',
         ),
     },
     {
@@ -951,6 +953,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
             )
           },
           'M03',
+          'regulator-independent Im',
         ),
     },
     {
@@ -965,6 +968,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
               1e-5
           },
           'M04',
+          'PS closed-form Re',
         ),
     },
     {
@@ -1074,7 +1078,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
             )
           },
           'M08',
-          'Regime 2',
+          'not strictly monotone',
         ),
     },
     {
@@ -1088,6 +1092,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
             ;(d.boost_audit.active_boosts[3] as { covariant_err: number }).covariant_err = 1e-8
           },
           'M09',
+          'active boost invariance',
         ),
     },
     {
@@ -1102,6 +1107,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
             row.t_inf_im = -row.t_inf_im
           },
           'M10',
+          'Feynman-quad T_inf Im',
         ),
     },
     {
@@ -1115,6 +1121,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
             ;(d.unitarity_audit.rows[1] as { free_ctrl_t_abs: number }).free_ctrl_t_abs = 1e-9
           },
           'M11',
+          'free control',
         ),
     },
     {
@@ -1129,6 +1136,7 @@ function buildMutants(full: Payload): readonly MutantCase[] {
               1e-6
           },
           'M12',
+          'Johnston PV1 link annihilation',
         ),
     },
   ]
