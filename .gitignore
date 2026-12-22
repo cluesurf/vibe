@@ -6,6 +6,7 @@ make/
 *.blg
 *.out
 *.thm
+*.toc
 # latexmk state: absolute paths of the TeX install that built the paper
 *.fls
 *.fdb_latexmk

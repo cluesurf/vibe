@@ -255,6 +255,10 @@ members = [
   "code/compute/physics/d4-high-order-loop-bootstrap-rust",
   "code/compute/physics/d4-lifted-qldpc-bb12-rust",
   "code/compute/physics/d4-large-scale-gauge-chiral-rust",
+  "code/compute/physics/d4-glueball-sdp-admissible-chiral-rust",
+  "code/compute/physics/multiplaquette-2t-qlink-causal-set-rust",
+  "code/compute/physics/multimodulus-regge-thimble-nonlinear-scri-rust",
+  "code/compute/physics/crossed-aod-qldpc-z3b-5d-su5-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [
