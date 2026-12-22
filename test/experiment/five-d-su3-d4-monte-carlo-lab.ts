@@ -11,7 +11,7 @@ import {
   PHYSICAL_UNIFICATION_G5_SQUARED,
   runFastSanitySu3MonteCarloLab,
   type HysteresisPairRow,
-} from '../../code/physics/five-d-su3-d4-monte-carlo-lab.ts'
+} from '../../code/physics/five-d-su3-d4-monte-carlo-lab'
 
 function assertExact(condition: boolean, message: string): asserts condition {
   if (!condition) {

@@ -5,7 +5,7 @@
 // Standalone (Node built-ins only), strictly deterministic, zero working-directory dependence
 // (resolves repository root via import.meta.url), fast (< 2 s), fail-closed on structural errors.
 //
-// Parses LaTeX manuscripts (`text/0018-*` through `text/0056-*`, excluding overview monograph `0043`) in exact `\input{...}`
+// Parses LaTeX manuscripts (`text/0018-*` through `text/0057-*`, excluding overview monograph `0043`) in exact `\input{...}`
 // document order and audits:
 //   (a) Strict acyclicity of the theorem, lemma, proposition, corollary, definition, and equation
 //       reference graph (0 circular reference cycles via Tarjan SCC).
@@ -224,6 +224,11 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
   {
     id: '0056',
     dir: 'text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0057',
+    dir: 'text/0057-two-slice-positivity-and-dynamical-boundaries-on-d4',
     mainTex: 'paper.tex',
   },
 ]

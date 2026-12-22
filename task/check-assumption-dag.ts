@@ -546,6 +546,10 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift',
   'Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks',
   'Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology',
+  'Vibe.DynamicalExcisionAndBackreactingRingdown',
+  'Vibe.MassiveCausalPropagatorAndHigherSpin2TLinks',
+  'Vibe.CustodialSO5RS1AndNeutralLZPCompletion',
+  'Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

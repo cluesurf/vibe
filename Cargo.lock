@@ -960,6 +960,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "custodial-so5-rs1-neutral-lzp-rust"
+version = "0.1.0"
+
+[[package]]
 name = "cyclotomic-born-einselection-rust"
 version = "0.1.0"
 dependencies = [
@@ -1464,6 +1468,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "dynamical-excision-backreacting-ringdown-rust"
+version = "0.1.0"
 
 [[package]]
 name = "dynamical-fermion-gauge-binding-rust"
@@ -2597,6 +2605,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "massive-causal-propagator-higher-spin-2t-rust"
+version = "0.1.0"
 
 [[package]]
 name = "matrixcompare"
@@ -4015,6 +4027,10 @@ dependencies = [
  "num-integer",
  "strength_reduce",
 ]
+
+[[package]]
+name = "twoslice-d4-transfer-positivity-rust"
+version = "0.1.0"
 
 [[package]]
 name = "typenum"

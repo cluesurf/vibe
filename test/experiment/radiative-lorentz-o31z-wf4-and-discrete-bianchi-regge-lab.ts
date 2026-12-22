@@ -7,7 +7,7 @@
 //   node --experimental-strip-types test/experiment/radiative-lorentz-o31z-wf4-and-discrete-bianchi-regge-lab.ts
 // =================================================================================================
 
-import { runRadiativeLorentzAndDiscreteBianchiLab } from '../../code/physics/radiative-lorentz-o31z-wf4-and-discrete-bianchi-regge-lab.ts'
+import { runRadiativeLorentzAndDiscreteBianchiLab } from '../../code/physics/radiative-lorentz-o31z-wf4-and-discrete-bianchi-regge-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

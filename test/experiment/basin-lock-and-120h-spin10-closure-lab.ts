@@ -12,7 +12,7 @@ import {
   evaluateStabilizerPolyPotential,
   runBasinLockAnd120HClosureLab,
   type Spin10Closure17Row,
-} from '../../code/physics/basin-lock-and-120h-spin10-closure-lab.ts'
+} from '../../code/physics/basin-lock-and-120h-spin10-closure-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {

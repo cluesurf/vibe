@@ -9,7 +9,7 @@
 import {
   EMPIRICAL_ANCHORS,
   runMinimalExtensionUnificationLab,
-} from '../../code/physics/minimal-extension-unification-lab.ts'
+} from '../../code/physics/minimal-extension-unification-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

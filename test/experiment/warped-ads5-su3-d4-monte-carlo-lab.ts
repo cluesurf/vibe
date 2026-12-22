@@ -14,7 +14,7 @@ import {
   PHYSICAL_UNIFICATION_G5_SQUARED,
   runFastWarpedSanityLab,
   type WarpedHysteresisPairRow,
-} from '../../code/physics/warped-ads5-su3-d4-monte-carlo-lab.ts'
+} from '../../code/physics/warped-ads5-su3-d4-monte-carlo-lab'
 
 function assertExact(condition: boolean, message: string): asserts condition {
   if (!condition) {

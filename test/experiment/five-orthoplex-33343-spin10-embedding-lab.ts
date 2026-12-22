@@ -9,7 +9,7 @@
 import {
   EMPIRICAL_SCALE_ANCHORS,
   runFiveOrthoplexSpin10EmbeddingLab,
-} from '../../code/physics/five-orthoplex-33343-spin10-embedding-lab.ts'
+} from '../../code/physics/five-orthoplex-33343-spin10-embedding-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {

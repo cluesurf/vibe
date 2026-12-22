@@ -1,0 +1,241 @@
+\section{Two-Slice Positivity}
+\label{sec:two-slice}
+
+On hypercubic $\mathbb{Z}^4$ lattices, Wilson's square plaquette action permits a strictly positive self-adjoint single-step transfer matrix $T$ across half-integer link hyperplanes~\cite{wilson1974,luscher1977,osterwalder1978}, whereas improved actions spanning multiple time slices require careful reflection-positivity analysis~\cite{luscher1984}. On the four-dimensional checkerboard lattice $D_4$, every nearest-neighbor root vector changes Euclidean time $x_0$ by at most $\pm 1$, so no equilateral triangular plaquette crosses an integer site hyperplane $x_0 = t \in \mathbb{Z}$. Exact site-hyperplane reflection positivity~\cite{osterwalder1978} therefore guarantees that the $3 \times 3$ zero-momentum $0^{++}$ Hankel matrix $H^{(0)}_{ij} = G_{0^{++}}(i + j)$ is positive semidefinite for every real coupling $\beta$~\cite{pollard2026zero}. By contrast, the half-integer link hyperplane $x_0 = t + 1/2$ is straddled by temporal triangles connecting consecutive slices, leaving unresolved whether the single-step transfer operator $T$ is positive semidefinite and whether the single-step shifted Hankel matrix
+\begin{equation}
+\label{eq:ts-h1-def}
+H^{(1)}_{ij} \;=\; G_{0^{++}}(i + j + 1) \qquad (0 \le i, j \le 1)
+\end{equation}
+is positive semidefinite for $\beta > 0$.
+
+Exact finite-slab spectral diagonalization, arbitrary-precision integer matrix algebra, and machine-checked Sylvester congruence resolve this question decisively. Single-step transfer operators on minimal $D_4$ gauge slabs are strictly indefinite in momentum-odd and parity-odd sectors at every nonzero coupling, including the physical ferromagnetic regime $\beta > 0$. Passing to the paired two-slice transfer operator $T_2 = T^\dagger T$ removes all dependence on single-step positivity: $T_2 \succeq 0$ holds unconditionally for every real coupling, momentum, gauge group, and spatial volume, certifying both even-lag Hankel blocks alongside monotone two-step effective masses and exact rational dual certificates verified against live Monte Carlo on $D_4\,[8, 4, 4, 4]$.
+
+\subsection{Single-Step Indefiniteness}
+\label{subsec:single-step-indefiniteness}
+
+To isolate the spectral sign of single-step propagation on triangular $D_4$ slabs without approximation, we evaluate three complementary finite-volume transfer systems with zero free parameters ($k_{\mathrm{continuous}} = 0$, $k_{\mathrm{discrete}} = 0$), zero silent tolerance floors, and Jacobi--Demmel relative pair convergence~\cite{demmel1992} after exact symmetry-block decoupling.
+
+\paragraph{Periodic $K_4 / Q_3$ slab.}
+Consider the simple-edge $K_4 / Q_3$ quotient of the minimal periodic $L_s = 2$ temporal slab of $D_4$ carrying unwrapped equilateral root triangles: $4$ sites and $6$ spatial edges per slice, $12$ temporal edges forming the cube graph $Q_3$, $4 + 4$ spatial triangles, and $12$ up-triangles plus $12$ down-triangles. For gauge group $\mathbb{Z}_2$, the $64$-dimensional full link space reduces under Gauss gauge equivalence to an $8$-dimensional physical Hilbert space of spatial flux orbits (whose spectrum matches the full $64$-state transfer matrix to $\le 2.00 \times 10^{-15}$). Between spatial link configurations $\sigma$ on slice $0$ and $\sigma'$ on slice $1$, the raw temporal transfer kernel $K(\beta)$ sums the Boltzmann weight over all $2^{12} = 4{,}096$ temporal link assignments $\tau \in \{\pm 1\}^{12}$:
+\begin{equation}
+\label{eq:ts-boltzmann-kernel}
+K_{\sigma\sigma'}(\beta) \;=\; \sum_{\tau \in \{\pm 1\}^{12}} \exp\!\left(\beta \sum_{\triangle \in \mathcal{T}_{\mathrm{slab}}} U_\triangle(\sigma, \sigma', \tau)\right),
+\end{equation}
+where $\mathcal{T}_{\mathrm{slab}}$ collects all $24$ temporal slab triangles ($12$ up-pointing and $12$ down-pointing) and $U_\triangle \in \{\pm 1\}$ is the product of the three edge variables around triangle $\triangle$. Because consecutive $D_4$ slices are staggered by $(1, 0, 0)$, the symmetric single-step transfer operator is
+\begin{equation}
+\label{eq:ts-shift-op}
+T_{\mathrm{shift}}(\beta) \;=\; V(\beta)^{1/2}\, S^{-1} K(\beta)\, V(\beta)^{1/2},
+\qquad
+K_{\mathrm{shift}}(\beta) \;=\; S^{-1} K(\beta),
+\end{equation}
+where $V(\beta) = \diag(d_i^2)$ carries the strictly positive full-slice spatial-triangle Boltzmann weights (with half-slice factor $V(\beta)^{1/2} = \diag(d_i)$) and $S_{(1,0,0)}$ shifts $(x_1, x_2, x_3)$ to $(x_1 + 1, x_2, x_3)$. On $L_s = 2$, modular arithmetic satisfies $-x_i \equiv +x_i \pmod 2$, so $S_{(1,0,0)}$ is an exact involution coinciding identically with both hyperplane glide-reflection $R_1$ and point inversion $I_s$.
+
+Across all eight tested nonzero couplings $\beta \in \{-2, -1, -0.5, +0.25, +0.5, +1, +2, +4\}$, $T_{\mathrm{shift}}(\beta)$ is symmetric to $\le 2.3 \times 10^{-15}$ and exhibits one strictly negative eigenvalue in the $k_1 = \pi$ antisymmetric sector (Table~\ref{tab:ts-k4-pyramid}). Furthermore, all four spatial shifts $S_{(1,0,0)}$, $S_{(0,1,0)}$, $S_{(0,0,1)}$, and $S_{(1,1,1)}$ are explicitly symmetric and strictly indefinite at $t = \tanh(\beta) = +1/2$. Notice also that every $\pm \beta$ pair in Table~\ref{tab:ts-k4-pyramid} yields an identical spectrum: on any triangular $\mathbb{Z}_2$ complex, flipping the sign of every spatial link negates every three-edge spatial triangle and every one-spatial/two-temporal slab triangle, establishing exact $\beta \mapsto -\beta$ spectral duality.
+
+The negative sign arises from a closed four-triangle tetrahedral bridge $\{A_0, A_1, B_2, B_3\}$ that lifts isometrically into infinite four-dimensional $D_4$, connecting transverse spatial edge $e_0 = (A_0, A_1)$ on slice $0$ to shifted edge $e_1' = (B_2, B_3)$ on slice $1$. Flipping two temporal links $(A_0, B_2) = (A_1, B_3) = -1$ satisfies all four slab triangles simultaneously, making the off-diagonal transition between the two shifted transverse-flux physical orbits $e_3$ and $e_4$ strictly exceed the diagonal transition. Expanding $\exp(\beta U_\triangle) = \cosh(\beta)(1 + t U_\triangle)$ with $t = \tanh(\beta) = +1/2$ ($\beta = \operatorname{atanh}(1/2) \approx 0.5493$) and rescaling $K_{\mathrm{shift}}$ by $2^{12} \cosh^{-24}(\beta)$ produces exact integer entries:
+\begin{equation}
+\label{eq:ts-k4-entries}
+\widetilde{K}_{\mathrm{shift}}(3, 3) \;=\; \widetilde{K}_{\mathrm{shift}}(4, 4) \;=\; 19{,}700{,}577,
+\qquad
+\widetilde{K}_{\mathrm{shift}}(3, 4) \;=\; \widetilde{K}_{\mathrm{shift}}(4, 3) \;=\; 21{,}774{,}177.
+\end{equation}
+Consequently, the $k_1 = \pi$ antisymmetric transverse-flux witness $v = e_3 - e_4$ and its zero-momentum partner $u = e_3 + e_4$ satisfy
+\begin{equation}
+\label{eq:ts-k4-witness}
+v^T \widetilde{K}_{\mathrm{shift}}\, v \;=\; -4{,}147{,}200 \;<\; 0,
+\qquad
+u^T \widetilde{K}_{\mathrm{shift}}\, u \;=\; +82{,}949{,}508 \;>\; 0.
+\end{equation}
+By Sylvester congruence, setting $w_i = v_i / d_i$ transfers this negative sign identically to $T_{\mathrm{shift}} = D \widetilde{K}_{\mathrm{shift}} D$ for every strictly positive diagonal spatial weight matrix $D = \diag(d)$.
+
+\paragraph{Strictly simple $5$-site pyramid and $\mathrm{SU}(2)$ triangular slabs.}
+To separate periodic wrapping from local geometry, we also diagonalize the strictly simple (zero self-loops, zero $2$-cycles, zero periodic wrapping) embedded $5$-site square-pyramid $D_4$ subcomplex ($8$ spatial edges, $13$ temporal edges, $12$ up-triangles, $12$ down-triangles, $16$ physical $\mathbb{Z}_2$ states). On this open subcomplex, point inversion maps $(x_0, x_1, x_2, x_3)$ to $(1 - x_0, 1 - x_1, -x_2, -x_3)$ and flips transverse spatial parity $P$, giving two strictly negative eigenvalues for $T_{\mathrm{inv}} = I_s^{-1} T$ in the $6$-dimensional $P = -1$ block at every nonzero coupling (verified both by diagonalization and by the explicit odd-parity Rayleigh quotient $R_{\mathrm{odd}}$ of $(e_3 - e_{12})/\sqrt{2}$ in Table~\ref{tab:ts-k4-pyramid}). Multiplying by $P$ forms the hyperplane glide-reflection operator $T_{R_1} = P \cdot T_{\mathrm{inv}}$, which negates the $P = -1$ block and remains positive semidefinite across all nine couplings on the open pyramid. On the minimal $L_s = 2$ periodic $K_4 / Q_3$ slab, however, $R_1$ collapses onto $I_s = S_{(1,0,0)}$ and all four spatial shifts remain strictly indefinite, establishing a concrete hyperplane glide-reflection counterexample on the minimal periodic slab even at $\beta > 0$. On single-loop $\mathrm{SU}(2)$ triangular slabs, we cross-check exact Peter--Weyl expansions ($j \le 1$ and $j \le 4$) built from the spin-$j$ character coefficients
+\begin{equation}
+\label{eq:ts-su2-cj}
+c_j(\beta) \;=\; \frac{1}{2j + 1}\int_{\mathrm{SU}(2)} \chi_j(U)\, \exp\!\left(\frac{\beta}{2}\Tr U\right) dU \;=\; \frac{2}{\beta}\, I_{2j+1}(\beta)
+\end{equation}
+against $32$-node Gauss--Legendre Haar quadrature (maximum top-$3$ discrepancy $1.29 \times 10^{-11}$). The even $6$-triangle ring kernel $c_j(\beta)^6$ keeps $T_{\mathrm{shift}} \succeq 0$, whereas the odd $3$-triangle kernel $c_j(\beta)^3$ turns strictly indefinite for $\beta < 0$ ($\lambda_{\min} = -0.3454$ at $\beta = -2.0$ and $-0.0201$ at $\beta = -1.0$) while $T_2$ stays positive semidefinite everywhere.
+
+\begin{table}[tb]
+\centering
+\caption{Exact finite-slab spectra for periodic $K_4 / Q_3$ ($8$ physical states, $R_1 = I_s = S_{(1,0,0)}$) and strictly simple embedded $5$-site pyramid ($16$ physical states, odd-parity Rayleigh quotient $R_{\mathrm{odd}}$ on $(e_3 - e_{12})/\sqrt{2}$) $\mathbb{Z}_2$ slabs on $D_4$~\cite{pollard2026repo}. Negative numerical noise at $\beta = 0$ and in $T_{R_1}$ lies at roundoff $\le 10^{-14}$ relative to the leading eigenvalue.}
+\label{tab:ts-k4-pyramid}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}rccccccc@{}}
+\toprule
+$\beta$ & $K_4$ $\lambda_{\min}(T_{\mathrm{shift}})$ & $K_4$ $\lambda_{\min}(k=0)$ & $K_4$ $T_2$ PSD & Pyr.\ $\lambda_{\min}(T_{\mathrm{inv}})$ & Pyr.\ $R_{\mathrm{odd}}$ & Pyr.\ $T_{R_1}$ PSD & $64$ vs.\ $8$ diff \\
+\midrule
+$-2.00$ & $-2.95 \times 10^{-13}$ & $+3.33 \times 10^{-22}$ & yes & $-4.56 \times 10^{-10}$ & $-4.40 \times 10^{-10}$ & yes & $2.22 \times 10^{-16}$ \\
+$-1.00$ & $-4.46 \times 10^{-8}$ & $+7.59 \times 10^{-12}$ & yes & $-1.65 \times 10^{-6}$ & $-1.31 \times 10^{-6}$ & yes & $8.10 \times 10^{-20}$ \\
+$-0.50$ & $-1.04 \times 10^{-5}$ & $+3.57 \times 10^{-7}$ & yes & $-9.91 \times 10^{-5}$ & $-6.01 \times 10^{-5}$ & yes & $2.92 \times 10^{-16}$ \\
+$0.00$ & $-5.21 \times 10^{-15}$ & $-5.21 \times 10^{-15}$ & yes & $-1.06 \times 10^{-14}$ & $0.00$ & yes & $2.22 \times 10^{-16}$ \\
+$+0.25$ & $-4.64 \times 10^{-5}$ & $+5.64 \times 10^{-6}$ & yes & $-3.10 \times 10^{-4}$ & $-1.65 \times 10^{-4}$ & yes & $1.88 \times 10^{-16}$ \\
+$+0.50$ & $-1.04 \times 10^{-5}$ & $+3.57 \times 10^{-7}$ & yes & $-9.91 \times 10^{-5}$ & $-6.01 \times 10^{-5}$ & yes & $1.46 \times 10^{-16}$ \\
+$+1.00$ & $-4.46 \times 10^{-8}$ & $+7.59 \times 10^{-12}$ & yes & $-1.65 \times 10^{-6}$ & $-1.31 \times 10^{-6}$ & yes & $2.21 \times 10^{-16}$ \\
+$+2.00$ & $-2.95 \times 10^{-13}$ & $+3.33 \times 10^{-22}$ & yes & $-4.56 \times 10^{-10}$ & $-4.40 \times 10^{-10}$ & yes & $2.00 \times 10^{-15}$ \\
+$+4.00$ & $-1.11 \times 10^{-23}$ & $+4.76 \times 10^{-43}$ & yes & $-4.95 \times 10^{-17}$ & $-4.95 \times 10^{-17}$ & yes & $7.91 \times 10^{-17}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1.pdf}
+\caption{Exact two-slice $D_4$ transfer positivity versus single-step indefiniteness. (a) Strictly negative odd-sector eigenvalues of $T_{\mathrm{shift}}$ on $K_4 / Q_3$ and $T_{\mathrm{inv}}$ on the embedded $5$-site pyramid persist across all $\beta > 0$ alongside positive $k = 0$ projections. (b) Unconditional paired two-slice positivity $T_2 = T^\dagger T \succeq 0$ certifies both even-lag Hankel blocks and $r_2^{\mathrm{ub}} < 1$ containing live $[8, 4, 4, 4]$ $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ Monte Carlo~\cite{pollard2026repo}.}
+\label{fig:two-slice}
+\end{figure}
+
+\subsection{Paired Bootstraps}
+\label{subsec:paired-bootstraps}
+
+Although the $k = 0$ sector of $K_4 / Q_3$ and the $P = +1$ sector of the $5$-site pyramid remain positive on minimal slabs, no arbitrary-$L_s$ half-plane reflection-positivity proof exists for single-step $T_{\mathrm{shift}}|_{k=0}$ or $T_{R_1}$ in non-Abelian $D_4$ gauge theory. Pairing two consecutive time steps bypasses single-step positivity at arbitrary spatial volume completely. Because
+\begin{equation}
+\label{eq:ts-gram-t2}
+\langle \psi,\, T_2 \psi \rangle \;=\; \langle \psi,\, T^\dagger T \psi \rangle \;=\; \|T \psi\|^2 \;\ge\; 0
+\end{equation}
+for every real coupling $\beta$, momentum $k$, parity $P$, gauge group $G$, and spatial volume, the even-lag correlator
+\begin{equation}
+\label{eq:ts-even-corr}
+G_{\mathrm{even}}(m) \;=\; G_{0^{++}}(2m) \;=\; \langle \Omega \mid \mathcal{O}\, T_2^m\, \mathcal{O} \mid \Omega \rangle
+\end{equation}
+admits a spectral representation with strictly non-negative weights $\lambda_k^2 \ge 0$ even when single-step eigenvalues $\lambda_k$ are negative. Consequently, both the $3 \times 3$ unshifted even-lag Hankel matrix and the $2 \times 2$ shifted even-lag Hankel matrix,
+\begin{equation}
+\label{eq:ts-even-hankels}
+H_{\mathrm{even}}^{(0)} \;=\;
+\begin{pmatrix}
+g_0 & g_2 & g_4 \\
+g_2 & g_4 & g_6 \\
+g_4 & g_6 & g_8
+\end{pmatrix} \;\succeq\; 0,
+\qquad
+H_{\mathrm{even}}^{(1)} \;=\;
+\begin{pmatrix}
+g_2 & g_4 \\
+g_4 & g_6
+\end{pmatrix} \;\succeq\; 0,
+\end{equation}
+hold unconditionally for normalized slice moments $g_{2m} = G_{0^{++}}(2m) / N_{\mathrm{sp}}$ with $|g_{2m}| \le 1$, guaranteeing monotone two-step effective mass
+\begin{equation}
+\label{eq:ts-two-step-meff}
+m_{\mathrm{eff}}^{(2)}(2m) \;=\; \frac{1}{2}\ln\!\left(\frac{g_{2m}}{g_{2m+2}}\right),
+\qquad
+m_{\mathrm{eff}}^{(2)}(2) \;\le\; m_{\mathrm{eff}}^{(2)}(0).
+\end{equation}
+
+In our paired even-lag semidefinite bootstraps on $D_4\,[8, 4, 4, 4]$ ($256$ sites, $8{,}192$ triangles, $N_{\mathrm{sp}} = 256$ spatial triangles per slice)~\cite{wilson1974,makeenko1979,anderson2017,kazakov2022}, both $3 \times 3$ $H_{\mathrm{even}}^{(0)} \succeq 0$ and $2 \times 2$ $H_{\mathrm{even}}^{(1)} \succeq 0$ are enforced inside the primal feasibility set alongside the slice-variance ceiling $g_0 \le c_0^{\mathrm{hi}}$ and the vertex-disjoint matching Schur block~\cite{pollard2026zero},
+\begin{equation}
+\label{eq:ts-schur-even}
+\begin{pmatrix}
+g_0 & g_2 \\
+g_2 & g_0 - v_g
+\end{pmatrix} \;\succeq\; 0,
+\qquad
+v_g \;\le\; \frac{v_{0^{++}}(\beta)}{N_{\mathrm{sp}}}.
+\end{equation}
+Here $v_{0^{++}}(\beta)$ is the volume-independent conditional-variance floor obtained by conditioning on all links outside a vertex-disjoint $16$-link perfect matching of the $x_0 = 0$ slice~\cite{pollard2026zero}, and $v_g$ is its per-triangle normalization. For $\mathrm{SU}(2)$, the coupled $27$-variable semidefinite program couples the five even-lag slice moments $(g_0, g_2, g_4, g_6, g_8)$ directly to the plaquette average $u_P$, the three length-$4$ $D_4$ loop classes $(w_{4a}, w_{4b}, w_{4r})$, and $18$ auxiliary Makeenko--Migdal Schwinger--Dyson and loop-positivity variables~\cite{pollard2026zero}. Each Hankel block plays a distinct primal role: the upper bound on $r_2 = g_2 / g_0$ binds $g_0 \le c_0^{\mathrm{hi}}$ and the matching Schur block (carrying strictly positive interior dual lifts $Y_k \succ 0$ in the arbitrary-precision Rust $LDL^T$ certificates and zero dual weight in the decoupled analytic Lean weak-duality certificates), $H_{\mathrm{even}}^{(1)}$ enforces $g_2 \ge 0$ and $g_2 g_6 \ge g_4^2$ (confirmed non-redundant by an infeasible $H_{\mathrm{even}}^{(1)}$-violating negative control with primal residual $1.22 \times 10^{-2}$), and $H_{\mathrm{even}}^{(0)}$ enforces~\eqref{eq:ts-two-step-meff}.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Even-Lag Positivity and Contraction]
+\label{thm:tdtp-even-lag}
+For any finite spectral decomposition with non-negative weights $w_k \ge 0$ and arbitrary real single-step eigenvalues $\lambda_k \in \mathbb{R}$, the even-lag correlator
+\begin{equation}
+\label{eq:ts-thm1-spec}
+G_{\mathrm{even}}(m) \;=\; \sum_{k} w_k (\lambda_k^2)^m \;=\; G(2m)
+\end{equation}
+satisfies both $3 \times 3$ $H_{\mathrm{even}}^{(0)} \succeq 0$ and $2 \times 2$ $H_{\mathrm{even}}^{(1)} \succeq 0$, together with monotone two-step effective mass $m_{\mathrm{eff}}^{(2)}(2) \le m_{\mathrm{eff}}^{(2)}(0)$ whenever $G_{\mathrm{even}}(0)$ and $G_{\mathrm{even}}(1)$ are strictly positive. There exists an explicit two-state spectrum ($w_0 = w_1 = 1$, $\lambda_0 = 1/2$, $\lambda_1 = -1$) whose single-step $2 \times 2$ $H^{(1)}$ is strictly indefinite while $H_{\mathrm{even}}^{(1)} \succeq 0$ holds. Over the decoupled four-block primal feasibility set enforcing box bounds $|g_{2m}| \le 1$, $g_0 \le c_0^{\mathrm{hi}}$,~\eqref{eq:ts-even-hankels}, and~\eqref{eq:ts-schur-even} on $N_{\mathrm{sp}} = 256$, non-vacuous rational $LDL^T$ dual certificates checked in Lean~4 certify
+\begin{equation}
+\label{eq:ts-lean-r2-certs}
+g_2 \;\le\; r_2^{\mathrm{dec}}\, g_0,
+\qquad
+r_2^{\mathrm{dec}} \;=\;
+\begin{cases}
+9{,}999{,}202 / 10^7 & (\beta = 1/2,\; c_0^{\mathrm{hi}} = \frac{401}{10^3},\; v_g = \frac{64}{10^6}), \\
+9{,}999{,}934 / 10^7 & (\beta = 1,\; c_0^{\mathrm{hi}} = \frac{492}{10^3},\; v_g = \frac{65}{10^7}), \\
+9{,}999{,}956 / 10^7 & (\beta = 2,\; c_0^{\mathrm{hi}} = \frac{600}{10^3},\; v_g = \frac{54}{10^7}),
+\end{cases}
+\end{equation}
+as formalized without custom axioms in~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Setting $\mu_k = \lambda_k^2 \ge 0$ rewrites both Hankel quadratic forms as sums of squares:
+\begin{equation}
+\label{eq:ts-pf1-sos}
+v^T H_{\mathrm{even}}^{(0)} v \;=\; \sum_{k} w_k \!\left(\sum_{i=0}^{2} v_i \mu_k^i\right)^2 \;\ge\; 0,
+\qquad
+u^T H_{\mathrm{even}}^{(1)} u \;=\; \sum_{k} w_k \mu_k \bigl(u_0 + u_1 \mu_k\bigr)^2 \;\ge\; 0.
+\end{equation}
+For $w_0 = w_1 = 1$, $\lambda_0 = 1/2$, and $\lambda_1 = -1$, the leading entry of $H^{(1)}$ is $G(1) = -1/2 < 0$ whereas $H_{\mathrm{even}}^{(1)} \succeq 0$. The leading $2 \times 2$ principal minor of $H_{\mathrm{even}}^{(0)}$ gives $g_0 g_4 \ge g_2^2$, yielding~\eqref{eq:ts-two-step-meff}. Non-vacuity and exact rational weak duality over the explicit $LDL^T$ dual factors verify~\eqref{eq:ts-lean-r2-certs} inside Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Single-Step Indefiniteness Witness]
+\label{thm:tdtp-k4-indef}
+Let $\widetilde{K}_{\mathrm{shift}} \in \mathbb{Z}^{8 \times 8}$ denote the exact rescaled integer gauge-invariant single-step transfer kernel of the minimal periodic $L_s = 2$ $K_4 / Q_3$ $D_4$ $\mathbb{Z}_2$ slab at positive coupling $t = \tanh(\beta) = +1/2$ (entered from the $4{,}096$-term temporal Boltzmann sum computed and cross-verified bit-for-bit in Rust and arbitrary-precision integer TypeScript). Then $\widetilde{K}_{\mathrm{shift}}^T = \widetilde{K}_{\mathrm{shift}}$, the $k_1 = \pi$ antisymmetric witness $v = e_3 - e_4$ satisfies $v^T \widetilde{K}_{\mathrm{shift}} v = -4{,}147{,}200 < 0$, and for every strictly positive diagonal spatial Boltzmann weight vector $d \in \mathbb{R}_{>0}^8$, the congruent vector $w_i = v_i / d_i$ satisfies
+\begin{equation}
+\label{eq:ts-sylvester-bridge}
+w^T \bigl(\diag(d)\, \widetilde{K}_{\mathrm{shift}}\, \diag(d)\bigr) w \;=\; -4{,}147{,}200 \;<\; 0.
+\end{equation}
+Moreover, the zero-momentum partner $u = e_3 + e_4$ satisfies $u^T \widetilde{K}_{\mathrm{shift}} u = +82{,}949{,}508 > 0$, while the squared two-slice operator $\widetilde{K}_{\mathrm{shift}}^T \widetilde{K}_{\mathrm{shift}}$ is unconditionally positive semidefinite on $\mathbb{R}^8$~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Symmetry and both exact integer quadratic forms~\eqref{eq:ts-k4-witness} follow by finite arithmetic decision over $\mathrm{Fin}\,8$. Cancellation of $d_i > 0$ in every term $w_i (d_i \widetilde{K}_{ij} d_j) w_j = v_i \widetilde{K}_{ij} v_j$ yields~\eqref{eq:ts-sylvester-bridge} for arbitrary positive spatial weights, and $z^T (\widetilde{K}^T \widetilde{K}) z = \|\widetilde{K} z\|_2^2 \ge 0$ establishes unconditional two-slice positivity~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:ts-sdp-mc} compares the coupled $27$-variable ($\mathrm{SU}(2)$) and four-block ($\mathrm{SU}(3)$) arbitrary-precision Rust/TypeScript $LDL^T$ dual certificates against live deterministic heat-bath Monte Carlo on strictly simple $D_4\,[8, 4, 4, 4]$ ($50/300$ sweeps per hot/cold branch for $\mathrm{SU}(2)$, $35/140$ for $\mathrm{SU}(3)$), alongside the looser or matching decoupled Lean-kernel rational bounds~\eqref{eq:ts-lean-r2-certs}. All $6/6$ arbitrary-precision dual certificates verify bit-identically across Rust and TypeScript, all live Monte Carlo points lie strictly inside the certified brackets (Figure~\ref{fig:two-slice}b), and all smeared $H_{\mathrm{even}}^{(0)}$ and $H_{\mathrm{even}}^{(1)}$ matrices remain positive semidefinite within $3$ jackknife standard errors. Across the $12$ gauge-group/coupling/smearing combinations, staggered sign-alternated operators $(-1)^t \Phi_{0^{++}}(t)$ (which model negative-eigenvalue single-step channels) break single-step $H^{(1)}$ while keeping even-lag $H_{\mathrm{even}}^{(1)}$ positive semidefinite, with $1/12$ channels resolving $G(1) > 2\,\mathrm{SE}$ above statistical noise in full statistics.
+
+\begin{table}[tb]
+\centering
+\caption{Paired even-lag zero-momentum $0^{++}$ SDP certificates (both $3 \times 3$ $H_{\mathrm{even}}^{(0)}$ and $2 \times 2$ $H_{\mathrm{even}}^{(1)}$ enforced in primal, lower bounds conservatively rounded downward) versus live $D_4\,[8, 4, 4, 4]$ Monte Carlo and decoupled Lean-kernel $\mathrm{SU}(2)$ bounds~\cite{pollard2026repo}.}
+\label{tab:ts-sdp-mc}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}rclcccc@{}}
+\toprule
+$\beta$ & Group & Coupled $r_2$ upper bound & Lean decoupled $r_2$ & $m_{\mathrm{eff}}^{(2)}$ lower & Live MC $r_2$ (raw) & Smeared $H_{\mathrm{even}}^{(1)}$ $\lambda_{\min}$ \\
+\midrule
+$0.5$ & $\mathrm{SU}(2)$ & $9{,}999{,}025 / 10^7$ & $9{,}999{,}202 / 10^7$ & $4.875 \times 10^{-5}$ & $-0.0115 \pm 0.0151$ & $-1.09 \times 10^{-3}$ ($\le 3\,\mathrm{SE}$) \\
+$1.0$ & $\mathrm{SU}(2)$ & $9{,}999{,}859 / 10^7$ & $9{,}999{,}934 / 10^7$ & $7.050 \times 10^{-6}$ & $-0.0151 \pm 0.0151$ & $+2.27 \times 10^{-3}$ \\
+$2.0$ & $\mathrm{SU}(2)$ & $9{,}999{,}956 / 10^7$ & $9{,}999{,}956 / 10^7$ & $2.200 \times 10^{-6}$ & $-0.0070 \pm 0.0147$ & $-6.25 \times 10^{-6}$ ($\le 3\,\mathrm{SE}$) \\
+\midrule
+$0.5$ & $\mathrm{SU}(3)$ & $999{,}999{,}999{,}834 / 10^{12}$ & -- & $8.299 \times 10^{-11}$ & $-0.0025 \pm 0.0116$ & $+7.53 \times 10^{-4}$ \\
+$1.0$ & $\mathrm{SU}(3)$ & $999{,}999{,}999{,}892 / 10^{12}$ & -- & $5.400 \times 10^{-11}$ & $+0.0038 \pm 0.0282$ & $-1.49 \times 10^{-3}$ ($\le 3\,\mathrm{SE}$) \\
+$2.0$ & $\mathrm{SU}(3)$ & $999{,}999{,}999{,}941 / 10^{12}$ & -- & $2.950 \times 10^{-11}$ & $+0.0092 \pm 0.0151$ & $-1.00 \times 10^{-3}$ ($\le 3\,\mathrm{SE}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Scope Boundary}
+\label{subsec:ts-scope-boundary}
+
+Paired two-slice positivity resolves the finite-volume $H_{\mathrm{even}}^{(1)}$ foundation without unproved assumptions, yet two exact mathematical obstructions separate finite-slice contraction from the continuum infinite-volume Yang--Mills mass gap.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Finite-Slice Scope Boundary]
+\label{thm:tdtp-scope-boundary}
+Three structural boundaries govern paired even-lag lattice bootstraps:
+\begin{enumerate}
+  \item The reflection-positive even-lag power-law correlator $C_{\mathrm{pl}}(m) = (1 + 2m)^{-4}$ satisfies $C_{\mathrm{pl}}(0) = 1$, $C_{\mathrm{pl}}(1) = 1/81$, and strictly positive short-distance two-step effective mass $m_{\mathrm{eff}}^{(2)}(0) = 2 \ln 3 > 0$, yet $\inf_{m \in \mathbb{N}} m_{\mathrm{eff}}^{(2)}(2m) = 0$.
+  \item For any fixed positive $(c_0, v_0, \varepsilon)$, there exists $N_{\mathrm{sp}} \ge 1$ such that the finite-slice Cauchy--Schwarz contraction upper bound satisfies
+  \begin{equation}
+  \label{eq:ts-thermodynamic-vanish}
+  1 - \varepsilon \;<\; 1 - \frac{v_0}{2 N_{\mathrm{sp}} c_0} \;<\; 1.
+  \end{equation}
+  \item For every finite $n \ge 1$ and every real matrix $A \in \mathbb{R}^{n \times n}$, the paired Gram operator $A^T A$ is unconditionally positive semidefinite~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct evaluation gives $m_{\mathrm{eff}}^{(2)}(0) = 2 \ln 3 > 0$, while the elementary logarithm bound yields
+\begin{equation}
+\label{eq:ts-pf3-pl}
+m_{\mathrm{eff}}^{(2)}(2m) \;=\; 2 \ln\!\left(1 + \frac{2}{1 + 2m}\right) \;\le\; \frac{4}{1 + 2m} \;<\; \varepsilon
+\end{equation}
+for every integer $m > 4/\varepsilon$. Choosing $N_{\mathrm{sp}} > v_0 / (2 c_0 \varepsilon)$ gives~\eqref{eq:ts-thermodynamic-vanish}, and $v^T A^T A v = \|A v\|_2^2 \ge 0$ holds universally~\cite{pollard2026repo}.
+\end{proof}
+
+Closing the single-step transfer obstruction highlights a recurring theme: finite-cutoff positivity and stability must be proved at the dynamical boundary rather than extrapolated from static slices. In continuum gravitational evolution, the exact same boundary question reappears when a static black-hole background is replaced by nonlinear metric-backreacting collapse with a moving apparent horizon.

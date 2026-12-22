@@ -9,7 +9,7 @@
 import {
   EMPIRICAL_CONSTANTS,
   runZeroHackObstructionBreakersLab,
-} from '../../code/physics/zero-hack-obstruction-breakers-lab.ts'
+} from '../../code/physics/zero-hack-obstruction-breakers-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {

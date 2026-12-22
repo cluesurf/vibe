@@ -419,6 +419,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/hyperboloidal-excision-ringdown-and-casimir-ds-uplift-lab.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/renormalized-4d-causal-scattering-and-unitary-2t-links-lab.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/dual-aod-bb288-f3-distance-and-rs1-z3b-su5-phenomenology-lab.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/dynamical-excision-backreacting-ringdown-lab.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/massive-causal-propagator-higher-spin-2t-lab.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/custodial-so5-rs1-neutral-lzp-lab.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/twoslice-d4-transfer-positivity-lab.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

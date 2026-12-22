@@ -256,6 +256,22 @@ function independentMultiSheetLoopCheck(
   }
 }
 
+function numberAt(values: readonly number[], index: number): number {
+  const value = values[index]
+  if (value === undefined) {
+    throw new RangeError(`Index ${index} out of bounds for length ${values.length}`)
+  }
+  return value
+}
+
+function rowAt(matrix: number[][], index: number): number[] {
+  const row = matrix[index]
+  if (row === undefined) {
+    throw new RangeError(`Row ${index} out of bounds for length ${matrix.length}`)
+  }
+  return row
+}
+
 function independentStrandSbp42Audit(corruptBoundaryWeightDelta: number): {
   sbpMatrixErr: number
   outflowEnergyResidual: number
@@ -276,17 +292,18 @@ function independentStrandSbp42Audit(corruptBoundaryWeightDelta: number): {
     const m = u.length - 1
     const invH = 1.0 / h
     const out = new Array<number>(u.length).fill(0)
-    out[0] = (-24 * u[0] + 29.5 * u[1] - 4 * u[2] - 1.5 * u[3]) * (invH / 17)
-    out[1] = (-29.5 * u[0] + 29.5 * u[2]) * (invH / 59)
-    out[2] = (4 * u[0] - 29.5 * u[1] + 29.5 * u[3] - 4 * u[4]) * (invH / 43)
-    out[3] = (1.5 * u[0] - 29.5 * u[2] + 32 * u[4] - 4 * u[5]) * (invH / 49)
+    const uAt = (index: number): number => numberAt(u, index)
+    out[0] = (-24 * uAt(0) + 29.5 * uAt(1) - 4 * uAt(2) - 1.5 * uAt(3)) * (invH / 17)
+    out[1] = (-29.5 * uAt(0) + 29.5 * uAt(2)) * (invH / 59)
+    out[2] = (4 * uAt(0) - 29.5 * uAt(1) + 29.5 * uAt(3) - 4 * uAt(4)) * (invH / 43)
+    out[3] = (1.5 * uAt(0) - 29.5 * uAt(2) + 32 * uAt(4) - 4 * uAt(5)) * (invH / 49)
     for (let i = 4; i <= m - 4; i += 1) {
-      out[i] = (u[i - 2] - 8 * u[i - 1] + 8 * u[i + 1] - u[i + 2]) * (invH / 12)
+      out[i] = (uAt(i - 2) - 8 * uAt(i - 1) + 8 * uAt(i + 1) - uAt(i + 2)) * (invH / 12)
     }
-    out[m - 3] = (-1.5 * u[m] + 29.5 * u[m - 2] - 32 * u[m - 4] + 4 * u[m - 5]) * (invH / 49)
-    out[m - 2] = (-4 * u[m] + 29.5 * u[m - 1] - 29.5 * u[m - 3] + 4 * u[m - 4]) * (invH / 43)
-    out[m - 1] = (29.5 * u[m] - 29.5 * u[m - 2]) * (invH / 59)
-    out[m] = (24 * u[m] - 29.5 * u[m - 1] + 4 * u[m - 2] + 1.5 * u[m - 3]) * (invH / 17)
+    out[m - 3] = (-1.5 * uAt(m) + 29.5 * uAt(m - 2) - 32 * uAt(m - 4) + 4 * uAt(m - 5)) * (invH / 49)
+    out[m - 2] = (-4 * uAt(m) + 29.5 * uAt(m - 1) - 29.5 * uAt(m - 3) + 4 * uAt(m - 4)) * (invH / 43)
+    out[m - 1] = (29.5 * uAt(m) - 29.5 * uAt(m - 2)) * (invH / 59)
+    out[m] = (24 * uAt(m) - 29.5 * uAt(m - 1) + 4 * uAt(m - 2) + 1.5 * uAt(m - 3)) * (invH / 17)
     return out
   }
 
@@ -297,14 +314,14 @@ function independentStrandSbp42Audit(corruptBoundaryWeightDelta: number): {
     e[col] = 1
     const d1e = applyD1(e)
     for (let row = 0; row < n; row += 1) {
-      qMat[row][col] = w[row] * d1e[row]
+      rowAt(qMat, row)[col] = numberAt(w, row) * numberAt(d1e, row)
     }
   }
   let maxErr = 0
   for (let i = 0; i < n; i += 1) {
     for (let j = 0; j < n; j += 1) {
       const target = i === j && i === 0 ? -1 : i === j && i === n - 1 ? 1 : 0
-      const err = Math.abs(qMat[i][j] + qMat[j][i] - target)
+      const err = Math.abs(numberAt(rowAt(qMat, i), j) + numberAt(rowAt(qMat, j), i) - target)
       if (err > maxErr) maxErr = err
     }
   }
@@ -317,9 +334,10 @@ function independentStrandSbp42Audit(corruptBoundaryWeightDelta: number): {
   const d1u = applyD1(u)
   let inner = 0
   for (let i = 0; i < n; i += 1) {
-    inner += w[i] * u[i] * (-d1u[i])
+    inner += numberAt(w, i) * numberAt(u, i) * (-numberAt(d1u, i))
   }
-  const outflowResidual = Math.abs(2 * inner + u[n - 1] * u[n - 1])
+  const uBoundary = numberAt(u, n - 1)
+  const outflowResidual = Math.abs(2 * inner + uBoundary * uBoundary)
   return { sbpMatrixErr: maxErr, outflowEnergyResidual: outflowResidual }
 }
 
@@ -342,13 +360,16 @@ function independentZ9GateUnitarityErr(): number {
   const uRe: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
   const uIm: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
   for (let i = 0; i < 4; i += 1) {
-    const ang = (2 * Math.PI * exps[i]) / 9
+    const ang = (2 * Math.PI * numberAt(exps, i)) / 9
     const c = Math.cos(ang)
     const s = Math.sin(ang)
+    const uReRow = rowAt(uRe, i)
+    const uImRow = rowAt(uIm, i)
+    const vi = numberAt(v, i)
     for (let j = 0; j < 4; j += 1) {
-      const h = (i === j ? 1 : 0) - 2 * v[i] * v[j]
-      uRe[i][j] = c * h
-      uIm[i][j] = s * h
+      const h = (i === j ? 1 : 0) - 2 * vi * numberAt(v, j)
+      uReRow[j] = c * h
+      uImRow[j] = s * h
     }
   }
   let err2 = 0
@@ -357,8 +378,14 @@ function independentZ9GateUnitarityErr(): number {
       let dRe = 0
       let dIm = 0
       for (let m = 0; m < 4; m += 1) {
-        dRe += uRe[m][i] * uRe[m][j] + uIm[m][i] * uIm[m][j]
-        dIm += uRe[m][i] * uIm[m][j] - uIm[m][i] * uRe[m][j]
+        const reM = rowAt(uRe, m)
+        const imM = rowAt(uIm, m)
+        const reMI = numberAt(reM, i)
+        const reMJ = numberAt(reM, j)
+        const imMI = numberAt(imM, i)
+        const imMJ = numberAt(imM, j)
+        dRe += reMI * reMJ + imMI * imMJ
+        dIm += reMI * imMJ - imMI * reMJ
       }
       const target = i === j ? 1 : 0
       err2 += (dRe - target) ** 2 + dIm ** 2
@@ -472,23 +499,27 @@ function independentSbpOutflowEvolutionCheck(flipFluxSign: boolean): {
     const m = u.length - 1
     const invH = 1.0 / h
     const out = new Array<number>(u.length).fill(0)
-    out[0] = (-24 * u[0] + 29.5 * u[1] - 4 * u[2] - 1.5 * u[3]) * (invH / 17)
-    out[1] = (-29.5 * u[0] + 29.5 * u[2]) * (invH / 59)
-    out[2] = (4 * u[0] - 29.5 * u[1] + 29.5 * u[3] - 4 * u[4]) * (invH / 43)
-    out[3] = (1.5 * u[0] - 29.5 * u[2] + 32 * u[4] - 4 * u[5]) * (invH / 49)
+    const uAt = (index: number): number => numberAt(u, index)
+    out[0] = (-24 * uAt(0) + 29.5 * uAt(1) - 4 * uAt(2) - 1.5 * uAt(3)) * (invH / 17)
+    out[1] = (-29.5 * uAt(0) + 29.5 * uAt(2)) * (invH / 59)
+    out[2] = (4 * uAt(0) - 29.5 * uAt(1) + 29.5 * uAt(3) - 4 * uAt(4)) * (invH / 43)
+    out[3] = (1.5 * uAt(0) - 29.5 * uAt(2) + 32 * uAt(4) - 4 * uAt(5)) * (invH / 49)
     for (let i = 4; i <= m - 4; i += 1) {
-      out[i] = (u[i - 2] - 8 * u[i - 1] + 8 * u[i + 1] - u[i + 2]) * (invH / 12)
+      out[i] = (uAt(i - 2) - 8 * uAt(i - 1) + 8 * uAt(i + 1) - uAt(i + 2)) * (invH / 12)
     }
-    out[m - 3] = (-1.5 * u[m] + 29.5 * u[m - 2] - 32 * u[m - 4] + 4 * u[m - 5]) * (invH / 49)
-    out[m - 2] = (-4 * u[m] + 29.5 * u[m - 1] - 29.5 * u[m - 3] + 4 * u[m - 4]) * (invH / 43)
-    out[m - 1] = (29.5 * u[m] - 29.5 * u[m - 2]) * (invH / 59)
-    out[m] = (24 * u[m] - 29.5 * u[m - 1] + 4 * u[m - 2] + 1.5 * u[m - 3]) * (invH / 17)
+    out[m - 3] = (-1.5 * uAt(m) + 29.5 * uAt(m - 2) - 32 * uAt(m - 4) + 4 * uAt(m - 5)) * (invH / 49)
+    out[m - 2] = (-4 * uAt(m) + 29.5 * uAt(m - 1) - 29.5 * uAt(m - 3) + 4 * uAt(m - 4)) * (invH / 43)
+    out[m - 1] = (29.5 * uAt(m) - 29.5 * uAt(m - 2)) * (invH / 59)
+    out[m] = (24 * uAt(m) - 29.5 * uAt(m - 1) + 4 * uAt(m - 2) + 1.5 * uAt(m - 3)) * (invH / 17)
     return out
   }
 
   const energy = (u: number[]): number => {
     let acc = 0
-    for (let i = 0; i < n; i += 1) acc += w[i] * u[i] * u[i]
+    for (let i = 0; i < n; i += 1) {
+      const ui = numberAt(u, i)
+      acc += numberAt(w, i) * ui * ui
+    }
     return acc
   }
 
@@ -508,10 +539,14 @@ function independentSbpOutflowEvolutionCheck(flipFluxSign: boolean): {
   }
   for (let step = 0; step < 60; step += 1) {
     const k1 = rhs(u)
-    const k2 = rhs(u.map((v, i) => v + 0.5 * dt * k1[i]))
-    const k3 = rhs(u.map((v, i) => v + 0.5 * dt * k2[i]))
-    const k4 = rhs(u.map((v, i) => v + dt * k3[i]))
-    u = u.map((v, i) => (i === 0 ? 0 : v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])))
+    const k2 = rhs(u.map((v, i) => v + 0.5 * dt * numberAt(k1, i)))
+    const k3 = rhs(u.map((v, i) => v + 0.5 * dt * numberAt(k2, i)))
+    const k4 = rhs(u.map((v, i) => v + dt * numberAt(k3, i)))
+    u = u.map((v, i) =>
+      i === 0
+        ? 0
+        : v + (dt / 6) * (numberAt(k1, i) + 2 * numberAt(k2, i) + 2 * numberAt(k3, i) + numberAt(k4, i)),
+    )
   }
   return { energyStart: eStart, energyEnd: energy(u) }
 }
@@ -558,8 +593,16 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
     )
     assertCondition(row.principal_branch_rel_err > 1e10, `${expectedMode}: principal control did not fail catastrophically d=${row.dimension} L=${row.lambda_cc}`)
   }
-  assertCondition(p1.d2_partition_rows[0].thimble_avg_phase_modulus > 0.98, `${expectedMode}: d=2 L=5 phase modulus > 0.98`)
-  assertCondition(p1.d3_partition_rows[0].thimble_avg_phase_modulus > 0.98, `${expectedMode}: d=3 L=5 phase modulus > 0.98`)
+  const d2First = p1.d2_partition_rows[0]
+  const d3First = p1.d3_partition_rows[0]
+  assertCondition(
+    d2First !== undefined && d2First.thimble_avg_phase_modulus > 0.98,
+    `${expectedMode}: d=2 L=5 phase modulus > 0.98`,
+  )
+  assertCondition(
+    d3First !== undefined && d3First.thimble_avg_phase_modulus > 0.98,
+    `${expectedMode}: d=3 L=5 phase modulus > 0.98`,
+  )
 
   assertCondition(p1.stokes_line_angle_degrees === 90.0, `${expectedMode}: Stokes line angle`)
   assertCondition(p1.stokes_continuity_jump_total < 1e-4, `${expectedMode}: Stokes continuity residual`)
@@ -584,12 +627,14 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
   assertCondition(fp.slice_separation_max > 0.3, `${expectedMode}: non-trivial gauge slice separation`)
 
   assertCondition(p1.d3_pinch_caustic_audit.length === 5, `${expectedMode}: 5 shear pinch points`)
+  const pinchZero = p1.d3_pinch_caustic_audit[0]
+  const pinchMax = p1.d3_pinch_caustic_audit[4]
   assertCondition(
-    Math.abs(p1.d3_pinch_caustic_audit[0].branch_gap_z1_a2_minus_a3) < 1e-12,
+    pinchZero !== undefined && Math.abs(pinchZero.branch_gap_z1_a2_minus_a3) < 1e-12,
     `${expectedMode}: on-saddle pinch gap=0 at shear=0`,
   )
   assertCondition(
-    Math.abs(p1.d3_pinch_caustic_audit[4].branch_gap_z1_a2_minus_a3) > 0.05,
+    pinchMax !== undefined && Math.abs(pinchMax.branch_gap_z1_a2_minus_a3) > 0.05,
     `${expectedMode}: branch split at large shear`,
   )
   assertCondition(
@@ -658,7 +703,8 @@ function validatePayload(payload: FullPayload, expectedMode: 'smoke' | 'full'): 
   assertCondition(page.steps.length === 11, `${expectedMode}: 11 Page emission steps`)
   const remStep = page.steps[page.steps.length - 1]
   assertCondition(
-    Math.abs(remStep.horizon_area_over_4g - 0.0025 * (page.initial_horizon_area_a_h / 4)) < 1e-12,
+    remStep !== undefined &&
+      Math.abs(remStep.horizon_area_over_4g - 0.0025 * (page.initial_horizon_area_a_h / 4)) < 1e-12,
     `${expectedMode}: consistent remnant area floor 0.05^2 * A_H / 4 at k = 10`,
   )
   for (const step of page.steps) {

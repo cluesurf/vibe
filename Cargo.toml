@@ -263,6 +263,10 @@ members = [
   "code/compute/physics/hyperboloidal-excision-ringdown-casimir-ds-rust",
   "code/compute/physics/renormalized-4d-causal-scattering-unitary-2t-rust",
   "code/compute/physics/dual-aod-bb288-f3-distance-rs1-z3b-su5-rust",
+  "code/compute/physics/dynamical-excision-backreacting-ringdown-rust",
+  "code/compute/physics/massive-causal-propagator-higher-spin-2t-rust",
+  "code/compute/physics/custodial-so5-rs1-neutral-lzp-rust",
+  "code/compute/physics/twoslice-d4-transfer-positivity-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [

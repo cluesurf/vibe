@@ -12,7 +12,7 @@ import {
   GUT_SCALE_DELTA_D5_GEV,
   runTwoStepPsU1xAndQ24SpinorLab,
   type Spin10TwoStepFitRow,
-} from '../../code/physics/two-step-ps-rg-u1x-orthoplex-and-q24-spinor-lab.ts'
+} from '../../code/physics/two-step-ps-rg-u1x-orthoplex-and-q24-spinor-lab'
 
 function assertInvariant(condition: boolean, message: string): void {
   if (!condition) {

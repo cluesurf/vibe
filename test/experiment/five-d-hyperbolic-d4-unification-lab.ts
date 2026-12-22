@@ -9,7 +9,7 @@
 import {
   EMPIRICAL_ANCHORS_5D,
   runFiveDHyperbolicD4UnificationLab,
-} from '../../code/physics/five-d-hyperbolic-d4-unification-lab.ts'
+} from '../../code/physics/five-d-hyperbolic-d4-unification-lab'
 
 function assertExact(condition: boolean, message: string): void {
   if (!condition) {

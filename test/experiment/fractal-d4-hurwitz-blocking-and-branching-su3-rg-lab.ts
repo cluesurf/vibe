@@ -19,7 +19,7 @@ import {
   runFractalD4AndBranchingSu3RgLab,
   type BackwardUvTrajectory,
   type BranchingCriticalPointRow,
-} from '../../code/physics/fractal-d4-hurwitz-blocking-and-branching-su3-rg-lab.ts'
+} from '../../code/physics/fractal-d4-hurwitz-blocking-and-branching-su3-rg-lab'
 
 function assertExact(condition: boolean, message: string): asserts condition {
   if (!condition) {

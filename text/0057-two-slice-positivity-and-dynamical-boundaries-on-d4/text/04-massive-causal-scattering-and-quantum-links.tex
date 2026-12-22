@@ -1,0 +1,252 @@
+\section{Causal Scattering}
+\label{sec:causal-scattering}
+
+Two open obstructions remained from earlier finite-cutoff studies of four-dimensional discrete scattering and non-Abelian Hamiltonian lattice gauge theory~\cite{pollard2026zero}. First, momentum-subtracted Bogoliubov--Parasiuk--Hepp--Zimmermann (BPHZ) scattering~\cite{bogoliubov1957,zimmermann1969} on four-dimensional Poisson causal diamonds~\cite{bombelli1987} eliminated continuum logarithmic cutoff drift and broke fixed-truncation variance plateaus, yet the subtracted bubble still grew strongly with diamond cardinality $N$ when evaluated with the massless Hasse-link propagator $K_0$, leaving open whether adding an explicit mass $m > 0$ or spacelike propagator tails cures the drift. Second, the $24$ nearest-neighbor root vectors of $D_4$ form the unit Hurwitz quaternion group $2T = \mathrm{SL}(2,3) \subset \mathrm{SU}(2)$~\cite{conway1999}, making binary-tetrahedral quantum links a natural discrete gauge digitization~\cite{chandrasekharan1997,kogut1975,zohar2015,alexandru2019}. Earlier $14$-dimensional $j \le 1$ links reproduced the adjoint-to-fundamental Casimir ratio $8/3$ and reduced-chain string breaking, yet suffered a $j = 1$ sum-rule ceiling drop from $2$ to $2/3$ and omitted unprojected staggered fermion Fock spaces.
+
+Computing the exact massive Johnston causal-set resolvent $K_m$~\cite{johnston2009,sorkin2011} alongside a continuum Bessel/Hankel lightcone-collar ablation resolves the scattering drift candidly: mass does not cure timelike Hasse-link $N$-growth, while strictly spacelike $K_1(mr)$ contributes identically zero to the real bubble and the apparent $\sigma < 0$ divergence is a one-sided $+i\varepsilon^2$ lightcone-collar chopping artifact. On the Hamiltonian side, lifting the $\mathrm{SU}(2)$ Peter--Weyl link register to $30$ dimensions ($j \le 3/2$) restores the exact $j = 1$ sum rule to $2$, exposes step-by-step pure-gauge $N$-ality screening ($5 \to 13/3 \to 3 \to 1$), and reveals a physical staggered baryon-number selection rule at even separation $R = 2$ in unprojected $3$-link exact diagonalization.
+
+\subsection{Massive Propagators}
+\label{subsec:massive-propagators}
+
+Part~1 carries $k_{\mathrm{continuous}} = 5$ fixed continuous parameters ($m = 1.5$, Mandelstam invariant $s = 12.0$, subtraction point $s_0 = 0.0$, renormalized coupling $g_R = 40.0$, lightcone smearing constant $c_\varepsilon = 0.35$) and $k_{\mathrm{discrete}} = 2$ discrete structural choices: four-dimensional Poisson Alexandrov causal diamonds of unit proper-time span $T = 1.0$ and four-volume $V_4 = \pi / 24$ with sprinkling density $\rho_{\mathrm{sp}} = N / V_4$, sampled at $N \in \{128, 256, 512, 1024\}$ across $m_{\mathrm{ens}} = 8$ deterministic SplitMix64 realizations per $N$. From the nearest-neighbor causal link adjacency matrix $L$, the massless Hasse-link propagator, exact lower-triangular massive Johnston retarded propagator $K_m$, and Sorkin--Johnston (SJ) Feynman propagator $G_F$~\cite{johnston2009,sorkin2011,afshordi2012} satisfy
+\begin{align}
+\label{eq:cs-johnston-km}
+K_0 &\;=\; \frac{1}{2\pi}\sqrt{\frac{\rho_{\mathrm{sp}}}{6}}\, L,
+&
+\left(I + \frac{m^2}{\rho_{\mathrm{sp}}}\, K_0\right) K_m &\;=\; K_0,
+\\
+\Delta_m &\;=\; K_m - K_m^T,
+&
+G_F &\;=\; K_m + i W_m \;=\; K_{\mathrm{sym}} + i A_1,
+\notag
+\end{align}
+where $W_m$ is the positive-frequency SJ Wightman matrix constructed from the positive eigenspace of $i\Delta_m$ (triangular solve residual $\le 2.02 \times 10^{-18}$, Pauli--Jordan residual $\le 1.59 \times 10^{-13}$, minimum bare spectral eigenvalue $\ge -1.47 \times 10^{-16}$). From the discrete bubble $B(s)$ at $-P^2 = s$, the BPHZ momentum-subtracted bubble and unitarized elastic Lippmann--Schwinger amplitudes with two-body phase space $\rho_{\mathrm{ph}}$ are
+\begin{equation}
+\label{eq:cs-bphz-amp}
+B_{\mathrm{ren}}(s) = B(s) - B(s_0),
+\;\;
+T_{\mathrm{ren}}(s) = \frac{g_R}{1 - g_R(\RePart B_{\mathrm{ren}} + i \rho_{\mathrm{ph}})},
+\;\;
+S_{\mathrm{ren}}(s) = 1 + 2i \rho_{\mathrm{ph}} T_{\mathrm{ren}}(s).
+\end{equation}
+Side-by-side, we evaluate the exact continuum four-dimensional massive Feynman kernel with smeared lightcone regulator $\varepsilon = c_\varepsilon \rho_{\mathrm{sp}}^{-1/4}$,
+\begin{equation}
+\label{eq:cs-cont-kernel}
+D_F(\sigma) = \frac{m}{4\pi^2 \sqrt{\sigma + i\varepsilon^2}}\, K_1\!\left(m\sqrt{\sigma + i\varepsilon^2}\right),
+\quad
+K_1(ix) = -\frac{\pi}{2}\bigl(J_1(x) - i Y_1(x)\bigr),
+\end{equation}
+cross-checked against a $4{,}096$-point composite midpoint integral across $|z| \in [0.25, 12.0]$ (matching the Hankel continuation $-\frac{\pi}{2} H_1^{(2)}(x)$, maximum error $6.58 \times 10^{-14}$ in Rust and $8.01 \times 10^{-16}$ in TypeScript, timelike continuation error $8.88 \times 10^{-16}$).
+
+Lorentz invariance is tested at $N = 256$ under four exact rational and integer $\mathrm{SO}^+(3,1)$ boosts preserving $\eta = \diag(-1, 1, 1, 1)$ to $4.44 \times 10^{-16}$:
+\begin{align}
+\label{eq:cs-boosts}
+\Lambda_x &= \begin{pmatrix} \frac{5}{3} & \frac{4}{3} & 0 & 0 \\ \frac{4}{3} & \frac{5}{3} & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix},
+&
+\Lambda_{111} &= \begin{pmatrix} 2 & 1 & 1 & 1 \\ 1 & \frac{4}{3} & \frac{1}{3} & \frac{1}{3} \\ 1 & \frac{1}{3} & \frac{4}{3} & \frac{1}{3} \\ 1 & \frac{1}{3} & \frac{1}{3} & \frac{4}{3} \end{pmatrix},
+\\
+\Lambda_{xy,\mathbb{Z}} &= \begin{pmatrix} 3 & 2 & 2 & 0 \\ 2 & 2 & 1 & 0 \\ 2 & 1 & 2 & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix},
+&
+\Lambda_{111,\mathbb{Z}} &= \begin{pmatrix} 7 & 4 & 4 & 4 \\ 4 & 3 & 2 & 2 \\ 4 & 2 & 3 & 2 \\ 4 & 2 & 2 & 3 \end{pmatrix}.
+\notag
+\end{align}
+All four boosts leave the causal matrix $C$, link matrix $L$, $K_m$, $G_F$, and all BPHZ observables invariant to $\le 4.69 \times 10^{-13}$. By contrast, a fixed-clock $D_{3,1}$ lattice negative control under $\Lambda_{111}$ ($\gamma = 2$, $N = 181$) shifts $B_{\mathrm{ren}}$ by $75.99\%$ and $\sigma_{\mathrm{mat}}$ by $44.90\%$, while the free control $g_R = 0$ yields $|T| = |S - 1| = 0$ exactly.
+
+\begin{table}[tb]
+\centering
+\caption{Four-dimensional massive causal-set scattering density scaling ($N \in \{128, 256, 512, 1024\}$, $m_{\mathrm{ens}} = 8$ realizations per $N$) comparing massive $K_m$, massless $K_0$, two-sided $+i\varepsilon^2$ collar (zero-consistent at $N = 1024$, suppression ratio $0.0033\times$), and one-sided $\sigma < 0$ chop. ``Opt.\ res.'' is $|\ImPart T_{\mathrm{ren}} - \rho_{\mathrm{ph}} |T_{\mathrm{ren}}|^2|$ and ``Bad-sign'' is the wrong-sign $-i\varepsilon$ violation~\cite{pollard2026repo}.}
+\label{tab:cs-density}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+$N$ & $K_m$ $B_{\mathrm{ren}}$ (SD / SEM) & $K_0$ $B_{\mathrm{ren}}$ & 2-sided collar (SEM) & 1-sided chop & Opt.\ res. & Bad-sign \\
+\midrule
+$128$ & $-0.00009$ ($36.7\%$/$0.00001$) & $-0.00008$ & $-0.00051$ ($0.00061$) & $+0.01091$ & $2.66 \times 10^{-15}$ & $7.94$ \\
+$256$ & $-0.00022$ ($18.7\%$/$0.00001$) & $-0.00020$ & $+0.00014$ ($0.00033$) & $+0.01657$ & $3.55 \times 10^{-15}$ & $15.31$ \\
+$512$ & $-0.00036$ ($13.8\%$/$0.00002$) & $-0.00033$ & $-0.00067$ ($0.00037$) & $+0.02277$ & $3.55 \times 10^{-15}$ & $20.84$ \\
+$1024$ & $-0.00061$ ($6.9\%$/$0.00002$) & $-0.00056$ & $+0.00011$ ($0.00032$) & $+0.03251$ & $1.78 \times 10^{-15}$ & $28.28$ \\
+\midrule
+Trend & $+563.6\%$ ($N^{+0.89}$) & $+578.4\%$ ($N^{+0.90}$) & $< 0.7\,\sigma$ ($0.0033\times$) & $+197.9\%$ ($N^{+0.52}$) & $\le 3.56 \times 10^{-15}$ & $\ge 7.93$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cs-density} and Figure~\ref{fig:causal-links}a expose two clear physical mechanisms. First, replacing massless $K_0$ by massive Johnston $K_m$ shifts the propagator by only $0.93\%$--$1.14\%$ in Frobenius norm and does not cure the $N$-growth of the subtracted bubble ($+563.6\%$, power slope $+0.890$, closely tracking $+578.4\%$ and $+0.902$ for $K_0$). Second, in the continuum-kernel ablation, the sharp-split full and timelike-only bubbles agree bit-for-bit (maximum discrepancy $0.00$) because $D_F(\sigma)$ is purely real at strictly spacelike $\sigma > 0$, making $-\ImPart(D_F^2)$ vanish identically outside the lightcone. The $+197.9\%$ ($N^{+0.518}$) growth of the $\sigma < 0$ truncation arises entirely from chopping the $+i\varepsilon^2$ smeared lightcone collar in half at $\sigma = 0$, leaving an uncompensated odd $O(1/\varepsilon^2) \sim N^{1/2}$ boundary artifact. Retaining the symmetric two-sided $+i\varepsilon^2$ collar cancels $99.67\%$ of that bias at $N = 1024$ ($|2\text{-sided}| / |1\text{-sided}| = 0.0033$), leaving sign-oscillating zero-consistent finite-diamond sampling noise ($+0.00011 \pm 0.00032$ SEM, $< 0.7\,\sigma$ from zero, below the infinite-volume analytic limit $+0.009187$).
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3.pdf}
+\caption{Massive causal-set scattering and higher-spin $j \le 3/2$ quantum links. (a) Subtracted bubble $|\RePart B_{\mathrm{ren}}(N)|$ showing persistent $N$-growth in massive $K_m$ and massless $K_0$, one-sided $\sigma < 0$ collar-chopping growth, and $99.67\%$ cancellation under the symmetric two-sided $+i\varepsilon^2$ collar (exact upper SEM bars with downward arrows marking zero-crossing points). (b) Step-by-step strong-coupling $j \le 3/2$ ladder tension ratios resolving Casimir scaling ($5$ and $8/3$), two-rail splitting ($13/3$), pure-gauge gluon screening ($3$), and $j = 1$ glue-lump onset~\cite{pollard2026repo}.}
+\label{fig:causal-links}
+\end{figure}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Massive Johnston Equivariance]
+\label{thm:mcph-johnston}
+For finite causal-set scattering and elastic Lippmann--Schwinger unitarization:
+\begin{enumerate}
+  \item For every orthogonal order-relabeling matrix $P$ ($P^T P = I$) and resolvent solution $(I + c K_0) K_m = K_0$, conjugation preserves the resolvent equation, $\Delta_m$, and $K_{\mathrm{sym}}$, while the SJ Feynman propagator satisfies $K_m + i W_m = K_{\mathrm{sym}} + i A_1$ identically.
+  \item All four boosts~\eqref{eq:cs-boosts} belong to $\mathrm{SO}^+(3,1)$ ($\Lambda^T \eta \Lambda = \eta$, $\det \Lambda = 1$, $\Lambda_{00} > 0$) and preserve Mandelstam $s(p)$, invariant interval $\sigma(x)$, and plane-wave phase $p \cdot x$ for all $p, x \in \mathbb{R}^4$, witnessed by timelike $\sigma(2, 0, 0, 0) < 0$ and spacelike $\sigma(0, 1, 0, 0) > 0$.
+  \item BPHZ subtraction cancels the logarithmic cutoff divergence identically. Whenever the Lippmann--Schwinger denominator $1 - g_R(\RePart B_{\mathrm{ren}} + i\rho_{\mathrm{ph}})$ is nonzero,~\eqref{eq:cs-bphz-amp} satisfies exact optical unitarity,
+  \begin{equation}
+  \label{eq:cs-opt-thm}
+  \ImPart T_{\mathrm{ren}} \;=\; \rho_{\mathrm{ph}}\,|T_{\mathrm{ren}}|^2,
+  \qquad
+  |S_{\mathrm{ren}}|^2 \;=\; 1,
+  \end{equation}
+  the free control $g_R = 0$ gives $T_{\mathrm{ren}} = 0$ and $S_{\mathrm{ren}} = 1$, and flipping the imaginary sign to $-i\rho_{\mathrm{ph}}$ violates~\eqref{eq:cs-opt-thm} strictly for every $g_R \neq 0$ and $\rho_{\mathrm{ph}} > 0$ with nonzero denominator~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Conjugating $(I + c K_0) K_m = K_0$ by $P$ and $P^T$ using $P^T P = I$ establishes resolvent equivariance, while decomposing $K_m = K_{\mathrm{sym}} + \frac{1}{2}\Delta_m$ yields $K_m + i W_m = K_{\mathrm{sym}} + i A_1$. Direct matrix algebra verifies $\mathrm{SO}^+(3,1)$ membership and quadratic-form invariance for all four boosts, and rational complex arithmetic proves BPHZ cancellation,~\eqref{eq:cs-opt-thm}, and wrong-sign optical violation~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Quantum Links}
+\label{subsec:quantum-links}
+
+Part~2 carries $k_{\mathrm{continuous}} = 6$ fixed continuous couplings (edge hopping $g_h = 0.65$, plaquette couplings $g_B = 0.45$ on the triangle, $0.35$ on the hinge, and $0.25$ on Casimir ladders, electric couplings $g_E = 0.70$ on the hinge and $g_E^2 \in \{1, 2, 4, 8\}$ on ladders, staggered quark mass $M_q = 1.4$ and string-breaking hopping $g_h = 0.30$ at $g_E^2 = 2.0$) and $k_{\mathrm{discrete}} = 4$ discrete structural choices ($|2T| = 24$, link dimension $30$ vs.\ $14$, $1$--$3$ plaquette ladders, and the $3$-link / $4$-site half-filled $N_F = 4$ staggered chain).
+
+To eliminate the $j = 1$ truncation ceiling of $14$-dimensional $j \le 1$ links, we construct the exact $30$-dimensional $\mathrm{SU}(2)$ Peter--Weyl link Hilbert space
+\begin{equation}
+\label{eq:cs-pw-space}
+\mathcal{H}_{30} \;=\; \bigoplus_{j \in \{0,\, 1/2,\, 1,\, 3/2\}} \bigl(V_j \otimes V_j^*\bigr),
+\qquad
+\dim \mathcal{H}_{30} \;=\; 1^2 + 2^2 + 3^2 + 4^2 \;=\; 30,
+\end{equation}
+carrying a faithful $2T \times 2T$ left--right action of the order-$24$ binary-tetrahedral group $2T = Q_8 \rtimes \mathbb{Z}_3 = \langle Q_i, Q_j, Q_k, H \rangle$, where $Q_i, Q_j, Q_k$ generate the quaternion group $Q_8$ and $H$ is the order-$6$ tetrahedral rotation cycling $Q_i \to Q_j \to Q_k \to Q_i$ ($|D^{(3/2)}(2T)| = 24$, unitarity $1.57 \times 10^{-16}$, homomorphism $2.22 \times 10^{-16}$). Because $30 > |2T| = 24$, $\mathcal{H}_{30}$ is an $\mathrm{SU}(2)$ Peter--Weyl truncation carrying a faithful $2T \times 2T$ action rather than a subspace of $L^2(2T)$, and $D^{(3/2)}|_{2T} \cong 2' \oplus 2''$ is reducible over $2T$. The fundamental parallel-transport link operators $W^{\alpha\beta}$ ($\alpha, \beta \in \{0, 1\}$) shift spin by $\Delta j = \pm 1/2$ via exact unitary Clebsch--Gordan intertwiners (including the $6 \times 6$ block $1/2 \otimes 1 = 1/2 \oplus 3/2$), yielding $[L, R] = 0$, left/right $2T$ Gauss covariance of $W^{\alpha\beta}$ to $6.44 \times 10^{-16}$, and pseudoreality to $4.64 \times 10^{-16}$. In physical gauge dynamics, the Peter--Weyl sum rule
+\begin{equation}
+\label{eq:cs-pw-sum}
+\mathcal{S}_{30} \;=\; \sum_{\alpha,\beta \in \{0,1\}} \bigl(W^{\alpha\beta}\bigr)^\dagger W^{\alpha\beta}
+\end{equation}
+evaluates on the diagonal to exact $2$ on $j = 0$, $j = 1/2$, and all nine $j = 1$ states, completely curing the $j \le 1$ drop to $2/3$ and shifting the truncation ceiling upward to $j = 3/2$ where $\mathcal{S}_{30} = 2j/(2j+1) = 3/4$ (missing the $j = 2$ upward weight $5/4$).
+
+Sparse multi-link evolution verifies exact unitarity and $2T$ Gauss conservation alongside active dynamical $j = 3/2$ population across three scales: the $480$-dimensional matter-gauge-matter edge gate (unitarity $9.73 \times 10^{-14}$, $2T$ Gauss $5.31 \times 10^{-14}$, $j = 3/2$ population $0.3663$, paired broken-CG controls violating unitarity by $1.4483$ and Gauss invariance by $2.2273$), the $27{,}000$-dimensional triangular plaquette (unitarity $0$, $2T$ Gauss $1.09 \times 10^{-16}$, $j = 3/2$ population $0.01155$), and the $24{,}300{,}000$-dimensional three-dimensional two-plaquette orthogonal hinge (unitarity $0$, $2T$ Gauss $2.10 \times 10^{-16}$, $j = 3/2$ population $0.02940$, plaquette commutator $\|[U_{B0}, U_{B1}]\| = 0.1737$, magnetic-electric commutator $\|[U_B, U_E]\| = 1.0982$).
+
+To extract static quark--antiquark potentials across representations $j \in \{1/2, 1, 3/2\}$, we diagonalize the Kogut--Susskind Hamiltonian on $R$-plaquette two-rail spin-network ladders ($R \in \{1, 2, 3\}$),
+\begin{equation}
+\label{eq:cs-ladder-ham}
+H_{\mathrm{lad}} \;=\; g_E^2 \sum_{e} C_2(j_e) \;-\; g_B \sum_{p} \bigl(\Tr U_p + \Tr U_p^\dagger\bigr),
+\qquad
+C_2(j) \;=\; j(j+1),
+\end{equation}
+dual-verified on an $810{,}000$-dimensional unprojected square plaquette to $5.33 \times 10^{-15}$. Table~\ref{tab:cs-casimir} and Figure~\ref{fig:causal-links}b track the complete strong-coupling $N$-ality hierarchy as $g_E^2$ increases at $g_B = 0.25$. At $R = 1$, direct $j = 1$ ($2 g_E^2$) and $j = 3/2$ ($\frac{15}{4} g_E^2$) tubes win cleanly, converging to exact Casimir ratios $8/3$ ($2.66646$) and $5$ ($4.99908$). At $R = 2$, $j = 3/2$ lowers its energy by splitting across the two ladder rails into $j = 1$ plus $j = 1/2$ with two $j = 1/2$ end rungs ($\frac{28}{4} < \frac{30}{4}$), yielding step ratio $13/3$ ($4.33482$ at $g_E^2 = 8$). At $R = 3$, pure-gauge gluon screening $3/2 \to 1/2$ activates ($\frac{37}{4} < \frac{39}{4}$), yielding step ratio $3$ ($3.00371$) before reaching asymptotic $N$-ality slope $1$ for $R \ge 4$, while $j = 1$ hits its exact glue-lump degeneracy $6 g_E^2$ at $R = 3$ and saturates at slope $0$ for $R \ge 4$.
+
+\begin{table}[tb]
+\centering
+\caption{Strong-coupling $j \le 3/2$ spin-network ladder tension ratios ($g_B = 0.25$, dual-verified against an $810{,}000$-dim unprojected plaquette to $5.33 \times 10^{-15}$) resolving $R = 1$ Casimir scaling ($8/3$, $5$), $R = 2$ two-rail splitting ($13/3$), and $R = 3$ gluon screening ($3$)~\cite{pollard2026repo}.}
+\label{tab:cs-casimir}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+$g_E^2$ & $R=1$ $V_1/V_{1/2}$ (err) & $R=1$ $V_{3/2}/V_{1/2}$ (err) & $1\!\to\!2$ $j\!=\!1$ & $1\!\to\!2$ $j\!=\!3/2$ (err) & $2\!\to\!3$ $j\!=\!1$ & $2\!\to\!3$ $j\!=\!3/2$ (err) \\
+\midrule
+$1.0$ & $2.65704$ ($9.63\!\times\!10^{-3}$) & $4.97481$ ($2.52\!\times\!10^{-2}$) & $2.63919$ & $4.37600$ ($4.27\!\times\!10^{-2}$) & $2.51859$ & $3.25355$ ($2.54\!\times\!10^{-1}$) \\
+$2.0$ & $2.66362$ ($3.04\!\times\!10^{-3}$) & $4.98818$ ($1.18\!\times\!10^{-2}$) & $2.66186$ & $4.35220$ ($1.89\!\times\!10^{-2}$) & $2.59920$ & $3.06138$ ($6.14\!\times\!10^{-2}$) \\
+$4.0$ & $2.66586$ ($8.09\!\times\!10^{-4}$) & $4.99649$ ($3.51\!\times\!10^{-3}$) & $2.66573$ & $4.33899$ ($5.66\!\times\!10^{-3}$) & $2.63034$ & $3.01497$ ($1.50\!\times\!10^{-2}$) \\
+$8.0$ & $2.66646$ ($2.06\!\times\!10^{-4}$) & $4.99908$ ($9.16\!\times\!10^{-4}$) & $2.66645$ & $4.33482$ ($1.48\!\times\!10^{-3}$) & $2.64726$ & $3.00371$ ($3.71\!\times\!10^{-3}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Spin-Three-Halves Link Algebra]
+\label{thm:mcph-thirty-dim}
+Let $C_2(j) = j(j+1)$ denote the $\mathrm{SU}(2)$ quadratic Casimir and $D^{(3/2)}$ the explicit $4 \times 4$ spin-$3/2$ generator set $\{Q_i, Q_j, Q_k, H\}$ of $2T = Q_8 \rtimes \mathbb{Z}_3$. Then:
+\begin{enumerate}
+  \item The Peter--Weyl link dimensions are $14$ ($j \le 1$) and $30$ ($j \le 3/2$), with exact Casimir and strong-coupling screening ratios
+  \begin{equation}
+  \label{eq:cs-cas-ratios}
+  \frac{C_2(1)}{C_2(1/2)} = \frac{8}{3},
+  \quad
+  \frac{C_2(3/2)}{C_2(1/2)} = 5,
+  \quad
+  \Delta r_{1\to 2}^{(3/2)} = \frac{13}{3},
+  \quad
+  \Delta r_{2\to 3}^{(3/2)} = 3,
+  \quad
+  3 C_2(1) = 8 C_2(1/2).
+  \end{equation}
+  \item Every $D^{(3/2)}$ generator is unitary with $\det = 1$ and satisfies the full $2T$ presentation
+  \begin{equation}
+  \label{eq:cs-2t-pres}
+  Q_i Q_j = Q_k,
+  \quad
+  Q_\alpha^2 = H^3 = -I,
+  \quad
+  H Q_i H^\dagger = Q_j,
+  \quad
+  H Q_j H^\dagger = Q_k,
+  \quad
+  H Q_k H^\dagger = Q_i,
+  \end{equation}
+  while the $6 \times 6$ Clebsch--Gordan fusion block ($1/2 \otimes 1 = 1/2 \oplus 3/2$) is unitary and intertwines all four generators.
+  \item Directly from the explicit $30 \times 30$ matrices $W^{\alpha\beta}$, the diagonal of $\mathcal{S}_{30}$ equals $2$ on $j = 0$, all $4$ states of $j = 1/2$, and all $9$ states of $j = 1$ (restoring $j = 1$ from $2/3$), while dropping to exact $3/4$ on all $16$ ceiling states of $j = 3/2$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Rational arithmetic establishes~\eqref{eq:cs-cas-ratios} and the link dimensions. Exact complex matrix multiplication verifies unitarity, determinant unity,~\eqref{eq:cs-2t-pres}, Clebsch--Gordan intertwining, and every diagonal entry of $\mathcal{S}_{30}$ inside Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Staggered Screening}
+\label{subsec:staggered-screening}
+
+To test whether effective spin-channel chains capture full fermionic string breaking faithfully, we perform direct unprojected Gauss-invariant exact diagonalization of a $3$-link, $4$-site staggered Kogut--Susskind chain at half-filling ($N_F = 4$) using full $14$-dimensional $j \le 1$ links:
+\begin{equation}
+\label{eq:cs-ks-ham}
+H_{\mathrm{KS}} \;=\; g_E^2 \sum_{e=0}^{2} C_2(j_e) + M_q \sum_{x=0}^{3} (-1)^x \sum_{\alpha=0}^{1} \psi_{x,\alpha}^\dagger \psi_{x,\alpha} - g_h \sum_{x=0}^{2} \sum_{\alpha,\beta=0}^{1} \bigl(\psi_{x,\alpha}^\dagger (W_x^{\alpha\beta})^\dagger \psi_{x+1,\beta} + \mathrm{h.c.}\bigr),
+\end{equation}
+with $M_q = 1.4$, $g_E^2 = 2.0$, and $g_h = 0.30$ (vacuum dimension $20$, exact all-basis $2T$ Gauss residual $\le 5.40 \times 10^{-16}$ across every sector), compared side-by-side against the reduced spin-channel chain (Table~\ref{tab:cs-ed}). Because staggered fermion sites alternate in parity $(-1)^x$, placing static fundamental charges at even separation $R = 2$ ($x = 0$ and $x = 2$, both even) forbids screening by a single quark--antiquark pair of energy $2 M_q$, requiring a $4 M_q$ excitation instead. Consequently, the unprojected staggered Fock space remains confining at $R = 2$ ($V = 2.9658$, flux $0.7375$, $\langle N_q \rangle = 0.135$), whereas the reduced chain breaks prematurely ($\langle N_q \rangle = 1.874$). At odd separation $R = 3$ ($x = 0$ even, $x = 3$ odd), a single dynamical pair screens both static charges cleanly ($V = 2.8412$, flux $0.0073$, $\langle N_q \rangle = 2.038$).
+
+\begin{table}[tb]
+\centering
+\caption{Direct unprojected $14$-dim ($j \le 1$) $3$-link / $4$-site staggered Kogut--Susskind exact diagonalization ($N_F = 4$, $M_q = 1.4$, $g_E^2 = 2.0$, $g_h = 0.30$) versus the reduced spin-channel chain, exposing the even-$R = 2$ staggered baryon-number selection rule~\cite{pollard2026repo}.}
+\label{tab:cs-ed}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$R$ & Quenched $V$ & Unproj.\ ED ($\dim$, $2T$ err) & Unproj.\ $V$, flux, $\langle N_q \rangle$ & Reduced ($\dim$) & Reduced $V$, flux, $\langle N_q \rangle$ \\
+\midrule
+$1$ & $1.5000$ & $36$, $5.40 \times 10^{-16}$ & $1.4833$, $0.7382$, $0.094$ (string) & $15$ & $1.4654$, $0.7340$, $0.063$ (string) \\
+$2$ & $3.0000$ & $34$, $3.52 \times 10^{-16}$ & $2.9658$, $0.7375$, $0.135$ (string) & $14$ & $2.7301$, $0.0665$, $1.874$ (broken) \\
+$3$ & $4.5000$ & $34$, $3.61 \times 10^{-16}$ & $2.8412$, $0.0073$, $2.038$ (broken) & $17$ & $2.7616$, $0.0021$, $2.005$ (broken) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Causal-Set and Link Scope Boundary]
+\label{thm:mcph-scope}
+Three structural boundaries separate finite causal-set scattering and truncated $j \le 3/2$ quantum links from continuum quantum field theory:
+\begin{enumerate}
+  \item The Peter--Weyl sum-rule ceiling advances strictly monotonically under truncation lifting yet remains strictly below continuum unitarity at the top spin:
+  \begin{equation}
+  \label{eq:cs-ceiling-prog}
+  \mathcal{S}_{14}(j = 1) \;=\; \frac{2}{3} \;<\; \mathcal{S}_{30}(j = 3/2) \;=\; \frac{3}{4} \;<\; \mathcal{S}_{30}(j = 1) \;=\; 2.
+  \end{equation}
+  \item Scaling the $|3/2; +1/2\rangle$ row of the $6 \times 6$ Clebsch--Gordan fusion block by any $\lambda > 0$ with $\lambda \neq 1$ strictly violates both unitarity and $2T$ $H$-intertwining.
+  \item Every finite matrix algebra $M_n(\mathbb{C})$ ($n \ge 1$) admits a faithful normalized tracial state $\tau_n(X) = \frac{1}{n}\Tr(X)$ satisfying
+  \begin{equation}
+  \label{eq:cs-trace-state}
+  \tau_n(I) = 1,
+  \qquad
+  \tau_n(XY) = \tau_n(YX),
+  \qquad
+  \tau_n(X^\dagger X) > 0 \quad (X \neq 0),
+  \end{equation}
+  separating finite-dimensional link algebras from continuum Haag--Kastler Type~$\mathrm{III}_1$ local algebras~\cite{haag1964,pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Explicit matrix evaluation yields~\eqref{eq:cs-ceiling-prog}, entry $(3, 3)$ and $(3, 0)$ evaluation of the corrupted $6 \times 6$ block forces $\lambda = 1$ under unitarity or $H$-intertwining, and normalized matrix trace axioms establish~\eqref{eq:cs-trace-state}~\cite{pollard2026repo}.
+\end{proof}
+
+These gauge and causal-set results illustrate how exact finite-cutoff constraints tighten rather than loosen as structure is added. The same interplay of symmetry protection, one-loop corrections, and cutoff trade-offs governs five-dimensional warped $\mathrm{SU}(5)$ unification on the hyperbolic extension of $D_4$.

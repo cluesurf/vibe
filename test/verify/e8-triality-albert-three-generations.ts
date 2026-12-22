@@ -987,7 +987,7 @@ async function main(): Promise<void> {
         let sumY3 = 0
         for (let mask = 0; mask < 32; mask++) {
           const w = [0, 1, 2, 3, 4].map((b) => ((mask >> b) & 1 ? -1 : 1))
-          if (w.reduce((a, b) => a * b, 1) !== 1) continue
+          if (w.reduce<number>((a, b) => a * b, 1) !== 1) continue
           // Mutate: drop the e_L^c singlet (1,1,1,-1,-1)
           if (w[0] === 1 && w[1] === 1 && w[2] === 1 && w[3] === -1 && w[4] === -1) continue
           const y = (w[0]! + w[1]! + w[2]!) / 6 - (w[3]! + w[4]!) / 4

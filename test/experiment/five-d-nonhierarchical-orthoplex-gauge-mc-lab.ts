@@ -14,7 +14,7 @@ import {
   runFiveDNonhierarchicalOrthoplexGaugeMcLab,
   type HysteresisPoint,
   type WilsonCreutzRow,
-} from '../../code/physics/five-d-nonhierarchical-orthoplex-gauge-mc-lab.ts'
+} from '../../code/physics/five-d-nonhierarchical-orthoplex-gauge-mc-lab'
 
 function assertInvariant(condition: boolean, message: string): asserts condition {
   if (!condition) {

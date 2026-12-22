@@ -10,7 +10,7 @@ import {
   THROAT_DEPTH_DELTA_D,
   runMinimalHiggsDiscreteWarpAndE8OrbifoldLab,
   type EighteenObservableModelReport,
-} from '../../code/physics/minimal-higgs-discrete-warp-yukawa-and-e8-orbifold-lab.ts'
+} from '../../code/physics/minimal-higgs-discrete-warp-yukawa-and-e8-orbifold-lab'
 
 let passedCount = 0
 let failedCount = 0
