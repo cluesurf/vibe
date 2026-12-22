@@ -256,35 +256,39 @@ private def reindex32Equiv : Fin 6 ≃ Fin 3 ⊕ Fin 3 where
 
 -- [helper]
 private theorem det_leftElim41 : leftElim41.det = 1 := by
-  have htri : leftElim41.BlockTriangular id := by
+  have htri : leftElim41.IsLowerTriangular := by
     intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [leftElim41] at hij ⊢
-  rw [Matrix.det_of_lowerTriangular leftElim41 htri]
-  simp [Fin.prod_univ_six, leftElim41]
+    have hlt : i < j := OrderDual.toDual_lt_toDual.mp hij
+    fin_cases i <;> fin_cases j <;> simp [leftElim41] at hlt ⊢
+  rw [Matrix.det_of_isLowerTriangular leftElim41 htri]
+  simp [leftElim41]
 
 -- [helper]
 private theorem det_rightElim41 : rightElim41.det = 1 := by
-  have htri : rightElim41.BlockTriangular id := by
+  have htri : rightElim41.IsLowerTriangular := by
     intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [rightElim41] at hij ⊢
-  rw [Matrix.det_of_lowerTriangular rightElim41 htri]
-  simp [Fin.prod_univ_six, rightElim41]
+    have hlt : i < j := OrderDual.toDual_lt_toDual.mp hij
+    fin_cases i <;> fin_cases j <;> simp [rightElim41] at hlt ⊢
+  rw [Matrix.det_of_isLowerTriangular rightElim41 htri]
+  simp [rightElim41]
 
 -- [helper]
 private theorem det_leftElim32 : leftElim32.det = 1 := by
-  have htri : leftElim32.BlockTriangular id := by
+  have htri : leftElim32.IsLowerTriangular := by
     intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [leftElim32] at hij ⊢
-  rw [Matrix.det_of_lowerTriangular leftElim32 htri]
-  simp [Fin.prod_univ_six, leftElim32]
+    have hlt : i < j := OrderDual.toDual_lt_toDual.mp hij
+    fin_cases i <;> fin_cases j <;> simp [leftElim32] at hlt ⊢
+  rw [Matrix.det_of_isLowerTriangular leftElim32 htri]
+  simp [leftElim32]
 
 -- [helper]
 private theorem det_rightElim32 : rightElim32.det = 1 := by
-  have htri : rightElim32.BlockTriangular id := by
+  have htri : rightElim32.IsLowerTriangular := by
     intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [rightElim32] at hij ⊢
-  rw [Matrix.det_of_lowerTriangular rightElim32 htri]
-  simp [Fin.prod_univ_six, rightElim32]
+    have hlt : i < j := OrderDual.toDual_lt_toDual.mp hij
+    fin_cases i <;> fin_cases j <;> simp [rightElim32] at hlt ⊢
+  rw [Matrix.det_of_isLowerTriangular rightElim32 htri]
+  simp [rightElim32]
 
 -- [helper]
 private theorem det_volumeMatrix41 (alpha : ℝ) :
@@ -302,7 +306,7 @@ private theorem det_volumeMatrix41 (alpha : ℝ) :
     rcases a with a | a <;> rcases b with b | b <;>
       fin_cases a <;> fin_cases b <;>
       simp [P, B, C, reindex41Equiv, Matrix.mul_apply, Fin.sum_univ_six,
-        leftElim41, rightElim41, volumeMatrix41] <;>
+        Matrix.fromBlocks, leftElim41, rightElim41, volumeMatrix41] <;>
       ring
   have hQdet : (Matrix.reindex reindex41Equiv reindex41Equiv P).det = P.det :=
     Matrix.det_reindex_self reindex41Equiv P
@@ -333,7 +337,7 @@ private theorem det_volumeMatrix32 (alpha : ℝ) :
     rcases a with a | a <;> rcases b with b | b <;>
       fin_cases a <;> fin_cases b <;>
       simp [P, B, C, reindex32Equiv, Matrix.mul_apply, Fin.sum_univ_six,
-        leftElim32, rightElim32, volumeMatrix32] <;>
+        Matrix.fromBlocks, leftElim32, rightElim32, volumeMatrix32] <;>
       ring
   have hQdet : (Matrix.reindex reindex32Equiv reindex32Equiv P).det = P.det :=
     Matrix.det_reindex_self reindex32Equiv P
@@ -465,11 +469,11 @@ private theorem asymmetricTransition_offdiag_flux {n : ℕ}
     (hsupp : ∀ i j, q i j = 0 ↔ q j i = 0) {i j : Fin n} (hij : i ≠ j) :
     w i * asymmetricTransition w q i j = min (w i * q i j) (w j * q j i) := by
   unfold asymmetricTransition asymmetricAcceptance
-  rw [if_neg hij]
+  simp only [hij, ↓reduceIte]
   by_cases hq : q i j = 0
   · have hq' : q j i = 0 := (hsupp i j).mp hq
     simp [hq, hq']
-  · rw [if_neg hq]
+  · simp only [hq, ↓reduceIte]
     have hq_pos : 0 < q i j := lt_of_le_of_ne (hq0 i j) (Ne.symm hq)
     have hwiq_pos : 0 < w i * q i j := mul_pos (hw i) hq_pos
     have hmul : w i * (q i j * min 1 ((w j * q j i) / (w i * q i j))) =
@@ -492,7 +496,7 @@ private theorem asymmetricTransition_row_sum {n : ℕ}
     intro j hj
     have hij : i ≠ j := Ne.symm (Finset.ne_of_mem_erase hj)
     unfold asymmetricTransition
-    rw [if_neg hij]
+    simp only [hij, ↓reduceIte]
   rw [hdiag, hoff]
   ring
 
@@ -545,11 +549,11 @@ theorem thm_cdt4d_ergodic_moves_and_detailed_balance_stationarity :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro c m s hc
     rcases hc with ⟨h3SL, h3TL, h2SL, h2TL, h1SL, h1TL⟩
+    unfold satisfiesSimplicialClosure4D eulerCharacteristic4D shiftCounts4D moveDelta4D
     cases m <;>
-    · refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-      · unfold shiftCounts4D moveDelta4D eulerCharacteristic4D
-        dsimp only
-        linarith
+    · dsimp only
+      refine ⟨⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩,
+        by linarith⟩
   · intro c s
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     · unfold fourOneVertexExcess shiftCounts4D moveDelta4D
@@ -684,7 +688,7 @@ private theorem hasDerivAt_sphere4VolumeProfile (v4 s0 t : ℝ) :
   have hdiv : HasDerivAt (fun x : ℝ => x / s0) (1 / s0) t :=
     (hasDerivAt_id t).div_const s0
   have hcos : HasDerivAt (fun x : ℝ => Real.cos (x / s0)) (-Real.sin (t / s0) * (1 / s0)) t :=
-    (Real.hasDerivAt_cos (t / s0)).comp t hdiv
+    hdiv.cos
   have hpow : HasDerivAt (fun x : ℝ => (Real.cos (x / s0)) ^ 3)
       (3 * (Real.cos (t / s0)) ^ 2 * (-Real.sin (t / s0) * (1 / s0))) t := by
     have h := hcos.fun_pow 3
@@ -718,9 +722,9 @@ private theorem hasDerivAt_minisuperspaceMomentum_closed
   have hdiv_arg : HasDerivAt (fun x : ℝ => x / s0) (1 / s0) t :=
     (hasDerivAt_id t).div_const s0
   have hsin : HasDerivAt (fun x : ℝ => Real.sin (x / s0)) (Real.cos (t / s0) * (1 / s0)) t :=
-    (Real.hasDerivAt_sin (t / s0)).comp t hdiv_arg
+    hdiv_arg.sin
   have hcos_d : HasDerivAt (fun x : ℝ => Real.cos (x / s0)) (-Real.sin (t / s0) * (1 / s0)) t :=
-    (Real.hasDerivAt_cos (t / s0)).comp t hdiv_arg
+    hdiv_arg.cos
   have htan : HasDerivAt (fun x : ℝ => Real.sin (x / s0) / Real.cos (x / s0))
       (1 / (s0 * (Real.cos (t / s0)) ^ 2)) t := by
     have hq := hsin.div hcos_d hne_cos
@@ -759,9 +763,10 @@ private theorem minisuperspaceForce_eq_on_s4
     rw [Real.mul_rpow (le_of_lt hA) (le_of_lt hc3_pos)]
     have hc_pow : (c ^ (3 : ℕ)) ^ (-(2 / 3 : ℝ)) = (c ^ 2)⁻¹ := by
       rw [← Real.rpow_natCast c 3, ← Real.rpow_mul (le_of_lt hcos)]
-      have hexp : (3 : ℝ) * -(2 / 3 : ℝ) = -(2 : ℝ) := by norm_num
+      have hexp : ((3 : ℕ) : ℝ) * -(2 / 3 : ℝ) = -(2 : ℝ) := by norm_num
       rw [hexp, Real.rpow_neg (le_of_lt hcos), Real.rpow_two]
-    rw [hc_pow, div_eq_mul_inv]
+    rw [hc_pow]
+    ring
   have hA_cancel : A ^ (2 / 3 : ℝ) * A ^ (-(2 / 3 : ℝ)) = 1 := by
     rw [← Real.rpow_add hA]
     norm_num
@@ -796,8 +801,12 @@ private theorem integral_cos_cube_half_pi :
       ring
     have hsub := hs.sub hs3
     convert hsub using 1
-    have hpyth := Real.sin_sq_add_cos_sq x
-    nlinarith
+    have hcos2 : (Real.cos x) ^ 2 = 1 - (Real.sin x) ^ 2 := by
+      linarith [Real.sin_sq_add_cos_sq x]
+    calc
+      (Real.cos x) ^ 3 = Real.cos x * (Real.cos x) ^ 2 := by ring
+      _ = Real.cos x * (1 - (Real.sin x) ^ 2) := by rw [hcos2]
+      _ = Real.cos x - (Real.sin x) ^ 2 * Real.cos x := by ring
   have hint : IntervalIntegrable (fun u : ℝ => (Real.cos u) ^ 3) MeasureTheory.volume
       (-Real.pi / 2) (Real.pi / 2) :=
     (Real.continuous_cos.pow 3).intervalIntegrable _ _
@@ -819,7 +828,7 @@ private theorem integral_sphere4VolumeProfile (v4 s0 : ℝ) (hs0 : 0 < s0) :
     have hdiv : HasDerivAt (fun t : ℝ => t / s0) (1 / s0) x :=
       (hasDerivAt_id x).div_const s0
     have hs : HasDerivAt (fun t : ℝ => Real.sin (t / s0)) (Real.cos (x / s0) * (1 / s0)) x :=
-      (Real.hasDerivAt_sin (x / s0)).comp x hdiv
+      hdiv.sin
     have hs3 : HasDerivAt (fun t : ℝ => (Real.sin (t / s0)) ^ 3 / 3)
         ((Real.sin (x / s0)) ^ 2 * Real.cos (x / s0) * (1 / s0)) x := by
       have h := (hs.fun_pow 3).div_const 3
@@ -828,9 +837,15 @@ private theorem integral_sphere4VolumeProfile (v4 s0 : ℝ) (hs0 : 0 < s0) :
     have hmul := (hs.sub hs3).const_mul (sphere4Amplitude v4 s0 * s0)
     convert hmul using 1
     unfold sphere4VolumeProfile
-    have hpyth := Real.sin_sq_add_cos_sq (x / s0)
+    have hcos2 : (Real.cos (x / s0)) ^ 2 = 1 - (Real.sin (x / s0)) ^ 2 := by
+      linarith [Real.sin_sq_add_cos_sq (x / s0)]
+    have hcube : (Real.cos (x / s0)) ^ 3 =
+        Real.cos (x / s0) * (1 - (Real.sin (x / s0)) ^ 2) := by
+      calc
+        (Real.cos (x / s0)) ^ 3 = Real.cos (x / s0) * (Real.cos (x / s0)) ^ 2 := by ring
+        _ = Real.cos (x / s0) * (1 - (Real.sin (x / s0)) ^ 2) := by rw [hcos2]
+    rw [hcube]
     field_simp [hne_s0]
-    nlinarith
   have hint : IntervalIntegrable (sphere4VolumeProfile v4 s0) MeasureTheory.volume
       (-(Real.pi * s0 / 2)) (Real.pi * s0 / 2) :=
     (continuous_const.mul ((Real.continuous_cos.comp (continuous_id.div_const s0)).pow 3)).intervalIntegrable _ _
@@ -985,12 +1000,15 @@ private theorem bimodalCumulant_at_dipWeight (mu1 mu2 : ℝ) (h1 : 0 < mu1) (h2 
 
 -- [helper]
 private theorem bimodalCumulant_dip_le (mu1 mu2 p : ℝ) (h1 : 0 < mu1) (h2 : mu1 < mu2)
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    (hp1 : p ≤ 1) :
     bimodalCumulant mu1 mu2 (bimodalDipWeight mu1 mu2) ≤ bimodalCumulant mu1 mu2 p := by
   have h2_pos : 0 < mu2 := lt_trans h1 h2
   have hm2_pos : 0 < bimodalSecondMoment mu1 mu2 p := by
     unfold bimodalSecondMoment
-    nlinarith [sq_pos_of_pos h1, sq_pos_of_pos h2_pos]
+    have h1m : 0 ≤ 1 - p := by linarith
+    have hdiff : 0 ≤ mu2 ^ 2 - mu1 ^ 2 := by nlinarith
+    have hprod : 0 ≤ (1 - p) * (mu2 ^ 2 - mu1 ^ 2) := mul_nonneg h1m hdiff
+    nlinarith [sq_pos_of_pos h1]
   have hdip := (bimodalCumulant_at_dipWeight mu1 mu2 h1 h2).2.2.1
   rw [hdip]
   unfold bimodalCumulant fourthOrderCumulant
@@ -1107,7 +1125,7 @@ theorem thm_cdt4d_binder_cumulant_scaling_dichotomy_and_scope_boundary :
   · intro mu1 mu2 h1 h2
     have hdip := bimodalCumulant_at_dipWeight mu1 mu2 h1 h2
     exact ⟨hdip.1, hdip.2.1, hdip.2.2.1, hdip.2.2.2,
-      fun p hp0 hp1 => bimodalCumulant_dip_le mu1 mu2 p h1 h2 hp0 hp1⟩
+      fun p _hp0 hp1 => bimodalCumulant_dip_le mu1 mu2 p h1 h2 hp1⟩
   · intro vol mu1 mu2 hvol h1 h2
     have hvar : bimodalVariance mu1 mu2 (1 / 2) = (1 / 4 : ℝ) * (mu2 - mu1) ^ 2 := by
       unfold bimodalVariance; ring

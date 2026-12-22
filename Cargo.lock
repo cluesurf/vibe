@@ -441,6 +441,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "chiral-d4-gauge-measure-cohomology-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "chiral-gauge-smg-4d-rust"
 version = "0.1.0"
 dependencies = [
@@ -1838,6 +1853,19 @@ dependencies = [
  "num-bigint",
  "num-complex",
  "num-traits",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "four-d-causal-triangulation-phase-diagram-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "rayon",
  "serde",
  "serde_json",
  "sha2",

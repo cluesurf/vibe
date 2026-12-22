@@ -160,15 +160,12 @@ private theorem projector_tangent_sandwiches {n : ℕ} (P dP : Matrix (Fin n) (F
     P * dP * P = 0 ∧ (1 - P) * dP * (1 - P) = 0 := by
   have hLeft : P * dP * P = 0 := by
     have hMul := congrArg (fun M => P * M) hdP
-    dsimp only at hMul
     rw [Matrix.mul_add, ← Matrix.mul_assoc P P dP, hP, ← Matrix.mul_assoc P dP P] at hMul
     have hSub := congrArg (fun M => M - P * dP) hMul
-    dsimp only at hSub
     simpa only [add_sub_cancel_left, sub_self] using hSub
   have hComp : (1 - P) * dP * (1 - P) = 0 := by
     have hExp : (1 - P) * dP * (1 - P) = dP - (P * dP + dP * P) + P * dP * P := by
-      rw [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_sub,
-        Matrix.mul_one]
+      rw [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul]
       abel
     rw [hExp, hdP, sub_self, zero_add, hLeft]
   exact ⟨hLeft, hComp⟩
@@ -444,7 +441,8 @@ private def axisDeltaZ (μ ν : Fin 4) : ℤ :=
 def axisDeltaR (μ ν : Fin 4) : ℝ :=
   if μ = ν then 1 else 0
 
-private def d4VecInt (i : Fin 24) (μ : Fin 4) : ℤ :=
+/-- Exact integer coordinates of the `24` nearest-neighbor lattice vectors `+-e_mu +- e_nu` of 4D `D_4`. -/
+def d4VecInt (i : Fin 24) (μ : Fin 4) : ℤ :=
   match i.val, μ.val with
   | 0, 0 => 1  | 0, 1 => 1
   | 1, 0 => 1  | 1, 1 => -1
@@ -476,7 +474,8 @@ private def d4VecInt (i : Fin 24) (μ : Fin 4) : ℤ :=
 def d4Vec (i : Fin 24) (μ : Fin 4) : ℝ :=
   (d4VecInt i μ : ℝ)
 
-private def z4VecInt (i : Fin 8) (μ : Fin 4) : ℤ :=
+/-- Exact integer coordinates of the `8` nearest-neighbor axial lattice vectors `+-e_mu` of 4D `Z^4`. -/
+def z4VecInt (i : Fin 8) (μ : Fin 4) : ℤ :=
   if i.val / 2 = μ.val then (if i.val % 2 = 0 then 1 else -1) else 0
 
 /-- Exact `8` nearest-neighbor axial lattice vectors `+-e_mu` of 4D `Z^4`. -/
@@ -593,6 +592,40 @@ private theorem cos_pair_block (a b : ℝ) :
   rw [h1, h2, Real.cos_add, Real.cos_sub]
   ring
 
+private theorem sum_fin24 (g : Fin 24 → ℝ) :
+    (∑ i : Fin 24, g i) =
+      (g 0 + g 1 + g 2 + g 3) + (g 4 + g 5 + g 6 + g 7) +
+      (g 8 + g 9 + g 10 + g 11) + (g 12 + g 13 + g 14 + g 15) +
+      (g 16 + g 17 + g 18 + g 19) + (g 20 + g 21 + g 22 + g 23) := by
+  have hList : (Finset.univ : Finset (Fin 24)).val =
+      Multiset.ofList [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+                       12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] := by
+    decide
+  rw [Finset.sum, hList]
+  simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil,
+    List.sum_cons, List.sum_nil]
+  ring
+
+private theorem d4_cos_block (p : Fin 4 → ℝ) (i0 i1 i2 i3 : Fin 24) (a b : ℝ)
+    (h0 : (∑ μ : Fin 4, d4Vec i0 μ * p μ) = a + b)
+    (h1 : (∑ μ : Fin 4, d4Vec i1 μ * p μ) = a - b)
+    (h2 : (∑ μ : Fin 4, d4Vec i2 μ * p μ) = -a + b)
+    (h3 : (∑ μ : Fin 4, d4Vec i3 μ * p μ) = -a - b) :
+    (1 - Real.cos (∑ μ : Fin 4, d4Vec i0 μ * p μ)) +
+    (1 - Real.cos (∑ μ : Fin 4, d4Vec i1 μ * p μ)) +
+    (1 - Real.cos (∑ μ : Fin 4, d4Vec i2 μ * p μ)) +
+    (1 - Real.cos (∑ μ : Fin 4, d4Vec i3 μ * p μ)) =
+      4 - 4 * Real.cos a * Real.cos b := by
+  rw [h0, h1, h2, h3]
+  exact cos_pair_block a b
+
+private theorem d4_dot_eq (k : Fin 24) (c0 c1 c2 c3 : ℤ)
+    (h0 : d4VecInt k 0 = c0) (h1 : d4VecInt k 1 = c1)
+    (h2 : d4VecInt k 2 = c2) (h3 : d4VecInt k 3 = c3) (p : Fin 4 → ℝ) :
+    (∑ μ : Fin 4, d4Vec k μ * p μ) =
+      (c0 : ℝ) * p 0 + (c1 : ℝ) * p 1 + (c2 : ℝ) * p 2 + (c3 : ℝ) * p 3 := by
+  simp only [Fin.sum_univ_four, d4Vec, h0, h1, h2, h3]
+
 private theorem d4BandwidthTerm_closed_form (p : Fin 4 → ℝ) :
     d4BandwidthTerm p =
       (1 / 3 : ℝ) * (6 -
@@ -600,29 +633,38 @@ private theorem d4BandwidthTerm_closed_form (p : Fin 4 → ℝ) :
          Real.cos (p 0) * Real.cos (p 3) + Real.cos (p 1) * Real.cos (p 2) +
          Real.cos (p 1) * Real.cos (p 3) + Real.cos (p 2) * Real.cos (p 3))) := by
   unfold d4BandwidthTerm
-  have hSum24 :
-      (∑ i : Fin 24, (1 - Real.cos (∑ μ : Fin 4, d4Vec i μ * p μ))) =
-        ((1 - Real.cos (p 0 + p 1)) + (1 - Real.cos (p 0 - p 1)) +
-         (1 - Real.cos (-p 0 + p 1)) + (1 - Real.cos (-p 0 - p 1))) +
-        ((1 - Real.cos (p 0 + p 2)) + (1 - Real.cos (p 0 - p 2)) +
-         (1 - Real.cos (-p 0 + p 2)) + (1 - Real.cos (-p 0 - p 2))) +
-        ((1 - Real.cos (p 0 + p 3)) + (1 - Real.cos (p 0 - p 3)) +
-         (1 - Real.cos (-p 0 + p 3)) + (1 - Real.cos (-p 0 - p 3))) +
-        ((1 - Real.cos (p 1 + p 2)) + (1 - Real.cos (p 1 - p 2)) +
-         (1 - Real.cos (-p 1 + p 2)) + (1 - Real.cos (-p 1 - p 2))) +
-        ((1 - Real.cos (p 1 + p 3)) + (1 - Real.cos (p 1 - p 3)) +
-         (1 - Real.cos (-p 1 + p 3)) + (1 - Real.cos (-p 1 - p 3))) +
-        ((1 - Real.cos (p 2 + p 3)) + (1 - Real.cos (p 2 - p 3)) +
-         (1 - Real.cos (-p 2 + p 3)) + (1 - Real.cos (-p 2 - p 3))) := by
-    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.sum_univ_four, d4Vec, d4VecInt]
-    norm_num
-    have hNegAdd : ∀ x y : ℝ, -x + -y = -x - y := fun x y => by ring
-    have hSubEq : ∀ x y : ℝ, x + -y = x - y := fun x y => by ring
-    simp only [hNegAdd, hSubEq]
-    ring
-  rw [hSum24, cos_pair_block (p 0) (p 1), cos_pair_block (p 0) (p 2),
-    cos_pair_block (p 0) (p 3), cos_pair_block (p 1) (p 2),
-    cos_pair_block (p 1) (p 3), cos_pair_block (p 2) (p 3)]
+  rw [sum_fin24]
+  have hB01 := d4_cos_block p 0 1 2 3 (p 0) (p 1)
+    (by rw [d4_dot_eq 0 1 1 0 0 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 1 1 (-1) 0 0 rfl rfl rfl rfl]; norm_num; ring)
+    (by rw [d4_dot_eq 2 (-1) 1 0 0 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 3 (-1) (-1) 0 0 rfl rfl rfl rfl]; norm_num; ring)
+  have hB02 := d4_cos_block p 4 5 6 7 (p 0) (p 2)
+    (by rw [d4_dot_eq 4 1 0 1 0 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 5 1 0 (-1) 0 rfl rfl rfl rfl]; norm_num; ring)
+    (by rw [d4_dot_eq 6 (-1) 0 1 0 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 7 (-1) 0 (-1) 0 rfl rfl rfl rfl]; norm_num; ring)
+  have hB03 := d4_cos_block p 8 9 10 11 (p 0) (p 3)
+    (by rw [d4_dot_eq 8 1 0 0 1 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 9 1 0 0 (-1) rfl rfl rfl rfl]; norm_num; ring)
+    (by rw [d4_dot_eq 10 (-1) 0 0 1 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 11 (-1) 0 0 (-1) rfl rfl rfl rfl]; norm_num; ring)
+  have hB12 := d4_cos_block p 12 13 14 15 (p 1) (p 2)
+    (by rw [d4_dot_eq 12 0 1 1 0 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 13 0 1 (-1) 0 rfl rfl rfl rfl]; norm_num; ring)
+    (by rw [d4_dot_eq 14 0 (-1) 1 0 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 15 0 (-1) (-1) 0 rfl rfl rfl rfl]; norm_num; ring)
+  have hB13 := d4_cos_block p 16 17 18 19 (p 1) (p 3)
+    (by rw [d4_dot_eq 16 0 1 0 1 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 17 0 1 0 (-1) rfl rfl rfl rfl]; norm_num; ring)
+    (by rw [d4_dot_eq 18 0 (-1) 0 1 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 19 0 (-1) 0 (-1) rfl rfl rfl rfl]; norm_num; ring)
+  have hB23 := d4_cos_block p 20 21 22 23 (p 2) (p 3)
+    (by rw [d4_dot_eq 20 0 0 1 1 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 21 0 0 1 (-1) rfl rfl rfl rfl]; norm_num; ring)
+    (by rw [d4_dot_eq 22 0 0 (-1) 1 rfl rfl rfl rfl]; norm_num)
+    (by rw [d4_dot_eq 23 0 0 (-1) (-1) rfl rfl rfl rfl]; norm_num; ring)
+  rw [hB01, hB02, hB03, hB12, hB13, hB23]
   ring
 
 private theorem z4BandwidthTerm_closed_form (p : Fin 4 → ℝ) :
@@ -801,7 +843,8 @@ private theorem gaugeTangent_is_projector_tangent {n : ℕ} (P β : Matrix (Fin 
   unfold gaugeTangent
   rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_add]
   congr 1
-  rw [Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc P P β, hP, Matrix.mul_assoc β P P, hP]
+  rw [Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc P P β, hP, Matrix.mul_assoc β P P, hP,
+    ← Matrix.mul_assoc P β P]
   abel
 
 private theorem berryForm_gauge_orbit_cocycle {n : ℕ} (P α β : Matrix (Fin n) (Fin n) ℂ)
@@ -888,7 +931,7 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
       unfold chiralProjL
       rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hHalf]
       have hProd : (1 + gh5) * (1 + gh5) = (2 : ℂ) • (1 + gh5) := by
-        rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hSq]
+        simp only [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hSq]
         ext i j
         simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
         ring
@@ -899,7 +942,7 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
       unfold chiralProjR
       rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hHalf]
       have hProd : (1 - gh5) * (1 - gh5) = (2 : ℂ) • (1 - gh5) := by
-        rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hSq]
+        simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hSq]
         ext i j
         simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
         ring
@@ -910,7 +953,7 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
       unfold chiralProjL chiralProjR
       rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
       have hProd : (1 + gh5) * (1 - gh5) = 0 := by
-        rw [Matrix.add_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hSq]
+        simp only [Matrix.add_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hSq]
         abel
       rw [hProd, smul_zero]
     have hSum : chiralProjL gh5 + chiralProjR gh5 = 1 := by
@@ -949,26 +992,51 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
         _ = (n : ℂ) / 2 - Q := by ring
   · refine ⟨?_, ?_, ?_, ?_⟩
     · intro a
-      fin_cases a <;>
-        · constructor <;>
-            · ext i j
-              fin_cases i <;> fin_cases j <;>
-                simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
+      have hT0 : (su2Gen 0)ᵀ = su2Gen 0 := by
+        ext i j; fin_cases i <;> fin_cases j <;> simp [su2Gen]
+      have hT1 : (su2Gen 1)ᵀ = -(su2Gen 1) := by
+        ext i j; fin_cases i <;> fin_cases j <;> simp [su2Gen]
+      have hT2 : (su2Gen 2)ᵀ = su2Gen 2 := by
+        ext i j; fin_cases i <;> fin_cases j <;> simp [su2Gen]
+      match a with
+      | ⟨0, _⟩ =>
+        constructor
+        · ext i j; fin_cases i <;> fin_cases j <;>
+            simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two]
+        · change su2Gen 1 * (su2Gen 0)ᵀ * su2Gen 1 = -(su2Gen 0)
+          rw [hT0]
+          ext i j; fin_cases i <;> fin_cases j <;>
+            simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
+      | ⟨1, _⟩ =>
+        constructor
+        · ext i j; fin_cases i <;> fin_cases j <;>
+            simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
+        · change su2Gen 1 * (su2Gen 1)ᵀ * su2Gen 1 = -(su2Gen 1)
+          rw [hT1]
+          ext i j; fin_cases i <;> fin_cases j <;>
+            simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
+      | ⟨2, _⟩ =>
+        constructor
+        · ext i j; fin_cases i <;> fin_cases j <;>
+            simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two]
+        · change su2Gen 1 * (su2Gen 2)ᵀ * su2Gen 1 = -(su2Gen 2)
+          rw [hT2]
+          ext i j; fin_cases i <;> fin_cases j <;>
+            simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
     · intro a b c
       fin_cases a <;> fin_cases b <;> fin_cases c <;>
-        simp [symCubicTrace, su2Gen, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two,
-          Complex.I_mul_I]
+        simp [symCubicTrace, su2Gen, Matrix.trace, Fin.sum_univ_two, Complex.I_mul_I]
     · intro y a b
       fin_cases a <;> fin_cases b <;>
-        · simp [symCubicTrace, su2Gen, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two,
-            Complex.I_mul_I]
+        · simp [symCubicTrace, su2Gen, Matrix.trace, Fin.sum_univ_two, Complex.I_mul_I]
           try ring
     · intro y hy
       have hEq : su2Gen 1 * (y • (1 : Matrix (Fin 2) (Fin 2) ℂ))ᵀ * su2Gen 1 =
           y • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
         ext i j
         fin_cases i <;> fin_cases j <;>
-          simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
+          simp [su2Gen, Matrix.mul_apply, Fin.sum_univ_two] <;>
+          rw [mul_assoc, Complex.I_mul_I] <;> ring
       refine ⟨hEq, ?_, ?_⟩
       · rw [hEq]
         intro hNeg
@@ -979,7 +1047,7 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
         exact hy ((mul_eq_zero.mp h2y).resolve_left (by norm_num))
       · have hMix : symCubicTrace (su2Gen 0) (su2Gen 0) (y • (1 : Matrix (Fin 2) (Fin 2) ℂ)) =
             4 * y := by
-          simp [symCubicTrace, su2Gen, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two]
+          simp [symCubicTrace, su2Gen, Matrix.trace, Fin.sum_univ_two]
           ring
         rw [hMix]
         exact mul_ne_zero (by norm_num) hy
@@ -1001,8 +1069,9 @@ theorem thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction :
         ext i j
         fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
       rw [berryForm_gauge_orbit_cocycle !![(1 : ℂ), 0; 0, 0] (su2Gen 0) (su2Gen 1) hPsq]
-      simp [su2Gen, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
-      ring
+      simp [su2Gen, Matrix.trace, Fin.sum_univ_two]
+      rw [mul_add, Complex.I_mul_I]
+      norm_num
 
 /-! ## Section 4: Constructive Non-Vacuity Witnesses and Infinite-Volume Scope Boundary -/
 
@@ -1101,17 +1170,15 @@ theorem thm_cd4gm_constructive_nonvacuity_and_scope_boundary :
   · have hPsq : witnessProj * witnessProj = witnessProj := by
       ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, Matrix.mul_apply, Fin.sum_univ_two]
     have hT1 : witnessProj * witnessTangent1 + witnessTangent1 * witnessProj = witnessTangent1 := by
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [witnessProj, witnessTangent1, Matrix.mul_apply, Fin.sum_univ_two]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, witnessTangent1]
     have hT2 : witnessProj * witnessTangent2 + witnessTangent2 * witnessProj = witnessTangent2 := by
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [witnessProj, witnessTangent2, Matrix.mul_apply, Fin.sum_univ_two]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, witnessTangent2]
     have hBerry12 : berryForm witnessProj witnessTangent1 witnessTangent2 = -2 := by
-      simp [berryForm, witnessProj, witnessTangent1, witnessTangent2, Matrix.trace,
-        Matrix.mul_apply, Fin.sum_univ_two, Complex.I_mul_I]
-      ring
+      simp [berryForm, witnessProj, witnessTangent1, witnessTangent2, Matrix.trace, Fin.sum_univ_two]
+      rw [mul_add, Complex.I_mul_I]
+      norm_num
     have hTrGen : Matrix.trace (witnessGen * witnessTangent1) = 2 := by
-      simp [witnessGen, witnessTangent1, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [witnessGen, witnessTangent1, Matrix.trace, Fin.sum_univ_two]
       norm_num
     refine ⟨?_, hPsq, ?_, ?_, ?_, hT1, hT2, hBerry12, ?_, hTrGen, ?_, ?_⟩
     · ext i j; fin_cases i <;> fin_cases j <;> simp [witnessProj, Matrix.conjTranspose_apply]
