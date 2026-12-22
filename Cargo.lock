@@ -398,6 +398,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "causal-set-covariant-1loop-renormalization-rust"
+version = "0.1.0"
+
+[[package]]
 name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

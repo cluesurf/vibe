@@ -1,0 +1,27 @@
+\documentclass[11pt,letterpaper]{article}
+
+\input{text/package}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Constructing a Lorentz-covariant, ultraviolet-renormalized interacting scattering amplitude on a discrete four-dimensional causal set confronts three obstructions: a Lorentzian lightcone phase divergence where zero-momentum subtraction fails to vanish along null rays, a near-lightcone link hole in Johnston's massive matrix resolvent, and a finite-diamond infrared cavity pathology in the Sorkin--Johnston vacuum. We resolve all three obstructions at one loop for massive scalar $\phi^4$ scattering inside four-dimensional Alexandrov diamonds by combining Epstein--Glaser timelike causal splitting, double Pauli--Villars lightcone smoothing, and purely order-theoretic single-particle propagators averaged over the exact four-dimensional lightcone conjugate posterior $\mathrm{Gamma}(n + 1/2, 1)$ conditioned on the causal order-interval count $n$. Because the causal commutator product vanishes identically on spacelike pairs, the retarded one-loop bubble evaluates strictly inside the lightcone with zero coordinate cutoffs and zero $i\varepsilon$ prescription, converging in the infinite-diamond and heavy-regulator limits to the exact Peskin--Schroeder amplitude. Across Poisson causal sets up to $N = 32{,}768$ events, the lightcone posterior outperforms volume-prior, plug-in, and single-regulator ablations by an order of magnitude, holds active $\mathrm{SO}^+(3,1)$ boost covariance to machine precision against fixed-clock controls, satisfies resummed elastic unitarity, and pairs with four custom-axiom-free Lean~4 theorems separating one-loop closure from multi-loop and non-perturbative open walls.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+
+\input{text/01-introduction}
+\input{text/02-causal-splitting}
+\input{text/03-lightcone-posterior}
+\input{text/04-continuum-scaling}
+\input{text/05-boost-covariance}
+\input{text/06-vacuum-diagnostics}
+\input{text/07-scope-boundaries}
+
+\bibliographystyle{plain}
+\bibliography{text/references}
+
+\end{document}

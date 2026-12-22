@@ -1,0 +1,70 @@
+\section{Continuum Scaling}
+\label{sec:continuum-scaling}
+
+A valid discrete renormalization scheme must pass two complementary tests as the sprinkling size $N$ grows inside a fixed physical diamond $\mathcal{D}_T$: the regulated amplitude must converge cleanly to the exact continuum diamond integral~\eqref{eq:bdia-exact} with zero logarithmic ultraviolet drift, while removing the Pauli--Villars regulator must trigger the expected lightcone divergence. We test both requirements across two distinct physical regimes up to $N = 32{,}768$ events, alongside direct ablations of the prior exponent $\alpha$, naive plug-in estimation, and single-regulator $\mathrm{PV1}$ smoothing.
+
+\subsection{Regime 1 Scaling and Ablations}
+\label{subsec:regime1}
+
+Our primary scaling benchmark fixes diamond height $T = 6.0$, physical mass $m = 0.70$ ($m T = 4.2$, two-particle threshold $4m^2 = 1.96$), and Pauli--Villars masses $M_1 = 1.40, M_2 = 2.00$ (regulator threshold $(m + M_1)^2 = 4.41$). We sample four timelike invariant momenta spanning both below and above the physical cut, $s \in \{1.0, 2.4, 3.2, 4.0\}$, across six sprinkling sizes $N \in \{512, 1{,}024, 2{,}048, 4{,}096, 8{,}192, 16{,}384\}$ using deterministic SplitMix64 ensembles ($10$ sprinkles for $N \le 4{,}096$, $8$ at $N = 8{,}192$, $6$ at $N = 16{,}384$). For every sprinkle, the exact causal partial order and every interval cardinality $n = |I(j, i)|$ are computed via packed 64-bit transitive-closure bitsets without coordinate shortcuts.
+
+\begin{table}[tb]
+\centering
+\caption{Regime~1 ($T = 6.0, m = 0.70, M_1 = 1.40, M_2 = 2.00, m T = 4.2$) scaling of maximum complex error $\max_s |B_{\mathrm{CS}} - B_{\mathrm{dia}}|$ across $s \in \{1.0, 2.4, 3.2, 4.0\}$, coordinate-free $B_0$ (exact $+5.768 \times 10^{-4}$), and unregulated single-mass negative controls.}
+\label{tab:regime1-scaling}
+\footnotesize
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+$N$ & Ens. & Fact-PV2 & Joint-PV2 & Bayes-1.0 & MV-Plug & Fact-PV1 & Fact $B_0$ & Unreg $B_0$ & Unreg $\RePart(3.2)$ \\
+\midrule
+$512$    & $10$ & $8.35 \times 10^{-5}$ & $3.29 \times 10^{-4}$ & $2.95 \times 10^{-4}$ & $3.60 \times 10^{-4}$ & $3.23 \times 10^{-3}$ & $+6.46 \times 10^{-4}$ & $-1.77 \times 10^{-2}$ & $+2.82 \times 10^{-2}$ \\
+$1{,}024$  & $10$ & $1.07 \times 10^{-4}$ & $1.24 \times 10^{-4}$ & $2.83 \times 10^{-4}$ & $4.70 \times 10^{-4}$ & $2.27 \times 10^{-3}$ & $+6.65 \times 10^{-4}$ & $-3.06 \times 10^{-2}$ & $+4.77 \times 10^{-2}$ \\
+$2{,}048$  & $10$ & $5.20 \times 10^{-5}$ & $6.65 \times 10^{-5}$ & $2.86 \times 10^{-4}$ & $3.17 \times 10^{-4}$ & $1.49 \times 10^{-3}$ & $+6.32 \times 10^{-4}$ & $-4.71 \times 10^{-2}$ & $+7.15 \times 10^{-2}$ \\
+$4{,}096$  & $10$ & $2.72 \times 10^{-5}$ & $3.52 \times 10^{-5}$ & $2.21 \times 10^{-4}$ & $1.99 \times 10^{-4}$ & $9.18 \times 10^{-4}$ & $+6.11 \times 10^{-4}$ & $-7.23 \times 10^{-2}$ & $+1.07 \times 10^{-1}$ \\
+$8{,}192$  & $8$  & $2.48 \times 10^{-5}$ & $2.78 \times 10^{-5}$ & $1.65 \times 10^{-4}$ & $1.29 \times 10^{-4}$ & $5.57 \times 10^{-4}$ & $+5.96 \times 10^{-4}$ & $-1.10 \times 10^{-1}$ & $+1.58 \times 10^{-1}$ \\
+$16{,}384$ & $6$  & $8.96 \times 10^{-6}$ & $1.10 \times 10^{-5}$ & $1.03 \times 10^{-4}$ & $7.43 \times 10^{-5}$ & $3.30 \times 10^{-4}$ & $+5.86 \times 10^{-4}$ & $-1.63 \times 10^{-1}$ & $+2.29 \times 10^{-1}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:regime1-scaling} and Figure~\ref{fig:scaling-unreg} display the decisive separation across every ablation. The factorized lightcone posterior (`Fact-PV2`, $\alpha = 1/2$) collapses from $8.35 \times 10^{-5}$ at $N = 512$ down to $8.96 \times 10^{-6}$ at $N = 16{,}384$ (effective scaling exponent $\alpha_N = 0.667$), closely approaching the Monte Carlo coordinate-oracle floor ($5.18 \times 10^{-6}$ at $N = 16{,}384$, where exact $\tau(x_i, x_j)$ is fed directly into the pair sum). Its ultraviolet drift slope at $s = 3.2$ is flat to seven decimals, $d\,\RePart B_{\mathrm{ren}}(3.2)/d\ln N = -8.06 \times 10^{-7}$, and the purely combinatorial $p = 0$ mass shift converges smoothly to $+5.858 \times 10^{-4} \pm 2.4 \times 10^{-6}$ against exact continuum $+5.768 \times 10^{-4}$.
+
+Every single ablation degrades accuracy cleanly in the direction predicted by the theory. Replacing the exact four-dimensional lightcone prior $\mathrm{Gamma}(n + 1/2, 1)$ with the naive volume prior $\mathrm{Gamma}(n + 1, 1)$ (`Bayes-1.0`) inflates the $N = 16{,}384$ error by $11.5\times$ to $1.03 \times 10^{-4}$. Replacing the posterior expectation by the deterministic plug-in estimate (`MV-Plug`) degrades accuracy by $8.3\times$ to $7.43 \times 10^{-5}$. Dropping the second regulator (`Fact-PV1`), which leaves the logarithmic $\ln\tau$ tail uncanceled on the lightcone, inflates the error by $36.9\times$ to $3.30 \times 10^{-4}$. By contrast, jointly averaging the product $A_1^{\mathrm{PV2}} K_R^{\mathrm{PV2}}$ (`Joint-PV2`) tracks `Fact-PV2` closely ($1.10 \times 10^{-5}$ at $N = 16{,}384$), confirming that factoring the two internal propagators as independent single-particle causal-set kernels sacrifices zero continuum accuracy.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2.pdf}
+\caption{Causal-set continuum scaling and ultraviolet negative control. (a)~Maximum complex error across timelike momenta versus sprinkling size $N$. The exact four-dimensional lightcone posterior ($\alpha = 1/2$, green and violet) beats single-PV, volume-prior ($\alpha = 1$), and plug-in estimators by $8.3\times$ to $36.9\times$ at $N = 16{,}384$ and converges monotonically through $N = 32{,}768$ in the deeper Regime~2 ($m T = 7.5$). (b)~Removing the Pauli--Villars regulator exposes the Lorentzian lightcone divergence: both $|B_0|$ and $|\RePart B_{\mathrm{ren}}(3.2)|$ explode monotonically as $N^{+0.60}$ while `Fact-PV2` residuals decay cleanly below $10^{-5}$.}
+\label{fig:scaling-unreg}
+\end{figure}
+
+\subsection{Unregulated Lightcone Negative Control}
+\label{subsec:unreg-control}
+
+The rightmost two columns of Table~\ref{tab:regime1-scaling} and Panel~(b) of Figure~\ref{fig:scaling-unreg} show what happens when the Pauli--Villars regulators are switched off while keeping the exact same zero-momentum BPHZ subtraction $B(s) - B(0)$ and exact same causal-set ensembles. Both the raw zero-momentum bubble $B_0$ and the subtracted real part $\RePart B_{\mathrm{ren}}(3.2)$ diverge monotonically across every doubling of $N$, growing from $-1.77 \times 10^{-2}$ and $+2.82 \times 10^{-2}$ at $N = 512$ to $-1.63 \times 10^{-1}$ and $+2.29 \times 10^{-1}$ at $N = 16{,}384$, with fitted divergence exponent $+0.596$. That explosion is not numerical noise: it is the exact discrete signature of the non-compact Minkowski null cone, where $\cos(\omega t) - 1 = -2\sin^2(\omega t/2)$ stays strictly negative away from $\omega t \in 2\pi \mathbb{Z}$ and fails to damp the $\tau^{-2}$ singularity (formalized in Theorem~\ref{thm:lightcone-scope} of Section~\ref{sec:scope-boundaries}).
+
+\subsection{Regime 2 High-Mass Threshold Scaling}
+\label{subsec:regime2}
+
+To verify that convergence persists deeper inside the physical multi-wavelength regime where the diamond spans more Compton wavelengths ($m T = 7.5$) and the two-particle branch-point cusp at $4m^2 = 6.25$ is sharper, we scale a second configuration at $T = 6.0, m = 1.25, M_1 = 2.50, M_2 = 3.50$ across $s \in \{3.0, 6.8, 9.0, 12.5\}$ up to $N = 32{,}768$ events ($\rho^{1/4} = 3.728 > M_2$, exceeding $5.3 \times 10^8$ candidate event pairs per sprinkle). Table~\ref{tab:regime2-scaling} shows strictly monotone error collapse across all four doublings, from $5.98 \times 10^{-4}$ at $N = 4{,}096$ down to $9.40 \times 10^{-5}$ at $N = 32{,}768$ (exponent $\alpha_N = 0.876$). Above the two-particle threshold, the $N = 32{,}768$ imaginary part tracks the exact continuum diamond discontinuity within $1.4 \times 10^{-5}$ at both $s = 6.8$ ($+2.413 \times 10^{-3}$ versus $+2.407 \times 10^{-3}$) and $s = 9.0$ ($+2.872 \times 10^{-3}$ versus $+2.858 \times 10^{-3}$).
+
+\begin{table}[tb]
+\centering
+\caption{Regime~2 ($T = 6.0, m = 1.25, M_1 = 2.50, M_2 = 3.50, m T = 7.5, 4m^2 = 6.25$) strictly monotone convergence of `Fact-PV2` up to $N = 32{,}768$ across the two-particle threshold.}
+\label{tab:regime2-scaling}
+\footnotesize
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$N$ & Ens. & $\rho^{1/4}$ & $\max_s |B_{\mathrm{CS}} - B_{\mathrm{dia}}|$ & $\RePart B(9.0)$ & $\ImPart B(6.8)$ & $\ImPart B(9.0)$ \\
+\midrule
+$4{,}096$  & $6$ & $2.217$ & $5.98 \times 10^{-4}$ & $-1.836 \times 10^{-3}$ & $+2.132 \times 10^{-3}$ & $+2.699 \times 10^{-3}$ \\
+$8{,}192$  & $5$ & $2.636$ & $3.64 \times 10^{-4}$ & $-1.896 \times 10^{-3}$ & $+2.300 \times 10^{-3}$ & $+2.801 \times 10^{-3}$ \\
+$16{,}384$ & $4$ & $3.135$ & $2.16 \times 10^{-4}$ & $-1.919 \times 10^{-3}$ & $+2.378 \times 10^{-3}$ & $+2.829 \times 10^{-3}$ \\
+$32{,}768$ & $3$ & $3.728$ & $9.40 \times 10^{-5}$ & $-1.857 \times 10^{-3}$ & $+2.413 \times 10^{-3}$ & $+2.872 \times 10^{-3}$ \\
+\midrule
+Exact $B_{\mathrm{dia}}$ & --- & $\infty$ & $0$ & $-1.808 \times 10^{-3}$ & $+2.407 \times 10^{-3}$ & $+2.858 \times 10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Convergence in a single rest frame, however, does not by itself separate a genuinely Lorentz-covariant construction from a frame-dependent regulator. We next put `Fact-PV2` under active $\mathrm{SO}^+(3,1)$ boosts, boosted external momenta, and non-perturbative $s$-channel unitarity checks.

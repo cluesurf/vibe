@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Data.Complex.Basic
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
@@ -130,8 +130,7 @@ private theorem lorentzBoost4_preserves_future_timelike {c s : ℝ}
     (hc : 0 < c) (hcs : c ^ 2 - s ^ 2 = 1)
     (v : Fin 4 → ℝ) (hv0 : 0 < v 0) (htl : minkNormSq v < 0) :
     0 < lorentzBoost4 c s v 0 := by
-  unfold lorentzBoost4
-  dsimp only [Fin.val_zero]
+  change 0 < c * v 0 + s * v 1
   have h1 : v 1 ^ 2 < v 0 ^ 2 := by
     unfold minkNormSq minkDot at htl
     nlinarith [sq_nonneg (v 2), sq_nonneg (v 3)]
@@ -175,6 +174,7 @@ private theorem causalBubbleSum_equiv {n : ℕ}
     (hdot : ∀ i j : Fin n, minkDot p' (sub4 (x' (e i)) (x' (e j))) = minkDot p (sub4 (x i) (x j)))
     (kernel : ℕ → ℝ) (phase : ℝ → ℂ) :
     causalBubbleSum rel' x' p' kernel phase = causalBubbleSum rel x p kernel phase := by
+  symm
   unfold causalBubbleSum
   refine Fintype.sum_equiv e _ _ ?_
   intro i
@@ -182,9 +182,9 @@ private theorem causalBubbleSum_equiv {n : ℕ}
   intro j
   by_cases hji : rel j i
   · have hji' : rel' (e j) (e i) := (hiso j i).mpr hji
-    rw [if_pos hji', if_pos hji, hdot i j, orderIntervalCount_equiv rel rel' e hiso j i]
+    simp only [hji, hji', ↓reduceIte, hdot i j, orderIntervalCount_equiv rel rel' e hiso j i]
   · have hji' : ¬ rel' (e j) (e i) := fun h => hji ((hiso j i).mp h)
-    rw [if_neg hji', if_neg hji]
+    simp only [hji, hji', ↓reduceIte]
 
 /-- Headline Theorem 1: Exact Epstein-Glaser causal splitting eliminates spacelike pairs
     (`Delta = 0`), active 4D `SO^+(3,1)` boosts preserve Minkowski inner products and future
@@ -245,19 +245,18 @@ private theorem johnston_resolvent_pv1_annihilation
   have hdiff : Km - KM = bM • (KM * K0) - bm • (K0 * Km) := by
     have h_eq : (Km + bm • (K0 * Km)) - (KM + bM • (KM * K0)) = K0 - K0 := by rw [hm, hM]
     simp only [sub_self] at h_eq
-    have h_move : Km - KM = bM • (KM * K0) - bm • (K0 * Km) := by
-      calc Km - KM
-          = (Km + bm • (K0 * Km)) - (KM + bM • (KM * K0)) +
-            (bM • (KM * K0) - bm • (K0 * Km)) := by abel
-        _ = 0 + (bM • (KM * K0) - bm • (K0 * Km)) := by rw [h_eq]
-        _ = bM • (KM * K0) - bm • (K0 * Km) := by simp
-    exact h_move
-  rw [hdiff, ← h1, ← h2]
-  simp only [smul_add, smul_smul]
-  have hcomm : bM * bm = bm * bM := mul_comm bM bm
-  rw [hcomm]
-  rw [sub_smul]
-  abel
+    calc Km - KM
+        = (Km + bm • (K0 * Km)) - (KM + bM • (KM * K0)) +
+          (bM • (KM * K0) - bm • (K0 * Km)) := by abel
+      _ = 0 + (bM • (KM * K0) - bm • (K0 * Km)) := by rw [h_eq]
+      _ = bM • (KM * K0) - bm • (K0 * Km) := by simp
+  have hsub : bM • (KM * K0) - bm • (K0 * Km) =
+      bM • (KM * Km + bm • (KM * (K0 * Km))) - bm • (KM * Km + bM • (KM * (K0 * Km))) := by
+    rw [h1, h2]
+  rw [hdiff, hsub]
+  ext i j
+  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
 
 /-- Exact double-Pauli-Villars (`PV2`) 2-chain annihilation for arbitrary `n x n` resolvent
     matrices: `K_m + c_1 K_{M_1} + c_2 K_{M_2} = (b_1 - b_0)(b_2 - b_0) K_{M_2} K_{M_1} K_m`
@@ -279,29 +278,14 @@ private theorem johnston_resolvent_pv2_annihilation
   have h_12 : K1 - K2 = (b2 - b1) • (K2 * K1) :=
     johnston_resolvent_pv1_annihilation K0 K1 K2 b1 b2 h1l h2r
   have hc1_eq : c1 = -(1 + c2) := by
-    have : 1 + c1 + c2 - (1 + c2) = 0 - (1 + c2) := congrArg (fun t => t - (1 + c2)) hc0
-    simpa [sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using this
-  have hcomb : Km + c1 • K1 + c2 • K2 = (Km - K1) - c2 • (K1 - K2) := by
-    rw [hc1_eq]
-    ext i j
-    simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  rw [hcomb, h_m1, h_12]
-  -- Also note (K1 - K2) * Km = (b2 - b1) • (K2 * K1 * Km), and from hc0 & hc2:
-  -- c2 * (b2 - b1) = b1 - b0!
+    calc c1 = (1 + c1 + c2) - (1 + c2) := by ring
+      _ = 0 - (1 + c2) := by rw [hc0]
+      _ = -(1 + c2) := by ring
   have hc2_rel : c2 * (b2 - b1) = b1 - b0 := by
     have h_sub : b0 + -(1 + c2) * b1 + c2 * b2 = 0 := by rw [← hc1_eq]; exact hc2
     have h_lin : c2 * (b2 - b1) - (b1 - b0) = b0 + -(1 + c2) * b1 + c2 * b2 := by ring
     have : c2 * (b2 - b1) - (b1 - b0) = 0 := by rw [h_lin, h_sub]
     exact sub_eq_zero.mp this
-  -- Rewrite K1 * Km - K2 * Km = (K1 - K2) * Km = (b2 - b1) • (K2 * K1 * Km):
-  -- Wait: use h_m1, h_m2 directly via K1 = Km - (b1 - b0)•(K1*Km) or rewrite:
-  -- Better: Km + c1 • K1 + c2 • K2 = (1 + c1 + c2)•Km - c1•(Km - K1) - c2•(Km - K2)
-  -- = -c1 (b1 - b0) • (K1 * Km) - c2 (b2 - b0) • (K2 * Km)
-  -- Since c1 (b1 - b0) + c2 (b2 - b0) = (b0 + c1 b1 + c2 b2) - b0 (1 + c1 + c2) = 0,
-  -- -c1 (b1 - b0) = c2 (b2 - b0)!
-  -- So = c2 (b2 - b0) • ((K1 - K2) * Km) = c2 (b2 - b0) (b2 - b1) • (K2 * K1 * Km)
-  -- and c2 (b2 - b1) = b1 - b0, giving (b1 - b0)(b2 - b0) • (K2 * K1 * Km)!!
   have hcomb2 : Km + c1 • K1 + c2 • K2 =
       (-c1) • (Km - K1) + (-c2) • (Km - K2) := by
     ext i j
@@ -311,7 +295,7 @@ private theorem johnston_resolvent_pv2_annihilation
         = (1 + c1 + c2) * Km i j + -c1 * (Km i j - K1 i j) + -c2 * (Km i j - K2 i j) := by ring
       _ = 0 * Km i j + -c1 * (Km i j - K1 i j) + -c2 * (Km i j - K2 i j) := by rw [h0]
       _ = -c1 * (Km i j - K1 i j) + -c2 * (Km i j - K2 i j) := by ring
-  rw [← hcomb, hcomb2, h_m1, h_m2]
+  rw [hcomb2, h_m1, h_m2]
   have hcoeff : -c1 * (b1 - b0) = c2 * (b2 - b0) := by
     have h_alg : -c1 * (b1 - b0) - c2 * (b2 - b0) =
         -(b0 + c1 * b1 + c2 * b2) + b0 * (1 + c1 + c2) := by ring
@@ -336,12 +320,12 @@ private theorem johnston_resolvent_pv2_annihilation
     annihilation over any commutative ring, plus exact 4D double Pauli-Villars UV-pole (`sum c = 0`),
     logarithmic-tail (`sum c m^2 = 0`), and strictly positive quartic non-vacuity (`sum c m^4 > 0`). -/
 theorem thm_cs1l_pauli_villars_uv_pole_and_link_annihilation :
-    (∀ {R : Type*} [CommRing R] {n : ℕ}
+    (∀ {R : Type} [CommRing R] {n : ℕ}
       (K0 Km KM : Matrix (Fin n) (Fin n) R) (bm bM : R),
       Km + bm • (K0 * Km) = K0 →
       KM + bM • (KM * K0) = K0 →
       Km - KM = (bM - bm) • (KM * Km)) ∧
-    (∀ {R : Type*} [CommRing R] {n : ℕ}
+    (∀ {R : Type} [CommRing R] {n : ℕ}
       (K0 Km K1 K2 : Matrix (Fin n) (Fin n) R) (b0 b1 b2 c1 c2 : R),
       Km + b0 • (K0 * Km) = K0 →
       K1 + b1 • (K1 * K0) = K0 →
@@ -401,12 +385,10 @@ private theorem resummed_optical_and_unitarity (gR bRe rhoPs : ℝ)
     rw [h0, map_zero] at hZns
     linarith
   have hT : resummedT gR B = -(gR : ℂ) / Z := rfl
-  have hT_re : (resummedT gR B).re = -(gR * (1 + gR * bRe)) / Complex.normSq Z := by
-    rw [hT, Complex.div_re, hZre, hZim]; simp; ring
   have hT_im : (resummedT gR B).im = gR ^ 2 * rhoPs / Complex.normSq Z := by
     rw [hT, Complex.div_im, hZre, hZim]; simp; ring
   have hT_ns : Complex.normSq (resummedT gR B) = gR ^ 2 / Complex.normSq Z := by
-    rw [hT, map_div₀, map_neg, Complex.normSq_ofReal]; ring
+    rw [hT, map_div₀, Complex.normSq_neg, Complex.normSq_ofReal]; ring
   have hopt : (resummedT gR B).im = rhoPs * Complex.normSq (resummedT gR B) := by
     rw [hT_im, hT_ns]; ring
   have hS_ns : Complex.normSq (resummedS rhoPs gR B) = 1 := by
@@ -416,7 +398,7 @@ private theorem resummed_optical_and_unitarity (gR bRe rhoPs : ℝ)
         ((1 + gR * bRe : ℝ) - Complex.I * (gR * rhoPs : ℝ)) / Z
       field_simp [hZne]
       apply Complex.ext
-      · simp [Z, B]; ring
+      · simp [Z, B]
       · simp [Z, B]; ring
     rw [hS, map_div₀]
     have hnum : Complex.normSq ((1 + gR * bRe : ℝ) - Complex.I * (gR * rhoPs : ℝ)) =
@@ -444,7 +426,7 @@ private theorem wrong_sign_unitarity_violation (gR bRe rhoPs : ℝ)
     intro h0; rw [h0, map_zero] at hZns; linarith
   have hT_ns : Complex.normSq (resummedT gR Bbad) = gR ^ 2 / Complex.normSq Z := by
     change Complex.normSq (-(gR : ℂ) / Z) = gR ^ 2 / Complex.normSq Z
-    rw [map_div₀, map_neg, Complex.normSq_ofReal]; ring
+    rw [map_div₀, Complex.normSq_neg, Complex.normSq_ofReal]; ring
   have hS : resummedS rhoPs gR Bbad =
       ((1 + gR * bRe : ℝ) - Complex.I * (3 * gR * rhoPs : ℝ)) / Z := by
     unfold resummedS resummedT
@@ -452,7 +434,7 @@ private theorem wrong_sign_unitarity_violation (gR bRe rhoPs : ℝ)
       ((1 + gR * bRe : ℝ) - Complex.I * (3 * gR * rhoPs : ℝ)) / Z
     field_simp [hZne]
     apply Complex.ext
-    · simp [Z, Bbad]; ring
+    · simp [Z, Bbad]
     · simp [Z, Bbad]; ring
   have heq : Complex.normSq (resummedS rhoPs gR Bbad) =
       1 + 8 * rhoPs ^ 2 * Complex.normSq (resummedT gR Bbad) := by
@@ -521,7 +503,6 @@ theorem thm_cs1l_diamond_overlap_and_elastic_unitarity :
     have hne : (n : ℝ) + 1 / 2 ≠ 0 := ne_of_gt hpos
     have hne2 : 2 * (n : ℝ) + 1 ≠ 0 := by positivity
     field_simp [hne, hne2]
-    ring
   · intro gR bRe rhoPs hden
     exact resummed_optical_and_unitarity gR bRe rhoPs hden
   · intro rhoPs B
@@ -548,11 +529,11 @@ theorem thm_cs1l_lightcone_obstruction_and_scope_boundary :
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro omega t
     have h2 : omega * t = 2 * (omega * t / 2) := by ring
-    rw [h2, Real.cos_two_mul']
+    conv_lhs => rw [h2, Real.cos_two_mul', Real.cos_sq']
     ring
   · intro omega t hsin
     have h2 : omega * t = 2 * (omega * t / 2) := by ring
-    rw [h2, Real.cos_two_mul']
+    conv_lhs => rw [h2, Real.cos_two_mul', Real.cos_sq']
     have hsq : 0 < Real.sin (omega * t / 2) ^ 2 := sq_pos_of_ne_zero hsin
     linarith
   · rw [Real.cos_pi]; norm_num
