@@ -1,0 +1,76 @@
+\section{Boost Covariance}
+\label{sec:boost-covariance}
+
+A Lorentz-covariant one-loop bubble must pass two distinct symmetry tests alongside elastic $S$-matrix unitarity. First, applying an active boost $\Lambda(\eta) \in \mathrm{SO}^+(3,1)$ jointly to all event coordinates $x_i \mapsto \Lambda(\eta) x_i$ and the external momentum $p \mapsto \Lambda(\eta) p$, then rebuilding the causal order and every interval count $|I(j, i)|$ from scratch in the boosted coordinates, must leave the renormalized bubble strictly unchanged while any fixed-clock cutoff fails immediately. Second, boosting only the external momentum $p(\eta) = (\sqrt{s}\cosh\eta, \sqrt{s}\sinh\eta, 0, 0)$ inside an unboosted diamond $\mathcal{D}_T$ must match the exact continuum boosted-diamond integral~\eqref{eq:bdia-exact} across every rapidity.
+
+\subsection{Active Boosts and Boosted External Momenta}
+\label{subsec:active-boosts}
+
+We test both protocols on a fixed deterministic $N = 8{,}192$ realization ($T = 6.0, m = 0.70, M_1 = 1.40, M_2 = 2.00, s = 3.2$). Under active $\mathrm{SO}^+(3,1)$ boosts along the $x^1$-axis at rapidities $\eta \in \{0.0, 0.5, 1.0, 1.5\}$ (Lorentz factors $\gamma = \cosh\eta$ up to $2.352$), the boosted coordinates are re-sorted by boosted time $t'_i$, every causal edge $j \prec' i$ is recomputed from $(t'_i - t'_j) > |\mathbf{x}'_i - \mathbf{x}'_j|$, and every interval count $|I'(j, i)|$ is rebuilt independently. As recorded in Table~\ref{tab:boost-audit}, every active boost produces zero altered causal edges, zero altered interval counts, and maximum amplitude discrepancy $4.55 \times 10^{-17}$ (pure IEEE-754 rounding under fixed $16$-chunk reduction). By contrast, inserting a mild fixed-clock cutoff ($\Delta t' \ge 1.0$) breaks boost invariance immediately by up to $6.87 \times 10^{-5}$, a $1.5 \times 10^{12}\times$ separation visible in Figure~\ref{fig:boost-unitarity-sj}(a).
+
+\begin{table}[tb]
+\centering
+\caption{Active $\mathrm{SO}^+(3,1)$ boost covariance (full causal-order rebuild at $N = 8{,}192, s = 3.2$) versus a fixed-clock cutoff negative control ($\Delta t \ge 1$), and fixed-diamond boosted-momentum agreement against exact continuum $B_{\mathrm{dia}}(p(\eta); T)$.}
+\label{tab:boost-audit}
+\footnotesize
+\begin{tabular}{@{}rrrrr@{\hspace{1.8em}}rrrr@{}}
+\toprule
+\multicolumn{5}{c}{Active Boost Rebuild ($\Lambda x, \Lambda p$)} & \multicolumn{4}{c}{Fixed Diamond, Boosted $p(\eta)$} \\
+\cmidrule(r{1.5em}){1-5}\cmidrule{6-9}
+$\eta$ & $\gamma$ & $\Delta$edges & Covariant err & Fixed-clock err & $\eta$ & $\RePart B_{\mathrm{CS}}$ & $\ImPart B_{\mathrm{CS}}$ & $|B_{\mathrm{CS}} - B_{\mathrm{dia}}|$ \\
+\midrule
+$0.0$ & $1.000$ & $0$ & $0$ & $0$ & $0.00$ & $-1.276 \times 10^{-3}$ & $+7.064 \times 10^{-4}$ & $2.47 \times 10^{-5}$ \\
+$0.5$ & $1.128$ & $0$ & $4.55 \times 10^{-17}$ & $1.46 \times 10^{-5}$ & $0.25$ & $-1.291 \times 10^{-3}$ & $+6.365 \times 10^{-4}$ & $2.35 \times 10^{-5}$ \\
+$1.0$ & $1.543$ & $0$ & $3.77 \times 10^{-17}$ & $4.63 \times 10^{-5}$ & $0.50$ & $-1.298 \times 10^{-3}$ & $+4.362 \times 10^{-4}$ & $2.08 \times 10^{-5}$ \\
+$1.5$ & $2.352$ & $0$ & $4.22 \times 10^{-17}$ & $6.87 \times 10^{-5}$ & $0.75$ & $-1.218 \times 10^{-3}$ & $+1.669 \times 10^{-4}$ & $1.96 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Holding the diamond fixed while boosting only the external momentum $p(\eta)$ across $\eta \in \{0.00, 0.25, 0.50, 0.75\}$ tests finite-volume covariance against a non-trivial anisotropic boundary shape. As the right block of Table~\ref{tab:boost-audit} shows, Fact-PV2 tracks the exact continuum boosted-diamond bubble within $2.48 \times 10^{-5}$ ($\max = 2.471 \times 10^{-5}$) at every tested rapidity, showing no detectable rest-frame distortion above the finite-$N$ statistical residual.
+
+\subsection{Elastic Unitarity and Wrong-Sign Control}
+\label{subsec:unitarity}
+
+In the elastic window between the physical two-particle threshold and the Pauli--Villars ghost threshold, $4m^2 < s < (m + M_1)^2$, the infinite-volume double Pauli--Villars bubble preserves the exact phase-space discontinuity $\ImPart B_{\mathrm{ren}}(s) = \rho_{\mathrm{PS}}(s) = \frac{\beta(s)}{16\pi}\theta(s - 4m^2)$. For real $\phi^4$ ($\mathcal{L}_{\mathrm{int}} = -\frac{\lambda}{4!}\phi^4$) in the identical-particle $s$-channel normalization $g_R = \frac{1}{2}\lambda_R$ and $T(s) = \frac{1}{2}\mathcal{M}_s(s)$, resumming the $s$-channel bubble chain yields
+\begin{equation}
+  T(s) = \frac{-g_R}{1 + g_R\, B_{\mathrm{ren}}(s)},
+  \qquad
+  S(s) = 1 + 2 i\, \rho_{\mathrm{PS}}(s)\, T(s).
+  \label{eq:resummed-ts}
+\end{equation}
+
+\begin{theorem}[Diamond Overlap, Gamma Moments, and Elastic Unitarity]
+\label{thm:unitarity}
+For all $T > 0$ and null coordinates $0 \le w \le u \le T$ with $u = t + r, w = t - r$, the four-dimensional overlap factor satisfies $((T - t)^2 - r^2)^2 = (T - u)^2(T - w)^2$ and $(1 - u/T)^2(1 - w/T)^2 \in [0, 1]$. For every $n \in \mathbb{N}$ and $\alpha = n + 1/2$, the Gamma moment ratios $\mu_\alpha = \Gamma(\alpha + 1)/\Gamma(\alpha)$ and $\sigma_\alpha^2 = \Gamma(\alpha + 2)/\Gamma(\alpha) - \mu_\alpha^2$ satisfy $\mu_\alpha = \sigma_\alpha^2 = \alpha$ and $\sigma_\alpha^2 / \mu_\alpha^2 = 2/(2n + 1)$. For any real $g_R, b_{\mathrm{re}}, \rho_{\mathrm{PS}}$ with $(1 + g_R b_{\mathrm{re}})^2 + (g_R \rho_{\mathrm{PS}})^2 > 0$ and $B = b_{\mathrm{re}} + i \rho_{\mathrm{PS}}$, the resummed amplitude~\eqref{eq:resummed-ts} obeys the exact optical theorem and elastic unitarity,
+\begin{equation}
+  \ImPart T = \rho_{\mathrm{PS}}\, |T|^2,
+  \qquad
+  |S|^2 = 1,
+  \label{eq:optical-unitarity}
+\end{equation}
+with free-theory boundary $T = 0, S = 1$ at $g_R = 0$. Conversely, flipping the causal sign to $B_{\mathrm{bad}} = b_{\mathrm{re}} - i \rho_{\mathrm{PS}}$ (wrong $-i\varepsilon$ prescription) violates unitarity strictly for every $g_R \ne 0$ and $\rho_{\mathrm{PS}} > 0$:
+\begin{equation}
+  |S_{\mathrm{bad}}|^2 = 1 + 8\, \rho_{\mathrm{PS}}^2\, |T_{\mathrm{bad}}|^2 > 1.
+  \label{eq:wrong-sign-violation}
+\end{equation}
+\end{theorem}
+
+Theorem~\ref{thm:unitarity} is verified in Lean~4~\cite{pollard2026repo} and audited quantitatively at $g_R = 8.0$ across $s \in \{1.0, 2.4, 3.2, 4.0\}$ in Table~\ref{tab:unitarity}. Elastic unitarity on causal sets is established through the three-stage sequential limit: as $N \to \infty$, the causal-set amplitude $T_{\mathrm{CS}}(s)$ converges to the continuum diamond amplitude $T_{\mathrm{dia}}(s)$ (matching within $5.88 \times 10^{-4}$, $\max = 5.872 \times 10^{-4}$, at $N = 16{,}384$), as $T \to \infty$, the finite-diamond overlap envelope decays at $O(1/T)$ and $\ImPart B_{\mathrm{dia}}(s) \to \rho_{\mathrm{PS}}(s)$ (as verified up to $T = 96$ in Section~\ref{subsec:diamond-ir}), and as $M_1, M_2 \to \infty$, Pauli--Villars ghosts decouple. On the finite $T = 6.0$ diamond alone, the overlap envelope and finite-$T$ spectral resolution $\Delta\omega \sim 2\pi / T \approx 1.05$ suppress $\ImPart B_{\mathrm{dia}}$ below $\rho_{\mathrm{PS}}$ (and introduce negative-norm ghost-cut leakage near the top of the window whenever $(m + M_1 - \sqrt{s})\,T \lesssim 2\pi$), producing finite-diamond residuals $|S_{\mathrm{dia}}(3.2)|^2 - 1 = +0.0378$ and $|S_{\mathrm{dia}}(4.0)|^2 - 1 = +0.0514$ (matched by $S_{\mathrm{CS}}$), both of which vanish at $O(1/T)$ as $T \to \infty$ at fixed $(m, M_1, M_2)$ with $(m + M_1 - \sqrt{s})\,T \gg 2\pi$. In that infinite-volume limit (evaluated directly on analytic $B_\infty$), both the optical theorem and $|S_\infty|^2 = 1$ hold to $\le 4.44 \times 10^{-16}$, the $g_R = 0$ free control evaluated through the shared resummation routine returns $T = 0$ and $|S|^2 - 1 = 0$ bit-for-bit, and flipping to the wrong $-i\varepsilon$ sign breaks $|S|^2 = 1$ by $0.0344$ to $0.1240$.
+
+\begin{table}[tb]
+\centering
+\caption{Elastic-window $s$-channel unitarity ($4m^2 = 1.96 < s < (m + M_1)^2 = 4.41$, identical-scalar normalization $g_R = \lambda_R/2 = 8.0, T = \mathcal{M}_s/2$), comparing infinite-volume exact unitarity, causal-set versus diamond resummed $T(s)$, and the wrong-sign $-i\varepsilon$ negative control.}
+\label{tab:unitarity}
+\footnotesize
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$s$ & $\rho_{\mathrm{PS}}(s)$ & $T_{\infty}(s)$ & Optical / $|S|^2-1$ & $|T_{\mathrm{CS}} - T_{\mathrm{dia}}|$ & Wrong-sign optical & Wrong-sign $|S|^2-1$ \\
+\midrule
+$1.0$ & $0$ & $-7.938 + 0.000 i$ & $0$ & $3.02 \times 10^{-4}$ & $0$ & $0$ \\
+$2.4$ & $8.518 \times 10^{-3}$ & $-7.685 + 0.505 i$ & $0$ & $4.06 \times 10^{-4}$ & $1.011$ & $3.44 \times 10^{-2}$ \\
+$3.2$ & $1.238 \times 10^{-2}$ & $-8.070 + 0.815 i$ & $4.44 \times 10^{-16}$ & $4.72 \times 10^{-4}$ & $1.630$ & $8.07 \times 10^{-2}$ \\
+$4.0$ & $1.421 \times 10^{-2}$ & $-8.695 + 1.091 i$ & $4.44 \times 10^{-16}$ & $5.87 \times 10^{-4}$ & $2.182$ & $1.24 \times 10^{-1}$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,6 @@
+[package]
+name = "causal-set-covariant-1loop-renormalization-rust"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
