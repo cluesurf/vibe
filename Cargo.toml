@@ -269,6 +269,8 @@ members = [
   "code/compute/physics/twoslice-d4-transfer-positivity-rust",
   "code/compute/physics/causal-set-covariant-1loop-renormalization-rust",
   "code/compute/physics/yang-mills-3d-crossover-mass-gap-rust",
+  "code/compute/physics/chiral-d4-gauge-measure-cohomology-rust",
+  "code/compute/physics/four-d-causal-triangulation-phase-diagram-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [
