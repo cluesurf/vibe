@@ -96,7 +96,7 @@ We cross-check both semidefinite relaxations against deterministic heat-bath Mon
 
 \begin{table}[tb]
 \centering
-\caption{Coupled $27$-variable $\mathrm{SU}(2)$ zero-momentum $0^{++}$ Hankel SDP bounds ($N_{\mathrm{sp}} = 256$) versus live $D_4\,[8, 4, 4, 4]$ Monte Carlo~\cite{pollard2026repo}. ``Noise'' marks $G_{0^{++}}(\tau) \le 0$ or $G_{0^{++}}(\tau+1) \le 0$; $\beta = 1.0$ omits jackknife SE because a leave-one-out block crosses zero.}
+\caption{Coupled $27$-variable $\mathrm{SU}(2)$ zero-momentum $0^{++}$ Hankel SDP bounds ($N_{\mathrm{sp}} = 256$) versus live $D_4\,[8, 4, 4, 4]$ Monte Carlo~\cite{pollard2026repo}. ``Noise'' marks $G_{0^{++}}(\tau) \le 0$ or $G_{0^{++}}(\tau+1) \le 0$. At $\beta = 1.0$, the jackknife SE is omitted because a leave-one-out block crosses zero.}
 \label{tab:zm-su2}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
@@ -206,9 +206,11 @@ r = m_0 = 1,
 \end{equation}
 acts on a $324$-dimensional spinor space under exact $\mathrm{U}(1)$ Landau gauge fixing ($\max_x |\nabla \cdot \sin(6A)| < 10^{-12}$) and hard-wall $|6Y| = 6$ admissibility ($n_{\mathrm{loops}} = 3$ closed gauge-loop configurations per ensemble row). Dual-method verification confirms Ginsparg--Wilson residuals $\le 9.27 \times 10^{-14}$ on $D_4/(3D_4)$ and $\le 9.11 \times 10^{-14}$ on $\mathbb{Z}^4/(3\mathbb{Z}^4)$, Higham polar versus Hermitian eigendecomposition agreement $1.04 \times 10^{-13}$, LU versus QR log-determinant and phase agreement $5.68 \times 10^{-14}$ and $6.61 \times 10^{-13}$, and vector-like $(+6, -6)$ controls $\le 2.27 \times 10^{-12}$.
 
-In the standard integer embedding $D_4 \subset \mathbb{Z}^4$, nearest-neighbor root vectors $(\pm 1, \pm 1, 0, 0)$ have length $\sqrt{2}$, so each equilateral $D_4$ triangle carries area $\mathrm{Area}(D_4) = \frac{\sqrt{3}}{4}(\sqrt{2})^2 = \sqrt{3}/2$ (unit-cell four-volume $2$), whereas unit-edge $\mathbb{Z}^4$ squares carry area $1$ (cell four-volume $1$). Matching continuum field strength per unit plaquette area therefore sets
+In the standard integer embedding $D_4 \subset \mathbb{Z}^4$, nearest-neighbor root vectors $(\pm 1, \pm 1, 0, 0)$ have length $\sqrt{2}$ (unit-cell four-volume $2$), whereas unit-edge $\mathbb{Z}^4$ squares carry unit area and unit cell four-volume. Matching continuum field strength per unit plaquette area therefore sets
 \begin{equation}
 \label{eq:zm-flux-match}
+\mathrm{Area}(D_4) \;=\; \frac{\sqrt{3}}{4}(\sqrt{2})^2 \;=\; \frac{\sqrt{3}}{2},
+\qquad
 \varepsilon_{D_4} \;=\; \frac{\sqrt{3}}{2}\,\varepsilon_{\mathbb{Z}^4}.
 \end{equation}
 In particular, the lowest flux-matched threshold $\varepsilon_{\mathbb{Z}^4} = 0.05$ evaluates $D_4$ at $\varepsilon_{D_4} = 0.0433$, strictly inside the proved admissibility floor $K_{\mathrm{HJL}}^{-1} \approx 0.04583$ of~\eqref{eq:zm-hjl-const}.
@@ -217,7 +219,7 @@ Table~\ref{tab:zm-overlap-scaling} and Figure~\ref{fig:zero-mom-overlap} place t
 
 \begin{table}[tb]
 \centering
-\caption{Direct comparison of Landau-fixed $|6Y| = 6$ Neuberger overlap on $2$-cycle-contaminated $V_{\mathrm{lat}} = 32$ versus strictly simple $2$-cycle-free $V_{\mathrm{lat}} = 81$ ($n_{\mathrm{loops}} = 3$ per row; flux-matched rows use $\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$ from $D_4$ edge length $\sqrt{2}$)~\cite{pollard2026repo}.}
+\caption{Direct comparison of Landau-fixed $|6Y| = 6$ Neuberger overlap on $2$-cycle-contaminated $V_{\mathrm{lat}} = 32$ versus strictly simple $2$-cycle-free $V_{\mathrm{lat}} = 81$ ($n_{\mathrm{loops}} = 3$ per row, with flux-matched rows using $\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$ from $D_4$ edge length $\sqrt{2}$)~\cite{pollard2026repo}.}
 \label{tab:zm-overlap-scaling}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}

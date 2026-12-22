@@ -47,7 +47,7 @@ Running `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --self-test`
 
 ## Live Audit Results
 
-Audited live with `leanprover/lean4:v4.35.0` (`--max-mutants-per-module=3 --self-test`):
+Audited live with `leanprover/lean4:v4.35.0` (`--max-mutants-per-module=3`, default four baseline modules via `--self-test` plus the four new modules via `--modules=...`):
 
 | Module | Headlines | Perturbed Definitions | Killed | Survived | Malformed | Static Errors | Advisories |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -55,22 +55,30 @@ Audited live with `leanprover/lean4:v4.35.0` (`--max-mutants-per-module=3 --self
 | `Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering` | 3 | `bareStringEnergy`, `normalizedMatrixTrace`, `ckrU1` | 3 / 3 | 0 | 0 | 0 | 1 |
 | `Vibe.MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus` | 3 | `sheetSqrt`, `circleMeasureDz`, `principalCutJump` | 3 / 3 | 0 | 0 | 0 | 0 |
 | `Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5` | 3 | `opChargeZ9`, `unifInvariantQ`, `z3bChargeMod9` | 3 / 3 | 0 | 0 | 0 | 0 |
-| **Total** | **12** | **12 live kernel probes** | **12 / 12** | **0** | **0** | **0** | **1** |
+| `Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap` | 3 | `IsZeroMomHankelFeasible` (`True` / `False`) | 2 / 2 | 0 | 0 | 0 | 0 |
+| `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks` | 3 | `bareBubble4D`, `bphzSubtract`, `lsDenom` | 3 / 3 | 0 | 0 | 0 | 0 |
+| `Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift` | 3 | `strandD10`, `strandInner10`, `hyperboloidalLambdaIn` | 3 / 3 | 0 | 0 | 0 | 0 |
+| `Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology` | 3 | `bb288Conv`, `groupLeftMat`, `groupRightMat` | 3 / 3 | 0 | 0 | 0 | 0 |
+| **Total (8 modules)** | **24** | **23 live kernel probes** | **23 / 23** | **0** | **0** | **0** | **1** |
+
+Note that `Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap` defines a single local `: Prop` predicate (`IsZeroMomHankelFeasible`), yielding `2/2` (`True` and `False`) probes under `--max-mutants-per-module=3`.
 
 ### Candid Advisory Finding
 
 On `Vibe.MultiPlaquette2TQLinkFermionAndCausalSetScattering`, the static pre-scanner surfaced one genuine Refuto-style advisory:
 
-- **`symmetric-only-predicate` on `isFutureTimelike` (line 551):** in `thm_mpqcs_causal_set_boost_invariance_and_optical_unitarity`, `isFutureTimelike` appears only symmetrically on both sides of `↔` (`isFutureTimelike (boostX53.mulVec v) ↔ isFutureTimelike v` and `isFutureTimelike (boost111Gam2.mulVec v) ↔ isFutureTimelike v`). Although collapsing `isFutureTimelike` breaks the proof of `boosts_preserve_minkowski_causal_cone`, the biconditional conjunct itself would remain true under `isFutureTimelike v := True` or `isFutureTimelike v := False`. Adding an explicit positive and negative cone separation witness (`isFutureTimelike ![2, 0, 0, 0] ∧ ¬isFutureTimelike ![0, 1, 0, 0]`) in a future pass would eliminate this advisory completely.
+- **`symmetric-only-predicate` on `isFutureTimelike` (line 551):** in `thm_mpqcs_causal_set_boost_invariance_and_optical_unitarity`, `isFutureTimelike` appears only symmetrically on both sides of `↔` (`isFutureTimelike (boostX53.mulVec v) ↔ isFutureTimelike v` and `isFutureTimelike (boost111Gam2.mulVec v) ↔ isFutureTimelike v`). Although collapsing `isFutureTimelike` breaks the proof of `boosts_preserve_minkowski_causal_cone`, the biconditional conjunct itself would remain true under `isFutureTimelike v := True` or `isFutureTimelike v := False`. In the new module `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks`, framing boost invariance via exact Minkowski interval invariance paired with explicit timelike and spacelike separation witnesses (`s(2, 0, 0, 0) = 4 > 0 > -1 = s(0, 1, 0, 0)`) resolved this pattern cleanly (`0` advisories across all four new modules).
 
 ## Verification Entry Points
 
-- Direct Refuto CLI (with built-in self-test):
+- Direct Refuto CLI (default four baseline modules + built-in self-test):
   `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --self-test`
+- Direct Refuto CLI on the four new modules:
+  `npx tsx --tsconfig tsconfig.json task/check-lean-refuto.ts --modules=ZeroMomentumGlueballSDPAndLargeVolumeOverlap,Renormalized4DCausalScatteringAndUnitary2TLinks,HyperboloidalExcisionRingdownAndCasimirDeSitterUplift,DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology`
 - Standalone deterministic verifier lab (wired into `task/check-verify.ts`):
   `npx tsx --tsconfig tsconfig.json test/verify/lean-refuto-auditor-lab.ts`
 
 ## Scope Boundaries
 
-- **What this proves:** For every tested definition in the audited modules, collapsing that definition to its degenerate constant or truth value breaks Lean `4.35.0` kernel verification of the downstream module (12/12 killed, 0 surviving, 0 malformed), and the auditor catches tautological reflexivity, unused hypotheses, and vacuously false hypotheses on paired synthetic negative controls.
-- **What this does not prove:** Automated perturbation of a bounded subset of definitions (`max-mutants-per-module`) is a strong necessary falsification test, not a complete semantic equivalence proof between informal physics prose and formal Lean statements. Statement-level triviality probing tests a bounded tactic basis and does not perform unbounded ATP search for alternative proofs of mutated statements.
+- **What this proves:** For every tested definition across all eight audited modules (`23/23` live kernel probes, `0` surviving, `0` malformed), collapsing that definition to its degenerate constant or truth value breaks Lean `4.35.0` kernel verification of the downstream module, and the auditor catches tautological reflexivity, unused hypotheses, and vacuously false hypotheses on all `6/6` paired synthetic controls.
+- **What this does not prove:** Automated perturbation of a bounded subset of local definitions (`--max-mutants-per-module=3`) is a strong necessary falsification test, not a complete semantic equivalence proof between informal physics prose and formal Lean statements. Statement-level triviality probing tests `: Prop` collapses under a bounded tactic basis (non-`Prop` definitions test proof-level breakage only) and does not perform unbounded ATP search for alternative proofs of mutated statements.
