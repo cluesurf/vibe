@@ -269,6 +269,10 @@ DEFAULT_RUST_CRATES=(
   "multiplaquette-2t-qlink-causal-set-rust"
   "multimodulus-regge-thimble-nonlinear-scri-rust"
   "crossed-aod-qldpc-z3b-5d-su5-rust"
+  "zero-momentum-glueball-sdp-large-vol-overlap-rust"
+  "hyperboloidal-excision-ringdown-casimir-ds-rust"
+  "renormalized-4d-causal-scattering-unitary-2t-rust"
+  "dual-aod-bb288-f3-distance-rs1-z3b-su5-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -298,7 +302,7 @@ Modes:
                  oracle cross-checks (check:oracles).
   --mode=rust    Build, unit-test, and run release smoke checks on the curated
                  pure-Rust scientific workspace (base + flagship engines)
-                 and registered Rust crates (239 physics crates,
+                 and registered Rust crates (243 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

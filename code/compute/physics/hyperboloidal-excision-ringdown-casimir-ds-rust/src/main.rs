@@ -2767,7 +2767,7 @@ fn run_part2_curved_multivertex_regge_fp(is_smoke: bool) -> Part2CurvedMultiVert
 //   - Anti-periodic boson:   V_Cas = +(15/16) * 3 zeta(5) / (64 pi^2 L^4)
 //   - Anti-periodic fermion: V_Cas = -(15/16) * 3 zeta(5) / (64 pi^2 L^4)
 // Net negative 5D bulk Casimir coefficient for N_B = 4 anti-periodic bosons and N_F = 16 anti-periodic fermions:
-//   c_Cas^{5D} = (3 zeta(5) / (64 pi^2)) * (15 / 16) * (N_F - N_B) = 0.055351292694...
+//   c_Cas^{5D} = (3 zeta(5) / (64 pi^2)) * (15 / 16) * (N_F - N_B) = 0.055404183253...
 //
 // Einstein-frame 2-modulus warped {3,3,3,4,3} effective potential with TRUE metastable barrier
 // (V(phi) -> 0^+ as phi -> infinity, local de Sitter minimum phi_min, AND Newton-solved barrier peak

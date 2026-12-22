@@ -415,6 +415,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/multimodulus-regge-multisheet-thimble-and-nonlinear-scri-plus-lab.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/crossed-aod-qldpc-exact-distance-and-z3b-proton-safe-5d-su5-lab.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/lean-refuto-auditor-lab.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/zero-momentum-glueball-sdp-and-large-volume-overlap-lab.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/hyperboloidal-excision-ringdown-and-casimir-ds-uplift-lab.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/renormalized-4d-causal-scattering-and-unitary-2t-links-lab.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/dual-aod-bb288-f3-distance-and-rs1-z3b-su5-phenomenology-lab.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

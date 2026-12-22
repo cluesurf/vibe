@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 432,
-  "leanModuleCount": 346,
-  "theoremCount": 2259,
+  "moduleCount": 436,
+  "leanModuleCount": 350,
+  "theoremCount": 2271,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 263,
+    "frontier_boundary": 267,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1203,
+    "frontier_boundary": 1215,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -200,6 +200,7 @@
     "Vibe.DiscreteToContinuousHomomorphism",
     "Vibe.DiscreteToContinuumAlgebraicBridge",
     "Vibe.DistributedAssociativeMemory3434",
+    "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology",
     "Vibe.DynSMGAndQCD",
     "Vibe.Dynamical4DSelfSpontaneousLorentzAndCCEP",
     "Vibe.DynamicalEntanglementAndEREPR",
@@ -278,6 +279,7 @@
     "Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry",
     "Vibe.HyperbolicTreeOfKnowledge",
     "Vibe.HyperbolicVectorIndexAndTriBankFilter",
+    "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift",
     "Vibe.InducedCouplingAndDiscreteFlavor3434",
     "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge",
     "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure",
@@ -381,6 +383,7 @@
     "Vibe.RealHumanEEGUnityBoundaryAudit",
     "Vibe.RelationalExperienceGeometry",
     "Vibe.RelativisticScatteringAndPositivity",
+    "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks",
     "Vibe.RenormalizedUStarTTNAndMultiscaleAtoms",
     "Vibe.ReversibleBijectiveDBAndAscLog",
     "Vibe.ReversibleFluidicAndHoneycombPulseComputer",
@@ -451,6 +454,7 @@
     "Vibe.YMSymanzikMC",
     "Vibe.YMWindowCompressionAndCurvedABgBalaban",
     "Vibe.YangMillsCrossoverAndTightBalaban",
+    "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap",
     "Vibe.ZeroParameterSMCouplingsAndKoideRG"
   ],
   "modules": [
@@ -4534,6 +4538,22 @@
       ]
     },
     {
+      "module": "Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology",
+      "file": "Vibe/DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.DynSMGAndQCD",
       "file": "Vibe/DynSMGAndQCD.lean",
       "isLeanModule": true,
@@ -6781,6 +6801,22 @@
         "Vibe.HyperbolicTreeOfKnowledge",
         "Vibe.RACGCartierFoataBijectionAndCensus"
       ]
+    },
+    {
+      "module": "Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift",
+      "file": "Vibe/HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.InducedCouplingAndDiscreteFlavor3434",
@@ -9167,6 +9203,22 @@
       ]
     },
     {
+      "module": "Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks",
+      "file": "Vibe/Renormalized4DCausalScatteringAndUnitary2TLinks.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.RenormalizedUStarTTNAndMultiscaleAtoms",
       "file": "Vibe/RenormalizedUStarTTNAndMultiscaleAtoms.lean",
       "isLeanModule": true,
@@ -10974,6 +11026,30 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap",
+      "file": "Vibe/ZeroMomentumGlueballSDPAndLargeVolumeOverlap.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap",
+        "Vibe.D4LoopBootstrapSDP"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.D4GlueballSDPAndAdmissibleChiralOverlap",
+        "Vibe.D4LoopBootstrapSDP"
+      ]
     },
     {
       "module": "Vibe.ZeroParameterSMCouplingsAndKoideRG",

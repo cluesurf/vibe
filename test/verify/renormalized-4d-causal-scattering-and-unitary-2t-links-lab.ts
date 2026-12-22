@@ -843,7 +843,7 @@ function tsFixedClockBoostShift(): {
       for (let k = 0; k < n; k += 1) {
         const dik = delta[i]![k]!
         if (dik === 0) continue
-        for (let j = 0; j < n; j += 1) d2[i]![j] += dik * delta[k]![j]!
+        for (let j = 0; j < n; j += 1) d2[i]![j] = (d2[i]![j] ?? 0) + dik * delta[k]![j]!
       }
     }
     const hMat: number[][] = d2.map((row) => row.map((v) => -v))
@@ -855,7 +855,7 @@ function tsFixedClockBoostShift(): {
       const rt = 0.5 * Math.sqrt(lamK)
       for (let i = 0; i < n; i += 1) {
         const uik = eig.vectors[i]![k]! * rt
-        for (let j = 0; j < n; j += 1) a1[i]![j] += uik * eig.vectors[j]![k]!
+        for (let j = 0; j < n; j += 1) a1[i]![j] = (a1[i]![j] ?? 0) + uik * eig.vectors[j]![k]!
       }
     }
     const phases = sites.map((s) => -pVec[0] * s.pt[0] + pVec[1] * s.pt[1] + pVec[2] * s.pt[2] + pVec[3] * s.pt[3])
@@ -1060,7 +1060,7 @@ function tsTwoLinkStringBreaking(allowDynamical: boolean): {
           const row = map.get(key)
           if (row !== undefined) {
             const wAmp = links[e] === 0 || nw === 0 ? Math.SQRT1_2 : Math.sqrt(2 / 3)
-            h[row]![col] -= gH * wAmp
+            h[row]![col] = (h[row]![col] ?? 0) - gH * wAmp
           }
         }
       }

@@ -27,7 +27,7 @@ use std::io::Write;
 
 #[derive(Parser, Debug)]
 struct CliArgs {
-    /// Execution mode: "full" or "smoke"
+    /// Execution mode (--mode full or --mode smoke)
     #[arg(long, default_value = "full")]
     mode: String,
     /// Optional output path for deterministic JSON artifact

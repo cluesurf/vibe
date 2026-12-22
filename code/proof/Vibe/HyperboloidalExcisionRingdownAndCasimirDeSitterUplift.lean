@@ -51,8 +51,8 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
     `d^2 V / dsigma^2`, AND strictly nonzero mixed partial `d^2 V / (dphi dsigma) != 0`) matching
     `benchmarkBareHessian`, strict non-diagonal `2 x 2` Sylvester positive-definiteness preserved
     under `benchmarkRelaxedHessian delta = benchmarkBareHessian - delta * benchmarkKkRelaxMatrix`
-    for `0 <= delta < 1`, constructive negative-control witnesses showing Casimir removal produces
-    global runaway (`dV/dphi < 0` everywhere) and warp-constraint violation (`delta > 1`) produces
+    for `0 <= delta <= 1`, constructive negative-control witnesses showing Casimir removal produces
+    global runaway (`dV/dphi < 0` everywhere) and warp-constraint violation (`delta >= 2`) produces
     a tachyonic direction, plus an explicit UV-residual scope-boundary witness.
 
 Does not prove: Dynamical metric backreaction of post-horizon black-hole collapse or ringdown

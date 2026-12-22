@@ -100,7 +100,7 @@ Matched-`N` fixed-clock 4D `D_{3,1}` control (`N = 181 → 181`, `Λ₁₁₁` a
 
 ## Part 3: Lean `4.35.0` Formalization
 
-Module: `code/proof/Vibe/Renormalized4DCausalScatteringAndUnitary2TLinks.lean` (`0` errors, `0` warnings, `0` custom axioms, `0` `sorry`/`axiom`/`native_decide`/`open Classical`/`lemma`, `0` findings under `task/check-lean-hygiene.ts --strict-portability`, `0` survived / `0` malformed under `task/check-lean-refuto.ts`):
+Module: `code/proof/Vibe/Renormalized4DCausalScatteringAndUnitary2TLinks.lean` (`0` errors, `0` warnings, `0` custom axioms, `0` `sorry`/`axiom`/`native_decide`/`open Classical`/`lemma`, `0` findings under `task/check-lean-hygiene.ts --strict-portability`, `3/3` killed / `0` survived / `0` malformed under `task/check-lean-refuto.ts`):
 1. `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_bphz_uv_cancellation_optical_unitarity_and_lorentz_invariance`
 2. `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_unitary_j_le_1_2t_casimir_algebra_and_spin_color_braiding`
 3. `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_finite_bphz_and_truncated_2t_scope_boundary`

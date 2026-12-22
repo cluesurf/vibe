@@ -1,0 +1,35 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Discrete formulations of Yang--Mills gauge dynamics, chiral matter, simplicial quantum gravity, and neutral-atom quantum error correction repeatedly confront a sharper boundary than static consistency checks reveal. Once dynamics is turned on across finite lattices, causal diamonds, simplicial complexes, or physical optical tweezers, subtle wrapping artifacts, ultraviolet cutoff drift, gauge-slice dependence, adiabatic transport overhead, and electroweak or flavor exclusions separate genuine structural advantages from finite-size illusions. The four-dimensional checkerboard lattice $D_4$ provides an unusually rigid laboratory for exposing these boundaries because its $24$ nearest-neighbor root vectors form a spherical $5$-design eliminating leading $O(a^2)$ rotational anisotropy~\cite{celmaster1982,conway1999}, its equilateral triangular plaquettes admit exact site-hyperplane reflection positivity~\cite{osterwalder1978}, and its Coxeter reflections extend directly into five-dimensional hyperbolic honeycombs~\cite{coxeter1956,pollard2026geom}.
+
+Earlier finite-cutoff investigations on this architecture bounded single-plaquette correlators, small-torus admissible overlap determinants, truncated $j \le 1/2$ binary-tetrahedral quantum links, unrenormalized causal-set scattering, single-modulus simplicial contours, and single-array optical-tweezer routing~\cite{pollard2026geom,pollard2026dyn,pollard2026int}. Pushing past those barriers addresses five concrete dynamical and verification questions:
+\begin{enumerate}
+  \item Zero-momentum $0^{++}$ time-slice Hankel semidefinite bootstraps on $D_4$ and strictly simple $2$-cycle-free admissible overlap scaling against $\mathbb{Z}^4$ (Section~\ref{sec:zero-momentum}).
+  \item Momentum-subtracted four-dimensional causal-set two-body scattering and unitary $14$-dimensional $j \le 1$ binary-tetrahedral quantum-link braiding, Casimir scaling, and string breaking (Section~\ref{sec:renormalized-scattering}).
+  \item Trapped-interior hyperboloidal excision ringdown, coupled two-vertex multi-sheet Lorentzian Regge Faddeev--Popov thimbles, and five-dimensional bulk Casimir de Sitter stabilization (Section~\ref{sec:excision-dynamics}).
+  \item Collision-free separated-lane Dual-AOD neutral-atom routing against IBM bivariate-bicycle codes and quantitative baryon-parity-protected warped $\mathrm{SU}(5)$ phenomenology (Section~\ref{sec:hardware-boundaries}).
+  \item Automated Lean~4 definition-perturbation and vacuity auditing to verify that formal proofs remain non-vacuous and tightly constrained (Section~\ref{sec:formal-auditing}).
+\end{enumerate}
+
+Every study below follows four uniform verification standards. First, all numerical computations are strictly deterministic with zero unseeded randomness, cross-checked by independent dual methods, paired with negative controls engineered to fail when symmetries or physical signs are corrupted, and audited by live perturbed-computation mutation suites. Second, exact rational dual certificates are verified in arbitrary-precision integer arithmetic wherever finite-dimensional semidefinite bounds are claimed. Third, central algebraic, analytic, and combinatorial guarantees are formalized without custom axioms or placeholders in Lean~4~\cite{pollard2026repo} and audited live by an automated definition-perturbation engine~\cite{he2026refuto}. Fourth, every physical section concludes with an explicit scope-boundary theorem separating finite-cutoff progress from the open continuum, thermodynamic, and ultraviolet problems.
+
+Table~\ref{tab:paper-overview} summarizes the four physical investigations and the formal perturbation discipline alongside the exact boundaries carried into Section~\ref{sec:formal-auditing}.
+
+\begin{table}[tb]
+\centering
+\caption{Overview of the five investigations, their verified finite-cutoff mechanisms, and the explicit scope boundaries retained throughout the paper.}
+\label{tab:paper-overview}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Sector & Verified Mechanism & Explicit Scope Boundary \\
+\midrule
+Zero-Momentum Correlators (Section~\ref{sec:zero-momentum}) & Coupled $0^{++}$ time-slice $H^{(0)}$ Hankel SDP with vertex-disjoint matching, strictly simple $V_{\mathrm{lat}} = 81$ admissible overlap removing $21\times$ wrapping artifact & Contraction rate approaches $1$ as $N_{\mathrm{sp}} \to \infty$, $H^{(1)}$ audited empirically, rough-orbit chiral gauge theory open \\
+Renormalized Scattering (Section~\ref{sec:renormalized-scattering}) & Four-dimensional BPHZ causal-set scattering breaking $k_{\mathrm{IR}}=16$ RMS plateau, unitary $14$-dim $j \le 1$ $2T$ links with Casimir $8/3$ and string breaking & Timelike Hasse bubble still grows with $N$, finite matrix algebras carry tracial states, $j \to \infty$ continuum limit open \\
+Excision Dynamics (Section~\ref{sec:excision-dynamics}) & Fixed-Schwarzschild outflow excision ($p = 4.995$), coupled $X_0$--$X_5$ multi-sheet Regge $\Delta_{\mathrm{FP}}$, semiclassical 5D Casimir Einstein-frame dS barrier & Linear fixed background without metric backreaction, auxiliary orbit measure, semiclassical two-modulus toy EFT with two per-shell tuned parameters \\
+Hardware Boundaries (Section~\ref{sec:hardware-boundaries}) & Collision-free $4$-segment separated-lane Dual-AOD vs.\ IBM $[[288,12,18]]_2$, ternary $2T \times \mathbb{Z}_8$ $[10,22]$ bracket, quantitative RS1 $\mathbb{Z}_3^B$ $\mathrm{SU}(5)$ bounds & Stop-and-go Dual-AOD slower at $50\text{ kHz}$, exact $\mathbb{F}_3$ closure open, $M_{\mathrm{KK}} \ge 7.27\text{ TeV}$ or $\ge 4.51\times$ alignment \\
+Formal Auditing (Section~\ref{sec:formal-auditing}) & Automated Lean~4 definition-perturbation and vacuity auditor with span-checked well-typedness and triviality guards & Bounded perturbation falsification, not semantic equivalence with informal physics prose \\
+\bottomrule
+\end{tabularx}
+\end{table}

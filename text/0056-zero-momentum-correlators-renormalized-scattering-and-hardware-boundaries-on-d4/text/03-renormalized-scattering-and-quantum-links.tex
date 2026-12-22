@@ -1,0 +1,142 @@
+\section{Renormalized Scattering}
+\label{sec:renormalized-scattering}
+
+Euclidean lattice correlators establish static spectral control, yet real-time scattering and non-Abelian flux-tube dynamics expose two deeper obstructions in discrete field theory. On Lorentzian causal sets~\cite{bombelli1987,johnston2009,afshordi2012}, unsubtracted one-loop bubbles suffer ultraviolet cutoff drift while naive infrared spectral truncations lock sprinkling fluctuations onto a stubborn variance plateau. On Hamiltonian spatial complexes, binary-tetrahedral ($2T = \mathrm{SL}(2, 3)$) quantum-link models truncated at $j \le 1/2$ carry a $5$-dimensional link space in which $1/2 \otimes 1/2$ cannot fuse into an active $j = 1$ triplet, preventing direct tests of Casimir string-tension scaling, triplet braiding, and dynamical string breaking~\cite{kogut1975,chandrasekharan1997,pollard2026int}.
+
+This section confronts both limits directly. On four-dimensional causal diamonds, explicit Bogoliubov--Parasiuk--Hepp--Zimmermann (BPHZ) on-shell momentum subtraction~\cite{bogoliubov1957,zimmermann1969} cancels the continuum logarithmic divergence, preserves exact $\mathrm{SO}^+(3, 1)$ boost invariance, satisfies the elastic optical theorem to machine precision, and breaks the fixed-$k_{\mathrm{IR}} = 16$ sprinkling variance plateau while transparently disclosing residual timelike density growth. On the gauge-link side, promoting $2T$ links to the unitary $14$-dimensional $j \in \{0, 1/2, 1\}$ Peter--Weyl algebra activates $1/2 \otimes 1/2 = 0 \oplus 1$ Clebsch--Gordan fusion, separates spin-color-locked fermionic braiding ($-1$) from an independent $j = 1$ two-boson triplet braid ($+1$), converges to Casimir scaling $C_2(1)/C_2(1/2) = 8/3$, and reproduces dynamical pair-creation string breaking on an effective spin-channel chain.
+
+\subsection{Causal-Set Renormalization}
+\label{subsec:causal-set-renormalization}
+
+Consider two-body elastic scalar scattering with physical mass $m = 1.5$, center-of-mass energy squared $s = 12.0 > 4 m^2 = 9.0$, subtraction point $s_0 = 0.0$, and matched renormalized coupling $g_R = 40.0$. Given a bare one-loop bubble $B_{\mathrm{bare}}(s)$, the BPHZ on-shell subtracted bubble and unitarized $K$-matrix amplitude are defined by
+\begin{equation}
+\label{eq:rs-bphz-def}
+B_{\mathrm{ren}}(s; s_0) \;=\; \RePart\!\bigl(B_{\mathrm{bare}}(s) - B_{\mathrm{bare}}(s_0)\bigr) + i\,\ImPart B_{\mathrm{bare}}(s),
+\end{equation}
+\begin{equation}
+\label{eq:rs-tmat-smat}
+T_{\mathrm{ren}}(s) \;=\; \frac{g_R}{1 - g_R\,B_{\mathrm{ren}}(s; s_0)},
+\qquad
+S_{\mathrm{ren}}(s) \;=\; 1 + 2 i\,\rho_{\mathrm{eff}}(s)\,T_{\mathrm{ren}}(s),
+\end{equation}
+where $\rho_{\mathrm{eff}}(s) = \ImPart B_{\mathrm{bare}}(s) > 0$ encodes the positive Cutkosky two-body phase space. In continuum four-dimensional Minkowski space, exact dispersion integration gives $B_{\mathrm{ren}}^{\mathrm{cont}}(12; 0) = +0.00918663 + 0.00994718\,i$. Sweeping a sixteenfold ultraviolet cutoff $\Lambda \in \{20, 40, 80, 160, 320\}$ drives an $83.6\%$ logarithmic drift in $\RePart B_{\mathrm{bare}}(12; \Lambda)$ (from $0.041997$ to $0.077108$), whereas BPHZ subtraction cancels the logarithm identically and converges to the exact analytic target within $2.682 \times 10^{-9}$ at $\Lambda = 320$ ($3.148 \times 10^{-5}$ at $\Lambda = 20$, $7.802 \times 10^{-6}$ at $\Lambda = 40$, $1.866 \times 10^{-6}$ at $\Lambda = 80$, and $3.779 \times 10^{-7}$ at $\Lambda = 160$, with imaginary error $0.000$).
+
+On four-dimensional unit-height Alexandrov causal diamonds ($V_4 = \pi / 24$), we evaluate three observables at identical coupling $g_R = 40.0$: intrinsic full-spectrum Hasse-link Sorkin--Johnston operators ($B_{\mathrm{bare}}$, $B_{\mathrm{ren}}$, $T_{\mathrm{ren}}$, $S_{\mathrm{ren}}$, and the multi-channel Frobenius cross section $\sigma_{\mathrm{mat}} = \frac{1}{2}\|S - I\|_F^2$), the fixed-$k_{\mathrm{IR}} = 16$ spectral-truncation baseline $\sigma_{k_{\mathrm{IR}}16}$, and a dual-method covariant all-pairs exponentially IR-damped massless lightcone test kernel
+\begin{equation}
+\label{eq:rs-dir-kernel}
+G_F(\sigma) \;=\; -\frac{\exp\!\bigl(-m\sqrt{|\sigma|}\bigr)}{4\pi^2(\sigma - i\varepsilon_\rho^2)},
+\qquad c_\varepsilon = 0.35,
+\end{equation}
+which sums over both timelike and spacelike event pairs. At $N = 256$ ($\eta$-metric preservation $4.441 \times 10^{-16}$), four exact $\mathrm{SO}^+(3, 1)$ Lorentz boosts ($\Lambda_x$ with $\gamma = 5/3$, $\Lambda_{111}$ with $\gamma = 2$, $\Lambda_{xy,\mathbb{Z}}$ with $\gamma = 3$, and $\Lambda_{111,\mathbb{Z}}$ with $\gamma = 7$) produce $0$ causal-order or Hasse-link differences while leaving every renormalized observable invariant to machine precision ($|\Delta B_{\mathrm{ren}}| \le 4.86 \times 10^{-17}$, $|\Delta T_{\mathrm{ren}}| \le 7.49 \times 10^{-14}$, $|\Delta S_{\mathrm{ren}}| \le 3.73 \times 10^{-15}$, $|\Delta B_{\mathrm{ren}}^{\mathrm{dir}}| \le 3.13 \times 10^{-15}$, and $|\Delta \sigma_{\mathrm{mat}}| \le 1.36 \times 10^{-13}$). By contrast, a matched-cardinality fixed-clock four-dimensional $D_{3,1}$ lattice control ($N = 181 \to 181$ under $\Lambda_{111}$ at $\gamma = 2$) breaks boost invariance with a $44.90\%$ preferred-frame shift in $\sigma_{\mathrm{mat}}$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[BPHZ Cancellation and Boost-Invariant Unitarity]
+\label{thm:rcsu2t-bphz}
+For any positive cutoff $\Lambda$, the difference of logarithmic counterterms $\ln(\Lambda^2/m_1^2) - \ln(\Lambda^2/m_2^2) = \ln(m_2^2/m_1^2)$ is strictly independent of $\Lambda$. Whenever $g_R \in \mathbb{R}$ and $\rho_{\mathrm{eff}} > 0$, the unitarized amplitude~\eqref{eq:rs-tmat-smat} obeys the exact elastic optical theorem and S-matrix unitarity,
+\begin{equation}
+\label{eq:rs-optical-unitarity}
+\ImPart T_{\mathrm{ren}}(s) \;=\; \rho_{\mathrm{eff}}(s)\,|T_{\mathrm{ren}}(s)|^2,
+\qquad
+|S_{\mathrm{ren}}(s)|^2 \;=\; 1,
+\end{equation}
+whereas flipping the causal prescription $+i\rho_{\mathrm{eff}} \mapsto -i\rho_{\mathrm{eff}}$ violates both identities strictly for $g_R \neq 0$. Moreover, the four explicit $\mathrm{SO}^+(3, 1)$ Lorentz boosts ($\det\Lambda = 1$, $\Lambda_{0,0} > 0$) preserve the Minkowski bilinear form and the future timelike cone non-vacuously (separating timelike $(2, 0, 0, 0)$ from spacelike $(0, 1, 0, 0)$), as proved without custom axioms in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Direct algebraic expansion of $(1 - g_R R - i g_R \rho_{\mathrm{eff}})^{-1}$ with $R = \RePart B_{\mathrm{ren}}$ yields $\ImPart T_{\mathrm{ren}} = g_R^2 \rho_{\mathrm{eff}} / ((1 - g_R R)^2 + g_R^2 \rho_{\mathrm{eff}}^2) = \rho_{\mathrm{eff}} |T_{\mathrm{ren}}|^2$, whence $|1 + 2 i \rho_{\mathrm{eff}} T_{\mathrm{ren}}|^2 = 1$. Negating $\rho_{\mathrm{eff}}$ reverses the sign of $\ImPart T_{\mathrm{ren}}$ while leaving $\rho_{\mathrm{eff}} |T_{\mathrm{ren}}|^2 > 0$. Exact matrix multiplication over $\mathbb{Q}$ verifies $\Lambda^T \eta \Lambda = \eta$, $\det \Lambda = 1$, $\Lambda_{0,0} > 0$, and future-cone invariance on concrete witnesses in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:rs-density} reports the like-for-like density sweep across $N \in \{128, 256, 512, 1024\}$ at matched $g_R = 40.0$ with Bessel-corrected $1/(m - 1)$ sprinkling RMS. Across every density, the full-spectrum Cutkosky operator $A_{\mathrm{bare}}$ passes the fail-closed positive-semidefinite guard ($\min \lambda(A_{\mathrm{bare}}) \ge -9.16 \times 10^{-16}$, zero silent clamps), single-channel optical residuals stay $\le 3.56 \times 10^{-15}$, S-matrix unitarity holds to $\le 2.23 \times 10^{-16}$, multi-channel operator residuals stay $\le 1.11 \times 10^{-12}$, the free $g_R = 0$ control vanishes identically, and the wrong-sign $-i\varepsilon$ control violates the optical theorem by $7.51$ to $28.19$ (unitarity by $0.072$ to $1.222$).
+
+\begin{table}[tb]
+\centering
+\caption{Four-dimensional causal-set density scaling at matched $g_R = 40.0$ ($m = 1.5$, $s = 12.0$, $s_0 = 0.0$) with Bessel-corrected sprinkling RMS~\cite{pollard2026repo}. Across every row, S-matrix unitarity $||S_{\mathrm{ren}}|^2 - 1|$ stays $\le 2.23 \times 10^{-16}$.}
+\label{tab:rs-density}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$N$ ($m$) & $B_{\mathrm{bare}}$ & $B_{\mathrm{ren}}$ (RMS) & $|T_{\mathrm{ren}}|$ (RMS) & $|S_{\mathrm{ren}}-1|$ & Opt.\ Err. & Bad $-i\varepsilon$ & $k_{\mathrm{IR}}=16$ (RMS) & $B_{\mathrm{ren}}^{\mathrm{dir}}$ (RMS) \\
+\midrule
+$128$ ($6$) & $-0.00050$ & $-0.00012$ ($31.3\%$) & $39.278$ ($0.8\%$) & $0.317$ & $1.78\!\times\!10^{-15}$ & $7.512$ & $4.162$ ($10.2\%$) & $+0.00406$ ($21.9\%$) \\
+$256$ ($6$) & $-0.00092$ & $-0.00020$ ($15.1\%$) & $38.751$ ($0.7\%$) & $0.427$ & $3.55\!\times\!10^{-15}$ & $13.927$ & $5.906$ ($16.5\%$) & $+0.00391$ ($18.0\%$) \\
+$512$ ($6$) & $-0.00182$ & $-0.00038$ ($11.8\%$) & $37.355$ ($1.1\%$) & $0.635$ & $3.55\!\times\!10^{-15}$ & $21.192$ & $6.498$ ($4.9\%$) & $+0.00590$ ($24.5\%$) \\
+$1024$ ($4$) & $-0.00314$ & $-0.00061$ ($9.7\%$) & $35.260$ ($1.6\%$) & $0.858$ & $1.78\!\times\!10^{-15}$ & $28.194$ & $6.610$ ($12.3\%$) & $+0.00645$ ($18.4\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two candid findings emerge from Table~\ref{tab:rs-density} and the left panel of Figure~\ref{fig:bphz-2t-links}. First, BPHZ subtraction breaks the non-monotone $k_{\mathrm{IR}} = 16$ variance plateau (slope $-0.0938$, mean drift $58.8\%$): the relative sprinkling RMS of $B_{\mathrm{ren}}$ decays from $31.3\%$ to $9.7\%$ (slope $-0.5428$, matching $N^{-1/2}$ Poisson scaling), full-spectrum $\sigma_{\mathrm{mat}}$ relative RMS decays from $20.7\%$ to $7.2\%$ (slope $-0.4453$), and single-channel $|T|$ drift drops from $15.7\%$ to $10.2\%$. Second, finite-diamond growth persists honestly where the poset kernel lacks spacelike lightcone cancellation: the timelike Hasse-link bubble $|B_{\mathrm{ren}}|$ still grows by $403.5\%$ (versus $522.1\%$ bare) and $\rho_{\mathrm{eff}}(s)$ grows from $0.00404$ to $0.01218$, driving growth in $|S_{\mathrm{ren}} - 1|$ ($170.9\%$) and un-normalized $\sigma_{\mathrm{mat}}$ ($17.65 \to 749.12$). On the covariant lightcone test kernel~\eqref{eq:rs-dir-kernel}, BPHZ subtraction flips the sign from negative bare ($-0.00849 \to -0.01499$) to positive ($+0.00406 \to +0.00645$) with an $18\%$--$24\%$ finite-diamond RMS floor (slope $-0.0316$). Because~\eqref{eq:rs-dir-kernel} is an exponentially IR-damped massless kernel rather than the exact massive Bessel/Hankel propagator ($K_1 / H_1^{(2)}$), we do not claim its continuum limit matches $B_{\mathrm{ren}}^{\mathrm{cont}}(12; 0)$.
+
+\subsection{Unitary Quantum Links}
+\label{subsec:unitary-quantum-links}
+
+To probe genuine non-Abelian flux-tube dynamics on finite spatial complexes without sacrificing exact local Gauss-law covariance, we promote the link Hilbert space of the binary-tetrahedral group $2T = \mathrm{SL}(2, 3)$ ($|2T| = 24$, $|A_4| = 12$) from $j \in \{0, 1/2\}$ to the unitary $14$-dimensional Peter--Weyl space
+\begin{equation}
+\label{eq:rs-pw-space}
+\mathcal{H}_{\mathrm{link}}^{(j \le 1)} \;=\; \bigoplus_{j \in \{0, 1/2, 1\}} V_j \otimes V_j^*,
+\qquad
+\dim \mathcal{H}_{\mathrm{link}}^{(j \le 1)} \;=\; 1^2 + 2^2 + 3^2 \;=\; 14.
+\end{equation}
+Both $D^{(1/2)}$ and $D^{(1)}$ satisfy exact unitarity and group homomorphism ($\le 2.72 \times 10^{-16}$), left and right regular generators commute identically ($[L(g), R(h)] = 0$), and the link connection $W_e^{\alpha\beta}$ intertwines $2T$ transformations via exact Clebsch--Gordan coefficients ($4.55 \times 10^{-16}$ covariance, $2.22 \times 10^{-16}$ pseudoreality). Applying $W_e$ to the $j = 1/2$ sector activates exact $1/2 \otimes 1/2 = 0 \oplus 1$ fusion with singlet weight $0.250000$, triplet weight $0.750000$, and aligned $j = 1$ purity $1.000000$. At the truncation ceiling $j = 1$, the Peter--Weyl sum rule $\sum_{\alpha,\beta} (W_e^{\alpha\beta})^\dagger W_e^{\alpha\beta}$ equals $2.0000$ on $j = 0$ and $j = 1/2$ and drops sharply to $2/3 = 0.6667$ on $j = 1$, transparently marking the absent $j = 1 \to 3/2$ transition.
+
+Across three progressively richer geometries, exact unitarity and local $2T$ Gauss-law invariance hold to machine precision:
+\paragraph{Edge gate and 3D hinge.}
+On a $224$-dimensional matter-link edge ($g_h = 0.65$), $U_{\mathrm{hop}}(e)$ achieves unitarity $4.75 \times 10^{-14}$, $2T$ Gauss commutation $3.40 \times 10^{-14}$ across all $24$ elements, and dynamical $j = 1$ population $0.1831$ from a fermion hopping across a $j = 1/2$ link. On a 3D $2$-plaquette orthogonal hinge ($V = 4, E = 5, P = 2$, dim $14^5 = 537{,}824$, $g_B = 0.35$, $g_E = 0.70$), $U_{\mathrm{dyn}} = U_B(p_{xz}) U_B(p_{xy}) U_E$ achieves unitarity $3.63 \times 10^{-16}$, Gauss commutation $3.34 \times 10^{-16}$ at all $4$ vertices, vacuum-to-$j = 1$ population $0.1686$, and strict non-commutation ($\|[U_{B0}, U_{B1}]\psi\| = 0.0836$, $\|[U_B, U_E]\psi\| = 0.4551$). Broken-Clebsch--Gordan controls fail cleanly: asymmetric $1.25\times$ scaling of $1/2 \to 1$ breaks unitarity ($\|U^\dagger U - I\|_F = 1.0230$), while symmetric $1.25\times$ $M = 0$ scaling preserves unitarity yet breaks $W_e$ covariance ($0.3536$) and tetrahedral $C_3$ Gauss commutation ($1.2670$).
+
+\paragraph{Spin-color-locked and triplet T-junction braiding.}
+Coupling $2T$ links to local $\mathbb{Z}_2$ Chen--Kapustin--Radi\v{c}evi\'c (CKR) qubits~\cite{chen2018,chen2019} on a 3D T-junction (dim $1{,}843{,}968$) with a central $j = 1$ triplet anchor preserves exact Gauss law at initialization ($0.000$ for $2T$ and CKR) and step $1$ ($1.57 \times 10^{-16}$), yielding exact fermionic exchange $-1.000000000000$ (residual $2.36 \times 10^{-16}$) versus $+1.000000000000$ for the untwisted bosonic control. Because arm-$1$ Gauss law forces link $e_0$ to $j = 0$ at step $1$, we test live $j = 1$ link transport independently on a $2T$-invariant $j = 1$ two-boson 3D T-junction ($54 \times 14^3 = 148{,}176$ dim, untwisted $D^{(1)}$ transport contracted by $J_{m_1, m_2} = (-1)^{m_1}\delta_{m_2, 2 - m_1}$). Both initial and step-$1$ states satisfy $2T$ Gauss law ($2.88 \times 10^{-16}$, $9.61 \times 10^{-17}$) with live $j = 1$ link weight $1.0000$ throughout, producing exact bosonic exchange $+1.000000000000$ (residual $5.77 \times 10^{-16}$) alongside central $2\pi$ monodromy $-1.0$ on $D^{(1/2)}$ versus $+1.0$ on $D^{(1)}$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Unitary Binary-Tetrahedral Algebra and Spin-Color Exchange]
+\label{thm:rcsu2t-algebra}
+For the order-$24$ binary-tetrahedral group $2T = \langle Q_8, H \rangle$, the adjoint representation $D^{(1)}$ and the unitary $4 \times 4$ Clebsch--Gordan fusion map $1/2 \otimes 1/2 \cong 0 \oplus 1$ intertwine $2T$ identically, while the explicit $14 \times 14$ truncated Peter--Weyl operator satisfies the sum rule $2$ on $j \in \{0, 1/2\}$ and $2/3 < 2$ on $j = 1$. On the local $\mathbb{Z}_2$ CKR edge algebra, six-step T-junction exchange yields $-I_8$ for twisted fermions versus $+I_8$ for untwisted bosons, whereas corrupting the $M = 0$ Clebsch--Gordan weight breaks tetrahedral $H$-intertwining strictly, as formalized in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Exact rational and cyclotomic matrix identities over the generating elements of $Q_8$ and the order-$3$ tetrahedral rotation $H$ verify $D^{(1)}$ homomorphism, $4 \times 4$ Clebsch--Gordan intertwining, the $14 \times 14$ sum-rule diagonal entries $(2, 2, 2/3)$, the $-I_8$ versus $+I_8$ braid product, and the non-zero $H$-intertwining defect under $M = 0$ corruption inside the Lean~4 kernel~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Casimir Scaling}
+\label{subsec:casimir-scaling}
+
+Extending the link algebra to $j = 1$ enables two classic nonperturbative confinement tests within a single finite-dimensional model. First, on $1$-, $2$-, and $3$-plaquette ladders with static fundamental ($j = 1/2$) versus adjoint ($j = 1$) sources (dual-verified against the $14^4 = 38{,}416$-dimensional unprojected single square plaquette to $5.33 \times 10^{-15}$, where $g_B = 0$ gives exact ratio $8/3 = 2.66666667$), turning on magnetic plaquette coupling $g_B = 0.25$ yields dynamical string-tension ratios $\sigma_1 / \sigma_{1/2}$ converging smoothly to the exact $\mathrm{SU}(2)$ quadratic Casimir ratio $C_2(1) / C_2(1/2) = 2 / (3/4) = 8/3$ as $g_E^2$ increases (error $6.53 \times 10^{-4}$ at $g_E^2 = 8$). Second, on an effective spin-channel reduced $4$-link ($5$-site) flux tube with dynamical $j = 1/2$ matter ($M_q = 1.4$, $g_E^2 = 2.0$, $g_h = 0.30$, collapsing interior $4$-valent static-source singlet multiplicity to a single reduced spin-channel basis with effective Peter--Weyl hopping weights $g_h / \sqrt{2}$ and $g_h \sqrt{2/3}$), dynamical pair creation breaks the confining string sharply above $R = 1$: the static energy saturates just below $2 M_q = 2.80$, mid-string electric flux collapses from $0.7340$ to $0.0019$, and dynamical quark number jumps from $0.0681$ to $2.0096$. Table~\ref{tab:rs-casimir-sb} and the right panel of Figure~\ref{fig:bphz-2t-links} present both suites.
+
+\begin{table}[tb]
+\centering
+\caption{Left: Strong-coupling Casimir scaling $\sigma_1 / \sigma_{1/2} \to 8/3$ on $1$--$3$-plaquette $j \le 1$ $2T$ ladders ($g_B = 0.25$). Right: Effective spin-channel dynamical $j = 1/2$ string breaking ($M_q = 1.4$, $g_E^2 = 2.0$, $g_h = 0.30$)~\cite{pollard2026repo}.}
+\label{tab:rs-casimir-sb}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}ccccc|cccccc@{}}
+\toprule
+$g_E^2$ & $V_{1/2}(1,2,3)$ & $V_1(1,2,3)$ & $\sigma_1/\sigma_{1/2}$ & $|\Delta_{8/3}|$ & $R$ & Quenched $V$ & Dyn.\ $V$ & Mid-Flux & $\langle N_q \rangle$ & Regime \\
+\midrule
+$1.0$ & $0.74, 1.48, 2.22$ & $2.00, 3.98, 5.80$ & $2.6822$ & $1.55\!\times\!10^{-2}$ & $1$ & $1.5000$ & $1.4654$ & $0.7340$ & $0.0681$ & String \\
+$2.0$ & $1.49, 2.99, 4.48$ & $4.00, 8.00, 11.84$ & $2.6751$ & $8.47\!\times\!10^{-3}$ & $2$ & $3.0000$ & $2.7299$ & $0.0664$ & $1.8796$ & Broken \\
+$4.0$ & $3.00, 5.99, 8.99$ & $8.00, 16.00, 23.86$ & $2.6692$ & $2.51\!\times\!10^{-3}$ & $3$ & $4.5000$ & $2.7431$ & $0.0021$ & $2.0049$ & Broken \\
+$8.0$ & $6.00, 12.00, 18.00$ & $16.00, 32.00, 47.87$ & $2.6673$ & $6.53\!\times\!10^{-4}$ & $4$ & $6.0000$ & $2.7616$ & $0.0019$ & $2.0096$ & Broken \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=0.95\textwidth]{figure/fig2-bphz-2t-links.pdf}
+\caption{Left: Four-dimensional causal-set relative sprinkling RMS across $N \in \{128, 256, 512, 1024\}$ at matched $g_R = 40$, showing BPHZ $B_{\mathrm{ren}}$ (slope $-0.54$) and full-spectrum $\sigma_{\mathrm{mat}}$ (slope $-0.45$) breaking the fixed-$k_{\mathrm{IR}} = 16$ variance plateau (slope $-0.09$). Right: Quenched linear confinement versus effective spin-channel dynamical $j = 1/2$ string breaking and mid-string electric flux collapse on the $j \le 1$ $2T$ chain, alongside Casimir convergence to $8/3$~\cite{pollard2026repo}.}
+\label{fig:bphz-2t-links}
+\end{figure}
+
+Separating finite-dimensional gauge-link and causal-set mechanics from continuum algebraic quantum field theory~\cite{haag1964} requires an explicit algebraic obstruction theorem.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Finite-Algebra and Truncation Scope Boundary]
+\label{thm:rcsu2t-scope-boundary}
+For every finite dimension $n \ge 1$, the full matrix algebra $M_n(\mathbb{C})$ admits a faithful normalized tracial state $\tau(A) = \frac{1}{n}\Tr(A)$ satisfying $\tau(I) = 1$, $\tau(AB) = \tau(BA)$, and $\tau(A^\dagger A) > 0$ for all $A \neq 0$, whereas continuum Haag--Kastler local algebras are Type~$\mathrm{III}_1$ von Neumann factors admitting no normal tracial state. Simultaneously, the $j \le 1$ binary-tetrahedral truncation exhibits the exact sum-rule deficit $2/3 < 2$ on $j = 1$, separating finite-cutoff $2T$ ladders and effective spin-channel chains from continuum $j \to \infty$ $\mathrm{SU}(2)$ Yang--Mills theory and unprojected Fock-space string breaking~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Linearity, cyclicity of finite-dimensional trace, and strict positivity of the Frobenius norm establish all tracial-state axioms for $\tau(A) = \frac{1}{n}\Tr(A)$, while the explicit $14 \times 14$ sum-rule evaluation yields $2/3 < 2$ on the $j = 1$ block. Both statements are kernel-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}

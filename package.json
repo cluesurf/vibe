@@ -377,6 +377,7 @@
     "check:lean": "npx tsx --no-warnings=ExperimentalWarning task/check-lean.ts",
     "check:lean-link": "npx tsx --no-warnings=ExperimentalWarning task/check-lean-link.ts",
     "check:lean-mutants": "npx tsx --no-warnings=ExperimentalWarning task/check-lean-mutants.ts",
+    "check:lean-refuto": "npx tsx --no-warnings=ExperimentalWarning task/check-lean-refuto.ts",
     "check:hygiene": "npx tsx --no-warnings=ExperimentalWarning task/check-lean-hygiene.ts",
     "check:kernels": "npx tsx --no-warnings=ExperimentalWarning task/check-multi-kernel.ts",
     "build:decl-metrics": "npx tsx --no-warnings=ExperimentalWarning task/build-decl-metrics.ts",

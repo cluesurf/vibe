@@ -254,6 +254,36 @@ function independentHyperboloidalMetricAndSpeeds(sigma: number, sigmaExc: number
   return { metricDet2D, lambdaIn, lambdaOut, boundaryFluxUnitOutgoing }
 }
 
+function at(arr: readonly number[], i: number): number {
+  const v = arr[i]
+  if (v === undefined) throw new Error(`Index ${i} out of bounds (length ${arr.length})`)
+  return v
+}
+
+function rowOf(mat: number[][], i: number): number[] {
+  const r = mat[i]
+  if (r === undefined) throw new Error(`Row ${i} out of bounds (length ${mat.length})`)
+  return r
+}
+
+function applyStrandSbp42D1(u: readonly number[], h: number): number[] {
+  const m = u.length - 1
+  const invH = 1.0 / h
+  const out = new Array<number>(u.length).fill(0)
+  out[0] = (-24 * at(u, 0) + 29.5 * at(u, 1) - 4 * at(u, 2) - 1.5 * at(u, 3)) * (invH / 17)
+  out[1] = (-29.5 * at(u, 0) + 29.5 * at(u, 2)) * (invH / 59)
+  out[2] = (4 * at(u, 0) - 29.5 * at(u, 1) + 29.5 * at(u, 3) - 4 * at(u, 4)) * (invH / 43)
+  out[3] = (1.5 * at(u, 0) - 29.5 * at(u, 2) + 32 * at(u, 4) - 4 * at(u, 5)) * (invH / 49)
+  for (let i = 4; i <= m - 4; i += 1) {
+    out[i] = (at(u, i - 2) - 8 * at(u, i - 1) + 8 * at(u, i + 1) - at(u, i + 2)) * (invH / 12)
+  }
+  out[m - 3] = (-1.5 * at(u, m) + 29.5 * at(u, m - 2) - 32 * at(u, m - 4) + 4 * at(u, m - 5)) * (invH / 49)
+  out[m - 2] = (-4 * at(u, m) + 29.5 * at(u, m - 1) - 29.5 * at(u, m - 3) + 4 * at(u, m - 4)) * (invH / 43)
+  out[m - 1] = (29.5 * at(u, m) - 29.5 * at(u, m - 2)) * (invH / 59)
+  out[m] = (24 * at(u, m) - 29.5 * at(u, m - 1) + 4 * at(u, m - 2) + 1.5 * at(u, m - 3)) * (invH / 17)
+  return out
+}
+
 function independentStrandSbp42Audit(corruptBoundaryWeightDelta: number): {
   sbpMatrixErr: number
   leftOutflowResidual: number
@@ -271,38 +301,20 @@ function independentStrandSbp42Audit(corruptBoundaryWeightDelta: number): {
   w[n - 2] = h * (59 / 48)
   w[n - 1] = h * (17 / 48)
 
-  const applyD1 = (u: number[]): number[] => {
-    const m = u.length - 1
-    const invH = 1.0 / h
-    const out = new Array<number>(u.length).fill(0)
-    out[0] = (-24 * u[0] + 29.5 * u[1] - 4 * u[2] - 1.5 * u[3]) * (invH / 17)
-    out[1] = (-29.5 * u[0] + 29.5 * u[2]) * (invH / 59)
-    out[2] = (4 * u[0] - 29.5 * u[1] + 29.5 * u[3] - 4 * u[4]) * (invH / 43)
-    out[3] = (1.5 * u[0] - 29.5 * u[2] + 32 * u[4] - 4 * u[5]) * (invH / 49)
-    for (let i = 4; i <= m - 4; i += 1) {
-      out[i] = (u[i - 2] - 8 * u[i - 1] + 8 * u[i + 1] - u[i + 2]) * (invH / 12)
-    }
-    out[m - 3] = (-1.5 * u[m] + 29.5 * u[m - 2] - 32 * u[m - 4] + 4 * u[m - 5]) * (invH / 49)
-    out[m - 2] = (-4 * u[m] + 29.5 * u[m - 1] - 29.5 * u[m - 3] + 4 * u[m - 4]) * (invH / 43)
-    out[m - 1] = (29.5 * u[m] - 29.5 * u[m - 2]) * (invH / 59)
-    out[m] = (24 * u[m] - 29.5 * u[m - 1] + 4 * u[m - 2] + 1.5 * u[m - 3]) * (invH / 17)
-    return out
-  }
-
   const qMat: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
   for (let col = 0; col < n; col += 1) {
     const e = new Array<number>(n).fill(0)
     e[col] = 1
-    const d1e = applyD1(e)
+    const d1e = applyStrandSbp42D1(e, h)
     for (let row = 0; row < n; row += 1) {
-      qMat[row][col] = w[row] * d1e[row]
+      rowOf(qMat, row)[col] = at(w, row) * at(d1e, row)
     }
   }
   let maxErr = 0
   for (let i = 0; i < n; i += 1) {
     for (let j = 0; j < n; j += 1) {
       const target = i === j && i === 0 ? -1 : i === j && i === n - 1 ? 1 : 0
-      const err = Math.abs(qMat[i][j] + qMat[j][i] - target)
+      const err = Math.abs(at(rowOf(qMat, i), j) + at(rowOf(qMat, j), i) - target)
       if (err > maxErr) maxErr = err
     }
   }
@@ -311,19 +323,19 @@ function independentStrandSbp42Audit(corruptBoundaryWeightDelta: number): {
     const x = i / (n - 1)
     return (1 - x) * (0.7 + 0.4 * Math.cos(2.1 * x))
   })
-  const d1uL = applyD1(uL)
+  const d1uL = applyStrandSbp42D1(uL, h)
   let inL = 0
-  for (let i = 0; i < n; i += 1) inL += w[i] * uL[i] * (0.5 * d1uL[i])
-  const leftOutflowResidual = Math.abs(2 * inL - -0.5 * uL[0] * uL[0])
+  for (let i = 0; i < n; i += 1) inL += at(w, i) * at(uL, i) * (0.5 * at(d1uL, i))
+  const leftOutflowResidual = Math.abs(2 * inL - -0.5 * at(uL, 0) * at(uL, 0))
 
   const uR = Array.from({ length: n }, (_, i) => {
     const x = i / (n - 1)
     return x * (0.6 + 0.3 * Math.sin(1.8 * x))
   })
-  const d1uR = applyD1(uR)
+  const d1uR = applyStrandSbp42D1(uR, h)
   let inR = 0
-  for (let i = 0; i < n; i += 1) inR += w[i] * uR[i] * (-0.5 * d1uR[i])
-  const rightOutflowResidual = Math.abs(2 * inR + 0.5 * uR[n - 1] * uR[n - 1])
+  for (let i = 0; i < n; i += 1) inR += at(w, i) * at(uR, i) * (-0.5 * at(d1uR, i))
+  const rightOutflowResidual = Math.abs(2 * inR + 0.5 * at(uR, n - 1) * at(uR, n - 1))
 
   return { sbpMatrixErr: maxErr, leftOutflowResidual, rightOutflowResidual }
 }
@@ -344,27 +356,9 @@ function independentSbpOutflowEvolutionCheck(flipFluxSign: boolean): {
   w[n - 2] = h * (59 / 48)
   w[n - 1] = h * (17 / 48)
 
-  const applyD1 = (u: number[]): number[] => {
-    const m = u.length - 1
-    const invH = 1.0 / h
-    const out = new Array<number>(u.length).fill(0)
-    out[0] = (-24 * u[0] + 29.5 * u[1] - 4 * u[2] - 1.5 * u[3]) * (invH / 17)
-    out[1] = (-29.5 * u[0] + 29.5 * u[2]) * (invH / 59)
-    out[2] = (4 * u[0] - 29.5 * u[1] + 29.5 * u[3] - 4 * u[4]) * (invH / 43)
-    out[3] = (1.5 * u[0] - 29.5 * u[2] + 32 * u[4] - 4 * u[5]) * (invH / 49)
-    for (let i = 4; i <= m - 4; i += 1) {
-      out[i] = (u[i - 2] - 8 * u[i - 1] + 8 * u[i + 1] - u[i + 2]) * (invH / 12)
-    }
-    out[m - 3] = (-1.5 * u[m] + 29.5 * u[m - 2] - 32 * u[m - 4] + 4 * u[m - 5]) * (invH / 49)
-    out[m - 2] = (-4 * u[m] + 29.5 * u[m - 1] - 29.5 * u[m - 3] + 4 * u[m - 4]) * (invH / 43)
-    out[m - 1] = (29.5 * u[m] - 29.5 * u[m - 2]) * (invH / 59)
-    out[m] = (24 * u[m] - 29.5 * u[m - 1] + 4 * u[m - 2] + 1.5 * u[m - 3]) * (invH / 17)
-    return out
-  }
-
-  const energy = (u: number[]): number => {
+  const energy = (u: readonly number[]): number => {
     let acc = 0
-    for (let i = 0; i < n; i += 1) acc += w[i] * u[i] * u[i]
+    for (let i = 0; i < n; i += 1) acc += at(w, i) * at(u, i) * at(u, i)
     return acc
   }
 
@@ -376,18 +370,18 @@ function independentSbpOutflowEvolutionCheck(flipFluxSign: boolean): {
   const eStart = energy(u)
   const sign = flipFluxSign ? 1.0 : -1.0
   const dt = 0.005
-  const rhs = (vec: number[]): number[] => {
-    const d1 = applyD1(vec)
+  const rhs = (vec: readonly number[]): number[] => {
+    const d1 = applyStrandSbp42D1(vec, h)
     const out = d1.map((v) => sign * v)
     out[0] = 0
     return out
   }
   for (let step = 0; step < 60; step += 1) {
     const k1 = rhs(u)
-    const k2 = rhs(u.map((v, i) => v + 0.5 * dt * k1[i]))
-    const k3 = rhs(u.map((v, i) => v + 0.5 * dt * k2[i]))
-    const k4 = rhs(u.map((v, i) => v + dt * k3[i]))
-    u = u.map((v, i) => (i === 0 ? 0 : v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])))
+    const k2 = rhs(u.map((v, i) => v + 0.5 * dt * at(k1, i)))
+    const k3 = rhs(u.map((v, i) => v + 0.5 * dt * at(k2, i)))
+    const k4 = rhs(u.map((v, i) => v + dt * at(k3, i)))
+    u = u.map((v, i) => (i === 0 ? 0 : v + (dt / 6) * (at(k1, i) + 2 * at(k2, i) + 2 * at(k3, i) + at(k4, i))))
   }
   return { energyStart: eStart, energyEnd: energy(u) }
 }
@@ -432,41 +426,45 @@ function independentMultiSheetLoopCheck(
 // LIVE TYPESCRIPT COUPLED 4x4 MULTI-VERTEX X_0-X_5 DELTA_FP ORBIT QUADRATURE (FIXES M4!)
 // =================================================================================================
 
-function solveLinear4x4(aIn: number[][], bIn: number[]): number[] {
+function solveLinear4x4(aIn: number[][], bIn: readonly number[]): number[] {
   const a = aIn.map((row) => row.slice())
   const b = bIn.slice()
   for (let col = 0; col < 4; col += 1) {
     let piv = col
-    let best = Math.abs(a[col][col])
+    let best = Math.abs(at(rowOf(a, col), col))
     for (let r = col + 1; r < 4; r += 1) {
-      const v = Math.abs(a[r][col])
+      const v = Math.abs(at(rowOf(a, r), col))
       if (v > best) {
         best = v
         piv = r
       }
     }
     if (piv !== col) {
-      const tmpR = a[col]
-      a[col] = a[piv]
+      const tmpR = rowOf(a, col)
+      a[col] = rowOf(a, piv)
       a[piv] = tmpR
-      const tmpB = b[col]
-      b[col] = b[piv]
+      const tmpB = at(b, col)
+      b[col] = at(b, piv)
       b[piv] = tmpB
     }
-    const diag = a[col][col]
+    const diag = at(rowOf(a, col), col)
+    const aCol = rowOf(a, col)
+    const bCol = at(b, col)
     for (let r = col + 1; r < 4; r += 1) {
-      const fac = a[r][col] / diag
+      const aR = rowOf(a, r)
+      const fac = at(aR, col) / diag
       for (let c = col + 1; c < 4; c += 1) {
-        a[r][c] -= fac * a[col][c]
+        aR[c] = at(aR, c) - fac * at(aCol, c)
       }
-      b[r] -= fac * b[col]
+      b[r] = at(b, r) - fac * bCol
     }
   }
   const x = [0, 0, 0, 0]
   for (let i = 3; i >= 0; i -= 1) {
-    let s = b[i]
-    for (let c = i + 1; c < 4; c += 1) s -= a[i][c] * x[c]
-    x[i] = s / a[i][i]
+    const aI = rowOf(a, i)
+    let s = at(b, i)
+    for (let c = i + 1; c < 4; c += 1) s -= at(aI, c) * at(x, c)
+    x[i] = s / at(aI, i)
   }
   return x
 }
@@ -476,9 +474,9 @@ function det4x4(mIn: number[][]): number {
   let det = 1.0
   for (let col = 0; col < 4; col += 1) {
     let piv = col
-    let best = Math.abs(a[col][col])
+    let best = Math.abs(at(rowOf(a, col), col))
     for (let r = col + 1; r < 4; r += 1) {
-      const v = Math.abs(a[r][col])
+      const v = Math.abs(at(rowOf(a, r), col))
       if (v > best) {
         best = v
         piv = r
@@ -486,17 +484,19 @@ function det4x4(mIn: number[][]): number {
     }
     if (best < 1e-18) return 0
     if (piv !== col) {
-      const tmp = a[col]
-      a[col] = a[piv]
+      const tmp = rowOf(a, col)
+      a[col] = rowOf(a, piv)
       a[piv] = tmp
       det = -det
     }
-    const diag = a[col][col]
+    const aCol = rowOf(a, col)
+    const diag = at(aCol, col)
     det *= diag
     for (let r = col + 1; r < 4; r += 1) {
-      const fac = a[r][col] / diag
+      const aR = rowOf(a, r)
+      const fac = at(aR, col) / diag
       for (let c = col + 1; c < 4; c += 1) {
-        a[r][c] -= fac * a[col][c]
+        aR[c] = at(aR, c) - fac * at(aCol, c)
       }
     }
   }
@@ -508,7 +508,7 @@ function evalCoupledTwoVertexSliceTS(
   z1Re: number,
   z2Re: number,
   z3Re: number,
-  xi: number[],
+  xi: readonly number[],
   withExpWeights = true,
 ): { f: number[]; jac: number[][]; det: number; offdiagNorm: number; blockdiagDetShift: number } {
   const tauS = Math.sqrt(Math.max(0.5 - z1Re, 0.18))
@@ -520,132 +520,158 @@ function evalCoupledTwoVertexSliceTS(
     [0, -0.5 * rS, 0.8660254037844386 * rS, 0],
     [0, 0, 0, rS * (1 + 0.25 * aniso)],
   ]
-  const x0 = [0.22 * tauS + xi[0], 0.14 * rS + xi[1], 0.1 * rS, 0.12 * rS]
-  const x5 = [-0.24 * tauS + xi[2], -0.16 * rS + xi[3], 0.12 * rS, -0.14 * rS]
+  const x0: [number, number, number, number] = [0.22 * tauS + at(xi, 0), 0.14 * rS + at(xi, 1), 0.1 * rS, 0.12 * rS]
+  const x5: [number, number, number, number] = [-0.24 * tauS + at(xi, 2), -0.16 * rS + at(xi, 3), 0.12 * rS, -0.14 * rS]
   const s = new Array<number>(9).fill(0)
   const ds: number[][] = Array.from({ length: 9 }, () => [0, 0, 0, 0])
   for (let a = 0; a < 4; a += 1) {
-    const dt0 = x0[0] - verts[a][0]
-    const dx0 = x0[1] - verts[a][1]
-    const dy0 = x0[2] - verts[a][2]
-    const dz0 = x0[3] - verts[a][3]
+    const va = rowOf(verts, a)
+    const dt0 = x0[0] - at(va, 0)
+    const dx0 = x0[1] - at(va, 1)
+    const dy0 = x0[2] - at(va, 2)
+    const dz0 = x0[3] - at(va, 3)
     s[a] = -dt0 * dt0 + dx0 * dx0 + dy0 * dy0 + dz0 * dz0
-    ds[a][0] = -2 * dt0
-    ds[a][1] = 2 * dx0
+    const dsa = rowOf(ds, a)
+    dsa[0] = -2 * dt0
+    dsa[1] = 2 * dx0
 
-    const dt5 = x5[0] - verts[a][0]
-    const dx5 = x5[1] - verts[a][1]
-    const dy5 = x5[2] - verts[a][2]
-    const dz5 = x5[3] - verts[a][3]
+    const dt5 = x5[0] - at(va, 0)
+    const dx5 = x5[1] - at(va, 1)
+    const dy5 = x5[2] - at(va, 2)
+    const dz5 = x5[3] - at(va, 3)
     s[4 + a] = -dt5 * dt5 + dx5 * dx5 + dy5 * dy5 + dz5 * dz5
-    ds[4 + a][2] = -2 * dt5
-    ds[4 + a][3] = 2 * dx5
+    const ds5 = rowOf(ds, 4 + a)
+    ds5[2] = -2 * dt5
+    ds5[3] = 2 * dx5
   }
   const dt05 = x0[0] - x5[0]
   const dx05 = x0[1] - x5[1]
   const dy05 = x0[2] - x5[2]
   const dz05 = x0[3] - x5[3]
-  s[8] = -dt05 * dt05 + dx05 * dx05 + dy05 * dy05 + dz05 * dz05
-  ds[8][0] = -2 * dt05
-  ds[8][1] = 2 * dx05
-  ds[8][2] = 2 * dt05
-  ds[8][3] = -2 * dx05
+  const s8 = -dt05 * dt05 + dx05 * dx05 + dy05 * dy05 + dz05 * dz05
+  s[8] = s8
+  const ds8 = rowOf(ds, 8)
+  ds8[0] = -2 * dt05
+  ds8[1] = 2 * dx05
+  ds8[2] = 2 * dt05
+  ds8[3] = -2 * dx05
 
-  const t05 = Math.tanh(0.35 * s[8])
+  const s0 = at(s, 0)
+  const s1 = at(s, 1)
+  const s2 = at(s, 2)
+  const s3 = at(s, 3)
+  const s4 = at(s, 4)
+  const s5 = at(s, 5)
+  const s6 = at(s, 6)
+  const s7 = at(s, 7)
+
+  const t05 = Math.tanh(0.35 * s8)
   const dt05Ds8 = 0.35 * (1 - t05 * t05)
   const dfDs: number[][] = Array.from({ length: 4 }, () => new Array<number>(9).fill(0))
+  const r0 = rowOf(dfDs, 0)
+  const r1 = rowOf(dfDs, 1)
+  const r2 = rowOf(dfDs, 2)
+  const r3 = rowOf(dfDs, 3)
   let f: number[]
 
   if (gaugeId === 1) {
     f = [
-      s[0] - s[1] + 0.55 * (s[4] - s[5]) + 0.18 * t05 + 0.38,
-      s[1] - s[2] - 0.5 * (s[5] - s[6]) - 0.15 * t05 + 0.28,
-      s[4] - s[5] - 0.55 * (s[0] - s[1]) + 0.16 * t05 - 0.34,
-      s[5] - s[6] + 0.5 * (s[1] - s[2]) - 0.14 * t05 + 0.22,
+      s0 - s1 + 0.55 * (s4 - s5) + 0.18 * t05 + 0.38,
+      s1 - s2 - 0.5 * (s5 - s6) - 0.15 * t05 + 0.28,
+      s4 - s5 - 0.55 * (s0 - s1) + 0.16 * t05 - 0.34,
+      s5 - s6 + 0.5 * (s1 - s2) - 0.14 * t05 + 0.22,
     ]
-    dfDs[0][0] = 1
-    dfDs[0][1] = -1
-    dfDs[0][4] = 0.55
-    dfDs[0][5] = -0.55
-    dfDs[0][8] = 0.18 * dt05Ds8
-    dfDs[1][1] = 1
-    dfDs[1][2] = -1
-    dfDs[1][5] = -0.5
-    dfDs[1][6] = 0.5
-    dfDs[1][8] = -0.15 * dt05Ds8
-    dfDs[2][0] = -0.55
-    dfDs[2][1] = 0.55
-    dfDs[2][4] = 1
-    dfDs[2][5] = -1
-    dfDs[2][8] = 0.16 * dt05Ds8
-    dfDs[3][1] = 0.5
-    dfDs[3][2] = -0.5
-    dfDs[3][5] = 1
-    dfDs[3][6] = -1
-    dfDs[3][8] = -0.14 * dt05Ds8
+    r0[0] = 1
+    r0[1] = -1
+    r0[4] = 0.55
+    r0[5] = -0.55
+    r0[8] = 0.18 * dt05Ds8
+    r1[1] = 1
+    r1[2] = -1
+    r1[5] = -0.5
+    r1[6] = 0.5
+    r1[8] = -0.15 * dt05Ds8
+    r2[0] = -0.55
+    r2[1] = 0.55
+    r2[4] = 1
+    r2[5] = -1
+    r2[8] = 0.16 * dt05Ds8
+    r3[1] = 0.5
+    r3[2] = -0.5
+    r3[5] = 1
+    r3[6] = -1
+    r3[8] = -0.14 * dt05Ds8
   } else {
-    const l0 = s[0] - s[3] + 0.3 * (s[1] - s[2]) + 0.55 * (s[4] - s[7]) + 0.18 * t05 - 0.45
-    const l1 = s[1] - s[2] - 0.25 * (s[0] - s[3]) - 0.5 * (s[5] - s[6]) - 0.15 * t05 + 0.52
-    const l2 = s[4] - s[7] + 0.28 * (s[5] - s[6]) - 0.55 * (s[0] - s[3]) - 0.16 * t05 + 0.4
-    const l3 = s[5] - s[6] - 0.22 * (s[4] - s[7]) + 0.5 * (s[1] - s[2]) + 0.14 * t05 - 0.36
+    const l0 = s0 - s3 + 0.3 * (s1 - s2) + 0.55 * (s4 - s7) + 0.18 * t05 - 0.45
+    const l1 = s1 - s2 - 0.25 * (s0 - s3) - 0.5 * (s5 - s6) - 0.15 * t05 + 0.52
+    const l2 = s4 - s7 + 0.28 * (s5 - s6) - 0.55 * (s0 - s3) - 0.16 * t05 + 0.4
+    const l3 = s5 - s6 - 0.22 * (s4 - s7) + 0.5 * (s1 - s2) + 0.14 * t05 - 0.36
     const clamp = (x: number) => Math.max(-35, Math.min(35, x))
-    const p0 = withExpWeights ? Math.exp(clamp(3.2 * s[0] - 2.4 * s[8])) : 1.0
-    const p1 = withExpWeights ? Math.exp(clamp(2.8 * s[1] - 2.0 * s[2])) : 1.0
-    const p2 = withExpWeights ? Math.exp(clamp(3.2 * s[4] + 2.4 * s[8])) : 1.0
-    const p3 = withExpWeights ? Math.exp(clamp(2.8 * s[5] - 2.0 * s[6])) : 1.0
+    const p0 = withExpWeights ? Math.exp(clamp(3.2 * s0 - 2.4 * s8)) : 1.0
+    const p1 = withExpWeights ? Math.exp(clamp(2.8 * s1 - 2.0 * s2)) : 1.0
+    const p2 = withExpWeights ? Math.exp(clamp(3.2 * s4 + 2.4 * s8)) : 1.0
+    const p3 = withExpWeights ? Math.exp(clamp(2.8 * s5 - 2.0 * s6)) : 1.0
     const kW = withExpWeights ? 1.0 : 0.0
     f = [p0 * l0, p1 * l1, p2 * l2, p3 * l3]
 
-    dfDs[0][0] = p0 * (1 + kW * 3.2 * l0)
-    dfDs[0][1] = p0 * 0.3
-    dfDs[0][2] = p0 * -0.3
-    dfDs[0][3] = p0 * -1
-    dfDs[0][4] = p0 * 0.55
-    dfDs[0][7] = p0 * -0.55
-    dfDs[0][8] = p0 * (0.18 * dt05Ds8 - kW * 2.4 * l0)
+    r0[0] = p0 * (1 + kW * 3.2 * l0)
+    r0[1] = p0 * 0.3
+    r0[2] = p0 * -0.3
+    r0[3] = p0 * -1
+    r0[4] = p0 * 0.55
+    r0[7] = p0 * -0.55
+    r0[8] = p0 * (0.18 * dt05Ds8 - kW * 2.4 * l0)
 
-    dfDs[1][0] = p1 * -0.25
-    dfDs[1][1] = p1 * (1 + kW * 2.8 * l1)
-    dfDs[1][2] = p1 * (-1 - kW * 2.0 * l1)
-    dfDs[1][3] = p1 * 0.25
-    dfDs[1][5] = p1 * -0.5
-    dfDs[1][6] = p1 * 0.5
-    dfDs[1][8] = p1 * (-0.15 * dt05Ds8)
+    r1[0] = p1 * -0.25
+    r1[1] = p1 * (1 + kW * 2.8 * l1)
+    r1[2] = p1 * (-1 - kW * 2.0 * l1)
+    r1[3] = p1 * 0.25
+    r1[5] = p1 * -0.5
+    r1[6] = p1 * 0.5
+    r1[8] = p1 * (-0.15 * dt05Ds8)
 
-    dfDs[2][0] = p2 * -0.55
-    dfDs[2][3] = p2 * 0.55
-    dfDs[2][4] = p2 * (1 + kW * 3.2 * l2)
-    dfDs[2][5] = p2 * 0.28
-    dfDs[2][6] = p2 * -0.28
-    dfDs[2][7] = p2 * -1
-    dfDs[2][8] = p2 * (-0.16 * dt05Ds8 + kW * 2.4 * l2)
+    r2[0] = p2 * -0.55
+    r2[3] = p2 * 0.55
+    r2[4] = p2 * (1 + kW * 3.2 * l2)
+    r2[5] = p2 * 0.28
+    r2[6] = p2 * -0.28
+    r2[7] = p2 * -1
+    r2[8] = p2 * (-0.16 * dt05Ds8 + kW * 2.4 * l2)
 
-    dfDs[3][1] = p3 * 0.5
-    dfDs[3][2] = p3 * -0.5
-    dfDs[3][4] = p3 * -0.22
-    dfDs[3][5] = p3 * (1 + kW * 2.8 * l3)
-    dfDs[3][6] = p3 * (-1 - kW * 2.0 * l3)
-    dfDs[3][7] = p3 * 0.22
-    dfDs[3][8] = p3 * (0.14 * dt05Ds8)
+    r3[1] = p3 * 0.5
+    r3[2] = p3 * -0.5
+    r3[4] = p3 * -0.22
+    r3[5] = p3 * (1 + kW * 2.8 * l3)
+    r3[6] = p3 * (-1 - kW * 2.0 * l3)
+    r3[7] = p3 * 0.22
+    r3[8] = p3 * (0.14 * dt05Ds8)
   }
 
   const jac: number[][] = Array.from({ length: 4 }, () => [0, 0, 0, 0])
   for (let p = 0; p < 4; p += 1) {
+    const dfP = rowOf(dfDs, p)
+    const jP = rowOf(jac, p)
     for (let q = 0; q < 4; q += 1) {
       let acc = 0
-      for (let a = 0; a < 9; a += 1) acc += dfDs[p][a] * ds[a][q]
-      jac[p][q] = acc
+      for (let a = 0; a < 9; a += 1) acc += at(dfP, a) * at(rowOf(ds, a), q)
+      jP[q] = acc
     }
   }
   const det = det4x4(jac)
   let offSq = 0
   for (let p = 0; p < 2; p += 1) {
     for (let q = 2; q < 4; q += 1) {
-      offSq += jac[p][q] * jac[p][q] + jac[q][p] * jac[q][p]
+      const aPQ = at(rowOf(jac, p), q)
+      const aQP = at(rowOf(jac, q), p)
+      offSq += aPQ * aPQ + aQP * aQP
     }
   }
-  const det00 = jac[0][0] * jac[1][1] - jac[0][1] * jac[1][0]
-  const det11 = jac[2][2] * jac[3][3] - jac[2][3] * jac[3][2]
+  const j0 = rowOf(jac, 0)
+  const j1 = rowOf(jac, 1)
+  const j2 = rowOf(jac, 2)
+  const j3 = rowOf(jac, 3)
+  const det00 = at(j0, 0) * at(j1, 1) - at(j0, 1) * at(j1, 0)
+  const det11 = at(j2, 2) * at(j3, 3) - at(j2, 3) * at(j3, 2)
   const blockdiagDetShift = Math.abs(det - det00 * det11) / Math.max(Math.abs(det), 1e-30)
   return { f, jac, det, offdiagNorm: Math.sqrt(offSq), blockdiagDetShift }
 }
@@ -655,8 +681,8 @@ function independentCoupled4DFpOrbitCheck(includeFpDet: boolean): {
   minOffdiagNorm: number
   minBlockdiagDetShift: number
 } {
-  const ghX = [-1.224744871391589, 0, 1.224744871391589]
-  const ghW = [1 / 6, 2 / 3, 1 / 6]
+  const ghX = [-1.224744871391589, 0, 1.224744871391589] as const
+  const ghW = [1 / 6, 2 / 3, 1 / 6] as const
   const pts: Array<{ z1: number; z2: number; z3: number; obs: number }> = [
     { z1: -0.22, z2: 1.12, z3: 1.15, obs: 0.42 },
     { z1: -0.58, z2: 1.24, z3: 1.19, obs: 0.78 },
@@ -668,7 +694,7 @@ function independentCoupled4DFpOrbitCheck(includeFpDet: boolean): {
     let num = 0
     let den = 0
     for (const pt of pts) {
-      let xi = [0, 0, 0, 0]
+      const xi = [0, 0, 0, 0]
       if (gaugeId === 2) {
         for (let iter = 0; iter < 20; iter += 1) {
           const ev = evalCoupledTwoVertexSliceTS(2, pt.z1, pt.z2, pt.z3, xi, false)
@@ -676,7 +702,7 @@ function independentCoupled4DFpOrbitCheck(includeFpDet: boolean): {
           const dxi = solveLinear4x4(ev.jac, ev.f)
           const sn = Math.hypot(...dxi)
           const damp = sn > 0.5 ? 0.5 / sn : 1.0
-          for (let q = 0; q < 4; q += 1) xi[q] -= damp * dxi[q]
+          for (let q = 0; q < 4; q += 1) xi[q] = at(xi, q) - damp * at(dxi, q)
         }
       }
       for (let iter = 0; iter < 24; iter += 1) {
@@ -685,7 +711,7 @@ function independentCoupled4DFpOrbitCheck(includeFpDet: boolean): {
         const dxi = solveLinear4x4(ev.jac, ev.f)
         const sn = Math.hypot(...dxi)
         const damp = sn > 0.5 ? 0.5 / sn : 1.0
-        for (let q = 0; q < 4; q += 1) xi[q] -= damp * dxi[q]
+        for (let q = 0; q < 4; q += 1) xi[q] = at(xi, q) - damp * at(dxi, q)
       }
       const rootEv = evalCoupledTwoVertexSliceTS(gaugeId, pt.z1, pt.z2, pt.z3, xi, true)
       assertCondition(Math.hypot(...rootEv.f) < 1e-10, `TS coupled slice root failed for gauge ${gaugeId}`)
@@ -696,25 +722,36 @@ function independentCoupled4DFpOrbitCheck(includeFpDet: boolean): {
         const e = [0, 0, 0, 0]
         e[col] = 1
         const sol = solveLinear4x4(rootEv.jac, e)
-        for (let row = 0; row < 4; row += 1) jInv[row][col] = sol[row]
+        for (let row = 0; row < 4; row += 1) rowOf(jInv, row)[col] = at(sol, row)
       }
       const eps = 2e-6
       const s2e = Math.SQRT2 * eps
       const invDet = 1 / Math.abs(rootEv.det)
       let wAcc = 0
       for (let i0 = 0; i0 < 3; i0 += 1) {
+        const gx0 = at(ghX, i0)
+        const gw0 = at(ghW, i0)
         for (let i1 = 0; i1 < 3; i1 += 1) {
+          const gx1 = at(ghX, i1)
+          const gw1 = gw0 * at(ghW, i1)
           for (let i2 = 0; i2 < 3; i2 += 1) {
+            const gx2 = at(ghX, i2)
+            const gw2 = gw1 * at(ghW, i2)
             for (let i3 = 0; i3 < 3; i3 += 1) {
-              const wt = ghW[i0] * ghW[i1] * ghW[i2] * ghW[i3]
-              const y = [s2e * ghX[i0], s2e * ghX[i1], s2e * ghX[i2], s2e * ghX[i3]]
+              const gx3 = at(ghX, i3)
+              const wt = gw2 * at(ghW, i3)
+              const y = [s2e * gx0, s2e * gx1, s2e * gx2, s2e * gx3]
               const xq = xi.slice()
               for (let p = 0; p < 4; p += 1) {
-                for (let q = 0; q < 4; q += 1) xq[p] += jInv[p][q] * y[q]
+                const jInvP = rowOf(jInv, p)
+                let acc = at(xq, p)
+                for (let q = 0; q < 4; q += 1) acc += at(jInvP, q) * at(y, q)
+                xq[p] = acc
               }
               const loc = evalCoupledTwoVertexSliceTS(gaugeId, pt.z1, pt.z2, pt.z3, xq)
-              const f2 = (loc.f[0] ** 2 + loc.f[1] ** 2 + loc.f[2] ** 2 + loc.f[3] ** 2) / (2 * eps * eps)
-              const t2 = ghX[i0] ** 2 + ghX[i1] ** 2 + ghX[i2] ** 2 + ghX[i3] ** 2
+              const f2 =
+                (at(loc.f, 0) ** 2 + at(loc.f, 1) ** 2 + at(loc.f, 2) ** 2 + at(loc.f, 3) ** 2) / (2 * eps * eps)
+              const t2 = gx0 ** 2 + gx1 ** 2 + gx2 ** 2 + gx3 ** 2
               const baseW = wt * Math.exp(t2 - f2) * invDet
               wAcc += includeFpDet ? baseW * Math.abs(loc.det) : baseW
             }

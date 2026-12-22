@@ -956,9 +956,8 @@ private theorem broken_cg_breaks_unitarity_and_2t_intertwining :
       simpa using h
     exact hne hLamR
 
-private theorem complex_re_sum {ι : Type*} (s : Finset ι) (f : ι → ℂ) :
+private theorem complex_re_sum {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → ℂ) :
     (∑ i ∈ s, f i).re = ∑ i ∈ s, (f i).re := by
-  classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih => simp [Finset.sum_insert ha, Complex.add_re, ih]

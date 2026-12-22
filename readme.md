@@ -826,11 +826,14 @@ documented in
   with LaTeX paper backward-DAG checks (`pnpm check:paper-dag`) and the
   interactive dependency explorer in
   [`view/epistemic-map.html`](view/epistemic-map.html).
-- **Negative-control mutants.**
-  [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts) and
+- **Negative-control mutants and definition-perturbation auditing.**
+  [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts),
+  [`task/check-lean-refuto.ts`](task/check-lean-refuto.ts)
+  (`pnpm check:lean-refuto`), and
   [`code/verify/mutant.ts`](code/verify/mutant.ts) deliberately break
-  Lean proofs, TypeScript verifiers, and external oracles to confirm
-  every gate catches real regressions.
+  Lean proofs, perturb underlying Lean definitions, and corrupt
+  TypeScript verifiers and external oracles to confirm every gate
+  catches real regressions and vacuous definitions.
 - **Multi-kernel cross-checking and declaration metrics.**
   [`task/check-multi-kernel.ts`](task/check-multi-kernel.ts)
   (`pnpm check:kernels`) re-verifies a single deterministic `leanexport`
@@ -857,6 +860,46 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
+- _Zero-Momentum Correlators and Finite-Cutoff Boundaries on the
+  Four-Dimensional `D₄` Lattice_
+  ([source](text/0056-zero-momentum-correlators-renormalized-scattering-and-hardware-boundaries-on-d4/)).
+  Zero-momentum `0++` time-slice `3 × 3` / `2 × 2` Hankel SDP bounds
+  (`15/15` exact `BigInt` `LDLᵀ` certificates across `β ∈ {0.5, 1.0, 2.0}`,
+  `100%` containment of `8/8` live `[8,4,4,4]` `SU(2)`/`SU(3)` MC runs,
+  `32/32` live `H^(0)` PSD within `3` jackknife SE) paired with strictly
+  simple `2`-cycle-free `V_lat = 81` `D₄/(3 D₄)` vs `ℤ⁴/(3 ℤ⁴)`
+  massless overlap fermions resolving the small-torus `2`-cycle Lüscher
+  artifact (`21.07× → 2.37×` raw matched-`ε`, `O(1)` parity at matched
+  continuum field strength `Area(D₄) = √3/2` while `SM 16_L` phase RMS
+  and Berry holonomy stay `12×–330×` smaller on `D₄` and the genuine
+  `rough_Haar` penalty persists at `2.31×`), BPHZ momentum-subtracted 4D
+  causal-set two-body scattering (`B_ren` sprinkling RMS decaying `31.3%
+  → 9.7%` across `N = 128..1,024`, exact `SO⁺(3,1)` boost invariance
+  `≤ 4.86 × 10⁻¹⁷` on `B_ren` vs `44.90%` fixed-clock `D₃,₁` shift,
+  exact optical theorem `≤ 3.56 × 10⁻¹⁵`, while candidly disclosing
+  timelike Hasse-link density growth at matched `g_R = 40.0`), unitary
+  `j ∈ {0, 1/2, 1}` `14`-dim Peter-Weyl `2T` quantum links
+  (`537,824`-dim 2-plaquette hinge, spin-color-locked 3D T-junction
+  `-1.0` vs independent `148,176`-dim `j = 1` two-boson `+1.0`,
+  strong-coupling Casimir `8/3` convergence, effective spin-channel
+  string breaking), fixed-Schwarzschild minimal-gauge hyperboloidal
+  trapped-interior excision (`σ_exc = 4/3`, `0` lapse clamps, `ℓ = 2`
+  QNM `1.07%/0.60%` vs Leaver, Bondi balance `p = 4.995` to
+  `9.85 × 10⁻¹⁰`, candidly separated from dynamical metric backreaction),
+  curved multi-vertex `X₀–X₅` coupled `Δ_FP` Regge thimbles (`1.44 ×
+  10⁻⁵` gauge invariance vs `8.37%–260.98%` without `Δ_FP`), 5D
+  covering-circle bulk Casimir (`3 ζ(5)/(64 π² L⁴) · (15/16)(N_F − N_B)`)
+  + non-circular `64`-mode physical KK Schur complement in a
+  semiclassical 4D Einstein-frame toy EFT (`V → 0⁺`, Newton-verified
+  barrier peak), collision-free `4`-segment separated-lane Dual-AOD
+  routing (`150` slots / `10,272` moves, `0` collisions, `min_clear =
+  2.00 μm`) vs IBM `BB288` (`[[288, 12, 18]]₂` winning clock `2.15×/2.65×`
+  and rate `2.00×` over `𝔽₂`), quantitative RS1 `ℤ₃^B` `SU(5)`
+  phenomenology at `3.46 TeV` (LHC KK-gluon and proton stability pass
+  while bare EWPT, anarchic `ε_K`, and colored `10_u` LZP require
+  custodial protection, alignment, or low `T_RH`), and fail-closed
+  Lean `4.35.0` definition-perturbation auditing (`check:lean-refuto`:
+  `6/6` self-tests, `23/23` perturbations killed, `0` survived).
 - _Nonperturbative Interacting Dynamics on the Four-Dimensional `D₄`
   Lattice_
   ([source](text/0055-nonperturbative-interacting-dynamics-on-d4/)).
@@ -1175,11 +1218,12 @@ pnpm check:verify
 npx tsx test/verify/external-oracle-cross-check.ts
 pnpm check:oracles  # requires VIBE_ORACLE_ROOT pointing to a local mirror
 
-# Lean 4.35.0 proof suite, transitive freeze, DAG, paper backward DAG, mutants, and external kernels
+# Lean 4.35.0 proof suite, transitive freeze, DAG, paper backward DAG, mutants, Refuto auditor, and external kernels
 pnpm check:lean
 pnpm check:dag
 pnpm check:paper-dag
 pnpm check:lean-mutants
+pnpm check:lean-refuto --self-test
 pnpm check:hygiene
 pnpm check:kernels -- --module Vibe.TernaryHypercube24CellIsotropyAndSpectrum
 pnpm build:decl-metrics -- --module Vibe.TernaryHypercube24CellIsotropyAndSpectrum

@@ -1,0 +1,110 @@
+\section{Hardware Boundaries}
+\label{sec:hardware-boundaries}
+
+Abstract code distances and orbifold proton-decay selections tell only half the story once physical constraints are enforced. On reconfigurable neutral-atom processors~\cite{bluvstein2024}, adding a second crossed acousto-optic deflector (AOD) halves sequential shuttle slots, yet eliminating every continuous-time mid-flight collision forces atoms onto separated transit lanes whose adiabatic start-and-stop corners consume real wall-clock time. Likewise, a baryon-parity-protected five-dimensional $\mathrm{SU}(5)$ orbifold~\cite{agashe2005,gherghetta2000} that clears proton-decay bounds must still survive correlated electroweak precision tests, neutral-kaon flavor violation, Large Hadron Collider resonance searches, five-dimensional perturbativity, and stable exotic-relic cosmology~\cite{aguiar2003,agashe2006,csaki2008,bona2008,pdg2024}.
+
+This section quantifies both physical frontiers without hiding unfavorable trade-offs. On the quantum-memory side, deterministic distance brackets and collision-free four-segment separated-lane Dual-AOD routing pit lifted non-Abelian $2T \times \mathbb{Z}_8$ codes over $\mathbb{F}_2$ and $\mathbb{F}_3$ directly against IBM's Abelian bivariate-bicycle code $[[288, 12, 18]]_2$~\cite{bravyi2024} and four-dimensional single-shot $[[384, 6, 8]]_2$~\cite{bombin2015}. On the phenomenology side, exact $\mathrm{AdS}_5$ Neumann Green's function integration maps the exact minimum Kaluza--Klein mass thresholds from $M_{\mathrm{KK}} = 3.46\text{ TeV}$ to $25.0\text{ TeV}$.
+
+\subsection{Code Certification}
+\label{subsec:code-certification}
+
+Every code in the benchmark is constructed directly from its group-algebra generators~\cite{panteleev2021,lin2024} and cross-checked in both compiled solvers for exact Calderbank--Shor--Steane (CSS) orthogonality ($H_X H_Z^T = 0$), logical dimension $k$, check weight, and Tanner girth:
+\begin{itemize}
+  \item \textbf{IBM $[[288, 12, 18]]_2$:} $\mathbb{Z}_{12} \times \mathbb{Z}_{12}$ polynomials $A = x^3 + y^2 + y^7$ and $B = y^3 + x + x^2$, giving $n = 288$, $m_X = m_Z = 144$, $576$ dedicated atoms, exact $k = 12$, weight-$6$ checks, Tanner girth $6$, and $0$ mod-$2$ CSS defects.
+  \item \textbf{$2T \times \mathbb{Z}_8$ over $\mathbb{F}_3$ ($[[384, 8, d]]_3$):} lifted-product generators $a = [(0,0,1), (2,4,1), (10,3,1)]$ and $b = [(0,0,1), (9,4,1), (10,4,2)]$, giving $n = 384$, $m_X = m_Z = 192$, $768$ dedicated atoms, exact $k = 8$ ($12.68$ qubit equivalents), weight-$6$ checks, Tanner girth $8$, and $0$ mod-$3$ CSS defects.
+\end{itemize}
+
+To certify minimum distance within a fast reproducible budget ($< 10\text{ s}$), dynamic-degree branch-and-bound lower bounds are paired with parallel two-row Stern ISD upper bounds ($160$ permutations over $\mathbb{F}_3$, $32$ over $\mathbb{F}_2$), with every logical witness verified to satisfy $H_\perp w = 0 \pmod q$ outside $\mathrm{rowspace}(H_{\mathrm{stab}})$. On $2T \times \mathbb{Z}_8$ over $\mathbb{F}_3$, branch-and-bound exhausts weights $\le 9$ ($9.34 \times 10^6$ and $7.45 \times 10^6$ nodes) while Stern ISD yields verified weight-$22$ witnesses ($d_X, d_Z \in [10, 22]$). Under the same fast budget, IBM $[[288, 12, 18]]_2$ certifies $[12, 18]$ ($7.41 \times 10^6$ and $1.06 \times 10^7$ nodes, recovering weight-$18$ witnesses) and $2T \times \mathbb{Z}_8$ over $\mathbb{F}_2$ certifies $[12, 16]$ ($6.06 \times 10^6$ and $5.60 \times 10^6$ nodes, matching its exact baseline $d = 16$). Exact ternary closure across weights $10$--$21$ remains open because ternary branching introduces a $2^w$ factor over binary codes.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Commuting Bivariate-Bicycle and Ternary Lifted Orthogonality]
+\label{thm:dabfp-codes-aod}
+In the group algebra $\mathbb{F}_2[\mathbb{Z}_{12} \times \mathbb{Z}_{12}]$, the three monomial shifts in $A = x^3 + y^2 + y^7$ and $B = y^3 + x + x^2$ are pairwise distinct and commute identically ($AB = BA$). Over any finite group $G$, the ternary lifted-product parity-check blocks $H_X = [L(p) \mid R(q)]$ and $H_Z = [R(q)^T \mid 2 L(p)^T]$ satisfy exact mod-$3$ CSS orthogonality $H_X H_Z^T = 0 \pmod 3$. Moreover, packing $B$ single-array batches onto two crossed AODs requires at least $\lceil B / 2 \rceil$ slots (capping batch reduction at $2\times$), and disjoint integer endpoints on separated $\pm \frac{1}{4}$-pitch lanes guarantee continuous-time Euclidean clearance $\ge \frac{1}{2}$ grid pitch across all four Manhattan segments while unseparated head-on swaps collide with zero clearance at midpoint $s = 1/2$, as proved in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Abelian multiplication in $\mathbb{Z}_{12} \times \mathbb{Z}_{12}$ gives $AB = BA$, while associativity of group-algebra left and right regular actions ($L(p) R(q) = R(q) L(p)$) combined with $1 + 2 \equiv 0 \pmod 3$ yields $H_X H_Z^T = L(p) R(q) + 2 R(q) L(p) = 0$. The slot bound $B \le 2 \lceil B/2 \rceil$, grid-coherence preservation, piecewise-quadratic clearance lower bound across all four transit segments, and exact head-on collision witness at $s = 1/2$ are all verified in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Separated-Lane Routing}
+\label{subsec:separated-lane-routing}
+
+A $48$-start swap-plus-insertion hardware layout optimizer reduces single-AOD batch counts on $2T \times \mathbb{Z}_8$ from $68$ to $64$ ($\mathbb{F}_2$) and from $68$ to $60$ ($\mathbb{F}_3$). Pairing disjoint batches within each matching layer onto two crossed AOD arrays cuts sequential slots per round by $1.88\times$ to $2.00\times$. Because endpoint checks alone permit mid-flight head-on collisions, every two-array slot executes a four-segment Separated-Lane Manhattan trajectory: diagonal entry $(s_x, s_y) \to (s_x \pm 0.25, s_y \pm 0.25)$ onto $+0.25$ (AOD-0) and $-0.25$ (AOD-1) pitch lanes, horizontal transit along $\mathbb{Z} \pm 0.25$, vertical transit along $\mathbb{Z} \pm 0.25$, and diagonal exit onto integer destinations $(d_x, d_y)$. Independent verification across all $150$ Dual-AOD slots and $10{,}272$ moves ($100\%$ edge coverage at $4.0\,\mu\text{m}$ pitch) confirms $0$ crossings, $0$ bystander pickups, $0$ endpoint or mid-flight collisions, and exact minimum clearance $2.00\,\mu\text{m}$. Five paired negative controls (an injected intra-AOD crossing with $45$ violations, a dropped occupied trap with $1$ bystander pickup, source and destination collisions with $1$ each, and an unseparated $\delta = 0$ head-on swap with $0.00\,\mu\text{m}$ clearance at $s = 1/2$) are all caught with zero escapes. Every nonzero segment is charged full $^{87}\text{Rb}$ ($50\text{ kHz}$ trap, $T_2 = 1.5\text{ s}$) minimum-jerk shuttle duration and motional heating with zero free detours.
+
+Table~\ref{tab:hb-aod-shootout} reports the matched $300$-shot damped BP-OSD-2~\cite{roffe2020} shootout in Regime~$3$ stress noise ($p_{2q} = 4.0 \times 10^{-3}$, $p_{\mathrm{meas}} = 8.0 \times 10^{-3}$, $p_{\mathrm{loss}} = 1.0 \times 10^{-3}$, $1.5\times$ qutrit multiplier, $p_{\mathrm{leak}} = 2.0 \times 10^{-3}$). Under lighter Regime~$2$ noise ($p_{2q} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$, $p_{\mathrm{loss}} = 0$, $p_{\mathrm{leak}} = 7.5 \times 10^{-4}$), nearly every schedule clears all $300$ shots with $0/300$ failures (only Single-AOD BB144 at $1/300$ and Single-AOD 4D single-shot at $2/300$ record errors).
+
+\begin{table}[tb]
+\centering
+\caption{Hardware routing metrics and Regime~$3$ stress $300$-shot damped BP-OSD-2 shootout comparing Single-AOD versus collision-free $4$-segment Separated-Lane Dual-AOD across five codes ($0$ collisions, $\ge 2.00\,\mu\text{m}$ clearance everywhere)~\cite{pollard2026repo}.}
+\label{tab:hb-aod-shootout}
+\scriptsize
+\renewcommand{\arraystretch}{1.07}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+Code & Mode & Slots & Round ($\mu$s) & $f_{\mathrm{phys}}$ (Hz) & $p_{\mathrm{trans}}$ & Fail ($X/Z/J$) & $p_1$ / Cycle & Cyc./Atom & Life/Atom (s) \\
+\midrule
+IBM BB144 & Single & $24$ & $6{,}740.8$ & $12.36$ & $4.60\!\times\!10^{-3}$ & $9/8/17$ & $4.85\!\times\!10^{-3}$ & $8.59$ & $0.695$ \\
+IBM BB144 & Dual-4 & $12$ & $7{,}248.0$ & $11.50$ & $5.00\!\times\!10^{-3}$ & $7/9/16$ & $4.56\!\times\!10^{-3}$ & $9.14$ & $0.795$ \\
+IBM BB288 & Single & $24$ & $7{,}465.0$ & $11.16$ & $5.10\!\times\!10^{-3}$ & $2/5/7$ & $1.97\!\times\!10^{-3}$ & $10.60$ & $0.949$ \\
+IBM BB288 & Dual-4 & $12$ & $7{,}729.8$ & $10.78$ & $5.33\!\times\!10^{-3}$ & $0/0/0$ & $< 8.32\!\times\!10^{-4}$ & $> 25.05$ & $> 2.323$ \\
+$2T\!\times\!\mathbb{Z}_8$ $\mathbb{F}_2$ & Single & $64$ & $16{,}068.2$ & $5.19$ & $1.11\!\times\!10^{-2}$ & $1/0/1$ & $4.17\!\times\!10^{-4}$ & $24.96$ & $4.813$ \\
+$2T\!\times\!\mathbb{Z}_8$ $\mathbb{F}_2$ & Dual-4 & $34$ & $20{,}467.5$ & $4.07$ & $1.39\!\times\!10^{-2}$ & $1/1/2$ & $8.36\!\times\!10^{-4}$ & $12.46$ & $3.061$ \\
+$2T\!\times\!\mathbb{Z}_8$ $\mathbb{F}_3$ & Single & $60$ & $15{,}092.0$ & $5.52$ & $1.04\!\times\!10^{-2}$ & $2/2/4$ & $1.06\!\times\!10^{-3}$ & $15.60$ & $2.826$ \\
+$2T\!\times\!\mathbb{Z}_8$ $\mathbb{F}_3$ & Dual-4 & $32$ & $19{,}003.7$ & $4.39$ & $1.30\!\times\!10^{-2}$ & $6/6/12$ & $3.21\!\times\!10^{-3}$ & $5.14$ & $1.171$ \\
+4D SS384 & Single & $115$ & $23{,}173.1$ & $43.15$ & $1.58\!\times\!10^{-2}$ & $12/19/30$ & $4.38\!\times\!10^{-3}$ & $1.53$ & $0.035$ \\
+4D SS384 & Dual-4 & $60$ & $29{,}548.1$ & $33.84$ & $2.00\!\times\!10^{-2}$ & $16/26/41$ & $6.10\!\times\!10^{-3}$ & $1.10$ & $0.032$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two sharp engineering conclusions stand out from Table~\ref{tab:hb-aod-shootout} and the left panel of Figure~\ref{fig:dualaod-rs1-bounds}. First, charging honest adiabatic stop-and-go timing exposes a real Dual-AOD hardware trade-off: at $f_{\mathrm{trap}} = 50\text{ kHz}$, four minimum-jerk segments per Dual-AOD slot take longer than two sequential one-segment straight Single-AOD batches, so collision-free stop-and-go Dual-AOD runs at $0.78\times$ to $0.97\times$ Single-AOD wall-clock speed and increases $p_{\mathrm{trans}}$ by $4.4\%$ to $27.0\%$. Turning the $2\times$ slot reduction into a net wall-clock speedup requires corner-blended continuous two-dimensional RF chirps, higher trap frequencies ($f_{\mathrm{trap}} \gg 50\text{ kHz}$), or pairing only straight-line collision-free batches. Second, the head-to-head comparison is genuinely split: IBM $[[288, 12, 18]]_2$ wins decisively on physical logical clock ($2.15\times$ faster Single-AOD, $2.65\times$ faster Dual-AOD), encoding rate ($2.00\times$), and atom count ($576$ versus $768$), hitting $0/300$ Dual-AOD failures, whereas $2T \times \mathbb{Z}_8$ over $\mathbb{F}_2$ achieves the lowest Single-AOD Regime~$3$ error rate ($1/300$, $p_1 = 4.17 \times 10^{-4}$, $4.813\text{ s/atom}$ versus $7/300$ and $0.949\text{ s/atom}$ for Single-AOD BB288) and carries Tanner girth $8$ versus $6$. At $300$ shots, Regime~$3$ Dual-AOD intervals for BB288 ($[0, 1.06 \times 10^{-3}]$) and $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ ($[2.29 \times 10^{-4}, 3.03 \times 10^{-3}]$) overlap.
+
+\subsection{Orbifold Phenomenology}
+\label{subsec:orbifold-phenomenology}
+
+We next audit bare non-custodial $\mathrm{SU}(2)_L \times \mathrm{U}(1)_Y$ versus custodial $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ ($P_{LR}$) warped $\mathrm{SU}(5)$ with exact $\mathbb{Z}_3^B$ baryon parity from the $L_5 = 34$ hyperbolic shell scale $M_{\mathrm{KK}} = 3.4595\text{ TeV}$ ($k\pi r_c = 32.7224$, $k / M_{\mathrm{Pl,red}} = 0.231$, $\Lambda_{\mathrm{UV}} = M_5 = 2.656\,k$) up to $25.0\text{ TeV}$. Exact closed-form $\mathrm{AdS}_5$ Neumann Green's function integrals are cross-checked against composite $16$-point Gauss--Legendre quadrature ($6.55 \times 10^{-14}$ max relative error on $Z \to b_L \bar{b}_L$) and genuine two-dimensional nested tensor-product Gauss--Legendre integration split along the diagonal $u = v$ in smooth log coordinates ($2.83 \times 10^{-15}$ max relative error on the kaon matrix integral $R_4$). Standard Model matching inputs in $|\ImPart C_4^K|$ are held fixed at their $3.5\text{ TeV}$ running values ($\alpha_s = 0.0802$, $m_d = 2.2\text{ MeV}$, $m_s = 45\text{ MeV}$, UTfit bound $3.906 \times 10^{-11}\text{ TeV}^{-2}$~\cite{bona2008}), making the $10$--$25\text{ TeV}$ scan points conservative by roughly $15\%$ to $25\%$ relative to full scale-dependent RG matching.
+
+Table~\ref{tab:hb-rs1-scan} and the right panel of Figure~\ref{fig:dualaod-rs1-bounds} present the quantitative exclusions. At the benchmark $M_{\mathrm{KK}} = 3.46\text{ TeV}$ ($m_{g^{(1)}} = 8.49\text{ TeV}$), both custodial $S_{\mathrm{tree}} = 0.0309$ (minimum $M_{\mathrm{KK}} = 1.70\text{ TeV}$) and LHC Run-2/Run-3 KK-gluon bounds ($m_{g^{(1)}} \ge 5.5\text{ TeV}$, minimum $2.24\text{ TeV}$) pass cleanly. However, bare non-custodial electroweak precision is strongly falsified ($T_{\mathrm{bare}} = 0.329$, $\Delta\chi^2 = 119.1$, minimum $M_{\mathrm{KK}} = 5.84\text{ TeV}$), bare $Z \to b_L \bar{b}_L$ at $c_{Q_3} = 0$ fails ($-3.69 \times 10^{-3}$, minimum $4.19\text{ TeV}$, resolved by $P_{LR}$ custodial protection), strict tree-level custodial $T = 0$ sits in mild tension ($\Delta\chi^2 = 9.77$, minimum $5.62\text{ TeV}$, eased to $1.23$ by a $+0.05$ one-loop $\Delta T$), and minimal anarchic kaon $\varepsilon_K$ at $Y_* = 3$ exceeds the UTfit bound by $4.51\times$ ($40.63\times$ at $Y_* = 1$, $556.8\times$ for bare unaligned split-$10$ profiles). Simultaneous custodial electroweak precision, LHC, and anarchic $\varepsilon_K$ ($Y_* = 3$) clearance requires $M_{\mathrm{KK}} \ge 7.27\text{ TeV}$ ($m_{g^{(1)}} \ge 17.83\text{ TeV}$, or $\ge 4.51\times$ flavor alignment at $3.46\text{ TeV}$). Meanwhile, while the five-dimensional $\mathrm{SU}(5)$ gauge loop factor $5 g_5^2 k / (24\pi^3) = 0.0780$ stays perturbative ($\Lambda_{\mathrm{NDA}} = 12.82\,k > M_5 = 2.656\,k$, with $N_{\mathrm{KK}}^{\mathrm{NDA}} = 4.08$), raising $Y_* = 3$ pushes the Yukawa sector right against its five-dimensional NDA ceiling $Y_*^{\max} \sim 4\pi / \sqrt{N_c N_{\mathrm{KK}}} \approx 3.6$--$4.4$.
+
+Finally, exact $\mathbb{Z}_3^B$ ($3B \bmod 9$) combined with $\mathrm{SU}(3)_c$ color triality renders the lightest $(-, +)$ exotic (LZP) strictly stable. Solving exact Bessel roots $J_{c - 1/2}(x) = 0$ at $M_{\mathrm{KK}} = 3.46\text{ TeV}$ places the lightest $(-, +)$ state in the $10_u$ multiplet ($c_3 = 5/24$, $3B \equiv 8 \pmod 9$, $x_1 = 1.9369$) at $m_{\mathrm{LZP}} = 6.70\text{ TeV}$ (above $10_Q$ at $7.18\text{ TeV}$, $10_e$ at $8.32\text{ TeV}$, and $\bar{5}_d / \bar{5}_L$ at $8.76\text{ TeV}$). Because $(Q', e^{c'})$ are colored and electrically charged, charged massive particle (CHAMP) limits require either low reheating temperature $T_{\mathrm{RH}} \le 223\text{ GeV}$ or brane-localized kinetic/mass shifts pulling the color-singlet neutral state $\nu_L' \in \bar{5}_d$ below $10_u$.
+
+\begin{table}[tb]
+\centering
+\caption{Quantitative RS1 $\mathbb{Z}_3^B$ bulk-split $\mathrm{SU}(5)$ electroweak, bare $Z \to b_L \bar{b}_L$ ($c_{Q_3} = 0$), kaon $\varepsilon_K$, and lightest exotic mass scan across $M_{\mathrm{KK}} = 3.46$--$25.0\text{ TeV}$~\cite{pollard2026repo}.}
+\label{tab:hb-rs1-scan}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}ccccccccccc@{}}
+\toprule
+$M_{\mathrm{KK}}$ & $m_{g^{(1)}}$ & $S_{\mathrm{tree}}$ & $T_{\mathrm{bare}}$ & Bare $\Delta\chi^2$ & $T\!=\!0$ & $+0.05$ & $\delta g_{b_L}/g_{b_L}$ & $\varepsilon_K$ ($Y_*\!=\!3$) & $\varepsilon_K$ ($Y_*\!=\!1$) & $m_{\mathrm{LZP}}$ \\
+\midrule
+$3.46$ & $8.49$ & $0.0309$ & $0.329$ & $119.1$ & $9.77$ & $1.23$ & $-3.69\!\times\!10^{-3}$ & $4.51\times$ & $40.63\times$ & $6.70$ \\
+$5.00$ & $12.27$ & $0.0148$ & $0.155$ & $16.8$ & $6.53$ & $0.29$ & $-1.75\!\times\!10^{-3}$ & $2.14\times$ & $19.23\times$ & $9.68$ \\
+$7.50$ & $18.41$ & $0.0066$ & $0.068$ & $0.5$ & $5.15$ & $0.07$ & $-7.67\!\times\!10^{-4}$ & $0.94\times$ & $8.44\times$ & $14.53$ \\
+$10.00$ & $24.54$ & $0.0037$ & $0.038$ & $0.3$ & $4.70$ & $0.04$ & $-4.27\!\times\!10^{-4}$ & $0.52\times$ & $4.70\times$ & $19.37$ \\
+$12.00$ & $29.45$ & $0.0026$ & $0.026$ & $1.0$ & $4.54$ & $0.03$ & $-2.95\!\times\!10^{-4}$ & $0.36\times$ & $3.25\times$ & $23.24$ \\
+$15.00$ & $36.81$ & $0.0016$ & $0.017$ & $1.9$ & $4.40$ & $0.03$ & $-1.87\!\times\!10^{-4}$ & $0.23\times$ & $2.06\times$ & $29.05$ \\
+$20.00$ & $49.08$ & $0.0009$ & $0.009$ & $2.8$ & $4.30$ & $0.03$ & $-1.04\!\times\!10^{-4}$ & $0.13\times$ & $1.15\times$ & $38.74$ \\
+$25.00$ & $61.35$ & $0.0006$ & $0.006$ & $3.3$ & $4.25$ & $0.03$ & $-6.63\!\times\!10^{-5}$ & $0.08\times$ & $0.73\times$ & $48.42$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=0.95\textwidth]{figure/fig4-dualaod-rs1-bounds.pdf}
+\caption{Left: Regime~$3$ ($300$-shot) physical logical clock versus logical error per cycle comparing Single-AOD (filled circles) and collision-free $4$-segment Separated-Lane Dual-AOD (open squares/triangle) across all five codes. Right: Normalized RS1 $\mathbb{Z}_3^B$ $\mathrm{SU}(5)$ exclusion ratios across $M_{\mathrm{KK}} \in [3.46, 25.0]\text{ TeV}$, marking the $L_5 = 34$ shell ($3.46\text{ TeV}$) and simultaneous custodial plus anarchic $Y_* = 3$ clearance ($7.27\text{ TeV}$)~\cite{pollard2026repo}.}
+\label{fig:dualaod-rs1-bounds}
+\end{figure}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Custodial Cancellation and Phenomenology Boundary]
+\label{thm:dabfp-rs1-and-scope}
+In warped $\mathrm{SO}(5) \times \mathrm{U}(1)_X$ gauge theory, exact custodial matching $g_{\mathrm{IR},L} = g_{\mathrm{IR},R}$ yields $T_{\mathrm{RS1}} = 0$, and $P_{LR}$ assignment $T_L^3(b_L) = T_R^3(b_L)$ with $T_L^3(H) + T_R^3(H) = 0$ yields $\delta g_{b_L} = 0$, contrasted against bare shifts $T_{\mathrm{bare}} > 0$ and $\delta g_{b_L}^{\mathrm{bare}} < 0$. Simultaneous clearance of $S_{\mathrm{RS1}} \propto M_{\mathrm{KK}}^{-2}$ and $|\ImPart C_4^K| \propto M_{\mathrm{KK}}^{-2}$ is equivalent to $M_{\mathrm{KK}}^2 \ge \max(M_S^2, M_K^2)$, while exact $\mathbb{Z}_3^B$ and $\mathrm{SU}(3)_c$ color triality ($3B \bmod 3 \in \{0, 1, 2\}$) forbid both proton and lightest-exotic decay. Conversely, finite-length ($n \le 384$) Dual-AOD benchmarks do not establish asymptotic $n \to \infty$ fault-tolerance thresholds, and any fixed positive $M_{\mathrm{KK}}$ with $S_{\mathrm{RS1}} > 0$ admits both flavor-aligned and anarchic ultraviolet completions yielding opposite $\varepsilon_K$ verdicts, as formalized in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Direct algebraic cancellation establishes $T_{\mathrm{RS1}} = 0$ and $\delta g_{b_L} = 0$ under the custodial and $P_{LR}$ equalities alongside strict positivity of the bare shifts. Monotonicity of $M_{\mathrm{KK}}^{-2}$ yields the simultaneous threshold equivalence, modular arithmetic over $\mathbb{Z}_9$ and $\mathbb{Z}_3$ establishes proton and LZP stability, and explicit constructive witnesses at fixed $M_{\mathrm{KK}}$ separate aligned from anarchic $\varepsilon_K$ verdicts in Lean~4~\cite{pollard2026repo}.
+\end{proof}

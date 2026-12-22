@@ -1,0 +1,285 @@
+\section{Zero-Momentum Correlators}
+\label{sec:zero-momentum}
+
+Bounding a single-plaquette point-to-point correlator does not isolate the lowest scalar glueball mass because local operators sum over all spatial momenta and contract even in free massless gauge theory. Extracting a physical $0^{++}$ channel requires projecting onto zero spatial momentum across an entire time slice while respecting the exact reflection symmetries of the four-dimensional $D_4$ lattice~\cite{wilson1974,celmaster1982}. On the same geometry, admissible Neuberger overlap fermions~\cite{ginsparg1982,neuberger1998,hernandez1999,luscher1999} exposed a complementary puzzle: smooth Landau-fixed $D_4$ ensembles suppressed Standard Model $16_L$ chiral phase dispersion relative to hypercubic $\mathbb{Z}^4$, yet weak-flux L\"uscher gauge-variation curvature exhibited a $21\times$ to $25.7\times$ penalty at small torus volume $V_{\mathrm{lat}} = 32$~\cite{pollard2026int}.
+
+Resolving both questions separates genuine geometric control on $D_4$ from finite-volume and rough-orbit boundaries. On the strictly simple $2$-cycle-free torus $D_4\,[8, 4, 4, 4]$, site-hyperplane reflection positivity ($H_0$) and a vertex-disjoint spatial perfect matching certify coupled zero-momentum $0^{++}$ Hankel semidefinite brackets across the $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ crossover alongside live Monte Carlo containment and exact rational $LDL^T$ dual certificates. Lifting admissible overlap fermions to the minimal strictly simple $2$-cycle-free quotients $D_4/(3D_4)$ and $\mathbb{Z}^4/(3\mathbb{Z}^4)$ at $V_{\mathrm{lat}} = 81$ collapses the weak-flux L\"uscher curvature penalty to $O(1)$ parity once plaquette areas are matched, while confirming that unconstrained rough Haar orbits remain penalized on $D_4$.
+
+\subsection{Time-Slice Bootstrap}
+\label{subsec:time-slice-bootstrap}
+
+Consider the four-dimensional checkerboard lattice $D_4$ on the periodic torus $[8, 4, 4, 4]$ with $256$ sites, $8{,}192$ equilateral triangular plaquettes, $0$ self-loops, and $0$ $2$-cycle collisions. Each integer constant-time site hyperplane $T_t = \{x \in D_4 : x_0 = t\}$ ($t \in \mathbb{Z}$) holds $V_3 = 32$ sites and $N_{\mathrm{sp}} = 256$ purely spatial triangles. Because no $D_4$ nearest-neighbor root vector changes $x_0$ by more than $\pm 1$, exactly $0$ triangles straddle $x_0 = 0$ or $x_0 = T/2 = 4$. Writing the trace plaquette and zero-momentum time-slice correlator as
+\begin{equation}
+\label{eq:zm-operator}
+W_P \;=\; \frac{1}{N_c}\RePart\Tr U_P,
+\qquad
+\Phi_{0^{++}}(t) \;=\; \frac{1}{\sqrt{N_{\mathrm{sp}}}} \sum_{P \in T_t} \bigl(W_P - u_P\bigr),
+\qquad
+G_{0^{++}}(\tau) \;=\; \bigl\langle \Phi_{0^{++}}(0)\, \Phi_{0^{++}}(\tau) \bigr\rangle,
+\end{equation}
+with $u_P = \langle W_P \rangle$ and normalized slice moments $g_\tau = G_{0^{++}}(\tau) / N_{\mathrm{sp}}$, yields the $3 \times 3$ site-reflection Hankel matrix $H^{(0)}$ and $2 \times 2$ shifted Hankel matrix $H^{(1)}$,
+\begin{equation}
+\label{eq:zm-hankel-defs}
+H^{(0)}_{ij} \;=\; G_{0^{++}}(i + j) \quad (0 \le i, j \le 2),
+\qquad
+H^{(1)}_{ij} \;=\; G_{0^{++}}(i + j + 1) \quad (0 \le i, j \le 1).
+\end{equation}
+Exact site-hyperplane reflection $x_0 \mapsto -x_0$ guarantees $H^{(0)} \succeq 0$ rigorously~\cite{osterwalder1978}. Because transfer-matrix positivity $T \succeq 0$ ($H^{(1)} \succeq 0$) is not proved for triangular $D_4$ Wilson actions, $H^{(1)}$ is omitted from the semidefinite relaxation and audited empirically on live Monte Carlo ensembles.
+
+To upper-bound the one-step and two-step contraction ratios $r_\tau = G_{0^{++}}(\tau) / G_{0^{++}}(0)$ strictly below unity (equivalently lower-bounding the contraction gap $1 - r_\tau$) without unproved assumptions, we select the parallel spatial link matching inside $T_0$,
+\begin{equation}
+\label{eq:zm-matching}
+I_0 \;=\; \bigl\{(x,\, x + (0, 1, 1, 0)) : x \in T_0,\; x_1 \text{ even}\bigr\}.
+\end{equation}
+Exhaustive enumeration verifies that $I_0$ is an exact vertex-disjoint perfect matching of $T_0$ containing $|I_0| = 16$ links with $0$ shared vertices and $0$ shared four-dimensional triangles, giving packing density $\rho_I = |I_0| / N_{\mathrm{sp}} = 1/16$. Every link $\ell \in I_0$ belongs to $4$ spatial triangles whose combined staple $\Sigma_{\mathrm{sp}}$ obeys the exact $W(F_4)$-invariant Gram identity
+\begin{equation}
+\label{eq:zm-staple-gram}
+\mathbb{E}\!\left[\frac{1}{N_c}\Tr\bigl(\Sigma_{\mathrm{sp}}^\dagger \Sigma_{\mathrm{sp}}\bigr)\right]
+\;=\; 4 + 4\,w_{4a} + 4\,w_{4b} + 4\,w_{4r}
+\;=\; 16\,s_{\mathrm{sp}},
+\end{equation}
+where $w_{4a}, w_{4b}, w_{4r}$ are the three length-$4$ $D_4$ loop classes in the Makeenko--Migdal Schwinger--Dyson equations~\cite{makeenko1979,anderson2017,kazakov2022}. Conditioning on all links outside $I_0$ decouples the $16$ links completely because they share no triangles in the Wilson action. Applying the law of total variance across $I_0$ yields a volume-independent conditional-variance floor $v_{0^{++}}(\beta)$ constraining $G_{0^{++}}(1)$ and $G_{0^{++}}(2)$ through the $2 \times 2$ Schur blocks
+\begin{equation}
+\label{eq:zm-schur}
+\begin{pmatrix}
+G_{0^{++}}(0) & G_{0^{++}}(\tau) \\
+G_{0^{++}}(\tau) & G_{0^{++}}(0) - v_{0^{++}}(\beta)
+\end{pmatrix} \;\succeq\; 0,
+\qquad
+\tau \in \{1, 2\},
+\end{equation}
+with $\mathrm{SU}(2)$ single-link Tur\'an Bessel variance and $\mathrm{SU}(3)$ Haar and Lie-algebra Casimir floors
+\begin{equation}
+\label{eq:zm-su3-floor}
+v_{0^{++}}^{\mathrm{SU}(2)}(\beta) \;\ge\; \Var_{\parallel}(8\beta)\,s_{\mathrm{sp}},
+\qquad
+v_{0^{++}}^{\mathrm{SU}(3)}(\beta) \;\ge\; \max\!\left(
+\frac{1}{18} e^{-16\beta} u_{\mathrm{lo}}^2,\;
+\frac{u_{\mathrm{lo}}^2}{36\bigl(\beta^2 + \tfrac{4}{3}\beta\bigr)^2}
+\right).
+\end{equation}
+Combined with the finite-slice Cauchy--Schwarz envelope $G_{0^{++}}(0) \le N_{\mathrm{sp}}\,C_0^{\mathrm{hi}}$ (equivalently $g_0 \le C_0^{\mathrm{hi}}$ with per-slice variance floor $v_g = v_{0^{++}} / N_{\mathrm{sp}}$), the coupled $27$-variable $\mathrm{SU}(2)$ and $18$-variable $\mathrm{SU}(3)$ semidefinite programs enforce the finite-slice contraction
+\begin{equation}
+\label{eq:zm-r-bound}
+r_\tau \;\le\; 1 - \frac{v_{0^{++}}(\beta)}{2 N_{\mathrm{sp}} C_0^{\mathrm{hi}}} \;<\; 1,
+\qquad \tau \in \{1, 2\}.
+\end{equation}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Zero-Momentum Hankel Positivity and Matching Contraction]
+\label{thm:zmglo-hankel}
+On $D_4\,[8, 4, 4, 4]$, exactly $0$ equilateral triangles straddle any integer constant-time site hyperplane $x_0 = t \in \mathbb{Z}$, so the $3 \times 3$ zero-momentum Hankel matrix $H^{(0)}$ of~\eqref{eq:zm-hankel-defs} is positive semidefinite. For any strictly positive reflection-positive correlator $\{c_t\}_{t=0}^4$ satisfying both $H^{(0)} \succeq 0$ and shifted $H^{(1)} \succeq 0$, the effective mass $m_{\mathrm{eff}}(t) = \ln(c_t / c_{t+1})$ is monotone non-increasing,
+\begin{equation}
+\label{eq:zm-meff-monotone}
+m_{\mathrm{eff}}(3) \;\le\; m_{\mathrm{eff}}(2) \;\le\; m_{\mathrm{eff}}(1) \;\le\; m_{\mathrm{eff}}(0).
+\end{equation}
+Independently of $H^{(1)}$, for normalized slice moments $g_\tau = G_{0^{++}}(\tau) / N_{\mathrm{sp}}$ coupling the $1 \times 1$ bound $g_0 \le c_0^{\mathrm{hi}}$, the $3 \times 3$ $H^{(0)} \succeq 0$ block, and the matching Schur blocks~\eqref{eq:zm-schur} with $v_g = v_{0^{++}} / N_{\mathrm{sp}}$, explicit rational $LDL^T$ dual certificates verified inside the Lean~4 kernel certify the $\mathrm{SU}(2)$ bounds
+\begin{equation}
+\label{eq:zm-lean-certs}
+g_\tau \;\le\; r_{\mathrm{cert}}\,g_0 \quad (\tau \in \{1, 2\}),
+\qquad
+r_{\mathrm{cert}} \;=\;
+\begin{cases}
+99991 / 10^5 & (\beta = 1/2,\; c_0^{\mathrm{hi}} = \frac{401}{10^3},\; v_g = \frac{73}{10^6}), \\
+9999963 / 10^7 & (\beta = 1,\; c_0^{\mathrm{hi}} = \frac{492}{10^3},\; v_g = \frac{37}{10^7}), \\
+999995 / 10^6 & (\beta = 2,\; c_0^{\mathrm{hi}} = \frac{600}{10^3},\; v_g = \frac{61}{10^7}),
+\end{cases}
+\end{equation}
+as formalized without custom axioms in~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+Because every $D_4$ root vector has integer coordinates summing to an even integer with maximum component magnitude $1$, no triangle vertex triple can lie strictly on opposite sides of $x_0 = t \in \mathbb{Z}$, establishing $H^{(0)} \succeq 0$. Under both $H^{(0)} \succeq 0$ and $H^{(1)} \succeq 0$, the principal $2 \times 2$ minors give $c_t c_{t+2} \ge c_{t+1}^2$ ($t \in \{0, 1, 2\}$), yielding~\eqref{eq:zm-meff-monotone}. Weak semidefinite duality over the explicit rational $LDL^T$ dual factorizations checked inside Lean~4 proves~\eqref{eq:zm-lean-certs} for each certified $\mathrm{SU}(2)$ input pair $(c_0^{\mathrm{hi}}, v_g)$~\cite{pollard2026repo}.
+\end{proof}
+
+We cross-check both semidefinite relaxations against deterministic heat-bath Monte Carlo on $D_4\,[8, 4, 4, 4]$ using fixed-seed SplitMix64 streams across eight couplings $\beta \in [0.5, 6.0]$ ($400$ measurements per branch for $\mathrm{SU}(2)$, $180$ for $\mathrm{SU}(3)$, $10$-block leave-one-out jackknife errors). Both raw and strictly intra-slice spatially APE-smeared channels ($\alpha_{\mathrm{APE}} = 0.50$, $3$ steps, leaving all temporal links untouched to preserve exact $H_0$ reflection positivity) are measured. Tables~\ref{tab:zm-su2} and~\ref{tab:zm-su3} summarize the sweep. All $8/8$ couplings for both gauge groups achieve $100\%$ Monte Carlo containment inside the certified SDP brackets, all $32/32$ live $3 \times 3$ $H^{(0)}$ Hankel matrices remain positive semidefinite within $3$ jackknife standard errors, and $m_{\mathrm{eff}}(\tau)$ is monotone wherever resolved above statistical noise.
+
+\begin{table}[tb]
+\centering
+\caption{Coupled $27$-variable $\mathrm{SU}(2)$ zero-momentum $0^{++}$ Hankel SDP bounds ($N_{\mathrm{sp}} = 256$) versus live $D_4\,[8, 4, 4, 4]$ Monte Carlo~\cite{pollard2026repo}. ``Noise'' marks $G_{0^{++}}(\tau) \le 0$ or $G_{0^{++}}(\tau+1) \le 0$; $\beta = 1.0$ omits jackknife SE because a leave-one-out block crosses zero.}
+\label{tab:zm-su2}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$\beta$ & SDP $u_P$ & MC $u_P$ & $C_0^{\mathrm{hi}}$ & $v_{0^{++}}$ & SDP $r_{0^{++}}$ & Raw $G(0)$ & Smeared $m_{\mathrm{eff}}(0)$ & Sm.\ Broken $\lambda_{\min}$ \\
+\midrule
+$0.5$ & $[0.0619, 1.0000]$ & $0.1295 \pm 0.0003$ & $0.4008$ & $1.871 \times 10^{-2}$ & $0.9999088$ & $0.2623 \pm 0.0030$ & noise & $-1.13 \times 10^{-1}$ \\
+$1.0$ & $[0.0846, 0.8209]$ & $0.2980 \pm 0.0004$ & $0.4914$ & $9.481 \times 10^{-4}$ & $0.9999962$ & $0.2640 \pm 0.0038$ & $5.381$ & $-9.72 \times 10^{-2}$ \\
+$1.5$ & $[0.1045, 0.8784]$ & $0.5965 \pm 0.0004$ & $0.5538$ & $2.476 \times 10^{-3}$ & $0.9999913$ & $0.1648 \pm 0.0028$ & $2.419 \pm 0.171$ & $-1.29 \times 10^{-2}$ \\
+$2.0$ & $[0.2015, 0.9080]$ & $0.7167 \pm 0.0003$ & $0.5996$ & $1.586 \times 10^{-3}$ & $0.9999948$ & $0.0803 \pm 0.0019$ & $2.574 \pm 0.128$ & $-2.58 \times 10^{-3}$ \\
+$3.0$ & $[0.3826, 0.9383]$ & $0.8186 \pm 0.0001$ & $0.6407$ & $9.161 \times 10^{-4}$ & $0.9999972$ & $0.0344 \pm 0.0005$ & $2.966 \pm 0.337$ & $-6.18 \times 10^{-4}$ \\
+$4.0$ & $[0.4926, 0.9536]$ & $0.8661 \pm 0.0001$ & $0.6124$ & $6.224 \times 10^{-4}$ & $0.9999980$ & $0.0191 \pm 0.0002$ & $2.945 \pm 0.146$ & $-2.65 \times 10^{-4}$ \\
+$5.0$ & $[0.5669, 0.9628]$ & $0.8938 \pm 0.0001$ & $0.5701$ & $4.543 \times 10^{-4}$ & $0.9999984$ & $0.0123 \pm 0.0002$ & $2.903 \pm 0.186$ & $-1.53 \times 10^{-4}$ \\
+$6.0$ & $[0.6206, 0.9689]$ & $0.9120 \pm 0.0001$ & $0.5286$ & $3.470 \times 10^{-4}$ & $0.9999987$ & $0.0083 \pm 0.0002$ & $2.832 \pm 0.180$ & $-9.76 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Coupled $18$-variable $\mathrm{SU}(3)$ zero-momentum $0^{++}$ Hankel SDP bounds ($N_{\mathrm{sp}} = 256$) versus live $D_4\,[8, 4, 4, 4]$ Monte Carlo~\cite{pollard2026repo}. Compact summary rows omit jackknife SEs on $m_{\mathrm{eff}}(0)$, which are recorded in full in the companion verification dataset.}
+\label{tab:zm-su3}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$\beta$ & SDP $u_P$ & MC $u_P$ & $C_0^{\mathrm{hi}}$ & $v_{0^{++}}$ & Exact $r_{0^{++}}$ & Raw $G(0)$ & Smeared $m_{\mathrm{eff}}(0)$ & Sm.\ Broken $\lambda_{\min}$ \\
+\midrule
+$0.5$ & $[0.0015, 0.5178]$ & $0.0291 \pm 0.0001$ & $0.6914$ & $7.37 \times 10^{-8}$ & $0.99999999979$ & $0.0606$ & $4.904$ & $-9.20 \times 10^{-2}$ \\
+$1.0$ & $[0.0031, 0.7042]$ & $0.0612 \pm 0.0001$ & $0.6945$ & $4.84 \times 10^{-8}$ & $0.99999999986$ & $0.0623$ & $3.731$ & $-8.44 \times 10^{-2}$ \\
+$1.5$ & $[0.0047, 0.7885]$ & $0.0968 \pm 0.0002$ & $0.6945$ & $3.46 \times 10^{-8}$ & $0.99999999990$ & $0.0698$ & noise & $-8.69 \times 10^{-2}$ \\
+$2.0$ & $[0.0065, 0.8374]$ & $0.1384 \pm 0.0001$ & $0.6945$ & $2.62 \times 10^{-8}$ & $0.99999999993$ & $0.0782$ & noise & $-8.17 \times 10^{-2}$ \\
+$3.0$ & $[0.0101, 1.0000]$ & $0.2630 \pm 0.0005$ & $0.6945$ & $1.69 \times 10^{-8}$ & $0.99999999995$ & $0.1049$ & $3.308$ & $-7.58 \times 10^{-2}$ \\
+$4.0$ & $[0.0140, 0.9136]$ & $0.5896 \pm 0.0004$ & $0.6945$ & $1.19 \times 10^{-8}$ & $0.99999999997$ & $0.0606$ & $2.563$ & $-4.19 \times 10^{-3}$ \\
+$5.0$ & $[0.1304, 0.9454]$ & $0.6907 \pm 0.0002$ & $0.6945$ & $4.71 \times 10^{-7}$ & $0.99999999867$ & $0.0376$ & $3.366$ & $-1.28 \times 10^{-3}$ \\
+$6.0$ & $[0.2235, 0.9887]$ & $0.7493 \pm 0.0002$ & $0.6912$ & $7.17 \times 10^{-7}$ & $0.99999999798$ & $0.0249$ & $3.130$ & $-5.93 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across the three anchor couplings $\beta \in \{0.5, 1.0, 2.0\}$, all $15/15$ exported rational $LDL^T$ dual certificates containing the active $3 \times 3$ $H^{(0)}$ Hankel block pass bit-exact arbitrary-precision integer re-verification (minimum pivot $1.00 \times 10^{-7}$): direct $27$-variable $\mathrm{SU}(2)$ certificates yield $r_1, r_2 \le 9999025/10^7$, $9999859/10^7$, and $9999956/10^7$, while $\mathrm{SU}(3)$ floors $\{73733, 48407, 26237\} \times 10^{-12}$ certify $r_1 < 1$. Paired solver-feasibility and physical-assumption negative controls confirm non-vacuity: forcing $g_2 \le -1/20$ against $H^{(0)} \succeq 0$ fails with primal residual $0.012195$, forcing $g_1 \ge g_0 + 1/20$ against the matching Schur block fails with residual $0.012198$, shifting live Monte Carlo by one slice via $G_{\mathrm{bad}}(\tau) = G(|\tau - 1|)$ breaks $H^{(0)} \succeq 0$ by more than $50\%$ of each channel's own $G(0)$ (both raw and smeared) at every coupling, and staggering by $(-1)^t \Phi_{0^{++}}(t)$ flips $H^{(1)}$ strictly negative while preserving $H^{(0)} \succeq 0$. Because $N_{\mathrm{sp}} = 8 V_3$ sits in the denominator of~\eqref{eq:zm-r-bound}, the certified zero-momentum contraction stays strictly below $1$ at every finite volume yet approaches $1$ as $V_3 \to \infty$.
+
+\subsection{Simple-Quotient Overlap}
+\label{subsec:simple-quotient-overlap}
+
+The companion chiral puzzle arises from comparing Landau-fixed admissible $\mathrm{U}(1)_Y$ Neuberger overlap fermions on $D_4$ against hypercubic $\mathbb{Z}^4$. On small tori with any side length $L = 2$, opposite lattice displacements $+v$ and $-v$ land on the same neighbor site, creating parallel-edge $2$-cycle collisions that wrap the overlap kernel across the finite volume. Table~\ref{tab:zm-quotients} audits the exact graph geometry of five periodic quotients, contrasting $2$-cycle-contaminated volumes $V_{\mathrm{lat}} \in \{16, 32\}$ against the minimal strictly simple $2$-cycle-free isotropic quotients $D_4/(3D_4)$ and $\mathbb{Z}^4/(3\mathbb{Z}^4)$ at $V_{\mathrm{lat}} = 81$.
+
+\begin{table}[tb]
+\centering
+\caption{Combinatorial graph audit of periodic $D_4$ and $\mathbb{Z}^4$ quotients verified independently in the solver and in Lean~4~\cite{pollard2026repo}.}
+\label{tab:zm-quotients}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Lattice / Quotient & Sites $V_{\mathrm{lat}}$ & Degree & Distinct Neighbors & Self-Loops & $2$-Cycles & Shortest Cycle & Plaquettes \\
+\midrule
+$D_4\,[8, 4, 4, 4]$ (MC) & $256$ & $24$ & $24$ & $0$ & $0$ & $3$ & $8{,}192$ \\
+$D_4 / (2 D_4)$ & $16$ & $24$ & $12$ & $0$ & $192$ & $2$ & $512$ \\
+$D_4\,[4, 4, 2, 2]$ & $32$ & $24$ & $13$ & $0$ & $352$ & $2$ & $1{,}024$ \\
+$\mathbb{Z}^4\,[4, 2, 2, 2]$ & $32$ & $8$ & $5$ & $0$ & $96$ & $2$ & $192$ \\
+$D_4 / (3 D_4)$ & $81$ & $24$ & $24$ & $0$ & $0$ & $3$ & $2{,}592$ \\
+$\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ & $81$ & $8$ & $8$ & $0$ & $0$ & $3$ & $486$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Strictly Simple Quotients and Hypercharge Cancellation]
+\label{thm:zmglo-simple-quotient}
+The isotropic linear-period-$3$ (index-$81$) quotients $D_4/(3 D_4)$ and $\mathbb{Z}^4/(3 \mathbb{Z}^4)$ contain exactly $0$ self-loops and $0$ $2$-cycles, preserving all $24$ distinct nearest neighbors per site on $D_4$ and all $8$ on $\mathbb{Z}^4$. By contrast, the linear-period-$2$ (index-$16$) quotients $D_4/(2 D_4)$ and $\mathbb{Z}^4/(2 \mathbb{Z}^4)$ necessarily exhibit $2$-cycle collisions because every generator $v$ satisfies $2 v \in 2 L$, identifying $+v$ with $-v$. Over one Standard Model generation $16_L$ with integer hypercharges $6Y$, both anomaly sums vanish,
+\begin{equation}
+\label{eq:zm-sm16-anomaly}
+\sum_{f \in 16_L} (6Y_f) \;=\; 0,
+\qquad
+\sum_{f \in 16_L} (6Y_f)^3 \;=\; 0,
+\end{equation}
+contrasted against the anomalous $14_L$ control $(-6, -216)$. For Wilson parameters $r = 1$ and $m_0 = 1$ (free-field spectral gap $\lambda_0 = 1$), $D_4$ plaquette admissibility $\|1 - U_P\| < \varepsilon_{\mathrm{adm}}$ maintains a strictly positive Hermitian Wilson spectral gap whenever
+\begin{equation}
+\label{eq:zm-hjl-const}
+\varepsilon_{\mathrm{adm}} \;<\; K_{\mathrm{HJL}}^{-1} \;\approx\; 0.04583,
+\qquad
+K_{\mathrm{HJL}} \;=\; \frac{28}{3}\sqrt{2} + \frac{8}{3}\sqrt{3} + 4 \;\approx\; 21.818,
+\end{equation}
+as formalized without custom axioms in Lean~4~\cite{pollard2026repo}.
+\end{theorem}
+
+\begin{proof}
+For any distinct nearest-neighbor vectors $r, s \in D_4$ (or $\mathbb{Z}^4$), every coordinate difference $(r - s)_\mu$ lies in $\{-2, -1, 0, 1, 2\}$, which contains no nonzero multiples of $3$, so $r - s \notin 3 L$ and neither self-loops nor $2$-cycles occur in $L / (3 L)$. Conversely, $2 v \in 2 L$ identifies $+v \equiv -v$ in $L / (2 L)$. Exhaustive Lean~4 verification confirms all quotient counts, direct summation verifies~\eqref{eq:zm-sm16-anomaly}, and the $D_4$ Hern\'andez--Jansen--L\"uscher commutator bound establishes~\eqref{eq:zm-hjl-const}~\cite{hernandez1999,pollard2026repo}.
+\end{proof}
+
+\subsection{Curvature Scaling}
+\label{subsec:curvature-scaling}
+
+On both $V_{\mathrm{lat}} = 81$ quotients, the massless Neuberger overlap operator
+\begin{equation}
+\label{eq:zm-overlap-op}
+D_{\mathrm{ov}} \;=\; 1 + \gamma_5 \sgn(H_W),
+\qquad
+H_W \;=\; \gamma_5(D_W - m_0),
+\qquad
+r = m_0 = 1,
+\end{equation}
+acts on a $324$-dimensional spinor space under exact $\mathrm{U}(1)$ Landau gauge fixing ($\max_x |\nabla \cdot \sin(6A)| < 10^{-12}$) and hard-wall $|6Y| = 6$ admissibility ($n_{\mathrm{loops}} = 3$ closed gauge-loop configurations per ensemble row). Dual-method verification confirms Ginsparg--Wilson residuals $\le 9.27 \times 10^{-14}$ on $D_4/(3D_4)$ and $\le 9.11 \times 10^{-14}$ on $\mathbb{Z}^4/(3\mathbb{Z}^4)$, Higham polar versus Hermitian eigendecomposition agreement $1.04 \times 10^{-13}$, LU versus QR log-determinant and phase agreement $5.68 \times 10^{-14}$ and $6.61 \times 10^{-13}$, and vector-like $(+6, -6)$ controls $\le 2.27 \times 10^{-12}$.
+
+In the standard integer embedding $D_4 \subset \mathbb{Z}^4$, nearest-neighbor root vectors $(\pm 1, \pm 1, 0, 0)$ have length $\sqrt{2}$, so each equilateral $D_4$ triangle carries area $\mathrm{Area}(D_4) = \frac{\sqrt{3}}{4}(\sqrt{2})^2 = \sqrt{3}/2$ (unit-cell four-volume $2$), whereas unit-edge $\mathbb{Z}^4$ squares carry area $1$ (cell four-volume $1$). Matching continuum field strength per unit plaquette area therefore sets
+\begin{equation}
+\label{eq:zm-flux-match}
+\varepsilon_{D_4} \;=\; \frac{\sqrt{3}}{2}\,\varepsilon_{\mathbb{Z}^4}.
+\end{equation}
+In particular, the lowest flux-matched threshold $\varepsilon_{\mathbb{Z}^4} = 0.05$ evaluates $D_4$ at $\varepsilon_{D_4} = 0.0433$, strictly inside the proved admissibility floor $K_{\mathrm{HJL}}^{-1} \approx 0.04583$ of~\eqref{eq:zm-hjl-const}.
+
+Table~\ref{tab:zm-overlap-scaling} and Figure~\ref{fig:zero-mom-overlap} place the $2$-cycle-contaminated $V_{\mathrm{lat}} = 32$ sweep beside the strictly simple $V_{\mathrm{lat}} = 81$ raw and flux-matched ensembles. On $V_{\mathrm{lat}} = 32$, the $96$ parallel-edge $2$-cycle collisions along the three $L = 2$ axes of $\mathbb{Z}^4\,[4, 2, 2, 2]$ broke $\mathbb{Z}^4$'s own $14_L / 16_L$ anomaly suppression ($0.8\times$) and depressed its denominator, inflating the raw $D_4/\mathbb{Z}^4$ L\"uscher ratio to $21.07\times$ at $\varepsilon_{\mathrm{adm}} = 0.05$. Lifting to strictly simple $V_{\mathrm{lat}} = 81$ cuts that ratio by $8.89\times$ (to $2.37\times$) while restoring $\mathbb{Z}^4$ anomaly suppression ($37.4\times$). Under the matched-flux scaling~\eqref{eq:zm-flux-match}, the four $V_{\mathrm{lat}} = 81$ L\"uscher ratios span $0.62\times$--$4.10\times$ ($O(1)$ parity within $n_{\mathrm{loops}} = 3$ scatter) while keeping $\mathrm{SM}\ 16_L$ phase dispersion ($0.003\times$--$0.085\times$) and curved Berry holonomy ($0.015\times$--$0.069\times$) one to two orders of magnitude smaller on $D_4$.
+
+\begin{table}[tb]
+\centering
+\caption{Direct comparison of Landau-fixed $|6Y| = 6$ Neuberger overlap on $2$-cycle-contaminated $V_{\mathrm{lat}} = 32$ versus strictly simple $2$-cycle-free $V_{\mathrm{lat}} = 81$ ($n_{\mathrm{loops}} = 3$ per row; flux-matched rows use $\varepsilon_{D_4} = (\sqrt{3}/2)\,\varepsilon_{\mathbb{Z}^4}$ from $D_4$ edge length $\sqrt{2}$)~\cite{pollard2026repo}.}
+\label{tab:zm-overlap-scaling}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Ensemble & $D_4$ $\mathrm{rms}(F/A)$ & $\mathbb{Z}^4$ $\mathrm{rms}(F/A)$ & $D_4$ gap & $16_L$ RMS & L\"uscher GV & $D_4$ $14_L/16_L$ & $\mathbb{Z}^4$ $14_L/16_L$ & Berry \\
+\midrule
+$V=32$, $\varepsilon=0.05$ & $0.0272$ & $0.0251$ & $0.993$ & $0.041\times$ & $21.07\times$ & $246.9\times$ & $0.8\times$ & $0.027\times$ \\
+$V=32$, $\varepsilon=0.10$ & $0.0546$ & $0.0508$ & $0.982$ & $0.029\times$ & $15.67\times$ & $78.8\times$ & $0.9\times$ & $0.034\times$ \\
+$V=32$, $\varepsilon=0.20$ & $0.1091$ & $0.1004$ & $0.954$ & $0.010\times$ & $6.96\times$ & $26.2\times$ & $0.9\times$ & $0.006\times$ \\
+$V=32$, $\varepsilon=0.40$ & $0.2196$ & $0.2007$ & $0.915$ & $0.084\times$ & $0.77\times$ & $103.7\times$ & $1.0\times$ & $0.005\times$ \\
+$V=32$, $\varepsilon=0.80$ & $0.4477$ & $0.4067$ & $0.795$ & $0.065\times$ & $1.32\times$ & $13.7\times$ & $1.0\times$ & $0.009\times$ \\
+$V=32$, rough Haar & $2.1054$ & $1.8519$ & $0.318$ & $3.443\times$ & $2.09\times$ & $0.9\times$ & $0.7\times$ & $1.437\times$ \\
+\midrule
+$V=81$, $\varepsilon=0.05$ & $0.0274$ & $0.0256$ & $0.996$ & $0.047\times$ & $2.37\times$ & $46.3\times$ & $37.4\times$ & $0.069\times$ \\
+$V=81$, $\varepsilon=0.10$ & $0.0547$ & $0.0507$ & $0.990$ & $0.032\times$ & $1.19\times$ & $47.7\times$ & $93.2\times$ & $0.341\times$ \\
+$V=81$, $\varepsilon=0.20$ & $0.1099$ & $0.0997$ & $0.975$ & $0.091\times$ & $0.28\times$ & $74.3\times$ & $30.0\times$ & $0.107\times$ \\
+$V=81$, $\varepsilon=0.40$ & $0.2196$ & $0.2009$ & $0.933$ & $0.109\times$ & $0.72\times$ & $58.4\times$ & $34.3\times$ & $0.115\times$ \\
+$V=81$, $\varepsilon=0.80$ & $0.4474$ & $0.4198$ & $0.822$ & $0.054\times$ & $2.37\times$ & $33.6\times$ & $37.2\times$ & $0.095\times$ \\
+$V=81$, rough Haar & $2.0916$ & $1.8092$ & $0.323$ & $2.306\times$ & $2.01\times$ & $1.6\times$ & $0.8\times$ & $3.307\times$ \\
+\midrule
+$V=81$, $0.05$ flux & $0.0234$ & $0.0253$ & $0.997$ & $0.022\times$ & $0.73\times$ & $37.5\times$ & $65.8\times$ & $0.015\times$ \\
+$V=81$, $0.10$ flux & $0.0473$ & $0.0504$ & $0.991$ & $0.003\times$ & $0.62\times$ & $115.7\times$ & $103.1\times$ & $0.053\times$ \\
+$V=81$, $0.20$ flux & $0.0951$ & $0.1018$ & $0.977$ & $0.012\times$ & $4.10\times$ & $53.5\times$ & $42.0\times$ & $0.017\times$ \\
+$V=81$, $0.40$ flux & $0.1895$ & $0.2027$ & $0.938$ & $0.085\times$ & $0.77\times$ & $35.4\times$ & $53.2\times$ & $0.069\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=0.95\textwidth]{figure/fig1-zero-mom-overlap.pdf}
+\caption{Left: Coupled zero-momentum $0^{++}$ $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ SDP plaquette brackets compared with live $D_4\,[8, 4, 4, 4]$ Monte Carlo across $\beta \in [0.5, 6.0]$, showing $100\%$ containment. Right: Admissible Landau-fixed $D_4/\mathbb{Z}^4$ overlap ratios contrasting $2$-cycle-contaminated $V_{\mathrm{lat}} = 32$ against strictly simple $V_{\mathrm{lat}} = 81$ (raw and flux-matched), resolving the weak-flux $21.07\times$ L\"uscher artifact while retaining the rough-Haar penalty~\cite{pollard2026repo}.}
+\label{fig:zero-mom-overlap}
+\end{figure}
+
+Equally informative is what persists at $V_{\mathrm{lat}} = 81$. On unconstrained rough Haar orbits, $D_4$ retains a $2.31\times$ $\mathrm{SM}\ 16_L$ phase-RMS penalty, a $2.01\times$ L\"uscher gauge-variation ratio, and a $3.31\times$ curved Berry ratio, while anomaly suppression fails on both lattices ($1.6\times$ on $D_4$, $0.8\times$ on $\mathbb{Z}^4$). These exact geometric and analytic limits are captured in the section's scope-boundary theorem.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Volume Scaling and Rough-Orbit Boundary]
+\label{thm:zmglo-scope-boundary}
+Three constructive obstructions separate finite-slice lattice certificates from continuum closure:
+\begin{enumerate}
+  \item The reflection-positive power-law correlator $C_{\mathrm{pl}}(t) = (1 + t)^{-4}$ satisfies exact $3 \times 3$ $H^{(0)} \succeq 0$ and $2 \times 2$ $H^{(1)} \succeq 0$ Hankel positivity at every integer $t \ge 0$ with $m_{\mathrm{eff}}(0) = 4\ln 2 > 0$, yet $\inf_{t \ge 0} m_{\mathrm{eff}}(t) = 0$.
+  \item For any fixed $v_0 > 0$ and $c_0 > 0$, the finite-slice Cauchy--Schwarz zero-momentum contraction rate satisfies
+  \begin{equation}
+  \label{eq:zm-vol-limit}
+  r(N_{\mathrm{sp}}) \;=\; 1 - \frac{v_0}{2 N_{\mathrm{sp}} c_0} \;\longrightarrow\; 1 \qquad (N_{\mathrm{sp}} \to \infty),
+  \end{equation}
+  so finite-slice matching contraction cannot establish an infinite-volume continuum Yang--Mills mass gap.
+  \item At the antipodal rough-plaquette limit $\varepsilon = 2$, the $D_4$ admissibility gap bound fails explicitly ($1 - 2 K_{\mathrm{HJL}} < 0$), separating admissible Abelian overlap measures from nonperturbative rough-orbit chiral gauge theory~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Representing $C_{\mathrm{pl}}(t)$ as a positive Laplace transform yields
+\begin{equation}
+\label{eq:zm-powerlaw-laplace}
+C_{\mathrm{pl}}(t) \;=\; \frac{1}{6}\int_0^\infty s^3 e^{-s(1+t)}\,ds,
+\qquad
+m_{\mathrm{eff}}(t) \;=\; 4\ln\!\left(\frac{t + 2}{t + 1}\right) \;\longrightarrow\; 0 \quad (t \to \infty),
+\end{equation}
+so both $3 \times 3$ and $2 \times 2$ Hankel forms are strictly positive definite (hence positive semidefinite) for all $t \ge 0$. The limit~\eqref{eq:zm-vol-limit} and the inequality $1 - 2 K_{\mathrm{HJL}} < 0$ follow directly from~\eqref{eq:zm-hjl-const} and elementary algebra verified inside Lean~4~\cite{pollard2026repo}.
+\end{proof}

@@ -1,0 +1,93 @@
+\section{Formal Auditing}
+\label{sec:formal-auditing}
+
+Machine-checked formalization in Lean~4 eliminates arithmetic slips and missing proof steps, yet passing the type-checker kernel alone does not guarantee that a theorem statement is non-vacuous. A formal proof can compile cleanly with zero custom axioms while still hiding an unconstrained definition that collapses to a constant, a hypothesis predicate that the proof never actually invokes, or an unsatisfiable hypothesis that makes an implication hold vacuously. To guard the theorems of Sections~\ref{sec:zero-momentum}--\ref{sec:hardware-boundaries} against silent vacuity, we integrate an automated, deterministic Lean~4 definition-perturbation auditor inspired by interpretation-based formal testing~\cite{he2026refuto}, followed by a consolidated synthesis of all closed finite-cutoff results and remaining open walls.
+
+\subsection{Definition Perturbation}
+\label{subsec:definition-perturbation}
+
+The automated auditor pairs a static vacuity pre-scanner with a live Lean~4 kernel perturbation engine and six built-in synthetic control suites:
+
+\paragraph{Static vacuity pre-scanner.}
+After comment and string stripping, each audited module is parsed into top-level definitions and public headlines, and a transitive reference graph is built from every headline statement. The scanner fails closed on missing scope-boundary headers, trivial-constant headline definitions ($0$, $\mathsf{True}$, $\mathsf{False}$, or constant functions), and tautological conclusions ($\mathsf{True}$, $e = e$, or $P \to P$), while emitting advisories for unused named binders, witness-free abstract theorems, and symmetric-only biconditional predicates $P(f(x)) \leftrightarrow P(x)$ lacking explicit separation witnesses $P(v_{\mathrm{pos}}) \wedge \neg P(v_{\mathrm{neg}})$.
+
+\paragraph{Live kernel-checked perturbation engine.}
+The auditor deterministically selects headline-referenced definitions and synthesizes type-preserving collapsed interpretations (zero collapse for numeric scalars, matrices, tuples, and functions, and both $\mathsf{True}$ and $\mathsf{False}$ collapse for logical predicates). Each perturbed file is checked live against the pinned Lean~4 kernel under three fail-closed guards: proof-level survival fails closed immediately, exact line-span tracking rejects any probe that type-errors inside the mutated definition span (or produces zero strictly downstream errors) as malformed rather than killed, and statement-level triviality probing tests whether rewritten headline conclusions elaborate under automated contradiction or simplification tactics even when an earlier private helper breaks syntactically.
+
+\paragraph{Paired synthetic self-tests and live audit.}
+Six built-in synthetic control modules validate the auditor before production runs: five negative controls (tautological reflexivity, unused predicate hypothesis, direct vacuous false hypothesis $x < 0$ on $\mathbb{N}$, vacuous hypothesis behind a broken private helper, and an ill-typed definition with cascading downstream errors that must register as malformed) plus one tightly constrained positive control ($3/3$ perturbations killed). Table~\ref{tab:fa-refuto-audit} summarizes the live audit across four baseline dynamical modules~\cite{pollard2026int} and the four new modules supporting Sections~\ref{sec:zero-momentum}--\ref{sec:hardware-boundaries}.
+
+\begin{table}[tb]
+\centering
+\caption{Live Lean~4 definition-perturbation audit across baseline and current modules ($0$ surviving mutants, $0$ malformed probes, $0$ static errors across all audited files)~\cite{pollard2026repo}.}
+\label{tab:fa-refuto-audit}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Formalization Sector & Headlines & Killed & Survived & Malformed & Static Errors & Advisories \\
+\midrule
+Baseline Gauge Bootstrap and Overlap & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+Baseline Quantum Links and Causal Scattering & $3$ & $3/3$ & $0$ & $0$ & $0$ & $1$ \\
+Baseline Regge Thimbles and Collapse & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+Baseline Crossed-AOD and Warped $\mathrm{SU}(5)$ & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+\midrule
+Section~\ref{sec:zero-momentum} Zero-Momentum and Simple Overlap & $3$ & $2/2$ & $0$ & $0$ & $0$ & $0$ \\
+Section~\ref{sec:renormalized-scattering} BPHZ Scattering and $j \le 1$ $2T$ Links & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+Section~\ref{sec:excision-dynamics} Excision, Regge $\Delta_{\mathrm{FP}}$, and 5D Casimir & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+Section~\ref{sec:hardware-boundaries} Dual-AOD, $\mathbb{F}_3$ CSS, and RS1 $\mathrm{SU}(5)$ & $3$ & $3/3$ & $0$ & $0$ & $0$ & $0$ \\
+\midrule
+\textbf{Total (8 modules)} & $\mathbf{24}$ & $\mathbf{23/23}$ & $\mathbf{0}$ & $\mathbf{0}$ & $\mathbf{0}$ & $\mathbf{1}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+One candid advisory surfaced by the pre-scanner illustrates the practical value of automated vacuity auditing. On the baseline causal-set module, the future-timelike cone predicate appeared solely inside biconditionals across Lorentz boosts, so collapsing it to $\mathsf{True}$ or $\mathsf{False}$ broke the internal proof yet would leave the biconditional statement itself true. In the updated causal-set formalization of Section~\ref{sec:renormalized-scattering}, adding explicit positive and negative separation witnesses (timelike $(2, 0, 0, 0)$ inside the cone and spacelike $(0, 1, 0, 0)$ outside it) closed that advisory completely. At the same time, automated perturbation testing remains a bounded necessary falsification test over a finite subset of definitions and tactics rather than a complete proof of semantic equivalence between informal physical prose and formal statements.
+
+\subsection{Synthesis Ledger}
+\label{subsec:synthesis-ledger}
+
+Table~\ref{tab:fa-synthesis} consolidates the quantitative mechanisms established across Sections~\ref{sec:zero-momentum}--\ref{sec:formal-auditing} beside the exact continuum, thermodynamic, and ultraviolet walls that remain open. Across all four numerical engines, every run is $100\%$ deterministic, dual-verified by independent numerical methods, audited against live perturbed-computation mutation suites ($42/42$ mutants killed across the four physical suites, $0$ survived), and anchored by twelve numbered theorems backed by twelve custom-axiom-free Lean~4 public headline theorems with zero surviving definition-perturbation mutants.
+
+\begin{table}[tb]
+\centering
+\caption{Consolidated ledger of closed finite-cutoff mechanisms and explicit remaining open frontiers across all five investigations.}
+\label{tab:fa-synthesis}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Sector & Closed at Finite Cutoff & Remaining Open Frontier \\
+\midrule
+Zero-Momentum Correlators & Coupled $0^{++}$ $H^{(0)}$ Hankel SDP with vertex-disjoint matching ($15/15$ bit-exact $LDL^T$ certs, $100\%$ MC containment), strictly simple $V_{\mathrm{lat}} = 81$ overlap collapsing $21.07\times$ wrapping artifact to $0.62\times$--$4.10\times$ flux-matched parity & Infinite-volume $N_{\mathrm{sp}} \to \infty$ and continuum $a \to 0$ Yang--Mills mass gap, proof of $H^{(1)} \succeq 0$ on triangular $D_4$, rough-orbit non-Abelian chiral gauge measure \\
+Renormalized Scattering & Four-dimensional BPHZ UV-log cancellation ($2.68 \times 10^{-9}$), four-boost $\mathrm{SO}^+(3,1)$ invariance, $B_{\mathrm{ren}}$ RMS slope $-0.54$, unitary $14$-dim $j \le 1$ $2T$ braiding, Casimir $8/3$ ($6.5 \times 10^{-4}$), effective string breaking & Elimination of timelike Hasse-link $N$-growth, exact massive $K_1 / H_1^{(2)}$ causal-set propagator, unprojected Fock string breaking, continuum Type~$\mathrm{III}_1$ AQFT and $j \to \infty$ limit \\
+Excision Dynamics & Outflow-only hyperboloidal excision ($p = 4.995$, $\ell = 2$ QNM within $1.07\%$), curved $16$-cell multi-sheet Regge thimbles with coupled $X_0$--$X_5$ $\Delta_{\mathrm{FP}}$ ($\le 1.44 \times 10^{-5}$), 5D $\zeta(5)$ Casimir Einstein-frame dS barrier & Dynamical nonlinear metric backreaction with moving horizon excision, fully dynamical multi-simplex Regge actions, zero-parameter derivation of the cosmological constant \\
+Hardware Boundaries & Collision-free $4$-segment separated-lane Dual-AOD ($\ge 2.00\,\mu\text{m}$ clearance) exposing $50\text{ kHz}$ clock trade-off vs.\ IBM $[[288,12,18]]_2$, ternary $2T \times \mathbb{Z}_8$ $[10, 22]$ bracket, RS1 $\mathbb{Z}_3^B$ $\mathrm{SU}(5)$ $M_{\mathrm{KK}} \ge 7.27\text{ TeV}$ bound & Corner-blended 2D RF chirps for net Dual-AOD speedup, exact $\mathbb{F}_3$ distance closure, asymptotic $n \to \infty$ thresholds, UV flavor alignment and LZP dark-matter completion \\
+Formal Auditing & Deterministic static vacuity scanner plus live Lean~4 definition-perturbation engine with span and triviality guards ($0$ survived, $0$ malformed) & Unbounded automated theorem-proving search over perturbed statements, formalization of informal physics-to-mathematics semantic correspondence \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Remaining Walls}
+\label{subsec:remaining-walls}
+
+Five structural barriers separate the finite-cutoff progress above from full continuum or experimental closure.
+
+\paragraph{Infinite-volume zero-momentum contraction and rough chiral orbits.}
+Because the spatial slice denominator $N_{\mathrm{sp}} = 8 V_3$ drives the matching contraction rate toward unity as volume grows, closing the continuum Yang--Mills mass gap requires volume-independent cluster bounds bridging the crossover to weak-coupling renormalization~\cite{balaban1989}, while rough Haar orbits retain a $2.31\times$--$3.31\times$ chiral penalty even on $2$-cycle-free quotients.
+
+\paragraph{Covariant massive causal-set renormalization and continuum gauge links.}
+Although BPHZ subtraction breaks the fixed-$k_{\mathrm{IR}} = 16$ variance plateau, timelike Hasse-link bubbles still grow with $N$, and exact massive Bessel/Hankel lightcone kernels remain open. On the Hamiltonian side, scaling $2T$ links beyond $j \le 1$ toward $j \to \infty$ and unprojected Fock spaces is needed to recover universal continuum string tension and Type~$\mathrm{III}_1$ local algebras.
+
+\paragraph{Nonlinear metric backreaction and dynamical multi-simplex gravity.}
+Outflow-only excision achieves fifth-order Bondi accuracy on fixed Schwarzschild spacetime, leaving full nonlinear metric backreaction with moving horizons open. Elevating the coupled auxiliary $\Delta_{\mathrm{FP}}$ orbit measure into a dynamical multi-simplex Regge action tests higher-codimension Stokes stability, while five-dimensional Casimir uplift still relies on two per-shell tuned effective parameters.
+
+\paragraph{Corner-blended Dual-AOD chirps and exact ternary code distance.}
+Converting the $2\times$ Dual-AOD slot reduction into a net wall-clock speedup over IBM $[[288, 12, 18]]_2$ at $50\text{ kHz}$ requires smooth corner-blended two-dimensional RF chirps or higher trap frequencies, while closing $2T \times \mathbb{Z}_8$ over $\mathbb{F}_3$ inside $[10, 22]$ requires stronger ternary branch-and-bound pruning.
+
+\paragraph{Warped flavor alignment and exotic-relic cosmology.}
+At $L_5 = 34$ ($M_{\mathrm{KK}} = 3.46\text{ TeV}$), bare non-custodial $\mathrm{SU}(5)$ is falsified and minimal anarchic kaon mixing exceeds UTfit bounds by $4.51\times$ at $Y_* = 3$, forcing either $M_{\mathrm{KK}} \ge 7.27\text{ TeV}$ or explicit flavor alignment alongside low reheating ($T_{\mathrm{RH}} \le 223\text{ GeV}$) or brane-mass shifts for neutral LZP relics.
+
+\needspace{7\baselineskip}
+\section*{Acknowledgments}
+The author thanks Claude~Opus~5.5 (Anthropic) for earlier exploratory modeling, experiments, and initial proofs, and Gemini~4~Neon (Google DeepMind) for iterative assistance in Lean~4 proof expansion, deterministic Rust numerical implementation, adversarial verification auditing, and manuscript revision. All theorems, numerical outputs, and scope boundaries were independently verified by compiled deterministic binaries and the Lean~4 proof kernel, and the author takes full responsibility for all claims and any remaining errors.

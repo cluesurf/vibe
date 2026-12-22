@@ -3887,7 +3887,35 @@ private def manifest_CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5 : List Un
   checkHeadline (@Vibe.CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.thm_caod_finite_size_and_effective_model_scope_boundary)
 ]
 
-/-- Complete `2,259`-theorem manifest aggregator summing ALL `403` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap` (3 headline theorems). -/
+private def manifest_ZeroMomentumGlueballSDPAndLargeVolumeOverlap : List Unit := [
+  checkHeadline (@Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap.thm_zmglo_zero_momentum_hankel_rp_and_matching_sdp_dual),
+  checkHeadline (@Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap.thm_zmglo_simple_2cycle_free_d4_quotient_and_u1y_admissibility),
+  checkHeadline (@Vibe.ZeroMomentumGlueballSDPAndLargeVolumeOverlap.thm_zmglo_scope_boundary_continuum_gap_and_rough_chiral)
+]
+
+/-- `Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift` (3 headline theorems). -/
+private def manifest_HyperboloidalExcisionRingdownAndCasimirDeSitterUplift : List Unit := [
+  checkHeadline (@Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.thm_hercd_outflow_excision_energy_monotonicity_and_bondi_balance),
+  checkHeadline (@Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.thm_hercd_curved_multivertex_regge_fp_invariance_and_multisheet_cover),
+  checkHeadline (@Vibe.HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.thm_hercd_casimir_desitter_uplift_and_warp_constraint_stability)
+]
+
+/-- `Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks` (3 headline theorems). -/
+private def manifest_Renormalized4DCausalScatteringAndUnitary2TLinks : List Unit := [
+  checkHeadline (@Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_bphz_uv_cancellation_optical_unitarity_and_lorentz_invariance),
+  checkHeadline (@Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_unitary_j_le_1_2t_casimir_algebra_and_spin_color_braiding),
+  checkHeadline (@Vibe.Renormalized4DCausalScatteringAndUnitary2TLinks.thm_rcsu2t_finite_bphz_and_truncated_2t_scope_boundary)
+]
+
+/-- `Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology` (3 headline theorems). -/
+private def manifest_DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology : List Unit := [
+  checkHeadline (@Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_bb288_commutation_f3_css_and_dual_aod_schedule),
+  checkHeadline (@Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_rs1_custodial_ewpt_kaon_fcnc_and_z3b_lzp_stability),
+  checkHeadline (@Vibe.DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.thm_dabfp_hardware_and_rs1_phenomenology_scope_boundary)
+]
+
+/-- Complete `2,271`-theorem manifest aggregator summing ALL `407` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4291,4 +4319,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4GlueballSDPAndAdmissibleChiralOverlap.length +
   manifest_MultiPlaquette2TQLinkFermionAndCausalSetScattering.length +
   manifest_MultiModulusReggeMultiSheetThimbleAndNonlinearScriPlus.length +
-  manifest_CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.length
+  manifest_CrossedAODQLDPCExactDistanceAndZ3BProtonSafe5DSU5.length +
+  manifest_ZeroMomentumGlueballSDPAndLargeVolumeOverlap.length +
+  manifest_HyperboloidalExcisionRingdownAndCasimirDeSitterUplift.length +
+  manifest_Renormalized4DCausalScatteringAndUnitary2TLinks.length +
+  manifest_DualAODBb288F3DistanceAndRS1Z3BSU5Phenomenology.length
