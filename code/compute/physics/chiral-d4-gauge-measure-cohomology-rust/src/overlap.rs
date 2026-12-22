@@ -784,9 +784,18 @@ pub fn compute_abelian_homotopy_current(
     })
 }
 
+/// Result of computing the non-Abelian `SU(2)_L x U(1)_Y` homotopy measure current.
+pub struct ElectroweakHomotopyResult {
+    pub j_u1_links: Vec<f64>,
+    pub j_su2_log_links: Vec<[f64; 3]>,
+    pub integrated_site_trace_sgn: Vec<f64>,
+    pub min_abs_hw_path: f64,
+    pub sector_crossing: bool,
+}
+
 /// Compute the exact non-Abelian `SU(2)_L x U(1)_Y` homotopy measure current along
 /// `U_{SU(2)}(s) = base_su2 * exp(s * X)` and `A_Y(s) = base_u1 + s * (u1 - base_u1)`
-/// for a doublet of hypercharge `q_y`, returning `(j_u1_links, j_su2_log_links, min_hw, crossed)`.
+/// for a doublet of hypercharge `q_y`.
 pub fn compute_electroweak_homotopy_current(
     lat: &GaugeLattice,
     hops: &SpinHopBlocks,
@@ -798,12 +807,13 @@ pub fn compute_electroweak_homotopy_current(
     m0: f64,
     gl_order: usize,
     expected_top_q: i32,
-) -> (Vec<f64>, Vec<[f64; 3]>, f64, bool) {
+) -> ElectroweakHomotopyResult {
     let n_links = lat.link_count();
     let d_u1: Vec<f64> = (0..n_links).map(|i| u1_angles[i] - base_u1[i]).collect();
     let nodes = gauss_legendre_01(gl_order);
     let mut j_u1 = vec![0.0_f64; n_links];
     let mut j_su2 = vec![[0.0_f64; 3]; n_links];
+    let mut int_sgn = vec![0.0_f64; lat.site_count];
     let mut min_hw = f64::INFINITY;
     let mut crossed = false;
 
@@ -824,7 +834,13 @@ pub fn compute_electroweak_homotopy_current(
         let spec = match OverlapSpectrum::solve(&hw, lat.site_count * 8, 4, 2) {
             Some(sp) => sp,
             None => {
-                return (j_u1, j_su2, 0.0, true);
+                return ElectroweakHomotopyResult {
+                    j_u1_links: j_u1,
+                    j_su2_log_links: j_su2,
+                    integrated_site_trace_sgn: int_sgn,
+                    min_abs_hw_path: 0.0,
+                    sector_crossing: true,
+                };
             }
         };
         min_hw = min_hw.min(spec.min_abs_hw);
@@ -833,7 +849,6 @@ pub fn compute_electroweak_homotopy_current(
         }
         let dhw_s = build_dhw_su2_u1(lat, hops, &u_s, &du_ds, &a_s, &d_u1, q_y);
         let m_dual = spec.curvature_dual_matrix(&dhw_s);
-        // Note: when base_su2 != I, d(base * exp(s v))/dv = base * dexp(s v)[s dv]; apply base_su2 left-multiplication directly!
         let (ju, js) = contract_dual_electroweak_with_base(
             lat,
             hops,
@@ -852,8 +867,18 @@ pub fn compute_electroweak_homotopy_current(
                 j_su2[i][a] += w * js[i][a];
             }
         }
+        let d_s = spec.site_trace_sgn_diagonal(lat.site_count);
+        for x in 0..lat.site_count {
+            int_sgn[x] += w * d_s[x];
+        }
     }
-    (j_u1, j_su2, min_hw, crossed)
+    ElectroweakHomotopyResult {
+        j_u1_links: j_u1,
+        j_su2_log_links: j_su2,
+        integrated_site_trace_sgn: int_sgn,
+        min_abs_hw_path: min_hw,
+        sector_crossing: crossed,
+    }
 }
 
 fn contract_dual_electroweak_with_base(

@@ -29,11 +29,14 @@ pub struct U1SectorAudit {
     pub topology_wall_delta_max: f64,
 }
 
+pub const BPST_MASS_M0: f64 = 1.5;
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Su2BpstSectorAudit {
     pub lattice_name: String,
     pub lattice_family: String,
     pub volume_sites: usize,
+    pub overlap_mass_m0: f64,
     pub measured_doublet_index_q: i32,
     pub anti_instanton_index_q: i32,
     pub ginsparg_wilson_error: f64,
@@ -56,6 +59,8 @@ pub struct Su2BpstSectorAudit {
 #[derive(Clone, Debug, Serialize)]
 pub struct Pillar2SectorsResult {
     pub u1_sectors: Vec<U1SectorAudit>,
+    pub bpst_m0_1_0_d4_v81_resolved_q: i32,
+    pub bpst_m0_1_0_z4_v81_max_resolved_q: i32,
     pub su2_bpst_d4_v81: Su2BpstSectorAudit,
     pub su2_bpst_z4_v81: Su2BpstSectorAudit,
     pub bpst_gap_ratio_d4_over_z4_v81: f64,
@@ -86,48 +91,80 @@ pub fn build_oriented_u1_flux(
     );
 }
 
-/// Find the optimal smooth conformal quaternionic Hopf BPST instanton on a 4D lattice (`Ind(D_ov) = +1`),
-/// also checking the opposite orientation gives `Ind(D_ov) = -1`.
+fn bpst_search_grid(lat: &GaugeLattice) -> (&'static [[f64; 4]], &'static [(f64, f64)]) {
+    if lat.lattice_family == "D4" {
+        (
+            &[[0.25, 0.25, 0.25, 0.25], [0.5, 0.5, 0.5, 0.5]],
+            &[(1.15, 2.20), (1.35, 2.45), (1.55, 2.75), (1.80, 3.00)],
+        )
+    } else {
+        (
+            &[[0.5, 0.5, 0.5, 0.5]],
+            &[(2.20, 1.45), (3.00, 1.45), (4.50, 1.45), (7.00, 1.45), (12.0, 1.45)],
+        )
+    }
+}
+
+/// Find the optimal smooth conformal quaternionic Hopf BPST instanton on a 4D lattice (`Ind(D_ov) = +1`)
+/// at overlap mass `m0`, also checking the opposite orientation gives `Ind(D_ov) = -1`.
 pub fn build_oriented_bpst_instanton(
     lat: &GaugeLattice,
     hops: &SpinHopBlocks,
+    m0: f64,
 ) -> (Vec<Su2>, OverlapSpectrum, i32) {
-    // Symmetric deep-hole / hypercube center (0.5, 0.5, 0.5, 0.5) avoids every lattice site on both D_4 and Z^4!
-    let center = [0.5_f64, 0.5, 0.5, 0.5];
+    let (centers, candidates) = bpst_search_grid(lat);
     let n = lat.site_count * 8;
     let zero_u1 = vec![0.0_f64; lat.link_count()];
-    let candidates: &[(f64, f64)] = if lat.lattice_family == "D4" {
-        &[(1.15, 2.15), (1.35, 2.25), (1.55, 2.40), (1.80, 2.60), (0.95, 2.00)]
-    } else {
-        &[(0.95, 1.95), (1.15, 2.10), (1.35, 2.25), (0.80, 1.75), (1.50, 2.40)]
-    };
-    let mut best: Option<(Vec<Su2>, OverlapSpectrum, f64, f64, bool)> = None;
-    for &(rho, r_cut) in candidates {
-        for &anti in &[false, true] {
-            let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
-            let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, OVERLAP_MASS_M0);
-            if let Some(spec) = OverlapSpectrum::solve(&hw, n, 4, 2) {
-                if spec.top_q == 1 {
-                    let take = match &best {
-                        None => true,
-                        Some((_, prev, _, _, _)) => spec.min_abs_hw > prev.min_abs_hw,
-                    };
-                    if take {
-                        best = Some((links, spec, rho, r_cut, anti));
+    let mut best: Option<(Vec<Su2>, OverlapSpectrum, [f64; 4], f64, f64, bool)> = None;
+    for &center in centers {
+        for &(rho, r_cut) in candidates {
+            for &anti in &[false, true] {
+                let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
+                let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, m0);
+                if let Some(spec) = OverlapSpectrum::solve(&hw, n, 4, 2) {
+                    if spec.top_q == 1 {
+                        let take = match &best {
+                            None => true,
+                            Some((_, prev, _, _, _, _)) => spec.min_abs_hw > prev.min_abs_hw,
+                        };
+                        if take {
+                            best = Some((links, spec, center, rho, r_cut, anti));
+                        }
                     }
                 }
             }
         }
     }
-    let (links, spec, rho, r_cut, anti) = best.unwrap_or_else(|| {
-        panic!("Could not build Q=+1 BPST instanton on {}", lat.name);
+    let (links, spec, center, rho, r_cut, anti) = best.unwrap_or_else(|| {
+        panic!("Could not build Q=+1 BPST instanton on {} at m0={}", lat.name, m0);
     });
     let opp_links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, !anti);
-    let opp_hw = build_hw_su2_u1(lat, hops, &opp_links, &zero_u1, 0.0, OVERLAP_MASS_M0);
+    let opp_hw = build_hw_su2_u1(lat, hops, &opp_links, &zero_u1, 0.0, m0);
     let opp_q = OverlapSpectrum::solve(&opp_hw, n, 4, 2)
         .map(|s| s.top_q)
         .unwrap_or(0);
     (links, spec, opp_q)
+}
+
+fn max_resolved_bpst_q_at_m0(lat: &GaugeLattice, hops: &SpinHopBlocks, m0: f64) -> i32 {
+    let (centers, candidates) = bpst_search_grid(lat);
+    let n = lat.site_count * 8;
+    let zero_u1 = vec![0.0_f64; lat.link_count()];
+    let mut best_q = 0i32;
+    for &center in centers {
+        for &(rho, r_cut) in candidates {
+            for &anti in &[false, true] {
+                let links = build_hopf_bpst_su2_instanton(lat, center, rho, r_cut, anti);
+                let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, m0);
+                if let Some(spec) = OverlapSpectrum::solve(&hw, n, 4, 2) {
+                    if spec.top_q.abs() > best_q {
+                        best_q = spec.top_q.abs();
+                    }
+                }
+            }
+        }
+    }
+    best_q
 }
 
 fn audit_u1_sector(
@@ -244,10 +281,11 @@ fn audit_u1_sector(
 fn audit_bpst_sector(
     lat: &GaugeLattice,
     hops: &SpinHopBlocks,
+    m0: f64,
     seed: u64,
     is_smoke: bool,
 ) -> Su2BpstSectorAudit {
-    let (u0_su2, spec0, opp_q) = build_oriented_bpst_instanton(lat, hops);
+    let (u0_su2, spec0, opp_q) = build_oriented_bpst_instanton(lat, hops, m0);
     let (gw_err, _, _) = spec0.verify_gw_and_projector();
     let n_links = lat.link_count();
     let n_dbl = lat.site_count * 8;
@@ -302,22 +340,22 @@ fn audit_bpst_sector(
     let ((j1p, j1m), (j2p, j2m)) = rayon::join(
         || {
             rayon::join(
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1p, 1.0, OVERLAP_MASS_M0, 8, 1),
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1m, 1.0, OVERLAP_MASS_M0, 8, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1p, 1.0, m0, 8, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a1m, 1.0, m0, 8, 1),
             )
         },
         || {
             rayon::join(
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2p, 1.0, OVERLAP_MASS_M0, 8, 1),
-                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2m, 1.0, OVERLAP_MASS_M0, 8, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2p, 1.0, m0, 8, 1),
+                || compute_electroweak_homotopy_current(lat, hops, &u0_su2, &x_pert, &zero_u1, &a2m, 1.0, m0, 8, 1),
             )
         },
     );
     let dot = |a: &[f64], b: &[f64]| -> f64 { a.iter().zip(b.iter()).map(|(x, y)| x * y).sum() };
-    let d1_j2 = (dot(&j1p.0, &eta2_u1) - dot(&j1m.0, &eta2_u1)) * (0.5 / h);
-    let d2_j1 = (dot(&j2p.0, &eta1_u1) - dot(&j2m.0, &eta1_u1)) * (0.5 / h);
+    let d1_j2 = (dot(&j1p.j_u1_links, &eta2_u1) - dot(&j1m.j_u1_links, &eta2_u1)) * (0.5 / h);
+    let d2_j1 = (dot(&j2p.j_u1_links, &eta1_u1) - dot(&j2m.j_u1_links, &eta1_u1)) * (0.5 / h);
     let spec_ql = OverlapSpectrum::solve(
-        &build_hw_su2_u1(lat, hops, &u_su2_pert, &u1_pert, 1.0, OVERLAP_MASS_M0),
+        &build_hw_su2_u1(lat, hops, &u_su2_pert, &u1_pert, 1.0, m0),
         n_dbl,
         4,
         2,
@@ -342,7 +380,7 @@ fn audit_bpst_sector(
 
     // Evaluate doublet species (q_L: 6Y=+1, l_L: 6Y=-3) and singlet species (-4, +2, +6) along homotopy from (u0_su2, 0):
     let eval_doublet_u1_orbit = |qy: f64| -> (f64, Vec<f64>, Vec<f64>, f64, bool, i32) {
-        let (j_u1, _, min_hw, crossed) = compute_electroweak_homotopy_current(
+        let hom = compute_electroweak_homotopy_current(
             lat,
             hops,
             &u0_su2,
@@ -350,38 +388,22 @@ fn audit_bpst_sector(
             &zero_u1,
             &u1_pert,
             qy,
-            OVERLAP_MASS_M0,
+            m0,
             gl_order,
             1,
         );
-        let hw_end = build_hw_su2_u1(lat, hops, &u_su2_pert, &u1_pert, qy, OVERLAP_MASS_M0);
+        let hw_end = build_hw_su2_u1(lat, hops, &u_su2_pert, &u1_pert, qy, m0);
         let sp_end = OverlapSpectrum::solve(&hw_end, n_dbl, 4, 2).unwrap();
         let diag_end = sp_end.site_trace_sgn_diagonal(lat.site_count);
-        // Also compute exact integrated site trace int_0^1 ds Tr(sgn(H_W(U_s))_{x,x}) via same GL nodes:
-        let nodes = crate::linalg::gauss_legendre_01(gl_order);
-        let mut int_diag = vec![0.0_f64; lat.site_count];
-        for (s, w) in nodes {
-            let a_s: Vec<f64> = u1_pert.iter().map(|&a| s * a).collect();
-            let u_s: Vec<Su2> = (0..n_links)
-                .map(|i| {
-                    let v = x_pert[i];
-                    u0_su2[i].mul(Su2::from_exp([s * v[0], s * v[1], s * v[2]])).normalized()
-                })
-                .collect();
-            let sp_s = OverlapSpectrum::solve(
-                &build_hw_su2_u1(lat, hops, &u_s, &a_s, qy, OVERLAP_MASS_M0),
-                n_dbl,
-                4,
-                2,
-            )
-            .unwrap();
-            let d_s = sp_s.site_trace_sgn_diagonal(lat.site_count);
-            for x in 0..lat.site_count {
-                int_diag[x] += w * d_s[x];
-            }
-        }
-        let j_dot: f64 = j_u1.iter().zip(eta_alpha.iter()).map(|(a, b)| a * b).sum();
-        (j_dot, diag_end, int_diag, min_hw, crossed, sp_end.top_q)
+        let j_dot: f64 = hom.j_u1_links.iter().zip(eta_alpha.iter()).map(|(a, b)| a * b).sum();
+        (
+            j_dot,
+            diag_end,
+            hom.integrated_site_trace_sgn,
+            hom.min_abs_hw_path,
+            hom.sector_crossing,
+            sp_end.top_q,
+        )
     };
 
     let eval_singlet_u1_orbit = |qy: f64| -> (f64, Vec<f64>, Vec<f64>, f64, bool) {
@@ -391,13 +413,13 @@ fn audit_bpst_sector(
             &zero_u1,
             &u1_pert,
             qy,
-            OVERLAP_MASS_M0,
+            m0,
             gl_order,
             0,
         )
         .unwrap();
         let sp_end = OverlapSpectrum::solve(
-            &build_hw_abelian(lat, hops, &u1_pert, qy, OVERLAP_MASS_M0),
+            &build_hw_abelian(lat, hops, &u1_pert, qy, m0),
             n_sgl,
             4,
             1,
@@ -482,7 +504,7 @@ fn audit_bpst_sector(
                 u0_su2[i].mul(Su2::from_exp([delta * v[0], delta * v[1], delta * v[2]])).normalized()
             })
             .collect();
-        let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, OVERLAP_MASS_M0);
+        let hw = build_hw_su2_u1(lat, hops, &links, &zero_u1, 0.0, m0);
         match OverlapSpectrum::solve(&hw, n_dbl, 4, 2) {
             Some(sp) => sp.top_q == 1 && sp.min_abs_hw > 1e-4,
             None => false,
@@ -507,6 +529,7 @@ fn audit_bpst_sector(
         lattice_name: lat.name.clone(),
         lattice_family: lat.lattice_family.clone(),
         volume_sites: lat.site_count,
+        overlap_mass_m0: m0,
         measured_doublet_index_q: spec0.top_q,
         anti_instanton_index_q: opp_q,
         ginsparg_wilson_error: gw_err,
@@ -556,14 +579,19 @@ pub fn run_pillar_2(is_smoke: bool) -> Pillar2SectorsResult {
     );
 
     // Run SU(2) BPST Q=+1 instanton audits head-to-head on strictly-simple matched-volume
-    // D_4/(3 D_4) (V = 81, 0 two-cycles) vs Z^4/(3 Z^4) (V = 81, 0 two-cycles)!
+    // D_4/(3 D_4) (V = 81, 0 two-cycles) vs Z^4/(3 Z^4) (V = 81, 0 two-cycles) at matched m0 = 1.5,
+    // and also record whether canonical m0 = 1.0 already resolves Q = +1 on each lattice!
     let lat_d4_81 = GaugeLattice::from_d4_isotropic(3);
     let lat_z4_81 = GaugeLattice::from_z4([3, 3, 3, 3]);
     let hops_d4_81 = SpinHopBlocks::build(&lat_d4_81);
     let hops_z4_81 = SpinHopBlocks::build(&lat_z4_81);
+    let (m0_1_d4_q, m0_1_z4_q) = rayon::join(
+        || max_resolved_bpst_q_at_m0(&lat_d4_81, &hops_d4_81, OVERLAP_MASS_M0),
+        || max_resolved_bpst_q_at_m0(&lat_z4_81, &hops_z4_81, OVERLAP_MASS_M0),
+    );
     let (bpst_d4, bpst_z4) = rayon::join(
-        || audit_bpst_sector(&lat_d4_81, &hops_d4_81, 0xB957_0D40, is_smoke),
-        || audit_bpst_sector(&lat_z4_81, &hops_z4_81, 0xB957_05A3, is_smoke),
+        || audit_bpst_sector(&lat_d4_81, &hops_d4_81, BPST_MASS_M0, 0xB957_0D40, is_smoke),
+        || audit_bpst_sector(&lat_z4_81, &hops_z4_81, BPST_MASS_M0, 0xB957_05A3, is_smoke),
     );
 
     let gap_ratio = bpst_d4.background_min_abs_hw / bpst_z4.background_min_abs_hw.max(1e-12);
@@ -571,6 +599,8 @@ pub fn run_pillar_2(is_smoke: bool) -> Pillar2SectorsResult {
 
     Pillar2SectorsResult {
         u1_sectors: vec![u1_d4_q1, u1_d4_q2, u1_z4_q1, u1_z4_q2],
+        bpst_m0_1_0_d4_v81_resolved_q: m0_1_d4_q,
+        bpst_m0_1_0_z4_v81_max_resolved_q: m0_1_z4_q,
         su2_bpst_d4_v81: bpst_d4,
         su2_bpst_z4_v81: bpst_z4,
         bpst_gap_ratio_d4_over_z4_v81: gap_ratio,

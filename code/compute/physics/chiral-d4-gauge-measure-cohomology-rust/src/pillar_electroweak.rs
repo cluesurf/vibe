@@ -256,7 +256,7 @@ fn eval_nonabelian_su2_orbit_defect(
     }
 
     // 3. Exact homotopy measure current j_{delta_omega U}^{hom}(U):
-    let (_, j_su2, min_hw_path, crossed) = compute_electroweak_homotopy_current(
+    let hom = compute_electroweak_homotopy_current(
         lat,
         hops,
         &id_su2,
@@ -268,14 +268,14 @@ fn eval_nonabelian_su2_orbit_defect(
         gl_order,
         0,
     );
-    assert!(!crossed, "Electroweak homotopy unexpectedly crossed topology wall");
+    assert!(!hom.sector_crossing, "Electroweak homotopy unexpectedly crossed topology wall");
     let mut j_orbit = 0.0_f64;
     for i in 0..n_links {
-        j_orbit += j_su2[i][0] * dx_gauge[i][0]
-            + j_su2[i][1] * dx_gauge[i][1]
-            + j_su2[i][2] * dx_gauge[i][2];
+        j_orbit += hom.j_su2_log_links[i][0] * dx_gauge[i][0]
+            + hom.j_su2_log_links[i][1] * dx_gauge[i][1]
+            + hom.j_su2_log_links[i][2] * dx_gauge[i][2];
     }
-    (pt_delta - j_orbit, spec.min_abs_hw.min(min_hw_path))
+    (pt_delta - j_orbit, spec.min_abs_hw.min(hom.min_abs_hw_path))
 }
 
 /// Verify exact non-Abelian `SU(2)_L x U(1)_Y` integrability `|d_{eta1} j_{eta2} - d_{eta2} j_{eta1} - Omega_{12}| < 1e-9`
@@ -348,8 +348,8 @@ fn verify_nonabelian_integrability(
             .map(|(u, v)| u[0] * v[0] + u[1] * v[1] + u[2] * v[2])
             .sum()
     };
-    let d1_j2 = (dot3(&j1p.1, &eta2_x) - dot3(&j1m.1, &eta2_x)) * (0.5 / h);
-    let d2_j1 = (dot3(&j2p.1, &eta1_x) - dot3(&j2m.1, &eta1_x)) * (0.5 / h);
+    let d1_j2 = (dot3(&j1p.j_su2_log_links, &eta2_x) - dot3(&j1m.j_su2_log_links, &eta2_x)) * (0.5 / h);
+    let d2_j1 = (dot3(&j2p.j_su2_log_links, &eta1_x) - dot3(&j2m.j_su2_log_links, &eta1_x)) * (0.5 / h);
 
     let spec = OverlapSpectrum::solve(
         &build_hw_su2_u1(lat, hops, su2_links, u1_angles, q_y, OVERLAP_MASS_M0),
@@ -580,7 +580,7 @@ fn measure_electroweak_locality_profile(
             let mut dj_du = vec![0.0_f64; n_links];
             let mut om = vec![0.0_f64; n_links];
             for l in 0..n_links {
-                let d0_jy = (jp.0[l] - jm.0[l]) * (0.5 / h);
+                let d0_jy = (jp.j_u1_links[l] - jm.j_u1_links[l]) * (0.5 / h);
                 dj_du[l] = mult * (d0_jy - omega_y[l]);
                 om[l] = mult * omega_y[l];
             }
@@ -608,7 +608,7 @@ fn measure_electroweak_locality_profile(
         .map(|&(qy, mult)| {
             let jp = compute_electroweak_homotopy_current(lat, hops, &id_su2, &x_vecs, &zero_u1, &yp, qy, OVERLAP_MASS_M0, 8, 0);
             let jm = compute_electroweak_homotopy_current(lat, hops, &id_su2, &x_vecs, &zero_u1, &ym, qy, OVERLAP_MASS_M0, 8, 0);
-            mult * (jp.0[probe_link] - jm.0[probe_link]) * (0.5 / h)
+            mult * (jp.j_u1_links[probe_link] - jm.j_u1_links[probe_link]) * (0.5 / h)
         })
         .sum();
     let rel_err = (fd_val - total_dj[yl]).abs() / fd_val.abs().max(1e-10);
@@ -687,6 +687,19 @@ fn summarize_locality_shells(
 
 /// Evaluate exact complex parallel-transport holonomy `H(g_1; q_y) in U(1)` along the `pi_4(SU(2))`
 /// Hopf-suspension loop `U_{SU(2)}(s) = geodesic(I, I^{g_W}, s)` in a static `U(1)_Y` background `g_1 * A_Y`.
+#[cfg(test)]
+pub fn eval_pi4_complex_holonomy_pub(
+    lat: &GaugeLattice,
+    hops: &SpinHopBlocks,
+    g_sites: &[Su2],
+    u1_angles: &[f64],
+    q_y: f64,
+    m0: f64,
+    m_steps: usize,
+) -> (f64, f64) {
+    eval_pi4_complex_holonomy(lat, hops, g_sites, u1_angles, q_y, m0, m_steps)
+}
+
 fn eval_pi4_complex_holonomy(
     lat: &GaugeLattice,
     hops: &SpinHopBlocks,

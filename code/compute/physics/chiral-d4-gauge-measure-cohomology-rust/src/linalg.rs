@@ -2,6 +2,7 @@
 //! exact `SU(2)` quaternion exponential/logarithm differentials, Euclidean Dirac
 //! gamma matrices (`2D` and `4D`), and the `W_8` real-structure basis.
 
+#[cfg(test)]
 use base::rng::DetRng;
 use faer::{Mat, Side};
 use num_complex::Complex64;
@@ -24,6 +25,7 @@ pub fn circular_phase_distance(first: f64, second: f64) -> f64 {
 }
 
 /// Deterministic standard normal draw via Box-Muller on `DetRng`.
+#[cfg(test)]
 #[inline]
 pub fn next_normal(rng: &mut DetRng) -> f64 {
     let u1 = rng.next_f64().max(1e-15);
@@ -208,6 +210,7 @@ impl Su2 {
         u0.mul(Self::from_exp([s * v[0], s * v[1], s * v[2]])).normalized()
     }
 
+    #[cfg(test)]
     #[inline]
     pub fn sample_haar(rng: &mut DetRng) -> Self {
         Self::new(

@@ -31,38 +31,46 @@ finite-dimensional algebraic, differential-homotopy, lattice-isotropy, spectral-
 topological-sector, and non-Abelian obstruction identities for 4D `D_4` vs `Z^4` chiral lattice
 gauge theory:
 (1) Projector tangent identities (`P dP P = 0`, `(1 - P) dP (1 - P) = 0`), exact gauge-curvature
-    commutator identity `berryForm P (gaugeTangent alpha P) dP = Tr(alpha dP)`, exact Berry
-    2-form antisymmetry and closedness (algebraic Bianchi identity `d Omega = 0` on arbitrary
-    projector tangents), exact radial homotopy exterior derivative `d_u j_2 - d_v j_1 = u^p v^q`
-    for all monomial degrees `(p, q)` via `HasDerivAt`, and exact anomaly cancellation for 2D
-    `3-4-5-0` (`3^2 + 4^2 - 5^2 - 0^2 = 0`) and 4D `SM 16_L` (`U(1)_Y`, `U(1)_Y^3`, mixed
-    `SU(2)_L^2 U(1)_Y`, and mixed `SU(3)_C^2 U(1)_Y`) contrasted with anomalous `3-4-4-0`,
-    `SM 15_L` (without `e_R`), and `14`-Weyl (without `L_L` or `u_R^c`) controls;
+    commutator identity `projectorCurvatureForm P (gaugeTangent alpha P) dP = Tr(alpha dP)`, exact
+    projector curvature 2-form antisymmetry and closedness (algebraic Bianchi identity `d Omega = 0`
+    on arbitrary projector tangents), exact radial homotopy exterior derivative
+    `d_u j_2 - d_v j_1 = u^p v^q` for all monomial degrees `(p, q)` via `HasDerivAt`, and exact
+    anomaly cancellation for 2D `3-4-5-0` (`3^2 + 4^2 - 5^2 - 0^2 = 0`) and 4D `SM 16_L`
+    (`U(1)_Y`, `U(1)_Y^3`, mixed `SU(2)_L^2 U(1)_Y`, and mixed `SU(3)_C^2 U(1)_Y`) contrasted with
+    anomalous `3-4-4-0`, `SM 15_L` (without `e_R^c`), `14`-Weyl (without `L_L`), and `13`-Weyl
+    (without `u_R^c`) controls;
 (2) Exact `24`-vector `D_4` nearest-neighbor lattice stencil (`+-e_mu +- e_nu`, `mu < nu`) vs
     `8`-vector `Z^4` stencil (`+-e_mu`), exact rank-2 isotropy (`12 delta_{mu nu}` vs
     `2 delta_{mu nu}`), exact `W(F_4)` spherical 5-design rank-4 isotropy
     `4 (delta_{mu nu} delta_{rho sigma} + delta_{mu rho} delta_{nu sigma} + delta_{mu sigma} delta_{nu rho})`
     with `O(4)` quartic polynomial contraction `12 (sum v_mu^2)^2` and exact `12 : 4 = 3 : 1`
     ratio contrasted with `Z^4` anisotropy (`2 : 0`), exact Brillouin-zone bandwidth bounds and
-    attainment (`0 <= W_{D_4}(p) <= 8/3`, `0 <= W_{Z^4}(p) <= 8`, ratio `3`, doubler-band width
-    `2/3` vs `6`, ratio `9`), and exact on-site diagonal-dominance ratio
-    `(2 * 1 - 1) / (4 * 1 - 1) = 1 / 3` explaining `3x` weaker rough-Haar diagonal dominance on
-    `D_4`;
+    attainment (`0 <= W_{D_4}(p) <= 8/3`, `0 <= W_{Z^4}(p) <= 8`, ratio `3`, doubler value `2` at
+    `(pi, 0, 0, 0)` with nontrivial `{0, pi}^4` corner floor `>= 2`, upper-band span `2/3` vs `6`,
+    ratio `9`), and exact on-site diagonal shift ratio
+    `(2 r_W - m_0) / (4 r_W - m_0) = 1 / 3` at `(r_W, m_0) = (1, 1)` (the on-site diagonal shift
+    ratio of `H = gamma_5 (D - m_0)`, not an off-diagonal hopping-norm ratio);
 (3) Exact chiral projector algebra (`P_L^2 = P_L`, `P_R^2 = P_R`, `P_L P_R = 0`, `P_L + P_R = 1`)
     and nonzero topological-sector rank asymmetry `Tr(P_L) - Tr(P_R) = Tr(gamma_hat_5) = 2 Q`,
     exact `SU(2)` pseudoreality (`sigma_2 sigma_a^T sigma_2 = -sigma_a`) and vanishing pure
     `SU(2)` symmetric cubic anomaly trace `Tr({sigma_a, sigma_b} sigma_c) = 0` contrasted with
     nonzero mixed `SU(2)_L^2 U(1)_Y` trace `4 Y delta_{ab}` and broken pseudoreality at `Y != 0`,
-    exact differentiable gauge-variation cancellation `d_eta(-Tr(alpha P)) + Omega(delta_alpha, d_eta) = 0`
-    for Abelian gauge transformations vs anomaly drift `d_eta A_alpha`, and exact non-Abelian
-    gauge-orbit curvature `berryForm P (gaugeTangent alpha P) (gaugeTangent beta P) = i Tr([alpha, beta] P)`
+    exact differentiable gauge-variation cancellation
+    `d_s(-Tr(alpha P(s))) + Omega(delta_alpha, dP) = 0` along any differentiable projector curve
+    `P(s)` (with `P dP + dP P = dP` derived from `P(s)^2 = P(s)`) contrasted with a differentiable
+    anomaly curve `A(s)` yielding exact drift
+    `d_s(-Tr(alpha P(s)) + A(s)) + Omega(delta_alpha, dP) = dA`, and exact non-Abelian gauge-orbit
+    curvature `projectorCurvatureForm P (gaugeTangent alpha P) (gaugeTangent beta P) = i Tr([alpha, beta] P)`
     (vanishing for commuting generators and equaling `-2 != 0` on `SU(2)` generators);
-(4) Constructive `n = 2` non-vacuity witnesses (`P = diag(1, 0)`, Hermitian `alpha`, off-diagonal
-    tangents `dP_1, dP_2`) with `berryForm P dP_1 dP_2 = -2 != 0` and `Tr(alpha dP_1) = 2 != 0`,
+(4) Constructive `n = 2` non-vacuity witnesses (`P = diag(1, 0)`, Hermitian `alpha = sigma_1`,
+    `beta = sigma_2`, off-diagonal tangents `dP_1 = sigma_1, dP_2 = sigma_2`) with
+    `projectorCurvatureForm P dP_1 dP_2 = -2 != 0` and `Tr(alpha dP_1) = 2 != 0`,
     nonzero-sector `Q = +1` witness (`Tr(P_L) = 3, Tr(P_R) = 1`), explicit `D_4` vs `Z^4` rank-4
-    ratio witnesses, and a constructive scope-boundary theorem proving finite-volume algebraic and
-    homotopy integrability neither proves nor refutes existence of an infinite-volume local
-    non-Abelian chiral gauge measure.
+    ratio witnesses, and a constructive non-Abelian and `U(1)_Y` separation theorem tied directly
+    to `projectorCurvatureForm`, `gaugeTangent`, `su2Gen`, and `symCubicTrace`, proving that
+    satisfying all finite-volume projector and Abelian/pseudoreal algebraic identities neither
+    eliminates non-Abelian gauge-orbit curvature (`-2 != 0`) nor prevents `U(1)_Y` pseudoreality
+    breaking and nonzero mixed cubic trace (`4 y != 0`).
 
 Does not prove: Existence or non-existence of an infinite-volume (`L -> infinity`) or continuum
 (`a -> 0+`) local non-Abelian chiral lattice gauge measure across all rough gauge orbits, an
@@ -71,7 +79,7 @@ on arbitrary rough Monte Carlo ensembles, or non-perturbative locality decay con
 homotopy current in infinite volume.
 
 Four public headline theorems:
-1. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_projector_berry_gauge_identity_and_anomaly_cancellation`
+1. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_projector_curvature_gauge_identity_and_anomaly_cancellation`
 2. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_wf4_isotropy_bandwidth_and_diagonal_dominance`
 3. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_nonzero_sector_rank_shift_and_nonabelian_obstruction`
 4. `Vibe.ChiralD4GaugeMeasureCohomology.thm_cd4gm_constructive_nonvacuity_and_scope_boundary`
@@ -89,10 +97,10 @@ namespace ChiralD4GaugeMeasureCohomology
 
 open scoped Matrix
 
-/-! ## Section 1: Projector Tangent Algebra, Berry 2-Form, Homotopy Exterior Derivative, and Anomaly Sums -/
+/-! ## Section 1: Projector Tangent Algebra, Curvature 2-Form, Homotopy Exterior Derivative, and Anomaly Sums -/
 
-/-- Exact projector Berry curvature 2-form `Omega(P; X, Y) = i Tr(P (X Y - Y X))`. -/
-noncomputable def berryForm {n : ℕ} (P X Y : Matrix (Fin n) (Fin n) ℂ) : ℂ :=
+/-- Exact projector curvature 2-form `Omega(P; X, Y) = i Tr(P (X Y - Y X))`. -/
+noncomputable def projectorCurvatureForm {n : ℕ} (P X Y : Matrix (Fin n) (Fin n) ℂ) : ℂ :=
   Complex.I * Matrix.trace (P * (X * Y - Y * X))
 
 /-- Infinitesimal gauge tangent `delta_alpha P = i (alpha P - P alpha)` on the projector manifold. -/
@@ -172,9 +180,9 @@ private theorem projector_tangent_sandwiches {n : ℕ} (P dP : Matrix (Fin n) (F
 
 private theorem projector_gauge_curvature_identity {n : ℕ} (P dP α : Matrix (Fin n) (Fin n) ℂ)
     (hP : P * P = P) (hdP : P * dP + dP * P = dP) :
-    berryForm P (gaugeTangent α P) dP = Matrix.trace (α * dP) := by
+    projectorCurvatureForm P (gaugeTangent α P) dP = Matrix.trace (α * dP) := by
   have hPdPP : P * dP * P = 0 := (projector_tangent_sandwiches P dP hP hdP).1
-  unfold berryForm gaugeTangent
+  unfold projectorCurvatureForm gaugeTangent
   rw [Matrix.smul_mul, Matrix.mul_smul, ← smul_sub, Matrix.mul_smul, Matrix.trace_smul,
     smul_eq_mul, ← mul_assoc, Complex.I_mul_I, neg_one_mul]
   have hT1 : Matrix.trace (P * ((α * P - P * α) * dP)) = -Matrix.trace (α * (dP * P)) := by
@@ -327,34 +335,37 @@ private theorem homotopy_exterior_derivative (p q : ℕ) (u v : ℝ) :
   rw [hCast]
   ring
 
-/-- **Headline Theorem 1 (Projector Berry Gauge Identity, Homotopy Exterior Derivative, and Anomaly Cancellation):**
+/-- **Headline Theorem 1 (Projector Curvature Gauge Identity, Homotopy Exterior Derivative, and Anomaly Cancellation):**
     1. For any finite-dimensional projector `P` (`P^2 = P`), tangent `dP` (`P dP + dP P = dP`), and
        gauge generator `alpha`: `P dP P = 0`, `(1 - P) dP (1 - P) = 0`, and
-       `berryForm P (gaugeTangent alpha P) dP = Tr(alpha dP)`.
-    2. `berryForm` is strictly antisymmetric (`berryForm P X Y = -berryForm P Y X`), vanishes on
-       identical arguments, and satisfies the exact algebraic Bianchi closedness identity `d Omega = 0`
-       for arbitrary projector tangents `(P_t, P_u, P_v)` and symmetric mixed partials `(P_tu, P_tv, P_uv)`.
+       `projectorCurvatureForm P (gaugeTangent alpha P) dP = Tr(alpha dP)`.
+    2. `projectorCurvatureForm` is strictly antisymmetric
+       (`projectorCurvatureForm P X Y = -projectorCurvatureForm P Y X`), vanishes on identical
+       arguments, and satisfies the exact algebraic Bianchi closedness identity `d Omega = 0` for
+       arbitrary projector tangents `(P_t, P_u, P_v)` and symmetric mixed partials `(P_tu, P_tv, P_uv)`.
     3. For every monomial degree `(p, q)` and `(u, v) in R^2`, the radial homotopy 1-form
        `(homotopyCurrent1, homotopyCurrent2)` satisfies `d_u j_2 - d_v j_1 = u^p v^q` via `HasDerivAt`.
     4. Exact anomaly cancellation for 2D `3-4-5-0` (`sum s q^2 = 0`, `sum q^2 = 50`) vs anomalous
        `3-4-4-0` (`= 9 != 0`) and 4D `SM 16_L` (`U(1)_Y`, `U(1)_Y^3`, `SU(2)_L^2 U(1)_Y`,
-       `SU(3)_C^2 U(1)_Y`) contrasted with nonzero anomalous `SM 15_L` (without `e_R`), `14`-Weyl
+       `SU(3)_C^2 U(1)_Y`) contrasted with nonzero anomalous `SM 15_L` (without `e_R^c`), `14`-Weyl
        (without `L_L`), and `13`-Weyl (without `u_R^c`) controls. -/
-theorem thm_cd4gm_projector_berry_gauge_identity_and_anomaly_cancellation :
+theorem thm_cd4gm_projector_curvature_gauge_identity_and_anomaly_cancellation :
     (∀ (n : ℕ) (P dP α : Matrix (Fin n) (Fin n) ℂ),
       P * P = P → P * dP + dP * P = dP →
       P * dP * P = 0 ∧
       (1 - P) * dP * (1 - P) = 0 ∧
-      berryForm P (gaugeTangent α P) dP = Matrix.trace (α * dP)) ∧
+      projectorCurvatureForm P (gaugeTangent α P) dP = Matrix.trace (α * dP)) ∧
     (∀ (n : ℕ) (P X Y : Matrix (Fin n) (Fin n) ℂ),
-      berryForm P X Y = -(berryForm P Y X) ∧ berryForm P X X = 0) ∧
+      projectorCurvatureForm P X Y = -(projectorCurvatureForm P Y X) ∧
+      projectorCurvatureForm P X X = 0) ∧
     (∀ (n : ℕ) (P Pt Pu Pv Ptu Ptv Puv : Matrix (Fin n) (Fin n) ℂ),
       P * P = P →
       P * Pt + Pt * P = Pt → P * Pu + Pu * P = Pu → P * Pv + Pv * P = Pv →
-      (berryForm Pt Pu Pv + berryForm Pu Pv Pt + berryForm Pv Pt Pu) +
-      (berryForm P Ptu Pv + berryForm P Pu Ptv +
-       berryForm P Puv Pt + berryForm P Pv Ptu +
-       berryForm P Ptv Pu + berryForm P Pt Puv) = 0) ∧
+      (projectorCurvatureForm Pt Pu Pv + projectorCurvatureForm Pu Pv Pt +
+       projectorCurvatureForm Pv Pt Pu) +
+      (projectorCurvatureForm P Ptu Pv + projectorCurvatureForm P Pu Ptv +
+       projectorCurvatureForm P Puv Pt + projectorCurvatureForm P Pv Ptu +
+       projectorCurvatureForm P Ptv Pu + projectorCurvatureForm P Pt Puv) = 0) ∧
     (∀ (p q : ℕ) (u v : ℝ),
       HasDerivAt (fun s => homotopyCurrent2 p q s v)
         (((p + 1 : ℕ) : ℝ) * u ^ p * v ^ q / ((p + q + 2 : ℕ) : ℝ)) u ∧
@@ -383,13 +394,15 @@ theorem thm_cd4gm_projector_berry_gauge_identity_and_anomaly_cancellation :
     exact ⟨hSand.1, hSand.2, projector_gauge_curvature_identity P dP α hP hdP⟩
   · intro n P X Y
     constructor
-    · unfold berryForm
+    · unfold projectorCurvatureForm
       have hNeg : Y * X - X * Y = -(X * Y - Y * X) := by abel
       rw [hNeg, Matrix.mul_neg, Matrix.trace_neg, mul_neg, neg_neg]
-    · unfold berryForm
+    · unfold projectorCurvatureForm
       rw [sub_self, Matrix.mul_zero, Matrix.trace_zero, mul_zero]
   · intro n P Pt Pu Pv Ptu Ptv Puv hP hPt hPu hPv
-    have hFirst : berryForm Pt Pu Pv + berryForm Pu Pv Pt + berryForm Pv Pt Pu = 0 := by
+    have hFirst :
+        projectorCurvatureForm Pt Pu Pv + projectorCurvatureForm Pu Pv Pt +
+        projectorCurvatureForm Pv Pt Pu = 0 := by
       have h1 : Matrix.trace (Pt * Pu * Pv) = 0 :=
         projector_triple_tangent_trace_zero P Pt Pu Pv hP hPt hPu hPv
       have h2 : Matrix.trace (Pt * Pv * Pu) = 0 :=
@@ -404,29 +417,29 @@ theorem thm_cd4gm_projector_berry_gauge_identity_and_anomaly_cancellation :
         projector_triple_tangent_trace_zero P Pv Pu Pt hP hPv hPu hPt
       have hB : ∀ A B C : Matrix (Fin n) (Fin n) ℂ,
           Matrix.trace (A * B * C) = 0 → Matrix.trace (A * C * B) = 0 →
-          berryForm A B C = 0 := by
+          projectorCurvatureForm A B C = 0 := by
         intro A B C hABC hACB
-        unfold berryForm
+        unfold projectorCurvatureForm
         rw [Matrix.mul_sub, Matrix.trace_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
           hABC, hACB, sub_self, mul_zero]
       rw [hB Pt Pu Pv h1 h2, hB Pu Pv Pt h3 h4, hB Pv Pt Pu h5 h6, add_zero, add_zero]
     have hAnti : ∀ A B : Matrix (Fin n) (Fin n) ℂ,
-        berryForm P A B + berryForm P B A = 0 := by
+        projectorCurvatureForm P A B + projectorCurvatureForm P B A = 0 := by
       intro A B
-      unfold berryForm
+      unfold projectorCurvatureForm
       have hNeg : B * A - A * B = -(A * B - B * A) := by abel
       rw [hNeg, Matrix.mul_neg, Matrix.trace_neg, mul_neg, add_neg_cancel]
     have hSecond :
-        berryForm P Ptu Pv + berryForm P Pu Ptv +
-        berryForm P Puv Pt + berryForm P Pv Ptu +
-        berryForm P Ptv Pu + berryForm P Pt Puv = 0 := by
+        projectorCurvatureForm P Ptu Pv + projectorCurvatureForm P Pu Ptv +
+        projectorCurvatureForm P Puv Pt + projectorCurvatureForm P Pv Ptu +
+        projectorCurvatureForm P Ptv Pu + projectorCurvatureForm P Pt Puv = 0 := by
       calc
-        berryForm P Ptu Pv + berryForm P Pu Ptv +
-            berryForm P Puv Pt + berryForm P Pv Ptu +
-            berryForm P Ptv Pu + berryForm P Pt Puv
-            = (berryForm P Ptu Pv + berryForm P Pv Ptu) +
-              (berryForm P Pu Ptv + berryForm P Ptv Pu) +
-              (berryForm P Puv Pt + berryForm P Pt Puv) := by ring
+        projectorCurvatureForm P Ptu Pv + projectorCurvatureForm P Pu Ptv +
+            projectorCurvatureForm P Puv Pt + projectorCurvatureForm P Pv Ptu +
+            projectorCurvatureForm P Ptv Pu + projectorCurvatureForm P Pt Puv
+            = (projectorCurvatureForm P Ptu Pv + projectorCurvatureForm P Pv Ptu) +
+              (projectorCurvatureForm P Pu Ptv + projectorCurvatureForm P Ptv Pu) +
+              (projectorCurvatureForm P Puv Pt + projectorCurvatureForm P Pt Puv) := by ring
         _ = 0 + 0 + 0 := by rw [hAnti Ptu Pv, hAnti Pu Ptv, hAnti Puv Pt]
         _ = 0 := by ring
     rw [hFirst, hSecond, add_zero]

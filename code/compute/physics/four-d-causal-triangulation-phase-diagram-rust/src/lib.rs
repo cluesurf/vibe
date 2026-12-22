@@ -492,71 +492,70 @@ mod tests {
     #[ignore]
     fn diag_deep_phase_plane() {
         use super::moves::{run_sweep, thermalize_and_tune_kappa4};
-        use super::observables::OrderSample;
+        use super::observables::{analyze_volume_profile_and_covariance, OrderSample};
         use rayon::prelude::*;
 
-        let pts: Vec<(bool, f64, f64)> = vec![
-            (true, 2.2, 0.6),
-            (false, 2.2, 0.6),
-            (true, 0.5, -0.5),
-            (true, 1.0, -0.3),
-            (true, 2.2, -0.5),
-            (true, 2.2, -0.2),
-            (true, 2.2, 0.0),
-            (true, 2.2, 0.2),
-            (true, 2.2, 0.4),
-            (true, 2.2, 0.8),
-            (true, 3.5, 0.6),
-            (true, 4.5, 0.6),
-            (true, 5.5, 0.6),
-            (true, 6.5, 0.6),
-            (true, 8.0, 0.6),
-            (false, 5.5, 0.6),
-            (false, 1.0, -0.3),
-            (false, 2.2, 0.0),
+        // Compare flat-start vs blob-start (pre-collapsed in Phase B) across (k0, dl, N41, T)!
+        // (from_blob, t_sl, target, k0, dl)
+        let pts: Vec<(bool, usize, usize, f64, f64)> = vec![
+            (false, 20, 4000, 2.2, 0.60),
+            (true,  20, 4000, 2.2, 0.60),
+            (true,  24, 4000, 2.2, 0.60),
+            (true,  24, 6000, 2.2, 0.60),
+            (true,  24, 4000, 2.2, 0.20),
+            (true,  24, 4000, 2.2, 0.00),
+            (true,  24, 4000, 2.2, -0.08),
+            (true,  24, 4000, 2.2, -0.15),
+            (true,  24, 4000, 3.0, 0.60),
+            (true,  24, 4000, 3.8, 0.60),
+            (true,  24, 4000, 4.4, 0.60),
+            (true,  24, 4000, 1.5, 0.20),
+            (true,  24, 4000, 1.5, 0.00),
+            (true,  24, 4000, 1.0, 0.10),
         ];
 
         let out: Vec<String> = pts
             .par_iter()
             .enumerate()
-            .map(|(i, &(use24, k0, dl))| {
-                let sp = if use24 {
-                    build_twenty_four_cell_s3()
-                } else {
-                    build_sixteen_cell_s3()
-                };
-                let mut tri = Triangulation4D::from_spatial_seed(&sp, 10);
-                let mut rng = DetRng::from_seed_u64(0x9999_0000 + i as u64);
-                let target = 2400usize;
+            .map(|(i, &(from_blob, t_sl, target, k0, dl))| {
+                let sp = build_sixteen_cell_s3();
+                let mut tri = Triangulation4D::from_spatial_seed(&sp, t_sl);
+                let mut rng = DetRng::from_seed_u64(0x5555_0000 + i as u64);
+                if from_blob {
+                    // Pre-collapse into a clean droplet in Phase B first.
+                    let mut pre = ActionParams::new(1.5, -0.45, 1.1, target, 0.0);
+                    thermalize_and_tune_kappa4(&mut tri, &mut pre, 600, 100, 16_000, &mut rng);
+                }
                 let mut params = ActionParams::new(k0, dl, (0.45 + 0.16 * k0 + 0.20 * dl).clamp(0.35, 2.2), target, 0.0);
-                // Deep thermalization: 12M attempted moves!
-                thermalize_and_tune_kappa4(&mut tri, &mut params, 1000, 300, 10_000, &mut rng);
+                thermalize_and_tune_kappa4(&mut tri, &mut params, 1500, 500, 20_000, &mut rng);
                 let mut stats = MoveStats::default();
                 let mut s_o1 = 0.0;
-                let mut s_n041 = 0.0;
                 let mut s_o2 = 0.0;
                 let mut s_o3 = 0.0;
                 let mut s_o4 = 0.0;
                 let mut s_ms = 0.0;
-                let mut s_n41 = 0.0;
+                let mut profiles = Vec::new();
                 let nm = 200usize;
-                for _ in 0..nm {
-                    run_sweep(&mut tri, &params, 10_000, &mut rng, &mut stats);
+                for sw in 0..nm {
+                    run_sweep(&mut tri, &params, 20_000, &mut rng, &mut stats);
                     let m = OrderSample::measure(&tri);
                     s_o1 += m.o1;
-                    s_n041 += (m.n0 as f64) / (m.n41 as f64);
                     s_o2 += m.o2;
                     s_o3 += m.o3;
                     s_o4 += m.o4;
                     s_ms += m.max_slice_frac;
-                    s_n41 += m.n41 as f64;
+                    if sw % 4 == 0 {
+                        profiles.push(tri.slice_n3.clone());
+                    }
                 }
+                let prof = analyze_volume_profile_and_covariance(&profiles);
                 let f = nm as f64;
                 format!(
-                    "{:7} k0={:4.1} dl={:5.2} | k4={:5.3} N41={:6.0} | O1={:.4} N0/N41={:.4} O2={:.3} O3={:.5} O4={:.4} ms={:.3} | a46={:.4} a28={:.4}",
-                    sp.label, k0, dl, params.kappa_4, s_n41 / f,
-                    s_o1 / f, s_n041 / f, s_o2 / f, s_o3 / f, s_o4 / f, s_ms / f,
-                    stats.rate(super::moves::MoveKind::M46), stats.rate(super::moves::MoveKind::M28)
+                    "{:4} T={:2} V={:4} k0={:3.1} dl={:5.2} | k4={:5.3} | O1={:.4} O2={:.3} O3={:.5} O4={:.4} ms={:.3} | S4: R2={:.3} stalk={:5.1} amp={:6.1} s0={:4.2} ov1={:.2} ov3={:.2}",
+                    if from_blob { "BLOB" } else { "FLAT" }, t_sl, target, k0, dl, params.kappa_4,
+                    s_o1 / f, s_o2 / f, s_o3 / f, s_o4 / f, s_ms / f,
+                    prof.fit_r_squared, prof.fit_v_stalk, prof.fit_amplitude, prof.fit_s0,
+                    prof.minisuperspace_leading_mode_overlap, prof.minisuperspace_top3_subspace_overlap
                 )
             })
             .collect();

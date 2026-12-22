@@ -445,14 +445,14 @@ mod tests {
     fn test_12_su2_bpst_instanton_q_plus_minus_1_on_d4_and_z4() {
         let lat_d4 = GaugeLattice::from_d4_isotropic(3);
         let hops_d4 = SpinHopBlocks::build(&lat_d4);
-        let (_, sp_d4, opp_d4) = build_oriented_bpst_instanton(&lat_d4, &hops_d4);
+        let (_, sp_d4, opp_d4) = build_oriented_bpst_instanton(&lat_d4, &hops_d4, crate::pillar_sectors::BPST_MASS_M0);
         assert_eq!(sp_d4.top_q, 1);
         assert_eq!(opp_d4, -1);
         assert!(sp_d4.min_abs_hw > 0.1);
 
         let lat_z4 = GaugeLattice::from_z4([3, 3, 3, 3]);
         let hops_z4 = SpinHopBlocks::build(&lat_z4);
-        let (_, sp_z4, opp_z4) = build_oriented_bpst_instanton(&lat_z4, &hops_z4);
+        let (_, sp_z4, opp_z4) = build_oriented_bpst_instanton(&lat_z4, &hops_z4, crate::pillar_sectors::BPST_MASS_M0);
         assert_eq!(sp_z4.top_q, 1);
         assert_eq!(opp_z4, -1);
         assert!(sp_z4.min_abs_hw > 0.1);
@@ -535,11 +535,11 @@ mod tests {
         let id_su2 = vec![Su2::ID; n_links];
         let zero_u1 = vec![0.0_f64; n_links];
         // Pure SU(2) (Y = 0) must have identically zero homotopy measure current j_su2 by W_8 real structure!
-        let (_, j_su2_pure, _, crossed) = compute_electroweak_homotopy_current(
+        let hom_pure = compute_electroweak_homotopy_current(
             &lat, &hops, &id_su2, &x, &zero_u1, &zero_u1, 0.0, OVERLAP_MASS_M0, 8, 0,
         );
-        assert!(!crossed);
-        let max_pure = j_su2_pure.iter().flat_map(|v| v.iter()).map(|v| v.abs()).fold(0.0_f64, f64::max);
+        assert!(!hom_pure.sector_crossing);
+        let max_pure = hom_pure.j_su2_log_links.iter().flat_map(|v| v.iter()).map(|v| v.abs()).fold(0.0_f64, f64::max);
         assert!(max_pure < 1e-13, "Pure SU(2) j_hom must vanish by W_8: {max_pure:.3e}");
 
         // Nonzero U(1)_Y breaks W_8 and must still satisfy exact non-Abelian integrability:
@@ -558,8 +558,8 @@ mod tests {
         let dot3 = |a: &[[f64; 3]], b: &[[f64; 3]]| -> f64 {
             a.iter().zip(b.iter()).map(|(u, v)| u[0] * v[0] + u[1] * v[1] + u[2] * v[2]).sum()
         };
-        let d1_j2 = (dot3(&j1p.1, &eta2) - dot3(&j1m.1, &eta2)) * (0.5 / h);
-        let d2_j1 = (dot3(&j2p.1, &eta1) - dot3(&j2m.1, &eta1)) * (0.5 / h);
+        let d1_j2 = (dot3(&j1p.j_su2_log_links, &eta2) - dot3(&j1m.j_su2_log_links, &eta2)) * (0.5 / h);
+        let d2_j1 = (dot3(&j2p.j_su2_log_links, &eta1) - dot3(&j2m.j_su2_log_links, &eta1)) * (0.5 / h);
         let sp = OverlapSpectrum::solve(&build_hw_su2_u1(&lat, &hops, &u_su2, &u1, 1.0, OVERLAP_MASS_M0), 256, 4, 2).unwrap();
         let dq1: Vec<Su2> = (0..n_links).map(|i| Su2::dexp_tangent(x[i], eta1[i])).collect();
         let dq2: Vec<Su2> = (0..n_links).map(|i| Su2::dexp_tangent(x[i], eta2[i])).collect();
@@ -618,5 +618,18 @@ mod tests {
         };
         assert_eq!(run_once(), run_once());
         assert!((wrap_angle_rad(3.0 * std::f64::consts::PI) - std::f64::consts::PI).abs() < 1e-14);
+    }
+
+    #[test]
+    fn test_19_pi4_hopf_suspension_real_holonomy_at_g1_zero() {
+        let lat = GaugeLattice::from_d4_isotropic(3);
+        let hops = SpinHopBlocks::build(&lat);
+        let g_hopf: Vec<Su2> = (0..lat.site_count)
+            .map(|s| crate::overlap::hopf_suspension_s4_to_su2(crate::overlap::torus_to_s4_quadratic(&lat, s, 0, 2.0)))
+            .collect();
+        let zero = vec![0.0_f64; lat.link_count()];
+        let (ph, hw) = crate::pillar_electroweak::eval_pi4_complex_holonomy_pub(&lat, &hops, &g_hopf, &zero, 1.0, 1.8, 6);
+        assert!(hw > 0.01);
+        assert!((ph.cos() + 1.0).abs() < 1e-10 && ph.sin().abs() < 1e-10, "Expected -1 at g1=0, got phase={ph:.6}");
     }
 }

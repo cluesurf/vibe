@@ -71,10 +71,10 @@ renormalization-group flow `d_s -> 2` in the UV or `d_s -> 4` in the IR, or exis
 massless spin-2 graviton S-matrix.
 
 Headline theorems:
-1. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_dehn_sommerville_regge_reduction_and_wick_threshold`
+1. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_simplicial_closure_action_reduction_and_volume_threshold`
 2. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_ergodic_moves_and_detailed_balance_stationarity`
-3. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_hartle_hawking_s4_minisuperspace_and_24cell_seed`
-4. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_binder_cumulant_scaling_dichotomy_and_scope_boundary`
+3. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_s4_minisuperspace_profile_and_24cell_seed`
+4. `Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_fourth_order_cumulant_scaling_dichotomy_and_scope_boundary`
 -/
 
 set_option autoImplicit false
@@ -84,6 +84,9 @@ set_option relaxedAutoImplicit false
 
 namespace Vibe
 namespace FourDCausalTriangulationPhaseDiagram
+
+set_option linter.unusedVariables true
+set_option linter.unusedTactic true
 
 /-! ## Section 1: 4D Foliated Simplicial Topology, Action Reduction, and Volume Determinants -/
 
@@ -113,7 +116,7 @@ def shiftCounts4D (c d : SimplicialCounts4D) (s : ℝ) : SimplicialCounts4D wher
   n32 := c.n32 + s * d.n32
 
 /-- Alternating 4D Euler characteristic `N_0 - N_1 + N_2 - N_3 + N_4`. -/
-def eulerCharacteristic4D (c : SimplicialCounts4D) : ℝ :=
+def alternatingFaceSum4D (c : SimplicialCounts4D) : ℝ :=
   c.n0 - (c.n1SL + c.n1TL) + (c.n2SL + c.n2TL) - (c.n3SL + c.n3TL) + (c.n41 + c.n32)
 
 /-- The six exact Dehn-Sommerville closure relations for a closed foliated (`chi = 0`)
@@ -363,9 +366,9 @@ private theorem det_volumeMatrix32 (alpha : ℝ) :
        `det(M_{41}(alpha)) = -(8 alpha - 3)` and `det(M_{32}(alpha)) = -(12 alpha - 7)`, yielding
        `V_{41}^2(alpha) = (8 alpha - 3) / 9216`, `V_{32}^2(alpha) = (12 alpha - 7) / 9216`, and
        joint strict positivity `0 < V_{41}^2(alpha) ∧ 0 < V_{32}^2(alpha) ↔ 7 / 12 < alpha`. -/
-theorem thm_cdt4d_dehn_sommerville_regge_reduction_and_wick_threshold :
-    (∀ c : SimplicialCounts4D, satisfiesSimplicialClosure4D c → eulerCharacteristic4D c = 0) ∧
-    eulerCharacteristic4D fourSphereBoundaryCounts = 2 ∧
+theorem thm_cdt4d_simplicial_closure_action_reduction_and_volume_threshold :
+    (∀ c : SimplicialCounts4D, satisfiesSimplicialClosure4D c → alternatingFaceSum4D c = 0) ∧
+    alternatingFaceSum4D fourSphereBoundaryCounts = 2 ∧
     (∀ (aSL aTL d41SL d32SL d41TL d32TL lam v41 v32 : ℝ) (c : SimplicialCounts4D),
       satisfiesSimplicialClosure4D c →
       simplicialGravitationalAction aSL aTL d41SL d32SL d41TL d32TL lam v41 v32 c =
@@ -382,9 +385,9 @@ theorem thm_cdt4d_dehn_sommerville_regge_reduction_and_wick_threshold :
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro c hc
     rcases hc with ⟨h3SL, h3TL, h2SL, h2TL, h1SL, h1TL⟩
-    unfold eulerCharacteristic4D
+    unfold alternatingFaceSum4D
     linarith
-  · unfold eulerCharacteristic4D fourSphereBoundaryCounts
+  · unfold alternatingFaceSum4D fourSphereBoundaryCounts
     norm_num
   · intro aSL aTL d41SL d32SL d41TL d32TL lam v41 v32 c hc
     rcases hc with ⟨_, _, h2SL, h2TL, _, _⟩
@@ -516,7 +519,7 @@ theorem thm_cdt4d_ergodic_moves_and_detailed_balance_stationarity :
     (∀ (c : SimplicialCounts4D) (m : ErgodicMove4D) (s : ℝ),
       satisfiesSimplicialClosure4D c →
       satisfiesSimplicialClosure4D (shiftCounts4D c (moveDelta4D m) s) ∧
-      eulerCharacteristic4D (shiftCounts4D c (moveDelta4D m) s) = 0) ∧
+      alternatingFaceSum4D (shiftCounts4D c (moveDelta4D m) s) = 0) ∧
     (∀ (c : SimplicialCounts4D) (s : ℝ),
       fourOneVertexExcess (shiftCounts4D c (moveDelta4D .move28) s) = fourOneVertexExcess c ∧
       fourOneVertexExcess (shiftCounts4D c (moveDelta4D .move24) s) = fourOneVertexExcess c ∧
@@ -549,7 +552,7 @@ theorem thm_cdt4d_ergodic_moves_and_detailed_balance_stationarity :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro c m s hc
     rcases hc with ⟨h3SL, h3TL, h2SL, h2TL, h1SL, h1TL⟩
-    unfold satisfiesSimplicialClosure4D eulerCharacteristic4D shiftCounts4D moveDelta4D
+    unfold satisfiesSimplicialClosure4D alternatingFaceSum4D shiftCounts4D moveDelta4D
     cases m <;>
     · dsimp only
       refine ⟨⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩,
@@ -638,7 +641,7 @@ structure SpatialSliceCounts3D where
   t : ℝ
 
 /-- 3D spatial Euler characteristic `V - E + F - T`. -/
-def spatialEuler3D (s : SpatialSliceCounts3D) : ℝ :=
+def spatialAlternatingSum3D (s : SpatialSliceCounts3D) : ℝ :=
   s.v - s.e + s.f - s.t
 
 /-- Closed 3-manifold `S^3` simplicial closure relations `F = 2 T` and `E = V + T`. -/
@@ -667,17 +670,17 @@ def twoSphereBoundary3D : SpatialSliceCounts3D where
   f := 4
   t := 0
 
-/-- Periodic `tSlices`-slab staircase causal prism lift of a closed `S^3` spatial triangulation
-    into a 4D `S^3 x S^1` causal triangulation (`2 T` of `(4,1)/(1,4)` and `2 T` of `(3,2)/(2,3)`
-    per slab). -/
+/-- Periodic `tSlices`-slab staircase causal prism lift of a spatial triangulation `(V, E, F, T)`
+    into a 4D causal triangulation (`2 T` of `(4,1)/(1,4)` and `2 T` of `(3,2)/(2,3)` per slab),
+    using all four spatial face counts `(s.v, s.e, s.f, s.t)`. -/
 def causalPrismLift4D (s : SpatialSliceCounts3D) (tSlices : ℝ) : SimplicialCounts4D where
   n0 := s.v * tSlices
-  n1SL := (s.v + s.t) * tSlices
-  n1TL := (2 * s.v + s.t) * tSlices
-  n2SL := 2 * s.t * tSlices
-  n2TL := (2 * s.v + 6 * s.t) * tSlices
+  n1SL := s.e * tSlices
+  n1TL := (s.v + s.e) * tSlices
+  n2SL := s.f * tSlices
+  n2TL := (2 * s.e + 2 * s.f) * tSlices
   n3SL := s.t * tSlices
-  n3TL := 9 * s.t * tSlices
+  n3TL := (3 * s.f + 3 * s.t) * tSlices
   n41 := 2 * s.t * tSlices
   n32 := 2 * s.t * tSlices
 
@@ -867,10 +870,12 @@ private theorem integral_sphere4VolumeProfile (v4 s0 : ℝ) (hs0 : 0 < s0) :
        `int_{-pi s_0 / 2}^{pi s_0 / 2} v(t) dt = V_4`.
     3. Every closed `S^3` spatial triangulation (`F = 2 T, E = V + T`) has `chi_3 = 0` (contrasted
        with `chi(S^2) = 2`) and lifts across any `tSlices` slabs into a 4D causal triangulation
-       satisfying all six Dehn-Sommerville closure relations and `chi_4 = 0`. Both the triangulated
-       24-cell boundary `(24, 120, 192, 96)` (`N_0 = 24 T, N_{41} = N_{32} = 192 T`) and the
-       16-cell control `(8, 24, 32, 16)` (`N_0 = 8 T, N_{41} = N_{32} = 32 T`) are certified seeds. -/
-theorem thm_cdt4d_hartle_hawking_s4_minisuperspace_and_24cell_seed :
+       satisfying all six simplicial closure relations and `chi_4 = 0`, whereas the non-closed
+       `S^2` boundary `(4, 6, 4, 0)` fails 4D closure after lifting for every `tSlices != 0`. Both
+       the triangulated 24-cell boundary `(24, 120, 192, 96)` (`N_0 = 24 T, N_{41} = N_{32} = 192 T`)
+       and the 16-cell control `(8, 24, 32, 16)` (`N_0 = 8 T, N_{41} = N_{32} = 32 T`) are
+       certified seeds. -/
+theorem thm_cdt4d_s4_minisuperspace_profile_and_24cell_seed :
     (∀ (c1 c2 lam v4 s0 t : ℝ),
       0 < v4 → 0 < s0 → 0 < c1 →
       -(Real.pi * s0 / 2) < t → t < Real.pi * s0 / 2 →
@@ -883,12 +888,14 @@ theorem thm_cdt4d_hartle_hawking_s4_minisuperspace_and_24cell_seed :
     (∫ u in (-Real.pi / 2)..(Real.pi / 2), (Real.cos u) ^ 3 = 4 / 3) ∧
     (∀ v4 s0 : ℝ, 0 < s0 →
       ∫ t in (-(Real.pi * s0 / 2))..(Real.pi * s0 / 2), sphere4VolumeProfile v4 s0 t = v4) ∧
-    (∀ s : SpatialSliceCounts3D, isClosedSpatialS3Counts s → spatialEuler3D s = 0) ∧
-    spatialEuler3D twoSphereBoundary3D = 2 ∧
+    (∀ s : SpatialSliceCounts3D, isClosedSpatialS3Counts s → spatialAlternatingSum3D s = 0) ∧
+    spatialAlternatingSum3D twoSphereBoundary3D = 2 ∧
     (∀ (s : SpatialSliceCounts3D) (tSlices : ℝ),
       isClosedSpatialS3Counts s →
       satisfiesSimplicialClosure4D (causalPrismLift4D s tSlices) ∧
-      eulerCharacteristic4D (causalPrismLift4D s tSlices) = 0) ∧
+      alternatingFaceSum4D (causalPrismLift4D s tSlices) = 0) ∧
+    (∀ tSlices : ℝ, tSlices ≠ 0 →
+      ¬ satisfiesSimplicialClosure4D (causalPrismLift4D twoSphereBoundary3D tSlices)) ∧
     (isClosedSpatialS3Counts seed24Cell3D ∧ isClosedSpatialS3Counts seed16Cell3D ∧
       ∀ tSlices : ℝ,
         (causalPrismLift4D seed24Cell3D tSlices).n0 = 24 * tSlices ∧
@@ -898,7 +905,7 @@ theorem thm_cdt4d_hartle_hawking_s4_minisuperspace_and_24cell_seed :
         (causalPrismLift4D seed16Cell3D tSlices).n41 = 32 * tSlices ∧
         (causalPrismLift4D seed16Cell3D tSlices).n32 = 32 * tSlices) := by
   refine ⟨?_, integral_cos_cube_half_pi, fun v4 s0 hs0 => integral_sphere4VolumeProfile v4 s0 hs0,
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_⟩
   · intro c1 c2 lam v4 s0 t hv4 hs0 hc1 ht_lo ht_hi hc2 hlam
     have harg_lo : -(Real.pi / 2) < t / s0 := by
       rw [lt_div_iff₀ hs0]
@@ -912,14 +919,21 @@ theorem thm_cdt4d_hartle_hawking_s4_minisuperspace_and_24cell_seed :
     exact hasDerivAt_minisuperspaceMomentum_closed c1 v4 s0 t hv4 hs0 hc1 hcos
   · intro s hs
     rcases hs with ⟨hf, he⟩
-    unfold spatialEuler3D
+    unfold spatialAlternatingSum3D
     linarith
-  · unfold spatialEuler3D twoSphereBoundary3D
+  · unfold spatialAlternatingSum3D twoSphereBoundary3D
     norm_num
-  · intro s tSlices _hs
-    unfold satisfiesSimplicialClosure4D eulerCharacteristic4D causalPrismLift4D
+  · intro s tSlices hs
+    rcases hs with ⟨hf, he⟩
+    unfold satisfiesSimplicialClosure4D alternatingFaceSum4D causalPrismLift4D
     dsimp only
+    rw [hf, he]
     refine ⟨⟨by ring, by ring, by ring, by ring, by ring, by ring⟩, by ring⟩
+  · intro tSlices ht hclose
+    rcases hclose with ⟨_, _, h2SL, _, _, _⟩
+    unfold causalPrismLift4D twoSphereBoundary3D at h2SL
+    dsimp only at h2SL
+    exact ht (by linarith)
   · refine ⟨?_, ?_, ?_⟩
     · unfold isClosedSpatialS3Counts seed24Cell3D; norm_num
     · unfold isClosedSpatialS3Counts seed16Cell3D; norm_num
@@ -1092,7 +1106,7 @@ private theorem unimodalCumulant_exact_and_bound (mu sigma : ℝ) (hmu : 0 < mu)
          (demonstrating that a single finite-volume observation `B_4 < 2 / 3` requires multi-volume
          scaling and does not by itself establish an infinite-volume continuum UV fixed point or
          massless spin-2 graviton S-matrix). -/
-theorem thm_cdt4d_binder_cumulant_scaling_dichotomy_and_scope_boundary :
+theorem thm_cdt4d_fourth_order_cumulant_scaling_dichotomy_and_scope_boundary :
     (∀ mu1 mu2 : ℝ, 0 < mu1 → mu1 < mu2 →
       0 < bimodalDipWeight mu1 mu2 ∧ bimodalDipWeight mu1 mu2 < 1 ∧
       bimodalCumulant mu1 mu2 (bimodalDipWeight mu1 mu2) =
@@ -1100,7 +1114,7 @@ theorem thm_cdt4d_binder_cumulant_scaling_dichotomy_and_scope_boundary :
       bimodalCumulant mu1 mu2 (bimodalDipWeight mu1 mu2) < 2 / 3 ∧
       ∀ p : ℝ, 0 ≤ p → p ≤ 1 →
         bimodalCumulant mu1 mu2 (bimodalDipWeight mu1 mu2) ≤ bimodalCumulant mu1 mu2 p) ∧
-    (∀ vol mu1 mu2 : ℝ, 0 < vol → 0 < mu1 → mu1 < mu2 →
+    (∀ vol mu1 mu2 : ℝ, 0 < vol → mu1 < mu2 →
       bimodalVariance mu1 mu2 (1 / 2) = (1 / 4 : ℝ) * (mu2 - mu1) ^ 2 ∧
       0 < bimodalVariance mu1 mu2 (1 / 2) ∧
       bimodalSusceptibility vol mu1 mu2 (1 / 2) = vol * ((1 / 4 : ℝ) * (mu2 - mu1) ^ 2) ∧
@@ -1120,13 +1134,14 @@ theorem thm_cdt4d_binder_cumulant_scaling_dichotomy_and_scope_boundary :
       bimodalCumulant 1 2 (4 / 5) < 2 / 3 ∧
       bimodalVariance 1 2 (1 / 2) = 1 / 4 ∧
       unimodalCumulant 1 0 = 2 / 3 ∧
+      unimodalCumulant 1 (1 / 2) = 32 / 75 ∧
       unimodalCumulant 1 (1 / 2) < 2 / 3) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro mu1 mu2 h1 h2
     have hdip := bimodalCumulant_at_dipWeight mu1 mu2 h1 h2
     exact ⟨hdip.1, hdip.2.1, hdip.2.2.1, hdip.2.2.2,
       fun p _hp0 hp1 => bimodalCumulant_dip_le mu1 mu2 p h1 h2 hp1⟩
-  · intro vol mu1 mu2 hvol h1 h2
+  · intro vol mu1 mu2 hvol h2
     have hvar : bimodalVariance mu1 mu2 (1 / 2) = (1 / 4 : ℝ) * (mu2 - mu1) ^ 2 := by
       unfold bimodalVariance; ring
     have hvar_pos : 0 < bimodalVariance mu1 mu2 (1 / 2) := by
@@ -1154,11 +1169,11 @@ theorem thm_cdt4d_binder_cumulant_scaling_dichotomy_and_scope_boundary :
       unfold simplexVolume32Sq; rw [det_volumeMatrix32 (1 / 2)]; norm_num
     refine ⟨⟨h1_41, h1_32, by linarith, by linarith⟩,
       ⟨hh_41, hh_32, by linarith, by linarith⟩,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro h
-      have hchi := thm_cdt4d_dehn_sommerville_regge_reduction_and_wick_threshold.1
+      have hchi := thm_cdt4d_simplicial_closure_action_reduction_and_volume_threshold.1
         fourSphereBoundaryCounts h
-      have htwo := thm_cdt4d_dehn_sommerville_regge_reduction_and_wick_threshold.2.1
+      have htwo := thm_cdt4d_simplicial_closure_action_reduction_and_volume_threshold.2.1
       linarith
     · intro h
       rcases h with ⟨hf, _⟩
@@ -1168,6 +1183,7 @@ theorem thm_cdt4d_binder_cumulant_scaling_dichotomy_and_scope_boundary :
     · unfold bimodalCumulant fourthOrderCumulant bimodalSecondMoment bimodalFourthMoment; norm_num
     · unfold bimodalCumulant fourthOrderCumulant bimodalSecondMoment bimodalFourthMoment; norm_num
     · unfold bimodalVariance; norm_num
+    · unfold unimodalCumulant fourthOrderCumulant unimodalSecondMoment unimodalFourthMoment; norm_num
     · unfold unimodalCumulant fourthOrderCumulant unimodalSecondMoment unimodalFourthMoment; norm_num
     · unfold unimodalCumulant fourthOrderCumulant unimodalSecondMoment unimodalFourthMoment; norm_num
 
