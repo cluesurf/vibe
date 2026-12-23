@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 2299,
+  "theoremCount": 2305,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 18802,
+  "definitionCount": 18865,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -1686,6 +1686,69 @@
     "Vibe.cliques1_24": "90a57f6c437f2d19a5674bfa6edb3faa",
     "Vibe.cliques2_24": "d9968784b95842d3957755ee80b551ec",
     "Vibe.cliques3_24": "9d0d1f0864cbc9d8400ba9dc3fb2af4d",
+    "Vibe.ClosureSelectionAndPhysicalPinch.allHyp3DList": "a5c778b1a7868c35d745a8dbf9b6de76",
+    "Vibe.ClosureSelectionAndPhysicalPinch.allHyp5DList": "ef0f627cbf2b4e98b62657e7d2f51acd",
+    "Vibe.ClosureSelectionAndPhysicalPinch.applySign4": "33173a96a048b658e37ed9cdc56a5451",
+    "Vibe.ClosureSelectionAndPhysicalPinch.baseCenter5Int": "6519d818e03170bc7aeaca24ee70044d",
+    "Vibe.ClosureSelectionAndPhysicalPinch.d4Coord": "e2c002116bfdfe154b9bef48d586cd0e",
+    "Vibe.ClosureSelectionAndPhysicalPinch.d4Coord.match_1": "458101a7594a8c4691f7e552428e7c5b",
+    "Vibe.ClosureSelectionAndPhysicalPinch.directedStep": "97d11d1dce3a4fee3688d96fe98d43b3",
+    "Vibe.ClosureSelectionAndPhysicalPinch.dot41Int": "09786f0363466dad5d0327353b43c632",
+    "Vibe.ClosureSelectionAndPhysicalPinch.dot51Int": "8de55a1dc18a8e70e192e1dd3abd7bf1",
+    "Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor": "999b0651a36088992cbc89a7575bbd56",
+    "Vibe.ClosureSelectionAndPhysicalPinch.fanoLines7": "0ebc5d2907ca3a06c873cfc49abeac2f",
+    "Vibe.ClosureSelectionAndPhysicalPinch.gram24CubeEntry": "540d0e6897217d8a82c5ff89addda183",
+    "Vibe.ClosureSelectionAndPhysicalPinch.gram24Entry": "299c8b1585fb031a113f77fe7da010bb",
+    "Vibe.ClosureSelectionAndPhysicalPinch.gram24SqEntry": "9a4a6476518b0738ed2a7b4a507c84c1",
+    "Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35": "27af2f0597e159d03d2c93c6c7b37981",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isClassicalHighSphOrEuc": "2080c763c8633953fe4fd903b96d40e0",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isCompactHyp3D": "1fe3b9e811f74b25f9bb5876aa3c2ea2",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isCompactHyp5D": "f2398c58cb5cee396314641d6736197a",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isEuclidean3Exact": "3eb1c9e2e75a37235aa1c28145b39424",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isFiniteCovolumeHyp3D": "b5335f017fce3b1496e790d8702c30c1",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isFiniteCovolumeHyp5D": "6f0ab9ca8f06d1dc7805f73460c1d499",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isParacompactHyp3D": "3b6983857c069a5a80f0cc63ce724107",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isParacompactHyp5D": "bb71282648827b842bf269d8a1aa78a5",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp3D": "a19f967cefb3d294be51f481c7ef48f1",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp5D": "97845e8e65bdefab1908f8b23c5b3d8c",
+    "Vibe.ClosureSelectionAndPhysicalPinch.isSpherical3Exact": "2e46a689697862db1e824f9eed512af4",
+    "Vibe.ClosureSelectionAndPhysicalPinch.monoidCollapse": "0db5f005d13de1e8c0cf508185e1904d",
+    "Vibe.ClosureSelectionAndPhysicalPinch.normSq4Int": "e2105f4d28c1c36cd9039f4cbddd2b8d",
+    "Vibe.ClosureSelectionAndPhysicalPinch.oct344Normals": "aced41328da85a165f4ef2bc90c216a3",
+    "Vibe.ClosureSelectionAndPhysicalPinch.octMulNat": "6dbaa58244f30c41ac82d3c8c5b0292e",
+    "Vibe.ClosureSelectionAndPhysicalPinch.octMulNat.match_1": "69e1be059cff56e669aa87478e6cfab7",
+    "Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat": "c3733066e7208cfcbb68d76164fe0c3d",
+    "Vibe.ClosureSelectionAndPhysicalPinch.oppOf0": "c85a9607f1ff5a6e795ce851873e20bb",
+    "Vibe.ClosureSelectionAndPhysicalPinch.ortho5Center2": "7671676a87cbb57c81188c7622786231",
+    "Vibe.ClosureSelectionAndPhysicalPinch.ortho5Center2.match_1": "26ebbe71d30b5993b35ce2405db6c8fc",
+    "Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0": "8bb392d9b336b89acae913151d2e248b",
+    "Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj": "35b6c3b4a0de6ba7de0bdd2b36385c60",
+    "Vibe.ClosureSelectionAndPhysicalPinch.p4FacetEval": "35e4d8cdde787267e61feec89a6166dc",
+    "Vibe.ClosureSelectionAndPhysicalPinch.p4FacetNormal": "d195c9c9d1da3d14eeb64cc51daf8a6d",
+    "Vibe.ClosureSelectionAndPhysicalPinch.p4FacetNormal.match_1": "5d168a1236142fb46b0e45dbfa1b8b89",
+    "Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2": "f3962c70e0037c8cfc0d50aefc64e011",
+    "Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled": "04fe72eb120a40929c34deccca5a193b",
+    "Vibe.ClosureSelectionAndPhysicalPinch.reflectInt5": "dd39143d65c0bc9bab6c003db17bc9c8",
+    "Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3": "b6b9474cbe5f4c28f86e62dcfce64f3d",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli3D": "ca7b4b3bd9b6e2abe3ee0f122773020e",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli3D.p": "450b168f8f700616a580d3bfa1bf5967",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli3D.q": "6b03611934b3ea823c5b75e82e63c26f",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli3D.r": "4b26fab923c8477ead3deaa1833fa267",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D": "953341d28f4c6adc356f0dfaa45ff043",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D.p": "46a4c71acacc9adde9cde0489bee0e3e",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D.q": "9eef25ccde853d63e0b41bde040e5dfc",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D.r": "d59f75794e5bf556e3aa9a2bcca95a0b",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D.s": "4a7c6c887bf1b1e2b756639b16bad1bb",
+    "Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D.t": "9c16df4d1df7024a6e97e5d8a7a9b807",
+    "Vibe.ClosureSelectionAndPhysicalPinch.schlafliDet34": "96f08a8e2bc5bdc61c713289db0b09c7",
+    "Vibe.ClosureSelectionAndPhysicalPinch.schlafliMinor6": "682c405881c5e6b518b010b8669eee9a",
+    "Vibe.ClosureSelectionAndPhysicalPinch.schlafliPair34": "ba528eb2548353c6c3916a0982f9dd2f",
+    "Vibe.ClosureSelectionAndPhysicalPinch.schlafliPair34._f": "d70a923bd4e5580b3929379461c50710",
+    "Vibe.ClosureSelectionAndPhysicalPinch.schlafliPair34.match_1": "40222f1d91bdd1a16ce8fa33a3b0390e",
+    "Vibe.ClosureSelectionAndPhysicalPinch.schlafliPair34.match_3": "47a6e81c2876ff0a08f99d136e06593f",
+    "Vibe.ClosureSelectionAndPhysicalPinch.seHyp3DList": "74b052ed0c6daab9e4e91548f0930ca6",
+    "Vibe.ClosureSelectionAndPhysicalPinch.stdBasis5": "0571cb53d3eb2d4a07595ff7767284ab",
+    "Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF": "cb861fecca7f91656ba8a19650751d12",
     "Vibe.cmAll24TwoSiteRules": "7158df45f0a74a4ed10c5dc91144dacd",
     "Vibe.cmAllTernary": "1e526d13a5d9eebe2b1257fcdaf70325",
     "Vibe.cmAllTernary._f": "d8f3286375f4e2bdd650b25fd3a4d12c",
@@ -20754,6 +20817,71 @@
         "Quot.sound"
       ],
       "defBodyHash": "91f7f09e44de528710c82838446b8b96b31349390d2fd5c427b1573b84f067bc"
+    },
+    {
+      "name": "Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_5d_orthoplex_wall_bisection_obstruction",
+      "module": "Vibe.ClosureSelectionAndPhysicalPinch",
+      "signature": "Vibe.ClosureSelectionAndPhysicalPinch.dot51Int Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 = 4 ∧\n  Vibe.ClosureSelectionAndPhysicalPinch.dot51Int Vibe.ClosureSelectionAndPhysicalPinch.ortho5Center2 Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 = -2 ∧\n    (∀ (k : Fin 5), Vibe.ClosureSelectionAndPhysicalPinch.dot51Int (Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj k) (Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj k) = 4 ∧ Vibe.ClosureSelectionAndPhysicalPinch.dot51Int Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 (Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj k) = 2 ∧ Vibe.ClosureSelectionAndPhysicalPinch.dot51Int (Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 Vibe.ClosureSelectionAndPhysicalPinch.ortho5Center2) (Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj k) = 0) ∧\n      (∀ (k : Fin 5) (x : Fin 6 → ℤ) (i : Fin 6),\n          have y1 := Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 x;\n          have y2 := Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled (Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj k) y1;\n          have y3 := Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 y2;\n          y3 i = if ↑i = ↑k then -8 * x i else 8 * x i) ∧\n        ∀ (k : Fin 5) (i : Fin 6), Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 (Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled (Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj k) (Vibe.ClosureSelectionAndPhysicalPinch.reflect51Scaled Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 Vibe.ClosureSelectionAndPhysicalPinch.ortho5Center2)) i = 8 * Vibe.ClosureSelectionAndPhysicalPinch.ortho5Center2 i",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "825702614e208e4e564640d885308e5c74c02b2220974035a29fc141d377292d"
+    },
+    {
+      "name": "Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_complete_regular_hyperbolic_census",
+      "module": "Vibe.ClosureSelectionAndPhysicalPinch",
+      "signature": "(∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli3D), Vibe.ClosureSelectionAndPhysicalPinch.isFiniteCovolumeHyp3D h = true ↔ h ∈ Vibe.ClosureSelectionAndPhysicalPinch.allHyp3DList) ∧ (∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli3D), Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp3D h = true ↔ h ∈ Vibe.ClosureSelectionAndPhysicalPinch.seHyp3DList) ∧ (∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli3D), Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp3D h = true ∧ h.r = 4 ↔ h = { p := 3, q := 4, r := 4 }) ∧ (∀ (h : Vibe.Schlafli4D), Vibe.isFiniteCovolumeHyp4D h = true ∧ Vibe.hasFlat3DEuclideanCusp h = true ↔ h = Vibe.honeycomb3434) ∧ (∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D), Vibe.ClosureSelectionAndPhysicalPinch.isFiniteCovolumeHyp5D h = true ↔ h ∈ Vibe.ClosureSelectionAndPhysicalPinch.allHyp5DList) ∧ (∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D), Vibe.ClosureSelectionAndPhysicalPinch.isCompactHyp5D h = false) ∧ (∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D), Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp5D h = true ↔ h = { p := 3, q := 3, r := 3, s := 4, t := 3 }) ∧ (∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D), ¬(Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp5D h = true ∧ h.t = 4)) ∧ (∀ (h : Vibe.ClosureSelectionAndPhysicalPinch.Schlafli5D), Vibe.isSpherical5 { p := h.p, q := h.q, r := h.r, s := h.s } = true ∨ Vibe.isEuclidean4D { p := h.p, q := h.q, r := h.r, s := h.s } = true → Vibe.isSpherical5 { p := h.q, q := h.r, r := h.s, s := h.t } = true ∨ Vibe.isEuclidean4D { p := h.q, q := h.r, r := h.s, s := h.t } = true → (Vibe.ClosureSelectionAndPhysicalPinch.schlafliMinor6 h.p h.q h.r h.s h.t).isNeg = false → Vibe.ClosureSelectionAndPhysicalPinch.isClassicalHighSphOrEuc [h.p, h.q, h.r, h.s, h.t]) ∧ (∀ (xs : List ℕ), xs.length ≥ 6 → Vibe.ClosureSelectionAndPhysicalPinch.isClassicalHighSphOrEuc (List.take (xs.length - 1) xs) → Vibe.ClosureSelectionAndPhysicalPinch.isClassicalHighSphOrEuc (List.drop 1 xs) → Vibe.ClosureSelectionAndPhysicalPinch.isClassicalHighSphOrEuc xs ∧ 0 ≤ Vibe.ClosureSelectionAndPhysicalPinch.schlafliDet34 xs) ∧ Vibe.ClosureSelectionAndPhysicalPinch.allHyp3DList.length = 15 ∧ Vibe.allFiniteCovolumeHyp4DList.length = 7 ∧ Vibe.ClosureSelectionAndPhysicalPinch.allHyp5DList.length = 5 ∧ Vibe.ClosureSelectionAndPhysicalPinch.allHyp3DList.length + Vibe.allFiniteCovolumeHyp4DList.length + Vibe.ClosureSelectionAndPhysicalPinch.allHyp5DList.length = 27 ∧ Vibe.ClosureSelectionAndPhysicalPinch.seHyp3DList.length = 4 ∧ Vibe.ClosureSelectionAndPhysicalPinch.allHyp3DList.Nodup ∧ Vibe.ClosureSelectionAndPhysicalPinch.allHyp5DList.Nodup",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "d3b5a70e0c5c38f104c9b54ecdcf84b83a150fd3d841ac9e8ffa821fea67a373"
+    },
+    {
+      "name": "Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_octonion_fano_crystallization",
+      "module": "Vibe.ClosureSelectionAndPhysicalPinch",
+      "signature": "(∀ (i j : Fin 8), ((Vibe.ClosureSelectionAndPhysicalPinch.octMulNat ↑i ↑j).1 = 1 ∨ (Vibe.ClosureSelectionAndPhysicalPinch.octMulNat ↑i ↑j).1 = -1) ∧ (Vibe.ClosureSelectionAndPhysicalPinch.octMulNat ↑i ↑j).2 < 8) ∧\n  (∀ (i j : Fin 8), Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat ↑i ↑i ↑j = true ∧ Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat ↑i ↑j ↑j = true ∧ Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat ↑i ↑j ↑i = true) ∧\n    (Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35.length = 35 ∧ Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35.Nodup ∧ (∀ t ∈ Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35, 1 ≤ t.1 ∧ t.1 < t.2.1 ∧ t.2.1 < t.2.2 ∧ t.2.2 ≤ 7) ∧ ∀ (i j k : Fin 8), 1 ≤ ↑i → ↑i < ↑j → ↑j < ↑k → (↑i, ↑j, ↑k) ∈ Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35) ∧\n      ((List.filter (fun t ↦ Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat t.1 t.2.1 t.2.2) Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35).length = 7 ∧\n          (List.filter (fun t ↦ !Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat t.1 t.2.1 t.2.2) Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35).length = 28 ∧\n            (Vibe.ClosureSelectionAndPhysicalPinch.imagTriples35.all fun t ↦\n                have ab := Vibe.ClosureSelectionAndPhysicalPinch.octMulNat t.1 t.2.1;\n                have lhs := Vibe.ClosureSelectionAndPhysicalPinch.octMulNat ab.2 t.2.2;\n                have bc := Vibe.ClosureSelectionAndPhysicalPinch.octMulNat t.2.1 t.2.2;\n                have rhs := Vibe.ClosureSelectionAndPhysicalPinch.octMulNat t.1 bc.2;\n                decide (lhs.2 = rhs.2) && (Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat t.1 t.2.1 t.2.2 || decide (ab.1 * lhs.1 = -(bc.1 * rhs.1)))) =\n              true) ∧\n        Vibe.ClosureSelectionAndPhysicalPinch.fanoLines7.length = 7 ∧ Vibe.ClosureSelectionAndPhysicalPinch.fanoLines7.Nodup ∧ (∀ L ∈ Vibe.ClosureSelectionAndPhysicalPinch.fanoLines7, L.Nodup) ∧ (Vibe.ClosureSelectionAndPhysicalPinch.fanoLines7.all fun L ↦ (decide (L.length = 4) && L.all fun x ↦ L.all fun y ↦ decide ((Vibe.ClosureSelectionAndPhysicalPinch.octMulNat x y).2 ∈ L)) && L.all fun x ↦ L.all fun y ↦ L.all fun z ↦ Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat x y z) = true",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "7bcb048f642725f7a9089431c3a100beb15c5ae59914006a500a4a1f357b714c"
+    },
+    {
+      "name": "Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_p4_orthant_16fold_doubling_to_24cell",
+      "module": "Vibe.ClosureSelectionAndPhysicalPinch",
+      "signature": "(∀ (f : Fin 10), Vibe.ClosureSelectionAndPhysicalPinch.dot41Int (Vibe.ClosureSelectionAndPhysicalPinch.p4FacetNormal f) (Vibe.ClosureSelectionAndPhysicalPinch.p4FacetNormal f) = 4) ∧\n  (∀ (f v : Fin 10), Vibe.ClosureSelectionAndPhysicalPinch.p4FacetEval f (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 v) ≤ 0) ∧\n    (∀ (v : Fin 10), ↑v < 5 → Vibe.ClosureSelectionAndPhysicalPinch.normSq4Int (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 v) < 4 ∧ ∃ k, Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 v k = 0) ∧\n      (∀ (v : Fin 10), ↑v ≥ 5 → Vibe.ClosureSelectionAndPhysicalPinch.normSq4Int (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 v) = 4) ∧\n        (∀ (f1 f2 : Fin 10), f1 ≠ f2 → (List.filter (fun v ↦ decide (Vibe.ClosureSelectionAndPhysicalPinch.p4FacetEval f1 (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 v) = 0 ∧ Vibe.ClosureSelectionAndPhysicalPinch.p4FacetEval f2 (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 v) = 0)) (List.finRange 10)).length ≥ 3 → Vibe.ClosureSelectionAndPhysicalPinch.dot41Int (Vibe.ClosureSelectionAndPhysicalPinch.p4FacetNormal f1) (Vibe.ClosureSelectionAndPhysicalPinch.p4FacetNormal f2) = 0) ∧\n          (∀ (a : Fin 24),\n              ∃ m f,\n                have r := Vibe.d4RootOf a;\n                have n := Vibe.ClosureSelectionAndPhysicalPinch.p4FacetNormal ⟨↑f + 4, ⋯⟩;\n                (Vibe.ClosureSelectionAndPhysicalPinch.applySign4 m fun i ↦ n ⟨↑i, ⋯⟩) = ![2 * r.1, 2 * r.2.1, 2 * r.2.2.1, 2 * r.2.2.2]) ∧\n            (List.flatMap\n                      (fun m ↦\n                        List.map\n                          (fun j ↦\n                            have w := Vibe.ClosureSelectionAndPhysicalPinch.applySign4 m (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 ⟨↑j + 5, ⋯⟩);\n                            (w 0, w 1, w 2, w 3))\n                          (List.finRange 5))\n                      (List.finRange 16)).eraseDups.length =\n                24 ∧\n              ((∀ (a : Fin 24), (List.filter (fun b ↦ decide (Vibe.ClosureSelectionAndPhysicalPinch.gram24Entry a b = 0)) (List.finRange 24)).length = 8) ∧ 24 + 24 - 2 - 8 = 38 ∧ 42 - 168 + 164 - 38 = 0) ∧ (∀ (i j : Fin 4), List.foldl (fun acc a ↦ acc + Vibe.ClosureSelectionAndPhysicalPinch.d4Coord a i * Vibe.ClosureSelectionAndPhysicalPinch.d4Coord a j) 0 (List.finRange 24) = if i = j then 12 else 0) ∧ (∀ (i : Fin 4), List.foldl (fun acc a ↦ acc + Vibe.ClosureSelectionAndPhysicalPinch.d4Coord a i) 0 (List.finRange 24) = 0) ∧ (∀ (a : Fin 24), List.foldl (fun acc b ↦ acc + Vibe.ClosureSelectionAndPhysicalPinch.gram24Entry a b) 0 (List.finRange 24) = -24) ∧ (∀ (k : Fin 4) (a : Fin 24), List.foldl (fun acc b ↦ acc + Vibe.ClosureSelectionAndPhysicalPinch.gram24Entry a b * Vibe.ClosureSelectionAndPhysicalPinch.d4Coord b k) 0 (List.finRange 24) = 12 * Vibe.ClosureSelectionAndPhysicalPinch.d4Coord a k) ∧ (∀ (a b : Fin 24), Vibe.ClosureSelectionAndPhysicalPinch.gram24CubeEntry a b + 12 * Vibe.ClosureSelectionAndPhysicalPinch.gram24SqEntry a b - 288 * Vibe.ClosureSelectionAndPhysicalPinch.gram24Entry a b = 0) ∧ List.foldl (fun acc a ↦ acc + Vibe.ClosureSelectionAndPhysicalPinch.gram24Entry a a) 0 (List.finRange 24) = 24 ∧ List.foldl (fun acc a ↦ acc + Vibe.ClosureSelectionAndPhysicalPinch.gram24SqEntry a a) 0 (List.finRange 24) = 1152 ∧ ∀ (mNeg mPos mZero : ℤ), mNeg + mPos + mZero = 24 → -24 * mNeg + 12 * mPos = 24 → 576 * mNeg + 144 * mPos = 1152 → mNeg = 1 ∧ mPos = 4 ∧ mZero = 19",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "95c36a8c2872aa78e98edc8fced28f7f16294cba41bb7316381b8b359db55d77"
+    },
+    {
+      "name": "Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_physical_pinch_unique_3434",
+      "module": "Vibe.ClosureSelectionAndPhysicalPinch",
+      "signature": "(∀ (d : ℤ), 3 * (d - 2) - (d - 2) * (d - 1) = Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor d) ∧ (∀ d ≥ 3, Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor d > 0 ↔ d = 3) ∧ (Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor 4 = 0 ∧ ∀ d ≥ 5, Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor d < 0) ∧ (∀ (d : ℤ), (d - 1) * d - 2 = (d + 1) * (d - 2)) ∧ (∀ d ≥ 2, Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF d > 0 ↔ d ≥ 3) ∧ (Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF 2 = 0 ∧ Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF 3 = 4) ∧ (∀ (F : ℤ), 5 - 10 + F = 2 → 3 * F ≤ 2 * 10 → False) ∧ (∀ d ≥ 2, Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF d > 0 ∧ Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor ↑d > 0 ↔ d = 3) ∧ Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp3D { p := 3, q := 4, r := 4 } = true ∧ Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF 2 = 0 ∧ Vibe.isFiniteCovolumeHyp4D Vibe.honeycomb3434 = true ∧ Vibe.hasFlat3DEuclideanCusp Vibe.honeycomb3434 = true ∧ Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF 3 = 4 ∧ Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor 3 = 1 ∧ Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp5D { p := 3, q := 3, r := 3, s := 4, t := 3 } = true ∧ Vibe.ClosureSelectionAndPhysicalPinch.ehrenfestStiffnessFactor 4 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "d8d7b5b9c1dc4ab3374bd692d44f39ea9d569b5121b14d8a29d3cc4ef6fa1ab2"
+    },
+    {
+      "name": "Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_precontrast_trap_and_seven_stage_nonredundancy",
+      "module": "Vibe.ClosureSelectionAndPhysicalPinch",
+      "signature": "(∀ {α : Type} (r : α → α) (z : α), r z = z → ∀ (k : ℕ), r^[k] z = z) ∧\n  (∀ {A : Type} [inst : Fintype A] [DecidableEq A] (z a : A) (r : A → A), r z = z → (∀ (x : A), r (r x) = x) → a ≠ z → r a ≠ a → 3 ≤ Fintype.card A) ∧\n    (have r3 := ![0, 2, 1];\n      r3 0 = 0 ∧ (∀ (x : Fin 3), r3 (r3 x) = x) ∧ 1 ≠ 0 ∧ r3 1 ≠ 1 ∧ Fintype.card (Fin 3) = 3) ∧\n      (List.foldl (fun acc v ↦ acc + v.1 ^ 4) 0 Vibe.ClosureSelectionAndPhysicalPinch.oct344Normals = 8 ∧ 3 * List.foldl (fun acc v ↦ acc + v.1 ^ 2 * v.2.1 ^ 2) 0 Vibe.ClosureSelectionAndPhysicalPinch.oct344Normals = 24 ∧ List.foldl (fun acc v ↦ acc + v.1 ^ 4) 0 Vibe.ClosureSelectionAndPhysicalPinch.oct344Normals ≠ 3 * List.foldl (fun acc v ↦ acc + v.1 ^ 2 * v.2.1 ^ 2) 0 Vibe.ClosureSelectionAndPhysicalPinch.oct344Normals) ∧ (∀ (a b c : Fin 2), Vibe.ClosureSelectionAndPhysicalPinch.monoidCollapse (Vibe.ClosureSelectionAndPhysicalPinch.monoidCollapse a b) c = Vibe.ClosureSelectionAndPhysicalPinch.monoidCollapse a (Vibe.ClosureSelectionAndPhysicalPinch.monoidCollapse b c)) ∧ Vibe.ClosureSelectionAndPhysicalPinch.monoidCollapse ⟨0, ⋯⟩ ⟨0, ⋯⟩ = Vibe.ClosureSelectionAndPhysicalPinch.monoidCollapse ⟨0, ⋯⟩ ⟨1, ⋯⟩ ∧ (∀ (i : Fin 8), (Vibe.ClosureSelectionAndPhysicalPinch.octMulNat ↑i ↑i).2 = 0 ∧ Vibe.ClosureSelectionAndPhysicalPinch.octTripleAssocNat 1 2 4 = false) ∧ (∀ (x : ℤ), Vibe.ClosureSelectionAndPhysicalPinch.directedStep (x - 1) = x ∧ Vibe.ClosureSelectionAndPhysicalPinch.directedStep x - 1 = x ∧ Vibe.ClosureSelectionAndPhysicalPinch.directedStep (Vibe.ClosureSelectionAndPhysicalPinch.directedStep x) ≠ x) ∧ (Vibe.isEuclidean4D { p := 3, q := 4, r := 3, s := 3 } = true ∧ Vibe.isFiniteCovolumeHyp4D { p := 3, q := 4, r := 3, s := 3 } = false) ∧ (Vibe.isCompactHyp4D { p := 5, q := 3, r := 3, s := 4 } = true ∧ Vibe.hasFlat3DEuclideanCusp { p := 5, q := 3, r := 3, s := 4 } = false ∧ Vibe.ClosureSelectionAndPhysicalPinch.normSq4Int (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 ⟨0, ⋯⟩) < 4 ∧ Vibe.ClosureSelectionAndPhysicalPinch.normSq4Int (Vibe.ClosureSelectionAndPhysicalPinch.p4Vertex2 ⟨5, ⋯⟩) = 4) ∧ (Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp5D { p := 3, q := 3, r := 3, s := 4, t := 3 } = true ∧ { p := 3, q := 3, r := 3, s := 4, t := 3 }.t ≠ 4 ∧ Vibe.ClosureSelectionAndPhysicalPinch.dot51Int Vibe.ClosureSelectionAndPhysicalPinch.ortho5Wall0 (Vibe.ClosureSelectionAndPhysicalPinch.ortho5WallAdj ⟨0, ⋯⟩) = 2 ∧ Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp3D { p := 3, q := 3, r := 6 } = true ∧ { p := 3, q := 3, r := 6 }.r ≠ 4) ∧ (Vibe.ClosureSelectionAndPhysicalPinch.isSEHyp3D { p := 3, q := 4, r := 4 } = true ∧ { p := 3, q := 4, r := 4 }.r = 4 ∧ Vibe.ClosureSelectionAndPhysicalPinch.twiceGravitonPolarizationDOF 2 = 0) ∧ (∀ (a : Fin 24) (k i : Fin 5), Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 a (Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 a (Vibe.ClosureSelectionAndPhysicalPinch.stdBasis5 k)) i = Vibe.ClosureSelectionAndPhysicalPinch.stdBasis5 k i) ∧ (∀ (a b : Fin 24), Vibe.adj24 a b = true → ∀ (k i : Fin 5), Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 a (Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 b (Vibe.ClosureSelectionAndPhysicalPinch.stdBasis5 k)) i = Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 b (Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 a (Vibe.ClosureSelectionAndPhysicalPinch.stdBasis5 k)) i) ∧ Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 ⟨0, ⋯⟩ Vibe.ClosureSelectionAndPhysicalPinch.baseCenter5Int ⟨4, ⋯⟩ ≠ Vibe.ClosureSelectionAndPhysicalPinch.baseCenter5Int ⟨4, ⋯⟩ ∧ Vibe.dot4 (Vibe.d4RootOf ⟨0, ⋯⟩) (Vibe.d4RootOf Vibe.ClosureSelectionAndPhysicalPinch.oppOf0) = -2 ∧ (∀ (i : Fin 5), (fun x ↦ Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 Vibe.ClosureSelectionAndPhysicalPinch.oppOf0 (Vibe.ClosureSelectionAndPhysicalPinch.reflectMod3 ⟨0, ⋯⟩ x))^[2] Vibe.ClosureSelectionAndPhysicalPinch.baseCenter5Int i = Vibe.ClosureSelectionAndPhysicalPinch.baseCenter5Int i) ∧ (fun x ↦ Vibe.ClosureSelectionAndPhysicalPinch.reflectInt5 Vibe.ClosureSelectionAndPhysicalPinch.oppOf0 (Vibe.ClosureSelectionAndPhysicalPinch.reflectInt5 ⟨0, ⋯⟩ x))^[2] Vibe.ClosureSelectionAndPhysicalPinch.baseCenter5Int 4 = 577",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "c55b300c683729660cf02ee15e7ffa3687879c35e32eab3f413f2842ceebf154"
     },
     {
       "name": "Vibe.CompactHyperbolic4DQLDPC.thm_ch4q_closed_4manifold_euler_poincare_and_hyperbolic_rate_floor",

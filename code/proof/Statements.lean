@@ -3975,7 +3975,17 @@ private def manifest_FourDCausalTriangulationPhaseDiagram : List Unit := [
   checkHeadline (@Vibe.FourDCausalTriangulationPhaseDiagram.thm_cdt4d_fourth_order_cumulant_scaling_dichotomy_and_scope_boundary)
 ]
 
-/-- Complete `2,299`-theorem manifest aggregator summing ALL `415` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ClosureSelectionAndPhysicalPinch` (6 headline theorems). -/
+private def manifest_ClosureSelectionAndPhysicalPinch : List Unit := [
+  checkHeadline (@Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_complete_regular_hyperbolic_census),
+  checkHeadline (@Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_physical_pinch_unique_3434),
+  checkHeadline (@Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_5d_orthoplex_wall_bisection_obstruction),
+  checkHeadline (@Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_p4_orthant_16fold_doubling_to_24cell),
+  checkHeadline (@Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_octonion_fano_crystallization),
+  checkHeadline (@Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_precontrast_trap_and_seven_stage_nonredundancy)
+]
+
+/-- Complete `2,305`-theorem manifest aggregator summing ALL `416` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4391,4 +4401,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CausalSetCovariantOneLoopRenormalization.length +
   manifest_YangMills3DCrossoverMassGap.length +
   manifest_ChiralD4GaugeMeasureCohomology.length +
-  manifest_FourDCausalTriangulationPhaseDiagram.length
+  manifest_FourDCausalTriangulationPhaseDiagram.length +
+  manifest_ClosureSelectionAndPhysicalPinch.length
