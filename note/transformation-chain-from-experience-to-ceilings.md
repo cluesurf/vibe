@@ -131,7 +131,7 @@ $$
   with asymptotic shell growth factor $`\lambda \approx 18.2787`$, certified in [CuspGrowth.lean](../code/proof/Vibe/CuspGrowth.lean) and [RACGCartierFoataBijectionAndCensus.lean](../code/proof/Vibe/RACGCartierFoataBijectionAndCensus.lean) (and checked by concrete Coxeter BFS in [universe.ts](../test/universe.ts)).
 - **Why there is no center.** For every block $`h \in W`$, left multiplication $`L_h(g) = h g`$ maps the reference identity block $`e`$ onto $`h`$ while preserving all adjacency and word distances, putting every block on identical footing.
 - **Output.** The infinite, centerless 4D hyperbolic honeycomb $`\{3, 4, 3, 4\}`$ holding all at once with no clock.
-- **Boundary.** Choosing universal unquotiented $`W`$ over finite compact quotients (which also satisfy the 24 local relations) is an explicit modeling principle keeping space open for outgoing wake.
+- **Boundary.** Choosing universal unquotiented $`W`$ over finite-block cusped quotients (which also satisfy the 24 local relations) is an explicit modeling principle keeping space open for outgoing wake.
 
 ---
 
@@ -236,7 +236,7 @@ $$
 | 2 | Spatial reflection closure $`W = \langle S \rangle`$ | Relational space $`\mathcal{M} = \mathrm{Cay}(W, S)`$ | **Modeling principle + Definition + Theorem** | Two disjoint mirrors already force $`\mathrm{Dih}_\infty`$ |
 | 3 | $`\mathbb{H}`$ + $`D_4`$ ($`12 = 12`$) + $`n / 4 = 1`$ | Ideal 24-cell and flat $`\{4, 3, 4\}`$ cusps | **Modeling principles + Exact & Lean theorems** | Caps associative algebras (4D), $`k = 2`$ isotropy (4D), ideal $`D_n`$ walls (4D) |
 | 4 | Hyperboloid lift $`r_v = (v, 1)`$ in $`\mathbb{R}^{4, 1}`$ | 24 mirrors, 96 commuting pairs ($`R_v R_w = R_w R_v`$) | **Exact projection + Arithmetic theorem** | Wall-to-wall adjacency fixes 24 neighbors and 8 commuting walls per wall (90° only in real $`\mathcal{H}^4`$ embedding) |
-| 5 | Opposite boost ($`1 \to 17 \to 577`$) + Poincaré | Infinite centerless $`\{3, 4, 3, 4\}`$ ($`\lambda \approx 18.28`$) | **Modeling principle + Exact & Lean theorems** | Universal closure chosen over compact finite-block quotients |
+| 5 | Opposite boost ($`1 \to 17 \to 577`$) + Poincaré | Infinite centerless $`\{3, 4, 3, 4\}`$ ($`\lambda \approx 18.28`$) | **Modeling principle + Exact & Lean theorems** | Universal closure chosen over finite-block cusped quotients |
 | 6 | 5th axis and 3-mirror conjugate | 5D orthoplex $`\{3, 3, 3, 4, 3\}`$ ($`16_L \oplus 16_R`$) | **Exact Lean inclusion + Coxeter theorem** | **5D ceiling** of all regular hyperbolic honeycombs (zero for $`n \ge 6`$) |
 | 7 | $`D_4^*`$ triality gluing + $`\mathrm{II}_{1, 1}`$ | $`E_8 \to E_{10} = \mathrm{II}_{9, 1}`$ (rank 10) | **Exact Lean inclusion + Classic ceilings** | **9D (rank 10) ceiling** of hyperbolic simplices and Kac-Moody algebras |
 | 8 | Stack $`E_8`$ copies ($`\mathrm{II}_{8k + 1, 1}`$) | $`\mathrm{II}_{17, 1}`$, sharp 21D, Leech $`\mathrm{II}_{25, 1}`$ | **Classic ceilings + Lean/TS checks** | **17D** finite-wall even, **21D** arithmetic, **25D** infinite-covolume null-Weyl summit |
