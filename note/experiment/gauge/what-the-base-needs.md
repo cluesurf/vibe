@@ -295,7 +295,7 @@ species:
 Three corrections came out of this, all recorded in the experiments. A late offset of 3 beats equals
 the triality weave's vacuum period and made no wall at all, so the offset is 1. A dressing gate of 2
 was stricter than the committed knit meets, so the gate is comparative. And the committed knit's own
-periodic-wall gate in `E-FND-0118` was a loop that never ran (`t` from 24 while `t + 24 < 48`), so it
+periodic-wall gate in `E-FND-0118` was a loop that never ran ($`t`$ from 24 while $`t + 24 < 48`$), so it
 passed with nothing compared. Run for 72 beats, that rule's wall is quantized and not periodic. The
 gate now requires comparisons and the periodicity is reported.
 

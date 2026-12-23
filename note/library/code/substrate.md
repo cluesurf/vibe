@@ -62,18 +62,18 @@ The geometry layer, the base of the pipeline (`substrate -> tone -> rule -> dyna
 | `tile-source.ts` | `TileSource`, `FaceStep` | the abstract walkable-tiling interface |
 | `horosphere.ts` | `busemann`, `idealDirection`, `horoFrame`, `horocyclicProject`, `extractBand` | the horosphere flat-layer extraction, Busemann height and cusp slice |
 | `triangulated-surface.ts` | `triangulatedSurface` | a triangulated surface mesh, optional periodic wrap |
-| `mesh-unfolding.ts` | `unfoldMeshShells`, `shellRatios`, `CANONICAL_SHELLS`, `unfoldingIsDeterministic` | exact {3,4,3,4} shell counts by reflective addressing |
+| `mesh-unfolding.ts` | `unfoldMeshShells`, `shellRatios`, $`CANONICAL_{\mathrm{SHELLS}}`$, `unfoldingIsDeterministic` | exact {3,4,3,4} shell counts by reflective addressing |
 | `perfect-tensor-tree.ts` | `perfectTensorRecoverable`, `perfectTensorMinimalKillSet`, `perfectTensorContiguousThreshold` | the HaPPY holographic code recovery on a tensor tree |
 | `ring.ts` | `ringNeighbors`, `ringEdges` | the 1D periodic ring |
 
 ## Main entry points
 
-- `coxeterMeshGraph({ schlafli, depth?, maxChambers? }): Graph` is the unified engine, it builds the full facet-adjacency graph for any Schlafli symbol `{p,q}` or `{p,q,r}`. `coxeterTessellation({ schlafli, maxVertices? })` is the named front-end with automatic parameters. The deeper `coxeter/tessellation.ts` classifies a symbol (geometry, cell, vertex figure, buildability) before building.
+- `coxeterMeshGraph({ schlafli, depth?, maxChambers? }): Graph` is the unified engine, it builds the full facet-adjacency graph for any Schlafli symbol $`\{p,q\}`$ or $`\{p,q,r\}`$. `coxeterTessellation({ schlafli, maxVertices? })` is the named front-end with automatic parameters. The deeper `coxeter/tessellation.ts` classifies a symbol (geometry, cell, vertex figure, buildability) before building.
 - `cubicLattice(side, dim): CubicLattice` builds a flat cubic lattice with `neighbors` and `coords`, `cubicBoxRows({ side, dim })` repacks it for the spectral-dimension and Green's-function measures, and `cubicLatticeCenter` finds the centre site.
 - `betheTree(q, depth): Uint32Array[]` and `radialBfsTree({ neighbors, radii })` build the tree substrates. `buildAddressedTree(g)` plus `routeByAddress(tree, s, t)` give address-based routing on any graph.
 - `sprinkleMinkowski({ dimension, count, rng })` and `sprinkleCurved({ manifold, count, rng })` return a `Poset` of sprinkled spacetime points, the input to the causal-set action and MCMC.
 - `busemann({ coords, ideal })` and `extractBand({ busemann, level?, half? })` extract the emergent flat horosphere layer from a hyperbolic mesh, the sheet the flat dynamics runs on.
-- `unfoldMeshShells({ throughShell, maxCells })` returns the exact integer shell counts of the {3,4,3,4} bulk (`CANONICAL_SHELLS` is `[1, 24, 456, 8376, 153192]`), and `shellRatios` gives the growth ratios that converge to the hyperbolic warp.
+- `unfoldMeshShells({ throughShell, maxCells })` returns the exact integer shell counts of the {3,4,3,4} bulk ($`CANONICAL_{\mathrm{SHELLS}}`$ is $`[1, 24, 456, 8376, 153192]`$), and `shellRatios` gives the growth ratios that converge to the hyperbolic warp.
 
 ## Used by
 

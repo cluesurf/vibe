@@ -199,7 +199,7 @@ The suite is meant to grow. To add one:
 2. **Add a control if you want L3.** Compare against `scrambleNeighbors`, a flat
    lattice, or `erasingCollision`, and pass the control result in `control`. An
    L3 claim without a separating control downgrades to L2.
-3. **Pick the next code.** Codes are `E-<ARENA>-<NNNN>`, numbered per arena. Use
+3. **Pick the next code.** Codes are $`E-<ARENA>-<NNNN>`$, numbered per arena. Use
    the next free number for that arena (see the arena doc or the registry).
 4. **Register it.** Add the row to `test/registry.csv`, import it in the barrel
    `test/experiment/all.ts`, and regenerate `test/catalog.ts`. Update the arena

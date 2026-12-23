@@ -1,35 +1,35 @@
 # Finite-Port Entanglement Equilibrium and Observer-Patch Consensus
 
-A finite discrete substrate with microscopic spacing `a`, link-crossing density `σ̃ = σ_cut a²`, and ternary port capacity `s_link ≤ ln 3` assigns a finite UV entanglement entropy `S_UV(A) = (σ̃ s_link / a²) A` to any 2D boundary of area `A`. Matching that UV capacity to the Bekenstein-Hawking area law fixes the effective gravitational constant in natural units (`ℏ = c = 1`) as `G_eff = a² / (4 σ̃ s_link)`, matching the horizon route analyzed in [planck-length-mesh-ratio.md](planck-length-mesh-ratio.md).
+A finite discrete substrate with microscopic spacing $`a`$, link-crossing density $`\tilde{\sigma} = \sigma_{\mathrm{cut}} a^2`$, and ternary port capacity $`s_{\mathrm{link}} \le \ln 3`$ assigns a finite UV entanglement entropy $`S_{\mathrm{UV}}(A) = (\tilde{\sigma} s_{\mathrm{link}} / a^2) A`$ to any 2D boundary of area $`A`$. Matching that UV capacity to the Bekenstein-Hawking area law fixes the effective gravitational constant in natural units ($`\hbar = c = 1`$) as $`G_{\mathrm{eff}} = a^2 / (4 \tilde{\sigma} s_{\mathrm{link}})`$, matching the horizon route analyzed in [planck-length-mesh-ratio.md](planck-length-mesh-ratio.md).
 
-This note establishes four quantitative consequences of that finite-port architecture and states their exact physical boundaries. First, imposing Jacobson's fixed-volume entanglement-equilibrium condition `δS_UV + δS_matter = 0` on a small geodesic 3-ball cancels the ball radius `r⁴` identically and recovers the semiclassical Einstein Hamiltonian constraint `G_00 = 8 π G_eff δT_00` with the exact same `G_eff = a² / (4 σ̃ s_link)`. Second, translating that 3D spatial scalar curvature `R^(3) = 16 π G_eff δT_00` strictly onto the 3D spatial `D₃` slice proves that positive matter energy density `δT_00 > 0` forces strictly positive 3D Regge deficit angles `ε_3D > 0`, bounded sharply from below at ternary port saturation `s_link = ln 3`, while keeping the 4D spacetime Ricci scalar distinct via the exact trace equation `R^(4) = −8 π G_eff T^μ_μ` (`0` for conformal matter and `+8 π G_eff ρ` for dust). Third, overlapping finite-dimensional observer patches evolved under a `BareBeat`-inspired toy 4-qutrit circuit satisfy exact partial-trace presheaf compatibility and overlap observable consensus, while explicit incompatible-marginal and entanglement-monogamy witnesses define sharp obstructions to global gluing. Fourth, an Observer-0 reconstruction benchmark quantifies how the 4D `D₄` spherical 5-design suppresses arrival-time distortion to `O(k⁴ a⁴)` (`0.137%` versus `6.322%` on `ℤ⁴` at equal site density `k a_vol1 = 1.4`) and fixes the exact 2D holographic screen to 3D bulk capacity crossover at `r_* = 3 σ̃`.
+This note establishes four quantitative consequences of that finite-port architecture and states their exact physical boundaries. First, imposing Jacobson's fixed-volume entanglement-equilibrium condition $`\delta S_{\mathrm{UV}} + \delta S_{\mathrm{matter}} = 0`$ on a small geodesic 3-ball cancels the ball radius $`r^4`$ identically and recovers the semiclassical Einstein Hamiltonian constraint $`G_{00} = 8 \pi G_{\mathrm{eff}} \delta T_{00}`$ with the exact same $`G_{\mathrm{eff}} = a^2 / (4 \tilde{\sigma} s_{\mathrm{link}})`$. Second, translating that 3D spatial scalar curvature $`R^{(3)} = 16 \pi G_{\mathrm{eff}} \delta T_{00}`$ strictly onto the 3D spatial $`D_3`$ slice proves that positive matter energy density $`\delta T_{00} > 0`$ forces strictly positive 3D Regge deficit angles $`\varepsilon_{\mathrm{3D}} > 0`$, bounded sharply from below at ternary port saturation $`s_{\mathrm{link}} = \ln 3`$, while keeping the 4D spacetime Ricci scalar distinct via the exact trace equation $`R^{(4)} = -8 \pi G_{\mathrm{eff}} T^\mu_\mu`$ (0 for conformal matter and $`+8 \pi G_{\mathrm{eff}} \rho`$ for dust). Third, overlapping finite-dimensional observer patches evolved under a `BareBeat`-inspired toy 4-qutrit circuit satisfy exact partial-trace presheaf compatibility and overlap observable consensus, while explicit incompatible-marginal and entanglement-monogamy witnesses define sharp obstructions to global gluing. Fourth, an Observer-0 reconstruction benchmark quantifies how the 4D $`D_4`$ spherical 5-design suppresses arrival-time distortion to $`O(k^4 a^4)`$ (0.137% versus 6.322% on $`\mathbb{Z}^4`$ at equal site density $`k a_{\mathrm{vol1}} = 1.4`$) and fixes the exact 2D holographic screen to 3D bulk capacity crossover at $`r_* = 3 \tilde{\sigma}`$.
 
 All numerical benchmarks, spectral audits, and six fail-closed negative-control mutants run deterministically in `test/verify/observer-patch-regge-equilibrium.ts`. The core combinatorial and polymorphic partial-trace theorems are formalized in `code/proof/Vibe/ObserverPatchReggeEquilibrium.lean`.
 
 ## Finite-Port Entanglement Equilibrium on a Geodesic 3-Ball
 
-Consider a small geodesic 3-ball `B_r` of geodesic radius `r` in a momentarily static 3D spatial slice (`K_ij = 0`) with local 3D Ricci scalar curvature `R^(3)`. In 3D Riemannian geometry, positive scalar curvature contracts both the boundary area and the enclosed volume relative to flat space at fixed geodesic radius `r`.
+Consider a small geodesic 3-ball $`B_r`$ of geodesic radius $`r`$ in a momentarily static 3D spatial slice ($`K_{ij} = 0`$) with local 3D Ricci scalar curvature $`R^{(3)}`$. In 3D Riemannian geometry, positive scalar curvature contracts both the boundary area and the enclosed volume relative to flat space at fixed geodesic radius $`r`$.
 
 ```text
 A(r) = 4 π r² (1 − (1/18) R^(3) r² + O(r⁴))
 V(r) = (4 π / 3) r³ (1 − (1/30) R^(3) r² + O(r⁴))
 ```
 
-Holding the enclosed 3-volume `V` fixed to the flat ball volume `V_0 = (4 π / 3) r_0³` shifts the geodesic radius outward to `r = r_0 (1 + (1/90) R^(3) r_0² + O(r_0⁴))`. Substituting this shifted radius into `A(r)` produces the fixed-volume area variation
+Holding the enclosed 3-volume $`V`$ fixed to the flat ball volume $`V_0 = (4 \pi / 3) r_0^3`$ shifts the geodesic radius outward to $`r = r_0 (1 + (1/90) R^{(3)} r_0^2 + O(r_0^4))`$. Substituting this shifted radius into $`A(r)`$ produces the fixed-volume area variation
 
 ```text
 δA|_V = A(r)|_V − 4 π r_0² = 4 π r_0² (2/90 − 1/18) R^(3) r_0² = −(4 π r_0⁴ / 30) R^(3)
 ```
 
-Exact numerical integration on the 3-sphere `S³` of radius `L` (`R^(3) = 6 / L²`, using cancellation-free 16-point Gauss-Legendre volume quadrature and Richardson extrapolation across `r_0 / L ∈ {0.04, 0.02, 0.01}`) reproduces `δA|_V / (4 π r_0⁴ R^(3)) = −0.033333333333`, agreeing with `−1/30` to `10⁻¹²`.
+Exact numerical integration on the 3-sphere $`S^3`$ of radius $`L`$ ($`R^{(3)} = 6 / L^2`$, using cancellation-free 16-point Gauss-Legendre volume quadrature and Richardson extrapolation across $`r_0 / L \in \{0.04, 0.02, 0.01\}`$) reproduces $`\delta A|_V / (4 \pi r_0^4 R^{(3)}) = -0.033333333333`$, agreeing with $`-1/30`$ to $`10^{-12}`$.
 
-Multiplying `δA|_V` by the finite-port UV entropy density `σ̃ s_link / a² = 1 / (4 G_eff)` gives the geometric UV entropy response
+Multiplying $`\delta A|_V`$ by the finite-port UV entropy density $`\tilde{\sigma} s_{\mathrm{link}} / a^2 = 1 / (4 G_{\mathrm{eff}})`$ gives the geometric UV entropy response
 
 ```text
 δS_UV = (σ̃ s_link / a²) δA|_V = −(π / (30 G_eff)) r_0⁴ R^(3)
 ```
 
-For conformal matter with locally uniform energy density perturbation `δT_00` inside `B_r`, the modular flow of the causal diamond `D(B_r)` is generated by the conformal Killing weight `(r_0² − |x|²) / (2 r_0)`. Integrating over the 3-ball gives the modular energy `E_mod`, verified to machine precision (`0.0 × 10⁰` relative error) by 16-point Gauss-Legendre quadrature.
+For conformal matter with locally uniform energy density perturbation $`\delta T_{00}`$ inside $`B_r`$, the modular flow of the causal diamond $`D(B_r)`$ is generated by the conformal Killing weight $`(r_0^2 - |x|^2) / (2 r_0)`$. Integrating over the 3-ball gives the modular energy `E_mod`, verified to machine precision ($`0.0 \times 10^0`$ relative error) by 16-point Gauss-Legendre quadrature.
 
 ```text
 E_mod = δT_00 · 4 π ∫_0^{r_0} ((r_0² − u²) / (2 r_0)) u² du
@@ -37,13 +37,13 @@ E_mod = δT_00 · 4 π ∫_0^{r_0} ((r_0² − u²) / (2 r_0)) u² du
       = (4 π / 15) r_0⁴ δT_00
 ```
 
-Under the first law of entanglement entropy `δS_matter = 2 π E_mod` (`ℏ = c = 1`), the matter entropy variation equals
+Under the first law of entanglement entropy $`\delta S_{\mathrm{matter}} = 2 \pi E_{\mathrm{mod}}`$ ($`\hbar = c = 1`$), the matter entropy variation equals
 
 ```text
 δS_matter = (8 π² / 15) r_0⁴ δT_00
 ```
 
-Imposing total entanglement equilibrium `δS_UV + δS_matter = 0` factors out the strictly positive prefactor `(2 π r_0⁴ / 15) (σ̃ s_link / a²)` and leaves an exact linear relation between spatial curvature and energy density.
+Imposing total entanglement equilibrium $`\delta S_{\mathrm{UV}} + \delta S_{\mathrm{matter}} = 0`$ factors out the strictly positive prefactor $`(2 \pi r_0^4 / 15) (\tilde{\sigma} s_{\mathrm{link}} / a^2)`$ and leaves an exact linear relation between spatial curvature and energy density.
 
 ```text
 (π / (30 G_eff)) R^(3) = (8 π² / 15) δT_00
@@ -51,80 +51,80 @@ R^(3) = 16 π G_eff δT_00
 G_00 = (1/2) R^(3) = 8 π G_eff δT_00,    G_eff = a² / (4 σ̃ s_link)
 ```
 
-The rational ratio `(1/30) / (1/15) = 1/2` converts the spatial Ricci scalar `R^(3)` directly into the momentarily static Einstein tensor component `G_00 = (1/2) R^(3)` with the exact `8 π G_eff` coupling. For non-conformal matter fields, Jacobson's modular Hamiltonian includes a local scalar trace term `−δX g_00` that shifts the local cosmological constant `Λ` without altering the `8 π G_eff` coefficient on `δT_00`.
+The rational ratio $`(1/30) / (1/15) = 1/2`$ converts the spatial Ricci scalar $`R^{(3)}`$ directly into the momentarily static Einstein tensor component $`G_{00} = (1/2) R^{(3)}`$ with the exact $`8 \pi G_{\mathrm{eff}}`$ coupling. For non-conformal matter fields, Jacobson's modular Hamiltonian includes a local scalar trace term $`-\delta X g_{00}`$ that shifts the local cosmological constant $`\Lambda`$ without altering the $`8 \pi G_{\mathrm{eff}}`$ coefficient on $`\delta T_{00}`$.
 
-## Discrete Regge Deficit Curvature on the 3D Spatial `D₃` Slice vs 4D `D₄` Trace
+## Discrete Regge Deficit Curvature on the 3D Spatial $`D_3`$ Slice vs 4D $`D_4`$ Trace
 
-In discrete simplicial Regge calculus, scalar curvature is concentrated on codimension-2 hinges with deficit angle `ε_h = 2 π − ∑ θ_h` and integrated curvature `2 ∑_h A_h ε_h`. For a locally isotropic ball with hinge measure density `ρ_h = (∑_{h ∈ cell} A_h) / V_cell`, the discrete scalar curvature density is `R_Regge = 2 ρ_h ε_h`. Crucially, the 3D spatial Ricci scalar `R^(3)` of a momentarily static slice (`K_ij = 0`) is NOT equal to the 4D spacetime Ricci scalar `R^(4)`: they satisfy different Einstein contractions.
+In discrete simplicial Regge calculus, scalar curvature is concentrated on codimension-2 hinges with deficit angle $`\varepsilon_h = 2 \pi - \sum \theta_h`$ and integrated curvature $`2 \sum_h A_h \varepsilon_h`$. For a locally isotropic ball with hinge measure density $`\rho_h = (\sum_{h \in cell} A_h) / V_{\mathrm{cell}}`$, the discrete scalar curvature density is $`R_{\mathrm{Regge}} = 2 \rho_h \varepsilon_h`$. Crucially, the 3D spatial Ricci scalar $`R^{(3)}`$ of a momentarily static slice ($`K_{ij} = 0`$) is NOT equal to the 4D spacetime Ricci scalar $`R^{(4)}`$: they satisfy different Einstein contractions.
 
-1. On the 3D constant-time slice `x₀ = 0` of `D₄`, the sites form the face-centered cubic lattice `D₃` (`12` spatial roots of length `√2 a_coord`, `6` undirected edges per primitive 3-volume `V₃ = 2 a_coord³`). Its 1D hinge-length density satisfies the exact 3D Crofton identity `ρ_L = (∑ L_e) / V₃ = 2 ⟨σ_D3⟩_{S²} = 3 √2 / a_coord² = 6 / a_vol1²`. Substituting `R^(3) = 2 ρ_L ε_3D` into the entanglement-equilibrium Hamiltonian constraint `R^(3) = 16 π G_eff δT_00` yields the strictly 3D spatial deficit-angle response:
+1. On the 3D constant-time slice $`x_0 = 0`$ of $`D_4`$, the sites form the face-centered cubic lattice $`D_3`$ (12 spatial roots of length $`\sqrt{2} a_{\mathrm{coord}}`$, 6 undirected edges per primitive 3-volume $`V_3 = 2 a_{\mathrm{coord}}^3`$). Its 1D hinge-length density satisfies the exact 3D Crofton identity $`\rho_L = (\sum L_e) / V_3 = 2 \langle\sigma_{\mathrm{D3}}\rangle_{S^2} = 3 \sqrt{2} / a_{\mathrm{coord}}^2 = 6 / a_{\mathrm{vol1}}^2`$. Substituting $`R^{(3)} = 2 \rho_L \varepsilon_{\mathrm{3D}}`$ into the entanglement-equilibrium Hamiltonian constraint $`R^{(3)} = 16 \pi G_{\mathrm{eff}} \delta T_{00}`$ yields the strictly 3D spatial deficit-angle response:
 
 ```text
 ε_3D = (8 π G_eff / ρ_L) δT_00 = (2 π a² / (σ̃ s_link ρ_L)) δT_00
 ```
 
-Because `a > 0`, `σ̃ > 0`, `s_link > 0`, and `ρ_L > 0`, positive matter energy density `δT_00 > 0` forces strictly positive 3D spatial Regge deficit curvature `ε_3D > 0`, bounded sharply from below at ternary port saturation `s_link = ln 3` (`thm_op_d4_triangle_counts_and_spatial_regge_deficit`).
+Because $`a > 0`$, $`\tilde{\sigma} > 0`$, $`s_{\mathrm{link}} > 0`$, and $`\rho_L > 0`$, positive matter energy density $`\delta T_{00} > 0`$ forces strictly positive 3D spatial Regge deficit curvature $`\varepsilon_{\mathrm{3D}} > 0`$, bounded sharply from below at ternary port saturation $`s_{\mathrm{link}} = \ln 3`$ (`thm_op_d4_triangle_counts_and_spatial_regge_deficit`).
 
-| Spatial Slice Geometry (`R^(3) = 16 π G_eff δT_00`) | Hinge Measure Density `ρ_L` (`a_vol1⁻²`) | Saturated `G_eff / a_vol1²` (`σ̃ = 3, s = ln 3`) | Exact Floor `ε_3D / (a_vol1⁴ δT_00)` (rad) |
+| Spatial Slice Geometry ($`R^{(3)} = 16 \pi G_{\mathrm{eff}} \delta T_{00}`$) | Hinge Measure Density $`\rho_L`$ ($`a_{\mathrm{vol1}}^{-2}`$) | Saturated $`G_{\mathrm{eff}} / a_{\mathrm{vol1}}^2`$ ($`\tilde{\sigma} = 3, s = \ln 3`$) | Exact Floor $`\varepsilon_{\mathrm{3D}} / (a_{\mathrm{vol1}}^4 \delta T_{00})`$ (rad) |
 | --- | --- | --- | --- |
-| 3D `D₃` spatial FCC slice (`x₀ = 0`) | `6.000000` | `1 / (12 ln 3) = 0.075853` | `π / (9 ln 3) = 0.317733` |
+| 3D $`D_3`$ spatial FCC slice ($`x_0 = 0`$) | 6.000000 | $`1 / (12 \ln 3) = 0.075853`$ | $`\pi / (9 \ln 3) = 0.317733`$ |
 
-2. In 4D spacetime, the Delaunay tessellation of the `D₄` root lattice (`V₄ = 2 a_coord⁴`, 24 roots of length `√2 a_coord`) is the regular 16-cell honeycomb `{3,3,4,3}`. Every `D₄` root `r₁` has `8` neighbor roots `r₂` with `r₁ · r₂ = 1`, giving `192` ordered pairs (`96` equilateral triangles per vertex, `32` per primitive cell), `1` vertex, `12` edges, `32` triangles, `24` tetrahedra, and `3` regular 16-cells (`1 − 12 + 32 − 24 + 3 = 0`, 4-volume `2 a_coord⁴`, dihedral angle `2 π / 3`, flat deficit `0`, and 4D triangle hinge-area density `ρ_A = 8 √3 / a_coord² = 8 √6 / a_vol1² = 19.595918 / a_vol1²`). On this 4D complex, the 4D spacetime Ricci scalar is governed by the trace of the 4D Einstein equation `G^μ_μ = R^(4) − 2 R^(4) = −R^(4) = 8 π G_eff T^μ_μ`, giving:
+2. In 4D spacetime, the Delaunay tessellation of the $`D_4`$ root lattice ($`V_4 = 2 a_{\mathrm{coord}}^4`$, 24 roots of length $`\sqrt{2} a_{\mathrm{coord}}`$) is the regular 16-cell honeycomb $`\{3,3,4,3\}`$. Every $`D_4`$ root $`r_1`$ has 8 neighbor roots $`r_2`$ with $`r_1 \cdot r_2 = 1`$, giving 192 ordered pairs (96 equilateral triangles per vertex, 32 per primitive cell), 1 vertex, 12 edges, 32 triangles, 24 tetrahedra, and 3 regular 16-cells ($`1 - 12 + 32 - 24 + 3 = 0`$, 4-volume $`2 a_{\mathrm{coord}}^4`$, dihedral angle $`2 \pi / 3`$, flat deficit 0, and 4D triangle hinge-area density $`\rho_A = 8 \sqrt{3} / a_{\mathrm{coord}}^2 = 8 \sqrt{6} / a_{\mathrm{vol1}}^2 = 19.595918 / a_{\mathrm{vol1}}^2`$). On this 4D complex, the 4D spacetime Ricci scalar is governed by the trace of the 4D Einstein equation $`G^\mu_\mu = R^{(4)} - 2 R^{(4)} = -R^{(4)} = 8 \pi G_{\mathrm{eff}} T^\mu_\mu`$, giving:
 
 ```text
 R^(4) = −8 π G_eff T^μ_μ
 ```
 
-For conformal matter (`T^μ_μ = 0`), the 4D spacetime Ricci scalar vanishes identically (`R^(4) = 0`, mean 4D deficit `ε_4D = 0`), even while the 3D spatial slice curvature `R^(3) = 16 π G_eff δT_00` is strictly positive. For pressureless dust (`T^μ_μ = −ρ`), `R^(4) = +8 π G_eff ρ = 2 ρ_A ε_4D`, giving `ε_4D,dust = (4 π G_eff / ρ_A) ρ ≥ (π / (24 √6 ln 3)) a_vol1⁴ ρ = 0.048643 a_vol1⁴ ρ` at ternary saturation (half the coefficient that an invalid `R^(4) = R^(3)` substitution would produce).
+For conformal matter ($`T^\mu_\mu = 0`$), the 4D spacetime Ricci scalar vanishes identically ($`R^{(4)} = 0`$, mean 4D deficit $`\varepsilon_{\mathrm{4D}} = 0`$), even while the 3D spatial slice curvature $`R^{(3)} = 16 \pi G_{\mathrm{eff}} \delta T_{00}`$ is strictly positive. For pressureless dust ($`T^\mu_\mu = -\rho`$), $`R^{(4)} = +8 \pi G_{\mathrm{eff}} \rho = 2 \rho_A \varepsilon_{\mathrm{4D}}`$, giving $`\varepsilon_{\mathrm{4D},\mathrm{dust}} = (4 \pi G_{\mathrm{eff}} / \rho_A) \rho \ge (\pi / (24 \sqrt{6} \ln 3)) a_{\mathrm{vol1}}^4 \rho = 0.048643 a_{\mathrm{vol1}}^4 \rho`$ at ternary saturation (half the coefficient that an invalid $`R^{(4)} = R^{(3)}`$ substitution would produce).
 
 ## Overlapping Observer-Patch Sheaf Gluing and Non-Gluing Obstructions
 
-Consider four ternary ports `{0, 1, 2, 3}` (`d = 3`, total Hilbert dimension `3⁴ = 81`) covered by two overlapping observer patches `A = {0, 1, 2}` (`dim = 27`) and `B = {1, 2, 3}` (`dim = 27`) sharing the overlap region `A ∩ B = {1, 2}` (`dim = 9`). When a global density state `ρ` evolves unitarily on `A ∪ B`, Patch A sees `ρ_A = Tr_3(ρ)` and Patch B sees `ρ_B = Tr_0(ρ)`.
+Consider four ternary ports $`\{0, 1, 2, 3\}`$ ($`d = 3`$, total Hilbert dimension $`3^4 = 81`$) covered by two overlapping observer patches $`A = \{0, 1, 2\}`$ ($`\dim = 27`$) and $`B = \{1, 2, 3\}`$ ($`\dim = 27`$) sharing the overlap region $`A \cap B = \{1, 2\}`$ ($`\dim = 9`$). When a global density state $`\rho`$ evolves unitarily on $`A \cup B`$, Patch A sees $`\rho_A = Tr_3(\rho)`$ and Patch B sees $`\rho_B = Tr_0(\rho)`$.
 
-By finite-sum commutativity of partial traces (`thm_op_commring_partial_trace_commutativity`), the two patches always agree identically on the overlap state and on the expectation value of every overlap observable `O_{AB}` over any commutative ring `R`:
+By finite-sum commutativity of partial traces (`thm_op_commring_partial_trace_commutativity`), the two patches always agree identically on the overlap state and on the expectation value of every overlap observable $`O_{AB}`$ over any commutative ring $`R`$:
 
 ```text
 Tr_{A\B}(ρ_A) = Tr_{B\A}(ρ_B)
 Tr(ρ_A (I_{A\B} ⊗ O_{AB})) = Tr(ρ_B (O_{AB} ⊗ I_{B\A}))
 ```
 
-In `test/verify/observer-patch-regge-equilibrium.ts` (Gate OP-3), an entangled 4-qutrit state evolves across `t = 0 to 16` beats under a deterministic `BareBeat`-inspired toy qutrit circuit `U = U_23 U_12 U_01` built from `ζ₉ = exp(2 π i / 9)` phase twists, swap-mixing gates, and local qutrit Fourier transforms (`‖U_ij† U_ij − I_9‖_F < 10⁻¹⁴`, a toy qutrit model rather than unmodified `ℤ[ζ₉][1/6]` `BareBeat`). Across all `17` beats, exact Hermitian spectral verification yields:
+In `test/verify/observer-patch-regge-equilibrium.ts` (Gate OP-3), an entangled 4-qutrit state evolves across $`t = 0 \text{ to } 16`$ beats under a deterministic `BareBeat`-inspired toy qutrit circuit $`U = U_{23} U_{12} U_{01}`$ built from $`\zeta_9 = \exp(2 \pi i / 9)`$ phase twists, swap-mixing gates, and local qutrit Fourier transforms ($`\lVert U_{ij}^{\dagger} U_{ij} - I_9 \rVert_F < 10^{-14}`$, a toy qutrit model rather than unmodified $`\mathbb{Z}[\zeta_9][1/6]`$ `BareBeat`). Across all 17 beats, exact Hermitian spectral verification yields:
 
-| Dynamical Observable (`t = 0 to 16`) | Verified Value | Gate Bound |
+| Dynamical Observable ($`t = 0 \text{ to } 16`$) | Verified Value | Gate Bound |
 | --- | --- | --- |
-| Maximum overlap trace-norm discrepancy `‖Tr_0(ρ_A) − Tr_3(ρ_B)‖_1` | `1.041 × 10⁻¹⁶` | `< 10⁻¹⁴` |
-| Maximum overlap observable discrepancy `|⟨O_AB⟩_A − ⟨O_AB⟩_B|` | `1.249 × 10⁻¹⁶` | `< 10⁻¹⁴` |
-| Minimum Strong Subadditivity margin `S(A) + S(B) − S(A ∩ B)` | `0.293859` nats | `≥ −10⁻¹²` |
-| Overlap entanglement entropy `S(ρ_{A∩B})` at `t = 16` | `1.664969` nats (`75.8%` of `2 ln 3`) | `> 0.1` nats |
+| Maximum overlap trace-norm discrepancy $`\lVert Tr_0(\rho_A) - Tr_3(\rho_B) \rVert_1`$ | $`1.041 \times 10^{-16}`$ | $`< 10^{-14}`$ |
+| Maximum overlap observable discrepancy $`\vert \langle O_{\mathrm{AB}}\rangle_A - \langle O_{\mathrm{AB}}\rangle_B\vert`$ | $`1.249 \times 10^{-16}`$ | $`< 10^{-14}`$ |
+| Minimum Strong Subadditivity margin $`S(A) + S(B) - S(A \cap B)`$ | 0.293859 nats | $`\ge -10^{-12}`$ |
+| Overlap entanglement entropy $`S(\rho_{A\cap B})`$ at $`t = 16`$ | 1.664969 nats (75.8% of `2 ln 3`) | $`> 0.1`$ nats |
 
 Global gluing fails in two distinct ways, both verified in Gate OP-4.
 
-1. An overlap incompatibility obstruction arises when two valid normalized patch states disagree on `A ∩ B`. Placing Patch A in `|0, 0, 0⟩⟨0, 0, 0|` and Patch B in `|1, 0, 0⟩⟨1, 0, 0|` gives `‖Tr_0(ρ_A) − Tr_3(ρ_B)‖_1 = 2.0`, ruling out any global operator `ρ` with `Tr_3(ρ) = ρ_A` and `Tr_0(ρ) = ρ_B`.
-2. A quantum marginal monogamy obstruction arises even when overlap marginals match identically. On three qutrits `{0, 1, 2}`, assigning maximally entangled qutrit Bell pairs `ρ_{01} = |Φ⁺_3⟩⟨Φ⁺_3|` and `ρ_{12} = |Φ⁺_3⟩⟨Φ⁺_3|` gives identical overlap marginals `Tr_0(ρ_{01}) = Tr_2(ρ_{12}) = I_3 / 3` (`‖diff‖_1 = 0`), yet Strong Subadditivity requires `S(0,1) + S(1,2) − S(1) ≥ S(0,1,2) ≥ 0`. Here `S(0,1) + S(1,2) − S(1) = 0 + 0 − ln 3 = −1.098612` nats, ruling out any positive global state `ρ_{012}`. Presheaf overlap equality is necessary for observer consensus, not sufficient for global quantum realizability.
+1. An overlap incompatibility obstruction arises when two valid normalized patch states disagree on $`A \cap B`$. Placing Patch A in $`|0, 0, 0\rangle\langle0, 0, 0|`$ and Patch B in $`|1, 0, 0\rangle\langle1, 0, 0|`$ gives $`\lVert Tr_0(\rho_A) - Tr_3(\rho_B) \rVert_1 = 2.0`$, ruling out any global operator $`\rho`$ with $`Tr_3(\rho) = \rho_A`$ and $`Tr_0(\rho) = \rho_B`$.
+2. A quantum marginal monogamy obstruction arises even when overlap marginals match identically. On three qutrits $`\{0, 1, 2\}`$, assigning maximally entangled qutrit Bell pairs $`\rho_{01} = |\Phi^+_3\rangle\langle\Phi^+_3|`$ and $`\rho_{12} = |\Phi^+_3\rangle\langle\Phi^+_3|`$ gives identical overlap marginals $`Tr_0(\rho_{01}) = Tr_2(\rho_{12}) = I_3 / 3`$ ($`\lVert diff \rVert_1 = 0`$), yet Strong Subadditivity requires $`S(0,1) + S(1,2) - S(1) \ge S(0,1,2) \ge 0`$. Here $`S(0,1) + S(1,2) - S(1) = 0 + 0 - \ln 3 = -1.098612`$ nats, ruling out any positive global state $`\rho_{012}`$. Presheaf overlap equality is necessary for observer consensus, not sufficient for global quantum realizability.
 
 ## Observer-0 Wavefront Reconstruction and Holographic Screen Scaling
 
-An internal observer (Observer 0) with no external coordinate grid reconstructs spatial distances from discrete wavefront arrival times `t(k̂) = R / c_ph(k̂)` with phase speed `c_ph(k̂) = √(Δ(k)) / |k|`. On hypercubic `ℤ⁴` (and 3D `{4,3,4}`), the fourth-order Laplacian expansion contains the anisotropic term `−(a⁴ / 12) ∑ k_μ⁴`, which differs by `1/12 − 1/48 = 1/16` between coordinate axes and main diagonals. On 4D `D₄`, the 24 root vectors form a spherical 5-design (`Vibe.Base.D4.root24_sum_dot_pow4`), forcing the fourth-order term `−(1/12) (k²)²` to be strictly `SO(4)`-isotropic.
+An internal observer (Observer 0) with no external coordinate grid reconstructs spatial distances from discrete wavefront arrival times $`t(\hat{k}) = R / c_{\mathrm{ph}}(\hat{k})`$ with phase speed $`c_{\mathrm{ph}}(\hat{k}) = \sqrt{\Delta(k)} / |k|`$. On hypercubic $`\mathbb{Z}^4`$ (and 3D $`\{4,3,4\}`$), the fourth-order Laplacian expansion contains the anisotropic term $`-(a^4 / 12) \sum k_\mu^4`$, which differs by $`1/12 - 1/48 = 1/16`$ between coordinate axes and main diagonals. On 4D $`D_4`$, the 24 root vectors form a spherical 5-design (`Vibe.Base.D4.root24_sum_dot_pow4`), forcing the fourth-order term $`-(1/12) (k^2)^2`$ to be strictly $`\mathrm{SO}(4)`$-isotropic.
 
-Directional distortion on `D₄` begins only at sixth order `O(k⁶ a⁴)`, where `W(F₄)` self-duality still keeps the axial `(1, 0, 0, 0)` and dual-24-cell `(1/2, 1/2, 1/2, 1/2)` coefficients equal at `1/360`, differing from root directions `(1/√2, 1/√2, 0, 0)` (`1/240`) by `1/720`. Sampling `204` deterministic directions on `S³` confirms these exact scalings in Gate OP-5.
+Directional distortion on $`D_4`$ begins only at sixth order $`O(k^6 a^4)`$, where $`W(F_4)`$ self-duality still keeps the axial $`(1, 0, 0, 0)`$ and dual-24-cell `(1/2, 1/2, 1/2, 1/2)` coefficients equal at 1/360, differing from root directions `(1/√2, 1/√2, 0, 0)` (1/240) by 1/720. Sampling 204 deterministic directions on $`S^3`$ confirms these exact scalings in Gate OP-5.
 
-| Reconstruction Metric | Hypercubic `ℤ⁴` | 4D `D₄` Lattice | Separation Factor |
+| Reconstruction Metric | Hypercubic $`\mathbb{Z}^4`$ | 4D $`D_4`$ Lattice | Separation Factor |
 | --- | --- | --- | --- |
-| Wavefront arrival distortion at equal site density `k a_vol1 = 1.4` | `6.322%` | `0.1372%` | `46.1×` cleaner |
-| Wavefront arrival distortion at `k a = π / 2` | `8.026%` | `0.4445%` (`a_coord`), `0.2191%` (`a_vol1`) | `18.1×` to `36.6×` cleaner |
-| Asymptotic distortion slope across `k a ∈ [0.2, 0.4]` | `O(k^{2.003})` | `O(k^{4.004})` | Two full orders higher |
-| Axial vs dual-24-cell dispersion mismatch on `D₄` | Not self-dual | `< 10⁻¹⁴` at all `k` | Exact `W(F₄)` duality |
+| Wavefront arrival distortion at equal site density $`k a_{\mathrm{vol1}} = 1.4`$ | 6.322% | 0.1372% | $`46.1\times`$ cleaner |
+| Wavefront arrival distortion at $`k a = \pi / 2`$ | 8.026% | 0.4445% (`a_coord`), 0.2191% (`a_vol1`) | $`18.1\times`$ to $`36.6\times`$ cleaner |
+| Asymptotic distortion slope across $`k a \in [0.2, 0.4]`$ | $`O(k^{2.003})`$ | $`O(k^{4.004})`$ | Two full orders higher |
+| Axial vs dual-24-cell dispersion mismatch on $`D_4`$ | Not self-dual | $`< 10^{-14}`$ at all $`k`$ | Exact $`W(F_4)`$ duality |
 
-Observer 0's boundary information capacity also sets an exact scale at which naive 3D bulk degrees of freedom outstrip the 2D holographic screen. For a ball of dimensionless radius `r = R / a` with port entropy `s_link`, the 2D boundary screen capacity `S_screen(r) = 4 π σ̃ s_link r²` and naive 3D bulk capacity `S_bulk(r) = (4 π / 3) s_link r³` satisfy `S_screen(r) / S_bulk(r) = 3 σ̃ / r`.
+Observer 0's boundary information capacity also sets an exact scale at which naive 3D bulk degrees of freedom outstrip the 2D holographic screen. For a ball of dimensionless radius $`r = R / a`$ with port entropy `s_link`, the 2D boundary screen capacity $`S_{\mathrm{screen}}(r) = 4 \pi \tilde{\sigma} s_{\mathrm{link}} r^2`$ and naive 3D bulk capacity $`S_{\mathrm{bulk}}(r) = (4 \pi / 3) s_{\mathrm{link}} r^3`$ satisfy $`S_{\mathrm{screen}}(r) / S_{\mathrm{bulk}}(r) = 3 \tilde{\sigma} / r`$.
 
-| Interactive Observer-0 Parameter | `{4,3,4}` Axial (`σ̃ = 1`) | `D₃` `S²`-Average (`σ̃_vol1 = 3`) |
+| Interactive Observer-0 Parameter | $`\{4,3,4\}`$ Axial ($`\tilde{\sigma} = 1`$) | $`D_3`$ $`S^2`$-Average ($`\tilde{\sigma}_{\mathrm{vol1}} = 3`$) |
 | --- | --- | --- |
-| Screen capacity per `a²` (saturated `ℤ₃`) | `ln 3 = 1.098612` nats | `3 ln 3 = 3.295837` nats |
-| Crossover radius `r_* = 3 σ̃` (`S_screen = S_bulk`) | `3 a_horo` | `9 a_vol1` |
-| Screen-to-bulk fraction at `r = 100` | `3.0%` | `9.0%` |
-| Saturated horizon ratio `ℓ_P / a` | `0.477032` | `0.275415` |
+| Screen capacity per $`a^2`$ (saturated $`\mathbb{Z}_3`$) | $`\ln 3 = 1.098612`$ nats | $`3 \ln 3 = 3.295837`$ nats |
+| Crossover radius $`r_* = 3 \tilde{\sigma}`$ ($`S_{\mathrm{screen}} = S_{\mathrm{bulk}}`$) | $`3 a_{\mathrm{horo}}`$ | $`9 a_{\mathrm{vol1}}`$ |
+| Screen-to-bulk fraction at $`r = 100`$ | 3.0% | 9.0% |
+| Saturated horizon ratio $`\ell_P / a`$ | 0.477032 | 0.275415 |
 
-Above `r_* = 3 σ̃`, the 3D bulk Hilbert space exceeds the boundary screen capacity, so any boundary-limited observer reconstructs macroscopic 3D geometry only within a compressed area-law code subspace.
+Above $`r_* = 3 \tilde{\sigma}`$, the 3D bulk Hilbert space exceeds the boundary screen capacity, so any boundary-limited observer reconstructs macroscopic 3D geometry only within a compressed area-law code subspace.
 
 ## Proved Results and Open Boundaries
 
@@ -132,11 +132,11 @@ The table below separates exact proved results from open physical walls that rem
 
 | Item | Status | Exact Result or Open Boundary |
 | --- | --- | --- |
-| Geodesic 3-ball fixed-volume equilibrium to `G_00` | Verified (Tier A) | `δS_UV + δS_matter = 0 ↔ G_00 = (1/2) R^(3) = 8 π G_eff δT_00` with `G_eff = a² / (4 σ̃ s_link)` |
-| 3D spatial `D₃` Regge deficit and 4D trace distinction | Proved (Tier A) | 3D `D₃` `R^(3)`: `ε_3D ≥ 0.317733 a_vol1⁴ δT_00`, and 4D trace `R^(4) = −8 π G_eff T^μ_μ`: `0` (conformal), `ε_4D ≥ 0.048643 a_vol1⁴ ρ` (dust) |
-| Overlapping observer-patch presheaf compatibility | Proved and tested (Tier A) | Polymorphic `CommRing` partial-trace commutativity and toy 4-qutrit `‖Tr_0(ρ_A) − Tr_3(ρ_B)‖_1 ≤ 1.04 × 10⁻¹⁶` |
-| Observer-0 `D₄` wavefront isotropy and screen crossover | Verified (Tier A) | `0.137%` vs `6.322%` at `k a_vol1 = 1.4`, `O(k⁴)` vs `O(k²)`, `r_* = 3 σ̃` |
-| Negative-control mutation audit | Verified (`6/6` killed) | Corrupting `1/30`, `1/15`, `δT_00 > 0`, overlap, `s_link ≤ ln 3`, or `G_eff` fails closed |
+| Geodesic 3-ball fixed-volume equilibrium to $`G_{00}`$ | Verified (Tier A) | $`\delta S_{\mathrm{UV}} + \delta S_{\mathrm{matter}} = 0 \leftrightarrow G_{00} = (1/2) R^{(3)} = 8 \pi G_{\mathrm{eff}} \delta T_{00}`$ with $`G_{\mathrm{eff}} = a^2 / (4 \tilde{\sigma} s_{\mathrm{link}})`$ |
+| 3D spatial $`D_3`$ Regge deficit and 4D trace distinction | Proved (Tier A) | 3D $`D_3`$ $`R^{(3)}`$: $`\varepsilon_{\mathrm{3D}} \ge 0.317733 a_{\mathrm{vol1}}^4 \delta T_{00}`$, and 4D trace $`R^{(4)} = -8 \pi G_{\mathrm{eff}} T^\mu_\mu`$: 0 (conformal), $`\varepsilon_{\mathrm{4D}} \ge 0.048643 a_{\mathrm{vol1}}^4 \rho`$ (dust) |
+| Overlapping observer-patch presheaf compatibility | Proved and tested (Tier A) | Polymorphic `CommRing` partial-trace commutativity and toy 4-qutrit $`\lVert Tr_0(\rho_A) - Tr_3(\rho_B) \rVert_1 \le 1.04 \times 10^{-16}`$ |
+| Observer-0 $`D_4`$ wavefront isotropy and screen crossover | Verified (Tier A) | 0.137% vs 6.322% at $`k a_{\mathrm{vol1}} = 1.4`$, $`O(k^4)`$ vs $`O(k^2)`$, $`r_* = 3 \tilde{\sigma}`$ |
+| Negative-control mutation audit | Verified (6/6 killed) | Corrupting $`1/30`$, $`1/15`$, $`\delta T_{00} > 0`$, overlap, $`s_{\mathrm{link}} \le \ln 3`$, or `G_eff` fails closed |
 | Full nonlinear 4D quantum gravity | Open (Tier C) | Linearized semiclassical first-law equilibrium does not solve UV nonlinear quantum gravity |
-| Dynamical modular equilibrium and `s_link / ln 3` from bare `U` | Open (Tier C) | `δS_matter = 2 π δ⟨K⟩` and horizon link entropy saturation are assumed, not derived from bare `U` |
+| Dynamical modular equilibrium and $`s_{\mathrm{link}} / \ln 3`$ from bare $`U`$ | Open (Tier C) | $`\delta S_{\mathrm{matter}} = 2 \pi \delta\langle K\rangle`$ and horizon link entropy saturation are assumed, not derived from bare $`U`$ |
 | Standard Model particle masses from observer patches | Open (Tier C) | Overlapping patch gluing constrains consensus consistency, not Yukawa couplings or particle spectra |

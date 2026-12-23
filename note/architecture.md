@@ -75,7 +75,7 @@ Each subfolder is one concern. The taxonomy:
 | `proof/`          | Lean `4.35.0` formal proofs and comparator locks  | `Vibe.lean`, `Vibe/*.lean`, `comparator.json`                                                 |
 | `hardware/`       | quantum hardware and neutral-atom QPU emitters    | `hyperbolic-qutrit-compiler`                                                                  |
 | `draw/`           | 2D drawing primitives                             | `color` (the tone palette), `vector`, `raster` (canvas, disk), `animation` (frames)           |
-| `render/`         | the executable render scripts                     | `run/<substrate>/<theme>/*`                                                                   |
+| `render/`         | the executable render scripts                     | $`run/<substrate>/<theme>/*`$                                                                   |
 | `viz/`            | visualization data exports (numbers a figure consumes) | `clock-24`, `curvature`, `horosphere-export`, `gravity-test`                             |
 
 ### The decision guide, where does X go

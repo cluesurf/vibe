@@ -31,7 +31,7 @@ Given a target dimension and a temperature, the sampler,
   discrete curvature),
 - WALKS the space of labelled causal sets by single-pair toggle moves
   that preserve the uniform measure,
-- WEIGHTS each order by `e^{-beta S}` (the Euclidean reweighting, so the
+- WEIGHTS each order by $`e^{-beta S}`$ (the Euclidean reweighting, so the
   chain converges),
 - READS the manifold fraction, the height ratio, and the Myrheim-Meyer
   dimension off the stable phase,
@@ -39,8 +39,8 @@ Given a target dimension and a temperature, the sampler,
   set.
 
 A causal set is locally finite partial order. Elements are events.
-`a precedes b` means `a` is in `b`'s causal past. The ALEXANDROV
-INTERVAL `A(a,b)` is every element causally between them. Interval
+`a precedes b` means $`a`$ is in $`b`$'s causal past. The ALEXANDROV
+INTERVAL $`A(a,b)`$ is every element causally between them. Interval
 counts are the raw material of the action.
 
 ## The components
@@ -119,7 +119,7 @@ conformance check.
 
 The whole thing is one idea, SUM OVER CAUSAL ORDERS. The pipeline,
 
-1. **A causal set is a poset.** `sprinkleMinkowski` drops `N` points
+1. **A causal set is a poset.** `sprinkleMinkowski` drops $`N`$ points
    uniformly by volume into a causal diamond (rejection sampling, so the
    process is Poisson, hence Lorentz invariant). It sorts them by time
    and sets `a precedes b` when their separation is future-timelike. The
@@ -128,22 +128,22 @@ The whole thing is one idea, SUM OVER CAUSAL ORDERS. The pipeline,
 
 2. **The action is built from interval counts.** The Benincasa-Dowker
    action is the discrete analogue of the Einstein-Hilbert action. It is
-   `S/hbar ~ N - sum_k c_k N_k`, where `N_k` is the number of related
-   pairs whose Alexandrov interval has exactly `k` elements, and the
-   coefficients `c_k` are fixed so the continuum limit recovers the
+   $`S/hbar \sim N - sum_k c_k N_k`$, where $`N_k`$ is the number of related
+   pairs whose Alexandrov interval has exactly $`k`$ elements, and the
+   coefficients $`c_k`$ are fixed so the continuum limit recovers the
    Ricci scalar. The published values are `(1, -2, 1)` in 2D and
    `(1, -9, 16, -8)` in 4D. `intervalAbundance` walks the related pairs
    (with a deterministic stride cap so the action stays a pure function
-   of the poset) and fills the `N_k` histogram. `intervalSize` is one
+   of the poset) and fills the $`N_k`$ histogram. `intervalSize` is one
    popcount of `future(a) AND past(b)`.
 
 3. **The smeared version tames the fluctuations.** The sharp action
-   fluctuates wildly on a lattice. The SMEARED kernel `f_d(n, epsilon)`
+   fluctuates wildly on a lattice. The SMEARED kernel $`f_d(n, epsilon)`$
    spreads the contribution over about `1/epsilon` order-layers with
    geometric decay and alternating signs, damping the lattice noise so a
    manifold phase becomes visible. `smearedBenincasaDowker` sums
-   `f_d(n_yx, epsilon)` over related pairs. The full action is
-   `S = -N/2 + epsilon * sum`. At `epsilon` near 1 only links survive,
+   $`f_d(n_{\mathrm{yx}}, epsilon)`$ over related pairs. The full action is
+   $`S = -N/2 + epsilon * sum`$. At `epsilon` near 1 only links survive,
    recovering the sharp action.
 
 4. **The uniform-measure MCMC samples the CORRECT measure.** This is the
@@ -151,12 +151,12 @@ The whole thing is one idea, SUM OVER CAUSAL ORDERS. The pipeline,
    transitive closure) changes many pairs at once and breaks detailed
    balance, so it does NOT sample the uniform measure. `sampleUniform`
    instead proposes toggling a SINGLE related pair `(i, j)` and accepts
-   only if the result is still a valid transitive poset. Adding `i < j`
+   only if the result is still a valid transitive poset. Adding $`i < j`$
    keeps transitivity iff `past(i)` is a subset of `past(j)` and
    `future(j)` is a subset of `future(i)`. Removing it keeps
    transitivity iff no element sits strictly between. That proposal is
    symmetric, so with a flat target it samples the uniform measure
-   exactly, and with weight `e^{-beta S}` it samples the causal-set
+   exactly, and with weight $`e^{-beta S}`$ it samples the causal-set
    Gibbs ensemble. It runs warm-started from the sprinkling, burns in
    for half the steps, and accumulates observables.
 
@@ -166,16 +166,16 @@ The whole thing is one idea, SUM OVER CAUSAL ORDERS. The pipeline,
    height 3 and a ratio falling toward 0. The sampler classes each
    sample as manifold (height ratio > 1) or layered, giving the MANIFOLD
    FRACTION. The MYRHEIM-MEYER dimension comes from inverting
-   `f(d) = (1/2) gamma(d+1) gamma(d/2) / gamma(3d/2)` on the ordering
+   $`f(d) = (1/2) gamma(d+1) gamma(d/2) / gamma(3d/2)`$ on the ordering
    fraction (bisection in `dimensionFromOrderingFraction`). For the
    stable phase it lands near the seeded dimension.
 
 6. **Exact enumeration validates the sampler.** `exactCausalSetAverages`
-   enumerates every transitive upper-triangular relation on `N` elements
+   enumerates every transitive upper-triangular relation on $`N`$ elements
    (every naturally-labelled poset), evaluates the action and any
    observers, and computes the exact Boltzmann average at any `beta`,
-   including `beta = 0` (the true uniform average). No detailed-balance
-   worry. The sampler's `beta = 0` average must match it. At `N = 6` the
+   including $`beta = 0`$ (the true uniform average). No detailed-balance
+   worry. The sampler's $`beta = 0`$ average must match it. At $`N = 6`$ the
    uniform manifold-score average is about 72 percent, the conformance
    number.
 
@@ -189,7 +189,7 @@ What it handles,
   in any dimension.
 - A dimension-target action (`dimensionTargetAction`), the positive
   control that rewards a chosen dimension.
-- Exact validation at small N (the enumeration is `2^(N(N-1)/2)` masks,
+- Exact validation at small N (the enumeration is $`2^(N(N-1)/2)`$ masks,
   so practical to N around 7 or 8).
 
 The caveats,
@@ -204,14 +204,14 @@ The caveats,
   testbed.
 - **The naive sampler is biased.** `sampleCausalSets` (the
   closure-repair Metropolis chain in `mcmc.ts`) does NOT reproduce the
-  uniform measure (it favours tall orders) and costs `O(N^3)` per move,
+  uniform measure (it favours tall orders) and costs $`O(N^3)`$ per move,
   so it is for modest N and for actions where the bias is understood.
   Use `sampleUniform` when the measure matters.
-- **The action is subsampled at large N.** Beyond `PAIR_CAP` related
+- **The action is subsampled at large N.** Beyond $`PAIR_{\mathrm{CAP}}`$ related
   pairs the interval histogram uses a fixed stride and rescales.
   Deterministic, but an estimate.
-- **It is Euclidean, not Lorentzian.** We reweight by `e^{-beta S}`, not
-  the oscillatory `e^{iS}`, so the chain converges. This is the standard
+- **It is Euclidean, not Lorentzian.** We reweight by $`e^{-beta S}`$, not
+  the oscillatory $`e^{iS}`$, so the chain converges. This is the standard
   move, but it is not the physical phase.
 
 ## Why it matters

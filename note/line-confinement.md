@@ -12,7 +12,7 @@ the later grounding run use, is already proved in [`line-transfer.md`](line-tran
 
 ## 1. Lines
 
-A **dock line** is a pair of opposite slots {a, -a} of one dock (`LINE_FIRSTS[l]`, `LINE_SECONDS[l]` in
+A **dock line** is a pair of opposite slots {a, -a} of one dock ($`LINE_{\mathrm{FIRSTS}}[l]`$, $`LINE_{\mathrm{SECONDS}}[l]`$ in
 `code/rule/coined-locked-knit.ts`). A **mesh line** is the chain of dock lines the stream joins: slot a of a dock
 streams into slot a of the dock across its facet a. A dock line is **single** when exactly one of its two slots is held
 and **full** when both are.

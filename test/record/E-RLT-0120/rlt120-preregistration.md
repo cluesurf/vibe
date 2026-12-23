@@ -3,11 +3,11 @@
 Frozen 2026-10-23, before the droplet run. No a_B 4.5 correlation at any K other than 0 had been computed when this file and `rlt120-gates.json` were written.
 
 - Experiment: `test/experiment/relativity/bound-pair-size-isotropy.ts` (its header is the full design).
-- Gates file: `rlt120-gates.json`, SHA-256 `ad33bafac423211ad74cdc4bc15774341dd0ccc97429ee59765180e5e197bd4a`. The experiment holds the same hash as `GATES_SHA256`, and the combine reads every threshold from that file and reads open if the file does not hash to it.
+- Gates file: `rlt120-gates.json`, SHA-256 `ad33bafac423211ad74cdc4bc15774341dd0ccc97429ee59765180e5e197bd4a`. The experiment holds the same hash as $`GATES_{\mathrm{SHA256}}`$, and the combine reads every threshold from that file and reads open if the file does not hash to it.
 
 ## The question
 
-Is the bound register pair's band isotropic at a second pair size, a_B 4.5 in a ball of radius 21, against E-RLT-0119's a_B 3.5 in a ball of 16? The radius is `radiusOf(4.5) = ceil(4.5 x 4.5) = 21`, the rule that gave E-RLT-0119's 16. a_B 4.5 is 1.29 times the size and puts the lattice term 1 / a_B^2 at 0.60 of E-RLT-0119's, toward the continuum. A pair smaller than 3.5 would be a stronger lattice test and cheaper, but the hydrogenic start has not been used below 3.5 with this engine.
+Is the bound register pair's band isotropic at a second pair size, a_B 4.5 in a ball of radius 21, against E-RLT-0119's a_B 3.5 in a ball of 16? The radius is $`radiusOf(4.5) = ceil(4.5 x 4.5) = 21`$, the rule that gave E-RLT-0119's 16. a_B 4.5 is 1.29 times the size and puts the lattice term 1 / a_B^2 at 0.60 of E-RLT-0119's, toward the continuum. A pair smaller than 3.5 would be a stronger lattice test and cheaper, but the hydrogenic start has not been used below 3.5 with this engine.
 
 ## The plan
 

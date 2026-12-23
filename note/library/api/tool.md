@@ -11,7 +11,7 @@ The substrate-agnostic building blocks every experiment is made of. The Weyl and
 | `@/code/tool/graph` | `makeGraph` and the `Graph` type. `degree`, `meanDegree`, `mostConnectedNode`. `toCsr` / `edgesFromCsr` for the compact sparse form. BFS / distance helpers (`csrDistances`, `csrBallNodes`, `largestComponent`). |
 | `@/code/tool/poset` | `makePosetFromRelation` (build a causal set from a precedence test) and the `Poset` type. `precedes`, `relationCount`, `intervalSize`, `pastMatrix`, `subPoset`. |
 | `@/code/tool/bitset` | `makeBitMatrix`, `setBit` / `getBit` / `clearBit`, `popcountRow`, `popcountAnd`, `forEachSetBit`. Dense bit storage for reachability matrices. |
-| `@/code/tool/substrate` | `Substrate = Poset \| Graph` and a shared adjacency view. `adjacencyOf`, `undirectedAdjacency`, `substrateMeanDegree`. Measure on either form. |
+| `@/code/tool/substrate` | $`Substrate = Poset \Vert Graph`$ and a shared adjacency view. `adjacencyOf`, `undirectedAdjacency`, `substrateMeanDegree`. Measure on either form. |
 | `@/code/tool/mesh` | The uniform `Mesh` interface (a coin of directions per cell). Builders `squareMesh`, `cubicMesh`, `d4Mesh`, `b4Mesh`. `shellDistances` for BFS radii. See `substrate.md`. |
 | `@/code/tool/embedding` | Optional coordinate provenance for a sprinkled substrate. Output-only, used for validation. Never read by a rule. |
 | `@/code/tool/integer` | `modulo(value, modulus)` the sign-correct remainder for torus wrap and field reduction. |

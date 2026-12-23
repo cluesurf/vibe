@@ -115,31 +115,31 @@ The whole engine is one idea, REPLACE the direction label with a form on
 the complex. The pipeline,
 
 1. **Build the cell complex** (`cellComplexOf`). The 0-cells are
-   vertices, the 1-cells are undirected edges `a < b`, the 2-cells are
-   triangles (3-cliques) when `maxGrade >= 2`. Orientation is fixed by
+   vertices, the 1-cells are undirected edges $`a < b`$, the 2-cells are
+   triangles (3-cliques) when $`maxGrade \ge 2`$. Orientation is fixed by
    ascending vertex order. The boundary map `boundary[1]` sends an edge
    `(a, b)` to `+b - a` (a difference along the edge). The boundary map
-   `boundary[2]` sends a triangle `(a, b, c)` with `a<b<c` to
+   `boundary[2]` sends a triangle `(a, b, c)` with $`a<b<c`$ to
    `(b,c) - (a,c) + (a,b)`. These signs make boundary-of-boundary
    exactly zero, the defining identity of a complex.
 2. **A spinor is a stacked cochain**. The state vector is
    `[0-cochains, 1-cochains, 2-cochains]`, one value per cell, with
-   grade `k` starting at `offset[k]`. There is no spin index, the grade
+   grade $`k`$ starting at `offset[k]`. There is no spin index, the grade
    structure carries it.
 3. **Stack d and delta in mirror positions** (`kahlerDirac`). For each
-   boundary map `B_k`, place `B_k` itself as the DELTA block (it maps
+   boundary map $`B_k`$, place $`B_k`$ itself as the DELTA block (it maps
    grade k down to grade k-1, at rows `offset[k-1]`, cols `offset[k]`)
-   and place its transpose `B_k^T` as the D block (it maps grade k-1 up
+   and place its transpose $`B_k^T`$ as the D block (it maps grade k-1 up
    to grade k, the mirror position). Putting a map and its transpose in
    mirror positions makes the whole operator SYMMETRIC, so Lanczos
    applies.
 4. **D squared is the Hodge Laplacian** (`multiply(D, D)`). Because d
-   and delta move between adjacent grades only, `D^2` is BLOCK-DIAGONAL
+   and delta move between adjacent grades only, $`D^2`$ is BLOCK-DIAGONAL
    across grades, with no grade mixing. That block-diagonal structure is
    the Dirac signature, D is a square root of the Laplacian.
 5. **Zero modes** (`kahlerDiracZeroModes`). D is indefinite, so its zero
    modes sit in the MIDDLE of its spectrum. We find them as the smallest
-   eigenvalues of the positive operator `D^2` (Lanczos), then take
+   eigenvalues of the positive operator $`D^2`$ (Lanczos), then take
    square roots. The count below a small threshold is the number of
    harmonic forms, a topological invariant equal to the Betti sum of the
    complex.
@@ -156,14 +156,14 @@ What it handles,
   or any tessellation graph, with no spin structure on the directions.
 - The full spectrum (the dispersion, the doubling check) and the
   harmonic zero modes (the topological count).
-- Propagation under the unitary `exp(-i D t)`, shown extended on the
+- Propagation under the unitary $`\exp(-i D t)`$, shown extended on the
   clean bulk and localized under an Aubry-Andre potential (the
   propagation test).
 
 The caveats,
 
 - The Kahler-Dirac operator on a single complex is a MULTIPLET, not one
-  Dirac field. In the continuum it carries `2^(n/2)` copies, one per
+  Dirac field. In the continuum it carries $`2^{(n/2)}`$ copies, one per
   form grade, the staggered-fermion multiplicity. A single physical
   Dirac field needs STAGGERING, the distillation that projects out one
   copy. That projection is not done here, the engine delivers the full
@@ -195,5 +195,5 @@ other tessellation for free.
   the {5,3,4} fermion propagates on the clean bulk and localizes under a
   deterministic quasiperiodic potential.
 - `evolution-and-propagation.md`, the deep dive on how the fermion
-  PROPAGATES under `exp(-i D t)` and how the extended-versus-localized
+  PROPAGATES under $`\exp(-i D t)`$ and how the extended-versus-localized
   phases are measured.

@@ -138,68 +138,68 @@ the physics is the closed loop.
    a phase, stored as an integer clock variable mod q (`wilson.ts`) or a
    continuous angle theta (`wilson-grid.ts`). For SU(2) it is a unit
    quaternion `(q0, q1, q2, q3)`, the matrix `q0 I + i (q . sigma)`,
-   with `(1/2) Tr U = q0` (`su2-lattice.ts`). The link from x in
+   with $`(1/2) \mathrm{Tr} U = q0`$ (`su2-lattice.ts`). The link from x in
    direction mu is the parallel transport you pick up crossing that
    edge.
 
 2. **The plaquette**. Take the smallest oriented loop, a unit square.
    Multiply the four links around it in order,
-   `U_mu(x) U_nu(x+mu) U_mu(x+nu)^dag U_nu(x)^dag`. This product is the
+   $`U_{\mathrm{mu}}(x) U_{\mathrm{nu}}(x+mu) U_{\mathrm{mu}}(x+nu)^{dag} U_{\mathrm{nu}}(x)^{dag}`$. This product is the
    field strength through the face. It is GAUGE INVARIANT, a gauge
    transformation rotates each site, and the rotations cancel around any
    closed loop. The U(1) version is the curl of the link angles,
-   `F = theta_a + theta_b - theta_c - theta_d`.
+   $`F = theta_a + theta_b - theta_c - theta_d`$.
 
 3. **The Wilson action**. Sum a cost over the plaquettes. For U(1) it is
-   `beta * (1 - cos F)`. For SU(2) it is `beta * (1 - (1/2) Tr U_plaq)`.
+   `beta * (1 - cos F)`. For SU(2) it is $`beta * (1 - (1/2) \mathrm{Tr} U_{\mathrm{plaq}})`$.
    Both are minimized when every plaquette is trivial (a flat
    connection). The small-field limit `1 - cos x -> x^2 / 2` recovers
-   the Maxwell action `(1/2) sum F^2` (`gridMaxwellAction`), so Maxwell
+   the Maxwell action $`(1/2) sum F^2`$ (`gridMaxwellAction`), so Maxwell
    is the weak-field shadow of Wilson.
 
-4. **The sweep**. Sample configurations weighted by `exp(-S)`. A
+4. **The sweep**. Sample configurations weighted by $`\exp(-S)`$. A
    Metropolis sweep visits every link, proposes a small change (a
    near-identity rotation `r U` for SU(2), a `+/-1 mod q` step for
-   U(1)), and accepts with `min(1, exp(-beta deltaS))`. The action
+   U(1)), and accepts with $`\min(1, \exp(-beta deltaS))`$. The action
    change is LOCAL, only the plaquettes touching that link matter, so
    the SU(2) engine precomputes the STAPLE (the sum of the other three
    links of each touching plaquette) and
-   `deltaS = -beta (Tr(U_new A) - Tr(U_old A))`. The U(1) engine indexes
+   $`deltaS = -beta (\mathrm{Tr}(U_{\mathrm{new}} A) - \mathrm{Tr}(U_{\mathrm{old}} A))`$. The U(1) engine indexes
    plaquettes by edge and recomputes only the touching loops. Cold start
    plus low beta is ordered, hot start plus high beta is disordered.
 
 5. **Observables**. The Wilson loop is the holonomy around a larger
    rectangle, `wilsonLoopPhase` sums the link phases around it and
    `wilsonLoopValue` takes the cosine. The Creutz ratio
-   `chi = -ln(W(r,t) W(r-1,t-1) / (W(r-1,t) W(r,t-1)))` extracts the
+   $`chi = -\ln(W(r,t) W(r-1,t-1) / (W(r-1,t) W(r,t-1)))`$ extracts the
    string tension, a positive scale-stable value is the area law of
    CONFINEMENT. The Aharonov-Bohm phase is the charge times the loop
    holonomy, nonzero even where the local field is zero.
 
 6. **Minimal coupling (the Peierls phase)**. A charged fermion hopping
-   across a link picks up the phase `e^{i e theta}` of that link, where
+   across a link picks up the phase $`e^{i e theta}`$ of that link, where
    e is the charge. This is the gauge-covariant derivative on the
    lattice. In `runCoupledSchwinger` one synchronous beat is, the
    fermion MASS COIN mixes the two chiralities (the right-mover and
-   left-mover) by `cos(mass)` and `sin(mass)`, then each chirality HOPS
-   with its Peierls phase, `R` hops +1 with `e^{i e theta}` and `L` hops
-   -1 with `e^{-i e theta}`. The field DEFLECTS the fermion.
+   left-mover) by $`\cos(mass)`$ and $`\sin(mass)`$, then each chirality HOPS
+   with its Peierls phase, $`R`$ hops +1 with $`e^{i e theta}`$ and $`L`$ hops
+   -1 with $`e^{-i e theta}`$. The field DEFLECTS the fermion.
 
 7. **Back-reaction (the field sources)**. The fermion current across
    each bond is accumulated, and the shared electric field updates by
-   `E -= e * current * dt` (Ampere), then the link angle advances by
-   `theta += E * dt`. So the fermion current SOURCES the field. The two
+   $`E -= e * current * dt`$ (Ampere), then the link angle advances by
+   $`theta += E * dt`$. So the fermion current SOURCES the field. The two
    directions, field-pushes-fermion and fermion-radiates-field, are both
-   present, bound by the one coupling e. At `e = 0` the sectors decouple
+   present, bound by the one coupling e. At $`e = 0`$ the sectors decouple
    exactly. Everything is a fixed Gaussian wavepacket on a fixed
    background, deterministic, no randomness.
 
 8. **The deeper gauge results**. The overlap operator is
-   `D_ov = 1 + gamma5 sign(H_W)`, built from the sign function of the
-   Wilson-Dirac kernel `H_W = gamma5 (D_W - m0)`. Its INDEX (the signed
+   $`D_{\mathrm{ov}} = 1 + gamma5 sign(H_W)`$, built from the sign function of the
+   Wilson-Dirac kernel $`H_W = gamma5 (D_W - m0)`$. Its INDEX (the signed
    zero-mode count) equals the gauge topological charge, the lattice
    Atiyah-Singer theorem, computed as
-   `index = -(1/2) sum_i sign(lambda_i)` of `H_W` (`overlapIndex`). The
+   $`index = -(1/2) sum_i sign(lambda_i)`$ of $`H_W`$ (`overlapIndex`). The
    CHIRAL CONDENSATE follows from the near-zero spectral density of the
    gamma5-Hermitian overlap (Banks-Casher), nonzero purely from the
    anomaly, growing with gauge disorder (`chiralCondensateSignal`, and

@@ -1,6 +1,6 @@
 # Data-structure arena
 
-How the substrate **stores and moves information**. This arena treats the `{3,4,3,4}` hyperbolic lattice as a computer's data plane. Wires, buses, queues, stacks, memory cells, indexes, and routing tables all appear as **emergent geometric structures**, never as stored bookkeeping.
+How the substrate **stores and moves information**. This arena treats the $`\{3,4,3,4\}`$ hyperbolic lattice as a computer's data plane. Wires, buses, queues, stacks, memory cells, indexes, and routing tables all appear as **emergent geometric structures**, never as stored bookkeeping.
 
 The through-line is one geometric fact. The bulk grows **exponentially** with radius, so cell addresses are **logarithmic** in length and every classic data structure inherits log-scale cost for free. The 28 experiments walk from that base fact out to whole databases, then check the caveats where the geometry hurts, then show the profile holds on every buildable tessellation.
 
@@ -57,11 +57,11 @@ Moving a message across the substrate. Greedy geometric routing, DHT lookup, and
 
 ## Universality across tessellations
 
-The profile is not special to `{3,4,3,4}`. One module runs the structural measures on any hyperbolic Coxeter tessellation, and the two headline claims hold for the whole family.
+The profile is not special to $`\{3,4,3,4\}`$. One module runs the structural measures on any hyperbolic Coxeter tessellation, and the two headline claims hold for the whole family.
 
 - **[`E-DST-0027`](../../../test/experiment/data-structure/universal-geometric-profile.ts)** - greedy routing and the Busemann mipmap run on every tessellation via the Coxeter embedding.
 - **[`E-DST-0028`](../../../test/experiment/data-structure/universal-profile.ts)** - one module profiles every 2D-to-5D tessellation, all have exponential capacity and logarithmic tree depth.
 
 ## What it establishes
 
-The `{3,4,3,4}` bulk is a **general-purpose data plane**. Databases, indexes, queues, routers, and proofs all live on the lattice as geometry, paying **logarithmic or constant** cost with **no stored adjacency or pointers**. The wins come from **exponential capacity plus logarithmic addresses**, and they hold on every buildable tessellation. The caveats are surfaced plainly. The interior is sparse, dense arrays want the flat cusp, and contiguous range scans are expensive.
+The $`\{3,4,3,4\}`$ bulk is a **general-purpose data plane**. Databases, indexes, queues, routers, and proofs all live on the lattice as geometry, paying **logarithmic or constant** cost with **no stored adjacency or pointers**. The wins come from **exponential capacity plus logarithmic addresses**, and they hold on every buildable tessellation. The caveats are surfaced plainly. The interior is sparse, dense arrays want the flat cusp, and contiguous range scans are expensive.

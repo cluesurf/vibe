@@ -44,7 +44,7 @@ npx tsx code/render/run/render-73.ts    # {7,3} 2D heptagonal tiling  -> make/re
 npx tsx code/render/run/render-534.ts   # {5,3,4} 3D honeycomb        -> make/render/tessellation-534.png
 ```
 
-`{5,3,4}` renders as the dodecahedral honeycomb crowding the Poincare ball boundary. `{7,3}` renders as the
+$`\{5,3,4\}`$ renders as the dodecahedral honeycomb crowding the Poincare ball boundary. $`\{7,3\}`$ renders as the
 Escher heptagonal tiling in the disk. Both from one generator and one adapter.
 
 ## Adapter plan

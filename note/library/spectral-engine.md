@@ -29,7 +29,7 @@ complex Hermitian matrix, the engine,
 - diagonalizes a complex Hermitian matrix by a 2n real embedding, then
   reuses the real solver,
 - builds the matrix sign and counts zero modes for the overlap fermion,
-- expands a spectral function (like `|H|` or `sign(H)`) in Chebyshev
+- expands a spectral function (like $`|H|`$ or `sign(H)`) in Chebyshev
   polynomials from mat-vecs alone (KPM),
 - gives the EXACT resolvent and boundary correlator exponent on a
   regular tree (Bethe lattice).
@@ -44,7 +44,7 @@ goes to Lanczos or KPM. The tree case is closed-form, no matrix at all.
 | `eig-jacobi.ts`        | the real symmetric solver, cyclic Jacobi rotations (`eigSymmetric`, `jacobiEigenvalues`)       |
 | `eig-lanczos.ts`       | lowest-k eigenvalues of a large sparse operator via a Krylov tridiagonal (`lowestEigenvalues`) |
 | `eig-hermitian.ts`     | complex Hermitian via the 2n real embedding, plus matrix sign and zero-mode count              |
-| `kernel-polynomial.ts` | the KPM, Chebyshev moments, Jackson kernel, `                                                  | x   | ` coefficients, spectral bound |
+| `kernel-polynomial.ts` | the KPM, Chebyshev moments, Jackson kernel, $`\vert x \vert`$ coefficients, spectral bound |
 | `bethe-resolvent.ts`   | the exact tree resolvent and boundary correlator exponent                                      |
 | `sparse.ts`            | CSR matrix, mat-vec, the `LinearOperator` interface, the Aubry-Andre potential                 |
 | `dense.ts`             | small dense and complex matrices, determinant, linear solve                                    |
@@ -110,50 +110,50 @@ Each method is one idea.
    off the previous two directions (`alpha`, `beta`), and the operator
    projected onto this basis is TRIDIAGONAL. With full
    reorthogonalization against the stored basis (the Krylov dimension
-   `m` is small) the tridiagonal stays clean. Diagonalize that small
+   $`m`$ is small) the tridiagonal stays clean. Diagonalize that small
    tridiagonal with Jacobi and take the lowest `count` values. Cost is
-   `m` mat-vecs, O(n _ nnz _ m), not O(n^3). The start vector is a
+   $`m`$ mat-vecs, O(n _ nnz _ m), not O(n^3). The start vector is a
    fixed-seed PRNG, never all-ones (that is exactly the Laplacian null
    vector), so the spectrum is reproducible run to run.
 
 2. **Jacobi** (`eigSymmetric`). To diagonalize a small dense symmetric
    matrix, sweep over off-diagonal pairs and zero each one with a plane
    rotation. The rotation angle is
-   `phi = 0.5 * atan2(2 a_pq, a_qq - a_pp)`. Apply it on both sides,
+   $`phi = 0.5 * atan2(2 a_{pq}, a_{\mathrm{qq}} - a_{\mathrm{pp}})`$. Apply it on both sides,
    accumulate the rotations into the eigenvector matrix, repeat sweeps
    until the off-diagonal sum is tiny. Robust, dependency-free,
    eigenvectors included. `jacobiEigenvalues` is the values-only sibling
    for spectra where only the levels and degeneracies matter.
 
 3. **Complex Hermitian** (`eigHermitian`). A complex Hermitian
-   `H = A + iB` (A symmetric, B antisymmetric) maps to the 2n-by-2n real
+   $`H = A + iB`$ (A symmetric, B antisymmetric) maps to the 2n-by-2n real
    symmetric matrix `[[A, -B], [B, A]]`. Diagonalize THAT with the real
    Jacobi solver. Each complex eigenvalue appears twice, so take one
    column of each degenerate pair. For an embedded eigenvector `(u, w)`
    the complex eigenvector is `u + i w`. `hermitianMatrixSign` then
-   builds `sum_i sign(lambda_i) |v_i><v_i|`, the matrix sign for the
+   builds $`sum_i sign(lambda_i) |v_i><v_i|`$, the matrix sign for the
    overlap operator, and `countNearZeroEigenvalues` counts its zero
    modes, the lattice index.
 
 4. **Kernel polynomial method** (`chebyshevMoments`). To get a spectral
    function of a large operator without diagonalizing it, expand it in
-   Chebyshev polynomials. First scale `H` into `[-1, 1]` with
-   `spectralBound` (the largest eigenvalue of `H^2` by power iteration).
-   Compute the moments `mu_n = <probe| T_n(H/scale) |probe>` by the
+   Chebyshev polynomials. First scale $`H`$ into $`[-1, 1]`$ with
+   `spectralBound` (the largest eigenvalue of $`H^2`$ by power iteration).
+   Compute the moments $`mu_n = <probe| T_n(H/scale) |probe>`$ by the
    Chebyshev three-term recurrence, MAT-VECS only. For a non-smooth
-   target like `|x|` at zero, multiply the `absoluteValueCoefficients`
+   target like $`|x|`$ at zero, multiply the `absoluteValueCoefficients`
    by the `jacksonKernel` to damp the Gibbs ringing. Combined with a
    stochastic trace this estimates `Tr|H|`, the Dirac-sea energy, with
    no full spectrum.
 
 5. **Bethe resolvent** (`betheCavityDecay`, `betheBoundaryExponent`). On
    an infinite regular tree the adjacency resolvent decays by a fixed
-   factor `mu` per step, the root of `b mu^2 - E mu + 1 = 0` for
-   branching `b = z - 1`. The massless Laplacian point is `E = z`,
-   giving `mu = 1 / b`. The boundary distance grows as
-   `b^(tree-distance / 2)`, so a bulk-mediated boundary correlator
-   decays as `1 / r^alpha` with `alpha = 2 ln(1/mu) / ln(b)`. At the
-   massless point `alpha = 2`, the holographic `1/r` law, exact and free
+   factor `mu` per step, the root of $`b mu^2 - E mu + 1 = 0`$ for
+   branching $`b = z - 1`$. The massless Laplacian point is $`E = z`$,
+   giving $`mu = 1 / b`$. The boundary distance grows as
+   $`b^{(tree-distance / 2)}`$, so a bulk-mediated boundary correlator
+   decays as $`1 / r^{alpha}`$ with $`alpha = 2 \ln(1/mu) / \ln(b)`$. At the
+   massless point $`alpha = 2`$, the holographic $`1/r`$ law, exact and free
    of finite-patch artifacts. `finiteTreeResolventRatio` validates it
    against a directly-solved finite rooted tree.
 
@@ -163,17 +163,17 @@ When to use which solver,
 
 - **Lanczos** for a large sparse operator when you need only the LOW end
   of the spectrum (the gap, the near-zero modes). It scales with `nnz`
-  and the number of wanted eigenvalues, not `n^3`. It does not give the
+  and the number of wanted eigenvalues, not $`n^3`$. It does not give the
   full spectrum, and interior eigenvalues need more Krylov steps or a
   shift.
 - **Jacobi** for a small dense matrix (up to a few hundred) when you
   want everything, values and vectors, exactly. It is O(n^3) per sweep,
-  so it does not scale to large `n`.
+  so it does not scale to large $`n`$.
 - **KPM** when you want a spectral FUNCTION (a trace, a density of
   states, the matrix sign) rather than individual eigenvalues, and the
   operator is too big to diagonalize. Accuracy is set by the Chebyshev
   order. The Jackson kernel trades a little resolution for no ringing,
-  important for a non-smooth target like `|x|` or `sign`.
+  important for a non-smooth target like $`|x|`$ or `sign`.
 - **Bethe** when the geometry is (locally) a regular tree. It is exact
   and closed-form, no matrix.
 
@@ -205,4 +205,4 @@ diagonalizations they could not afford.
   use `eigHermitian`, `hermitianMatrixSign`, and the KPM `Tr|H|`
   estimate.
 - The holographic boundary-correlator experiment, which uses
-  `betheBoundaryExponent` for the `1/r` law.
+  `betheBoundaryExponent` for the $`1/r`$ law.

@@ -2,7 +2,7 @@
 
 Fifty experiments on the universe at the largest scale.
 
-Vibe theory has a **growing substrate**, the wake. The universe is a growing `{3,4,3,4}` honeycomb that starts from a single seed chamber and reflects outward forever. This arena tests what that growth implies. Did the substrate begin, or is it eternal. How does the mesh expand, and at what rate. Can a living universe self-create from the peace void with no arrow parameter put in. Why is space three-dimensional and flat. What is the arrow of time at cosmic scale. Where do inflation, the microwave background, dark energy, and structure come from.
+Vibe theory has a **growing substrate**, the wake. The universe is a growing $`\{3,4,3,4\}`$ honeycomb that starts from a single seed chamber and reflects outward forever. This arena tests what that growth implies. Did the substrate begin, or is it eternal. How does the mesh expand, and at what rate. Can a living universe self-create from the peace void with no arrow parameter put in. Why is space three-dimensional and flat. What is the arrow of time at cosmic scale. Where do inflation, the microwave background, dark energy, and structure come from.
 
 The through-line is **derive, do not impose**. The five base things are the growing crystal, the ternary tone, the reversible conserving rule, reflection and growth, and the arrow. Every cosmological feature must emerge from those, with a control that gives the opposite answer when the mechanism is removed. Some results here are the program's deepest wins. Some are negatives. Some import known causal-set physics and are labeled as such.
 
@@ -18,7 +18,7 @@ The mesh grows one shell per beat. The bulk is hyperbolic, so its shells grow ge
 - **[`E-CSM-0019`](../../../test/experiment/cosmology/expansion.ts)** - sprinkling into an expanding de Sitter geometry gives a causal order whose spatial slices grow with proper time.
 - **[`E-CSM-0020`](../../../test/experiment/cosmology/expansion-rate.ts)** - the per-beat expansion factor is the growth ratio, a fixed eigenvalue of the shell map, greater than one for every hyperbolic symbol, not a free parameter.
 - **[`E-CSM-0027`](../../../test/experiment/cosmology/growth-expansion.ts)** - a pure local birth rule with net-positive births gives emergent expansion, and the static control at zero excess birth does not expand.
-- **[`E-CSM-0034`](../../../test/experiment/cosmology/p237-cosmology.ts)** - the hyperbolic `{3,4,3,4}` bulk grows exponentially with radius, the eternal expansion, with the flat cusp as the spatial slice.
+- **[`E-CSM-0034`](../../../test/experiment/cosmology/p237-cosmology.ts)** - the hyperbolic $`\{3,4,3,4\}`$ bulk grows exponentially with radius, the eternal expansion, with the flat cusp as the spatial slice.
 - **[`E-CSM-0043`](../../../test/experiment/cosmology/wake-expansion-scalar.ts)** - the wake is the expansion scalar, the conserved-current divergence equals the count of docks joining the present at the boundary exactly, and is integer-zero in the interior, where no docks join, and dead under the static control. The interior is not a settled past: every dock is stepped by the rule every beat.
 
 ### The origin from nothing
@@ -28,7 +28,7 @@ From the all-peace void, does a living charge-zero universe self-create using on
 - **[`E-CSM-0001`](../../../test/experiment/cosmology/arrow-from-the-wake.ts)** - the arrow is the radial growth-depth gradient of the wake itself, so a living universe forms with no arrow parameter, and flattening the gradient leaves the void dead.
 - **[`E-CSM-0021`](../../../test/experiment/cosmology/first-distinction.ts)** - the first distinction is a single balanced adjacent `(+1, -1)` pair born from two peace cells, the One splitting into noticer and noticed.
 - **[`E-CSM-0042`](../../../test/experiment/cosmology/vacuum-genesis.ts)** - the peace vacuum is unstable under the arrow, a living charge-zero universe self-creates from nothing but the rule.
-- **[`E-CSM-0013`](../../../test/experiment/cosmology/discrete-genesis.ts)** - genesis runs on purely ternary integer `{3,4,3,4}` structures with no decimals, no randomness, and no hash.
+- **[`E-CSM-0013`](../../../test/experiment/cosmology/discrete-genesis.ts)** - genesis runs on purely ternary integer $`\{3,4,3,4\}`$ structures with no decimals, no randomness, and no hash.
 - **[`E-CSM-0025`](../../../test/experiment/cosmology/genesis-genericity.ts)** - genesis is generic, the void self-creates a living universe at every lattice size, not a finite-size fluke.
 - **[`E-CSM-0026`](../../../test/experiment/cosmology/growing-mesh-genesis.ts)** - the full prize, a genuinely growing mesh self-creates a living universe with no arrow parameter at all, reducing the base from five things to four.
 - **[`E-CSM-0031`](../../../test/experiment/cosmology/minimal-seed.ts)** - the minimal seed is nothing, every seed boots the same attractor, and the non-injective rule makes most states Garden-of-Eden.
@@ -58,14 +58,14 @@ Why three spatial dimensions, why they are flat, and how the curved bulk maps to
 
 - **[`E-CSM-0012`](../../../test/experiment/cosmology/dimension-selection.ts)** - only three spatial dimensions give stable closed orbits, two precesses and four or more is unstable, by integrating real central-force orbits.
 - **[`E-CSM-0015`](../../../test/experiment/cosmology/emergent-spatial-geometry.ts)** - a coexisting now-slice of the grown order has spatial dimension one below the spacetime, the `d - 1` trend.
-- **[`E-CSM-0049`](../../../test/experiment/cosmology/horosphere-flatness.ts)** - the physical cubic slice grows with polynomial exponent three and zero exponential rate (flat `E^3`, a horosphere) while the bulk tree grows exponentially, so our space is a horosphere of the curved bulk.
+- **[`E-CSM-0049`](../../../test/experiment/cosmology/horosphere-flatness.ts)** - the physical cubic slice grows with polynomial exponent three and zero exponential rate (flat $`E^3`$, a horosphere) while the bulk tree grows exponentially, so our space is a horosphere of the curved bulk.
 - **[`E-CSM-0050`](../../../test/experiment/cosmology/object-shadow-cone.ts)** - a 3D object subtends a bulk cone whose apex depth is the boundary depth minus the log of the object size, so bigger objects have deeper apexes and nested objects give nested cones.
 
 ### Inflation and the CMB
 
 Slow-roll inflation, the primordial fluctuation seed, and the two numbers a microwave-background experiment measures. The hyperbolic mesh grows at constant Hubble rate, which motivates a plateau potential, which fixes the spectral index and drops the tensor ratio into the allowed band.
 
-- **[`E-CSM-0028`](../../../test/experiment/cosmology/inflation.ts)** - inflation derived from a slow-rolling inflaton, with `w` near minus one, e-folds computed, and a graceful exit emerging.
+- **[`E-CSM-0028`](../../../test/experiment/cosmology/inflation.ts)** - inflation derived from a slow-rolling inflaton, with $`w`$ near minus one, e-folds computed, and a graceful exit emerging.
 - **[`E-CSM-0035`](../../../test/experiment/cosmology/primordial-spectrum.ts)** - the substrate's own fluctuation seed is a scale-free Poisson density contrast with exponent minus one-half, a flat white seed.
 - **[`E-CSM-0044`](../../../test/experiment/cosmology/spectral-index-tensor.ts)** - the quadratic inflaton gives spectral index about 0.96 matching Planck but tensor ratio about 0.14 exceeding the bound, the same tension quadratic inflation has in standard cosmology.
 - **[`E-CSM-0046`](../../../test/experiment/cosmology/plateau-inflation-tensor.ts)** - a plateau potential, which the exponential mesh growth naturally produces, keeps the spectral index and drops the tensor ratio to about 0.004, resolving the tension.

@@ -15,9 +15,9 @@ The state layer. A **tone** is one ternary value per direction per cell, and thi
 
 `will.ts` is the state the base rule runs on. Everything else in the model is a pattern in it.
 
-- `Tone` is `-1 | 0 | 1`, peace `0`, pleasure `+1`, pain `-1`.
-- `Will` is `{ mesh, data }` where `data` is an `Int8Array` laid out as `data[cell * degree + direction]`. There is no other state.
-- `makeWill(mesh): Will` allocates the vacuum, every slot `0`.
+- `Tone` is `-1 | 0 | 1`, peace 0, pleasure $`+1`$, pain $`-1`$.
+- `Will` is $`\{ mesh, data \}`$ where `data` is an `Int8Array` laid out as `data[cell * degree + direction]`. There is no other state.
+- `makeWill(mesh): Will` allocates the vacuum, every slot 0.
 - `cloneWill(will): Will` deep-copies a will.
 - `fillWillPattern(will, phase?): void` writes a **deterministic** structured ternary pattern into every slot, never random. `phase` shifts the pattern. This is the standard way to seed a run.
 - `loneParticle(mesh, cell, direction, tone?): Will` puts a single charge at one cell pointing one way.
@@ -28,8 +28,8 @@ The state layer. A **tone** is one ternary value per direction per cell, and thi
 
 ## The generic alternatives
 
-- `alphabet.ts` describes a finite tone alphabet as a tagged union: `boolean`, `ternary`, `clock` (with `q` states), or `spinor` (with `components` slots). `slotsPerElement` and `valueCount` report the layout, `randomValue({ alphabet, u })` maps a uniform `u` to a value.
-- `configuration.ts` is a dense store of one value per element over any `Alphabet`. `makeConfiguration({ alphabet, size, rng? })` allocates it, `getTone` and `setTone` read and write by `{ element, slot? }`, `cloneConfiguration` copies it. Use this when the state is not the committed directional ternary will.
+- `alphabet.ts` describes a finite tone alphabet as a tagged union: `boolean`, `ternary`, `clock` (with $`q`$ states), or `spinor` (with `components` slots). `slotsPerElement` and `valueCount` report the layout, `randomValue({ alphabet, u })` maps a uniform $`u`$ to a value.
+- `configuration.ts` is a dense store of one value per element over any `Alphabet`. `makeConfiguration({ alphabet, size, rng? })` allocates it, `getTone` and `setTone` read and write by $`\{ element, slot? \}`$, `cloneConfiguration` copies it. Use this when the state is not the committed directional ternary will.
 - `pack.ts` packs a current and previous ternary code into one integer (`pack`, `currentOf`, `previousOf`) for two-frame layouts, and maps a code to a signed tone (`signedTone`) or an RGB triple (`toneColor`).
 
 ## Used by

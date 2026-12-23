@@ -42,9 +42,9 @@ is stored anywhere else. There is no hidden state.
 
 | file                       | role                                                                                                                             |
 |:--- |:--- |:--- |:--- |
-| `code/tone/will.ts`        | the `Will` state, `Tone` (`-1                                                                                                    | 0   | 1`), `makeWill`, `fillWillPattern`, `charge`, `cellTone` |
+| `code/tone/will.ts`        | the `Will` state, `Tone` (`-1                                                                                                    \| 0   \| 1`), `makeWill`, `fillWillPattern`, `charge`, `cellTone` |
 | `code/rule/lattice-gas.ts` | the engine, `stream`, `streamInverse`, `collide`, `beat`, `inverseBeat`, `run`                                                   |
-| `code/rule/collision.ts`   | the collisions, `pairCollision`, the 9-state `PAIR_FORWARD` / `PAIR_INVERSE` table, `pairKey`, `passThrough`, `momentumRotate2D` |
+| `code/rule/collision.ts`   | the collisions, `pairCollision`, the 9-state $`PAIR_{\mathrm{FORWARD}}`$ / $`PAIR_{\mathrm{INVERSE}}`$ table, `pairKey`, `passThrough`, `momentumRotate2D` |
 | `code/check/invariant.ts`  | the checkable invariants, `conservesCharge`, `isReversible`                                                                      |
 
 Start with `lattice-gas.ts`. It is the engine a caller drives. The
@@ -107,7 +107,7 @@ is conserved and the rule reverses exactly.
 1. **Stream** (`stream`). Each slot moves to the neighbour it points at.
    The new value of slot `direction` at a cell is the value the
    back-neighbour was sending forward along that same line,
-   `out(cell, direction) = in(neighbour(cell, opposite(direction)), direction)`.
+   $`out(cell, direction) = in(neighbour(cell, opposite(direction)), direction)`$.
    Read along one direction this is a shift of the whole line. It is an
    INVOLUTION per direction, because the neighbour of the neighbour
    (across `direction` then `opposite(direction)`) is the cell itself.
@@ -119,18 +119,18 @@ is conserved and the rule reverses exactly.
    offset `cell * degree`, so all cells collide independently. No
    neighbour is read, so the order of cells does not matter.
 
-3. **The pair table** (`PAIR_FORWARD`). The committed collision runs a
+3. **The pair table** ($`PAIR_{\mathrm{FORWARD}}`$). The committed collision runs a
    9-state ternary table on each opposite-direction pair. A pair is the
    two slots whose directions are opposite, the two tones moving head-on
    through the cell. The nine states are keyed by
-   `pairKey(left, right) = (left + 1) * 3 + (right + 1)`. The table is
+   $`pairKey(left, right) = (left + 1) * 3 + (right + 1)`$. The table is
    the create-flip-annihilate cycle. Like signs are inert. A charge hops
    past a peace. Peace creates a balanced pair `(0,0) -> (1,-1)`, the
    pair flips `(1,-1) -> (-1,1)`, then annihilates `(-1,1) -> (0,0)`.
    Each line keeps its pair sum, so the cell tone and the total charge
    are conserved.
 
-4. **A permutation, hence reversible** (`PAIR_INVERSE`). The table is a
+4. **A permutation, hence reversible** ($`PAIR_{\mathrm{INVERSE}}`$). The table is a
    BIJECTION on the nine states, a permutation. `invertPairTable` reads
    the forward table backward to build the exact inverse. The create
    cycle is a 3-cycle, so the table is not its own inverse, it is a true

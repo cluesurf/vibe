@@ -15,13 +15,13 @@ Preview).
 
 ## Pages
 
-- `/tiling` — 2D `{p,q}` tilings (Poincaré disk), walk and turn.
-- `/honeycomb` — 3D `{p,q,r}` honeycombs sphere-traced, dive in from outside.
+- `/tiling` — 2D $`\{p,q\}`$ tilings (Poincaré disk), walk and turn.
+- `/honeycomb` — 3D $`\{p,q,r\}`$ honeycombs sphere-traced, dive in from outside.
 - `/rooms` — first-person interior, the textured solid cells.
 
 ## Controls
 
-`W`/`A`/`S`/`D` or arrows move and turn, `Q`/`E` strafe, `Space`/`Shift` rise and sink (3D), drag to look,
+$`W`$/$`A`$/$`S`$/$`D`$ or arrows move and turn, $`Q`$/$`E`$ strafe, `Space`/`Shift` rise and sink (3D), drag to look,
 wheel to zoom (2D) or dolly (3D). All of this is implemented in `code/render/gpu/input.ts`, not here.
 
 ## Architecture

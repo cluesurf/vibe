@@ -293,7 +293,7 @@ probe and appends a line to `test/probe-log/<id>.jsonl` with the time, the
 command, the gate hash and date, the exit code and the verdict the probe printed.
 A probe is an experiment file (one under `test/experiment/` runs through
 `task/run-experiment.ts`), any other TypeScript file, or any command, and its
-verdict is the `verdict` field of the JSON it prints or its last `verdict: <text>`
+verdict is the `verdict` field of the JSON it prints or its last $`verdict: <text>`$
 line. `history` lists every probe of the item, with each verdict marked recorded
 or refused.
 

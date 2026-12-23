@@ -1,6 +1,6 @@
 # The honeycomb transfer radius
 
-Flat periodic D4 box runs are often used as a stand-in for the baseline `{3,4,3,4}` honeycomb rule, on the ground that a result depending only on the local rule carries over. This note settles
+Flat periodic D4 box runs are often used as a stand-in for the baseline $`\{3,4,3,4\}`$ honeycomb rule, on the ground that a result depending only on the local rule carries over. This note settles
 that claim. **It is false beyond one beat at one dock.** The box and the honeycomb agree as labeled graphs on every
 labeled walk of length 2 or less, and differ at length 3. So a reading of one dock after one beat carries over
 exactly, and every reading that spans two docks or two beats needs a run on the honeycomb itself.
@@ -157,7 +157,7 @@ The map k_a -> a mod 2 D4 is a homomorphism from K onto D4/2D4, which is (Z/2)^4
 the square relation goes to 2(a - b), which lies in 2 D4. Probe: on the radius-3 ball, 13,080 edges were checked
 with 0 conflicts. A pattern on the box that depends only on a dock's class mod 2 D4 therefore pulls back to the
 honeycomb with the same local relations along every link. The box's vacuum store is built from the classes of
-L'/2 D4 ([`code/measure/dense-hub.ts`](../code/measure/dense-hub.ts), `HUB_SHIFTS`). If it depends only on that
+L'/2 D4 ([`code/measure/dense-hub.ts`](../code/measure/dense-hub.ts), $`HUB_{\mathrm{SHIFTS}}`$). If it depends only on that
 class and the line, it transfers exactly. That is still to be checked.
 
 ## 6. Where to run, then

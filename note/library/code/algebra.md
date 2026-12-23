@@ -9,7 +9,7 @@ The symmetry-and-linear-algebra layer. It is not a stage the state flows through
 | `octonion.ts` | `Octonion`, `octonionMultiply`, `octonionConjugate`, `octonionNormSquared` | the 8-dimensional non-associative division algebra, Fano-plane product |
 | `jordan.ts` | `jordanProduct`, `diagonalJordanFrame`, `isJordanIdempotent`, `maxJordanIdentityResidual`, `isJordanAutomorphism` | the Hermitian octonionic Jordan algebra H_n(O), the rank-3 structure |
 | `binary-tetrahedral.ts` | `binaryTetrahedralGroup`, `quaternionMultiply`, `spinorAction`, `vectorAction`, `isClosedUnderMultiplication` | the 24 unit Hurwitz quaternions (2T), the double cover of the 24-cell rotations |
-| `helicity.ts` | `plusSelfOverlap`, `plusToCrossOverlap`, `rotationZ`, `PLUS_POLARIZATION`, `CROSS_POLARIZATION` | graviton spin-2 verification, cos 2θ and sin 2θ under rotation |
+| `helicity.ts` | `plusSelfOverlap`, `plusToCrossOverlap`, `rotationZ`, $`PLUS_{\mathrm{POLARIZATION}}`$, $`CROSS_{\mathrm{POLARIZATION}}`$ | graviton spin-2 verification, cos 2θ and sin 2θ under rotation |
 | `stabilizer.ts` | `stabilizerGroup`, `logicalOperators`, `codeDistance`, `pauliCommute`, `erasureCorrectable` | GF(2) stabilizer quantum codes, the [[5,1,3]] perfect code |
 | `vector.ts` | `dot`, `norm`, `add`, `sub`, `scale`, `normalize`, `innerJ`, `normJ`, `containsVector` | Euclidean and Minkowski vector operations on number arrays |
 
@@ -33,7 +33,7 @@ The numerical engine lives under `code/algebra/linear/`.
 | file | key exports | one-line |
 |:--- |:--- |:--- |
 | `linear/complex.ts` | `Complex`, `cAdd`, `cMul`, `cConj`, `cAbs`, `cFromPhase` | complex-number arithmetic |
-| `linear/complex-pair.ts` | `ComplexPair`, `pairAdd`, `pairSub`, `pairMul`, `pairScale`, `pairConj`, `pairAbs2`, `pairFromPhase`, `PAIR_I` | complex numbers as `[re, im]` tuples for hot loops (the object form above is for operator APIs) |
+| `linear/complex-pair.ts` | `ComplexPair`, `pairAdd`, `pairSub`, `pairMul`, `pairScale`, `pairConj`, `pairAbs2`, `pairFromPhase`, $`PAIR_I`$ | complex numbers as `[re, im]` tuples for hot loops (the object form above is for operator APIs) |
 | `linear/matrix2.ts` | `Matrix2`, `multiply2` | a real 2 x 2 matrix as a flat tuple and its product |
 | `linear/complex-vector.ts` | `Cx`, `newCx`, `dotR` | complex vectors as split real and imaginary `Float64Array` halves |
 | `linear/dense.ts` | `makeDense`, `denseMatVec`, `matrixProduct`, `determinant`, `solveLinearSystem` | dense matrices and Gaussian elimination |

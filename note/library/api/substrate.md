@@ -8,7 +8,7 @@ A substrate is the discrete space your vibes live on. It is a graph of cells, ea
 
 | builder | what it gives you |
 |:--- |:--- |
-| `buildCoxeterMatrixMesh(schlafli, maxCells)` (`@/code/substrate/coxeter/matrix-group`) | The uniform reflection-group mesh for ANY regular tessellation. Returns `{ shells, adjacency }`. The fast, exact path. Pass a Schlafli array like `[5,3,4]` or `[3,4,3,4]`. |
+| `buildCoxeterMatrixMesh(schlafli, maxCells)` (`@/code/substrate/coxeter/matrix-group`) | The uniform reflection-group mesh for ANY regular tessellation. Returns $`\{ shells, adjacency \}`$. The fast, exact path. Pass a Schlafli array like $`[5,3,4]`$ or $`[3,4,3,4]`$. |
 | `buildCellGraph({ symbol, maxCells })` (`@/code/substrate/coxeter/cell-direct`) | A `CellGraph` with `neighbors`, `coords` (Poincare ball), `generation` shells, and `faceNeighbor` (per-direction neighbour, for addressing automata). Use when you need geometry or directional faces. |
 | `buildCoxeterMesh({ symbol, depth, maxChambers })` (`@/code/substrate/coxeter/engine`) | The full `CoxeterMesh`: facet-adjacency plus Poincare coordinates and generation distances. The general engine when you want everything. |
 
@@ -26,7 +26,7 @@ A substrate is the discrete space your vibes live on. It is a graph of cells, ea
 |:--- |:--- |
 | `cubicMesh({ side })` (`@/code/tool/mesh`) | The 6-direction cubic lattice `Mesh`. The Euclidean control. |
 | `squareMesh({ side })` (`@/code/tool/mesh`) | The 4-direction square lattice `Mesh`. The 2D toy. |
-| `buildEuclideanLattice({ symbol, maxCells })` (`@/code/substrate/coxeter/cell-direct`) | A flat-tessellation `CellGraph` (e.g. `[4,3,4]`), same shape as `buildCellGraph`. The flat baseline for comparisons. |
+| `buildEuclideanLattice({ symbol, maxCells })` (`@/code/substrate/coxeter/cell-direct`) | A flat-tessellation `CellGraph` (e.g. $`[4,3,4]`$), same shape as `buildCellGraph`. The flat baseline for comparisons. |
 | `lattice({ dimension, extent, signature })` (`@/code/substrate/lattice`) | An integer-grid `Substrate` with a chosen metric signature (`lorentzian` or `riemannian`). Time is axis 0. |
 
 ### Horospheres and sprinklings

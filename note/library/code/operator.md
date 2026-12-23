@@ -8,7 +8,7 @@ Import from `@/code/operator/<file>`.
 
 | module | key exports | what it builds |
 |:--- |:--- |:--- |
-| `laplacian` | `laplacian`, `laplacianSpectrum`, `laplacianGreensFunction` | the graph Laplacian `L = D - A`, its low spectrum, its Green's function |
+| `laplacian` | `laplacian`, `laplacianSpectrum`, `laplacianGreensFunction` | the graph Laplacian $`L = D - A`$, its low spectrum, its Green's function |
 | `graph-laplacian` | `graphLaplacian`, `solveGraphPoisson`, `graphLaplacianGreensFunction` | the same family on an explicit adjacency graph (the gravity tests) |
 | `lattice-poisson-jacobi` | `latticePoissonJacobi` | Jacobi-iterated Poisson solve on a lattice |
 | `dcube-poisson` | `dCubePoissonGreens` | the Green's function of the d-cube |
@@ -22,7 +22,7 @@ Import from `@/code/operator/<file>`.
 
 | module | key exports | what it builds |
 |:--- |:--- |:--- |
-| `dirac` | `cellComplexOf`, `kahlerDirac`, `diracSpectrum`, `kahlerDiracZeroModes` | the Kahler-Dirac operator `D = d + delta` as a sparse matrix, plus its zero modes (the Betti sum) |
+| `dirac` | `cellComplexOf`, `kahlerDirac`, `diracSpectrum`, `kahlerDiracZeroModes` | the Kahler-Dirac operator $`D = d + delta`$ as a sparse matrix, plus its zero modes (the Betti sum) |
 | `exterior-derivative` | `polygonComplex`, `exteriorDerivative`, `kahlerDirac`, `boundaryOfBoundaryIsZero` | the dense-matrix path, good for small hand-checkable cases |
 | `lattice-fermion` | `naiveDirac2D`, `wilsonDirac2D`, `overlapDirac2D`, `scanBrillouin`, `ginspargWilsonResidual` | the 2x2 momentum-space lattice fermions and the doubler scan |
 | `dirac-skyrmion` | `makeDirac`, `background` | a Dirac operator in a Skyrmion background |
@@ -54,7 +54,7 @@ Import from `@/code/operator/<file>`.
 
 | module | key exports | what it builds |
 |:--- |:--- |:--- |
-| `unitary-evolution` | `evolveByEigendecomposition` | exact unitary time evolution `e^{-iHt}` from an eigendecomposition |
+| `unitary-evolution` | `evolveByEigendecomposition` | exact unitary time evolution $`e^{-iHt}`$ from an eigendecomposition |
 | `evolution` | `makeStateSpace`, `permutationOfRule`, `hamiltonianFromPermutation` | the state space and the Hamiltonian of a reversible rule |
 | `ca-hamiltonian` | `hamiltonianMatrix`, `pauliLocalityProfile` | the permutation Hamiltonian of a reversible CA |
 | `block` | `addComplexBlock`, `Block` | the shared 2x2 spinor-block assembler (the brick under the gauge Dirac operators) |
@@ -69,7 +69,7 @@ Import from `@/code/operator/<file>`.
 | module | key exports | what it builds |
 |:--- |:--- |:--- |
 | `directional-lattice-gas` | `makeLatticeGas`, `collide`, `stream`, `streamInverse`, `latticeCharge`, `latticeMomentum` | the reversible directional lattice gas, collide-then-stream and its inverse |
-| `d4-lattice-gas` | `streamD4`, `streamD4Inverse`, `d4CollisionInvolution`, `d4Count`, `d4Momentum`, `D4_DIRECTIONS` | the 24-direction D4 lattice gas |
+| `d4-lattice-gas` | `streamD4`, `streamD4Inverse`, `d4CollisionInvolution`, `d4Count`, `d4Momentum`, $`D4_{\mathrm{DIRECTIONS}}`$ | the 24-direction D4 lattice gas |
 | `coxeter-mesh-gas` | `streamCoxeterMeshGas`, `collideCoxeterMeshGas`, `eraseCoxeterMeshGas`, `countCoxeterMeshGas` | the lattice gas on any Coxeter mesh |
 | `directional-charge-stream` | `streamDirectionalCharge`, `streamDirectionalChargeStep`, `totalDirectionalCharge` | the plain directional charge stream |
 
@@ -99,10 +99,10 @@ Import from `@/code/operator/<file>`.
 ## Entry points
 
 ### `laplacian({ substrate })` and `laplacianSpectrum({ substrate, count })`
-Build the graph Laplacian as a `SparseMatrix`, then take its lowest `count` eigenvalues (ascending, via Lanczos). The spectrum gives effective dimension and the heat-kernel return. `laplacianGreensFunction({ substrate, center })` solves `L phi = delta` for the static potential.
+Build the graph Laplacian as a `SparseMatrix`, then take its lowest `count` eigenvalues (ascending, via Lanczos). The spectrum gives effective dimension and the heat-kernel return. `laplacianGreensFunction({ substrate, center })` solves $`L phi = delta`$ for the static potential.
 
 ### `cellComplexOf({ substrate, maxGrade })`, `kahlerDirac({ complex })`, `kahlerDiracZeroModes({ complex, count, threshold })`
-Build the cell complex over a substrate, fold it into the Kahler-Dirac operator `D = d + delta`, and count its zero modes (the Betti sum, a topological invariant). Fermions as differential forms. See `../fermion-engine.md`.
+Build the cell complex over a substrate, fold it into the Kahler-Dirac operator $`D = d + delta`$, and count its zero modes (the Betti sum, a topological invariant). Fermions as differential forms. See `../fermion-engine.md`.
 
 ### `diracLandauHamiltonian({ levels, fieldStrength, mass })` and `scalarLandauSquared(...)`
 The Dirac Hamiltonian in a magnetic field and its spinless scalar control. The gap between them is the magnetic moment, so the pair gives the spin g-factor.

@@ -13,8 +13,8 @@ It gives you spinors, root systems, octonions, the exceptional Jordan algebra, a
 | `@/code/algebra/group/root-system` | `rootsD4()` (24 roots), `rootsF4()` (48 roots), `icosahedronVertexDirections()`. Plus `rootsDn`, `rootsAn`, `isRootSystem`. |
 | `@/code/algebra/group/cell-24` | `cell24Vertices()` and `trialityClasses()`. Splits the 24-cell into its three triality classes (vector, two spinors). |
 | `@/code/algebra/group/so8-triality` | `vectorRep8`, `spinorRepEven8`, `spinorRepOdd8`, `applyTriality`. The SO(8) triality swap. |
-| `@/code/algebra/group/disclination` | `disclinationHolonomy({ winding, steps })` and `spinorHolonomy`. Transports a spinor around a defect, returns the `(-1)^winding` sign. |
-| `@/code/algebra/group/finite-group` | Generic `closure`, `commutatorSubgroup`, `contains` over any `GroupOps<T>`. |
+| `@/code/algebra/group/disclination` | `disclinationHolonomy({ winding, steps })` and `spinorHolonomy`. Transports a spinor around a defect, returns the $`(-1)^{winding}`$ sign. |
+| `@/code/algebra/group/finite-group` | Generic `closure`, `commutatorSubgroup`, `contains` over any $`GroupOps<T>`$. |
 | `@/code/algebra/group/special-linear` | `specialLinear(prime)` builds SL(2, p) mod a prime. `multiplyModP`, `centre`. |
 | `@/code/algebra/octonion` | `octonionMultiply`, `octonionConjugate`, `octonionNormSquared`. The 8-dim non-associative algebra (coefficients on `e0..e7`). |
 | `@/code/algebra/jordan` | The exceptional Jordan algebra J3(O). `hermitianOctonionDimension(n)`, `diagonalJordanFrame(n)`, `jordanProduct`, `maxJordanIdentityResidual(n)` (near zero for n<=3, large for n>=4). |

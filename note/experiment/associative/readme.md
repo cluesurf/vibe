@@ -1,6 +1,6 @@
 # Associative arena
 
-**Associative memory on the substrate**. This arena is the associative-memory engine. It stores patterns on the `{3,4,3,4}` bulk and recalls them by **content**, not by address. Give it a cue and it returns the whole stored item, cleans up noise, completes a fragment, and walks from one memory to the next.
+**Associative memory on the substrate**. This arena is the associative-memory engine. It stores patterns on the $`\{3,4,3,4\}`$ bulk and recalls them by **content**, not by address. Give it a cue and it returns the whole stored item, cleans up noise, completes a fragment, and walks from one memory to the next.
 
 The claim under test is that **content-addressable recall and mind-like read-out fall out of hyperbolic geometry**. The bulk grows exponentially, so a query wave covers the whole store in logarithmic time, capacity rises with curvature, and the flat cubic memory is the worst case on every measure. The 16 experiments cover the base recall core, its robustness, the Hopfield attractor layer, the scaling laws, and the cognitive dynamics.
 

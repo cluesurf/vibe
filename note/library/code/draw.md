@@ -8,7 +8,7 @@ Import from `@/code/draw/<file>`.
 
 | module | key exports | what it gives you |
 |:--- |:--- |:--- |
-| `color` | `PEACE`, `PLEASURE`, `PAIN`, `TONE_COLORS` | the one tone palette, each an `[r,g,b]`, indexed by packed tone (0 peace, 1 pleasure/blue, 2 pain/red) |
+| `color` | `PEACE`, `PLEASURE`, `PAIN`, $`TONE_{\mathrm{COLORS}}`$ | the one tone palette, each an `[r,g,b]`, indexed by packed tone (0 peace, 1 pleasure/blue, 2 pain/red) |
 | `raster` | `makeCanvas`, `setPixel`, `drawDisk`, `Color` | RGBA canvas drawing, background fill and a clipped sub-pixel filled disk |
 | `png` | `encodePng` | encode an RGBA buffer to a PNG `Buffer`, no dependency |
 | `gif` | `encodeGif` | encode frames to an animated GIF `Buffer` |
@@ -26,8 +26,8 @@ Encode an RGBA buffer straight to a PNG buffer. No dependency, pure TypeScript. 
 ### `frameName({ ... })` and `writeFrame({ ... })`
 Numbered animation frames. `frameName` builds a zero-padded name, `writeFrame` encodes and writes one frame to a directory. Pair the output with ffmpeg (or `task/render-video.sh`) to assemble a video.
 
-### `TONE_COLORS`
-The palette lookup. `TONE_COLORS[0]` is peace (near-black), `[1]` is pleasure (blue), `[2]` is pain (red). The one colour scheme every vibe figure uses so the tones read consistently.
+### $`TONE_{\mathrm{COLORS}}`$
+The palette lookup. $`TONE_{\mathrm{COLORS}}[0]`$ is peace (near-black), `[1]` is pleasure (blue), `[2]` is pain (red). The one colour scheme every vibe figure uses so the tones read consistently.
 
 ## Used by
 

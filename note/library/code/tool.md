@@ -15,7 +15,7 @@ Import from `@/code/tool/<file>`.
 | `poset` | `makePosetFromRelation`, `makePosetFromFuture`, `Poset`, `precedes`, `relationCount`, `intervalSize`, `pastMatrix`, `subPoset` | causal sets, built from a precedence test |
 | `bitset` | `makeBitMatrix`, `setBit`, `getBit`, `clearBit`, `popcountRow`, `popcountAnd`, `popcountAndBetween`, `forEachSetBit`, `bitMatrixTransitiveClosure`, `bitMatrixRank`, `ternaryMatrixRank` | dense bit storage for reachability matrices, GF(2) rank, and rank over the field of three elements |
 | `shuffle` | `shuffled` | a Fisher-Yates shuffle driven by a caller's stream (`weylPermutation` is the stream form) |
-| `substrate` | `Substrate`, `AdjacencyView`, `adjacencyOf`, `undirectedAdjacency`, `substrateMeanDegree`, `embeddingOf` | the `Poset | Graph` union and a shared adjacency view, measure on either form |
+| `substrate` | `Substrate`, `AdjacencyView`, `adjacencyOf`, `undirectedAdjacency`, `substrateMeanDegree`, `embeddingOf` | the `Poset \| Graph` union and a shared adjacency view, measure on either form |
 | `mesh` | `Mesh`, `squareMesh`, `cubicMesh`, `d4Mesh`, `b4Mesh`, `betheMesh`, `shellDistances`, `meshOpposites`, `meshNeighbors` | the uniform coin-of-directions interface and its builders. `d4Mesh` on an EVEN side is two disconnected lattices (see its PARITY note) |
 | `embedding` | `Embedding`, `coordOf`, `ElementId`, `WaveProfile`, `ManifoldSpec` | optional coordinate provenance for a sprinkled substrate, output-only, never read by a rule |
 | `integer` | `modulo` | the sign-correct remainder for torus wrap and field reduction |
@@ -36,10 +36,10 @@ The Kronecker stream. `next()` is a value in `[0, 1)`, `nextInt({ max })` an int
 The stream's draw 64 index + slot, without reading the draws before it. Use it where several independent choices are made per site: two `weylCell` values of one key at two beats differ by a fixed shift, so a threshold on one decides the other (test/code/tool/weyl-point shows the empty cells), and two slots of one index do not.
 
 ### `makeGraph({ size, directed, neighbors })`
-Build a graph from neighbor lists. `toCsr(g.neighbors)` gives the compact `{ offsets, adj }` sparse form, and `csrDistances`, `csrBallNodes`, `largestComponent` do BFS and connectivity on it. The `Graph` and `Poset` types unite as `Substrate`, so a measure can run on either.
+Build a graph from neighbor lists. `toCsr(g.neighbors)` gives the compact $`\{ offsets, adj \}`$ sparse form, and `csrDistances`, `csrBallNodes`, `largestComponent` do BFS and connectivity on it. The `Graph` and `Poset` types unite as `Substrate`, so a measure can run on either.
 
 ### `makePosetFromRelation({ size, precedes })`
-Build a causal set from a precedence test over time-sorted elements. `precedes({ a, b })` returns whether `a` is in the past of `b`. `relationCount(p)` counts the ordered pairs, `pastMatrix(p)` gives the reachability matrix.
+Build a causal set from a precedence test over time-sorted elements. `precedes({ a, b })` returns whether $`a`$ is in the past of $`b`$. `relationCount(p)` counts the ordered pairs, `pastMatrix(p)` gives the reachability matrix.
 
 ### `d4Mesh(...)`, `cubicMesh(...)`, `squareMesh(...)`
 The mesh builders. A `Mesh` is a coin of directions per cell, the uniform interface the lattice-gas operators and the isotropy measures run on. `shellDistances` gives BFS radii from a root, `meshOpposites` the opposite-direction map.

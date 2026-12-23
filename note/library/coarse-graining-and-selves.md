@@ -297,7 +297,7 @@ The position, stated plainly,
   starts above the reversible floor.
 - COHESION IS NOT BASE. The self experiments use
   `code/model/self-kit.ts`, whose `beat` adds a COHESION bias, a charge
-  prefers to hop toward like company (`pHop = 0.1 + cohesion * like`).
+  prefers to hop toward like company ($`pHop = 0.1 + cohesion * like`$).
   That is an ADDED ingredient. It is not one of the base five (mesh,
   ternary tone, conserving rule, reflection-and-growth, arrow). The
   selves the self-kit produces are a study of self-criteria

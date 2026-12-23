@@ -16,7 +16,7 @@ Import from `@/code/check/<file>`.
 ## Entry points
 
 ### `conservesCharge(will, ...): boolean` and `conservesMomentum(will, ...): boolean`
-Run the will forward `beats` beats and confirm the total tone (the U(1) charge) or the total momentum vector is unchanged, exactly, integer. Momentum is the second conserved current beyond charge, the one a relativistic `z = 1` mode and hydrodynamics both require. `totalMomentum(will, ...): number[]` returns the raw vector, the sum over every occupied slot of its tone times its direction vector.
+Run the will forward `beats` beats and confirm the total tone (the U(1) charge) or the total momentum vector is unchanged, exactly, integer. Momentum is the second conserved current beyond charge, the one a relativistic $`z = 1`$ mode and hydrodynamics both require. `totalMomentum(will, ...): number[]` returns the raw vector, the sum over every occupied slot of its tone times its direction vector.
 
 ### `isReversible(will, ...): boolean`
 Run forward `beats` beats, then backward `beats` beats, and confirm the start is recovered exactly with zero error. For an involution collision the inverse is the same map (the default). A bijective (non-involution) collision must be given its paired inverse, which the backward beat applies after un-streaming.

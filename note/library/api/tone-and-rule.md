@@ -8,13 +8,13 @@ The state is a ternary tone per direction per cell. The rule is a directional la
 |:--- |:--- |
 | `@/code/tone/will` | `makeWill`, `fillWillPattern`, `charge`, `cellTone`, the `Will` state (one ternary `Tone` per direction per cell) and the `Tone` type (`-1 \| 0 \| 1`) |
 | `@/code/rule/lattice-gas` | `beat` (collide then stream), `run`, `inverseBeat`, `stream`, the engine |
-| `@/code/rule/collision` | `pairCollision`, the 9-state pair table run on every opposite line. Also `momentumRotate2D`, `passThrough`, `headOnRotate`, `stickyReflect`, `bindAndMove`, `PAIR_FORWARD` |
+| `@/code/rule/collision` | `pairCollision`, the 9-state pair table run on every opposite line. Also `momentumRotate2D`, `passThrough`, `headOnRotate`, `stickyReflect`, `bindAndMove`, $`PAIR_{\mathrm{FORWARD}}`$ |
 | `@/code/check/invariant` | `conservesCharge`, `isReversible` |
 | `@/code/tool/mesh` | `squareMesh`, `d4Mesh`, the `Mesh` you fill |
 
 ## The shape of the state
 
-A `Will` is `{ mesh, data }` where `data` is an `Int8Array` laid out as `data[cell * degree + direction]`. Each slot holds one `Tone`. That is the whole world. Nothing is stored anywhere else.
+A `Will` is $`\{ mesh, data \}`$ where `data` is an `Int8Array` laid out as `data[cell * degree + direction]`. Each slot holds one `Tone`. That is the whole world. Nothing is stored anywhere else.
 
 - `charge(will)` is the total tone, the conserved quantity.
 - `cellTone(will, cell)` is one cell's scalar tone, the sum of its slots.

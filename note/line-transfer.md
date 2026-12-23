@@ -1,7 +1,7 @@
 # The working rule's line-wise transfer from the box to the honeycomb
 
 Depth **L1** (proof from the rule's definition, with exact probes). Written 2026-11-12 to
-state the exact transfer window between the flat D4 box and the `{3,4,3,4}` honeycomb.
+state the exact transfer window between the flat D4 box and the $`\{3,4,3,4\}`$ honeycomb.
 
 [`honeycomb-transfer-radius.md`](honeycomb-transfer-radius.md) Theorem C proves that a general dock-local rule
 transfers from the flat D4 box to {3,4,3,4} only for one dock and one beat. That is the worst case. The working rule
@@ -60,7 +60,7 @@ as a product over mesh lines of one map U_line, and U_line is the same local map
 2. **The coin, the meeting and the contact** act on the two slots of one dock line.
 3. **The pair move with veto 'none'** reads and writes one dock line's two slots and that line's store trit and word.
    A pair made from the store takes its points from the line's word (`code/rule/occupation-veto-knit.ts`, `pairPiece`:
-   `c.point[i] = wordFirst(w)`), and an unmade pair writes its points into it. `dockAllows` returns true for 'none'
+   $`c.point[i] = wordFirst(w)`$), and an unmade pair writes its points into it. `dockAllows` returns true for 'none'
    without reading the dock.
 4. **A link** moves the point of a token that crosses it, and every link lies on exactly one mesh line.
 5. **The collision B** on a dock with at most one single line. Full lines turn as -1 (or keep their slots under the

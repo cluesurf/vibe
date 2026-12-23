@@ -7,7 +7,7 @@ The base-dynamics layer, the law the whole model obeys. It sits between the tone
 | file | key exports | what it is |
 |:--- |:--- |:--- |
 | `lattice-gas.ts` | `stream`, `streamInverse`, `collide`, `beat`, `inverseBeat`, `run`, `beatInto`, `streamSourceTable` | the reversible collide-then-stream engine, generic in mesh degree |
-| `collision.ts` | `Collision`, `pairCollision`, `PAIR_FORWARD`, `PAIR_INVERSE`, `passThrough`, `momentumRotate2D`, `bindAndMove`, `leakyConfine`, `headOnRotate`, `stickyReflect` | the shipped local in-place collisions, the committed 9-state pair table plus variants |
+| `collision.ts` | `Collision`, `pairCollision`, $`PAIR_{\mathrm{FORWARD}}`$, $`PAIR_{\mathrm{INVERSE}}`$, `passThrough`, `momentumRotate2D`, `bindAndMove`, `leakyConfine`, `headOnRotate`, `stickyReflect` | the shipped local in-place collisions, the committed 9-state pair table plus variants |
 | `rule.ts` | `Rule`, `RuleStepInput`, `RuleStepOutput`, `LocalMap`, `runRule` | the generic rule interface over a `Substrate` and `Configuration` |
 | `synchronous.ts` | `synchronousRule` | a global synchronous rule from a local map |
 | `asynchronous.ts` | `asynchronousRule` | one-element-at-a-time updates, sequential or 'weyl' order (a permutation read from the Kronecker stream at start = beat, a fixed function of the beat, replacing the earlier 'random' mode) |
@@ -32,9 +32,9 @@ Drive this. A beat is two bijections, so the whole evolution is a bijection, whi
 
 ## The collisions (`collision.ts`)
 
-A `Collision` is `(slots: Int8Array, base: number, degree: number) => void`, a local in-place map on one cell's slots.
+A `Collision` is $`(slots: Int8Array, base: number, degree: number) => void`$, a local in-place map on one cell's slots.
 
-- `pairCollision({ opposite, forward? })` is the committed rule. It runs the 9-state ternary `PAIR_FORWARD` table on every opposite-direction pair, the create-flip-annihilate cycle, keyed by `pairKey(left, right)`. The table is a bijection but not an involution, so reversal uses `PAIR_INVERSE` (pass `forward: false`).
+- `pairCollision({ opposite, forward? })` is the committed rule. It runs the 9-state ternary $`PAIR_{\mathrm{FORWARD}}`$ table on every opposite-direction pair, the create-flip-annihilate cycle, keyed by `pairKey(left, right)`. The table is a bijection but not an involution, so reversal uses $`PAIR_{\mathrm{INVERSE}}`$ (pass `forward: false`).
 - `passThrough` does nothing. `momentumRotate2D` rotates zero-momentum head-on pairs on the degree-4 mesh (an involution).
 - `bindAndMove({ opposite, forward? })` moves lone charges ballistically and binds opposite pairs. `leakyConfine({ opposite })` confines charged pairs but lets neutral pairs stream. `headOnRotate({ opposite })` rotates head-on pairs between disjoint lines conserving momentum. `stickyReflect({ opposite })` reflects charges in crowded cells.
 

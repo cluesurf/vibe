@@ -28,7 +28,7 @@ Variant setters (for comparison, all optional): `.mesh(k)`, `.tone(k)`, `.fill(k
 - `hamiltonianBoundedBelow` boolean, whether the energy is bounded below.
 - `integrationPhi` the integration measure of the whole mesh (how strongly it resists being cut apart).
 - `higherVibes` count of coherent domains (the recursion: wholes within the whole).
-- `toneHistogram` counts of each tone, `{ minus, zero, plus }`.
+- `toneHistogram` counts of each tone, $`\{ minus, zero, plus \}`$.
 
 ## Use it
 

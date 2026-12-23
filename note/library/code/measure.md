@@ -58,7 +58,7 @@ Import from `@/code/measure/<file>`.
 
 | module | key exports | what it returns |
 |:--- |:--- |:--- |
-| `bell` | `chsh`, `chshFromSharedPast`, `chshShared`, `TSIRELSON_SHARED_PAST` | the CHSH Bell value (above 2 breaks local realism) |
+| `bell` | `chsh`, `chshFromSharedPast`, `chshShared`, $`TSIRELSON_{\mathrm{SHARED},\mathrm{PAST}}`$ | the CHSH Bell value (above 2 breaks local realism) |
 | `bell-structure` | `singletChsh`, `ghzState`, `wClassState`, `horodeckiChsh` | Bell structure of singlet, GHZ, W states |
 | `two-qubit` | `twoQubitCorrelationMatrix`, `horodeckiMaxChsh`, `twoQubitConcurrence` | two-qubit correlations, max CHSH, concurrence |
 | `two-point` | `diracEqualTimeCorrelator` | equal-time fermion two-point function |
@@ -111,7 +111,7 @@ Import from `@/code/measure/<file>`.
 | module | key exports | what it returns |
 |:--- |:--- |:--- |
 | `koide` | `koideRatio` | the Koide ratio Q of three masses |
-| `standard-model-charges` | `STANDARD_MODEL_GENERATION`, `weinbergAngleAtUnification`, `hyperchargeTrace` | one generation's charge assignment |
+| `standard-model-charges` | $`STANDARD_{\mathrm{MODEL},\mathrm{GENERATION}}`$, `weinbergAngleAtUnification`, `hyperchargeTrace` | one generation's charge assignment |
 | `electroweak` | `custodialRho`, `wToZMassRatio` | electroweak mass ratios |
 | `flavor-mixing` | `mixingAngleFromMassRatio`, `wolfensteinHierarchy` | CKM-style mixing from mass ratios |
 | `generation-structure` | `exceptionalJordanGenerationStructure` | three generations from the exceptional Jordan algebra |
@@ -204,7 +204,7 @@ The information-geometry (Fisher-Rao) distance between two normalized activity d
 Score one tessellation end to end. Returns cell count, growth ratio, hyperbolicity, crystallographic flag, and the spinor hook. `tessellationDataProfile({ symbol, maxCells })` is the data-structure sibling (diameter, growth, addressing length, capacity). The one-module-per-tessellation pattern, run across the catalog by the cross-tessellation survey.
 
 ### `chsh(...)` and `ryuTakayanagiScaling({ neighbors, coords })`
-`chsh` returns the CHSH Bell value `S` (above 2 breaks local realism, Tsirelson's bound is `2*sqrt(2)`). `ryuTakayanagiScaling` flags whether a region's boundary entropy scales like the bulk geodesic, the holography signal.
+`chsh` returns the CHSH Bell value $`S`$ (above 2 breaks local realism, Tsirelson's bound is `2*sqrt(2)`). `ryuTakayanagiScaling` flags whether a region's boundary entropy scales like the bulk geodesic, the holography signal.
 
 ### `powerLawFit({ xs, ys })` and `spectralDimension(...)`
 `powerLawFit` returns the best-fit exponent and the max deviation in log-log, the workhorse fit. `spectralDimension` reads effective dimension from a random-walk return, `ballGrowthDimension` from how ball size grows with radius.

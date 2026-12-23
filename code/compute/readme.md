@@ -86,13 +86,13 @@ P178 found. The persistence colouring is the test, the self is the thing that gl
 
 ## Tuning knobs (top of each render script)
 
-- `MAX_BAND` or `MAX_CELLS`, how many cells. Larger is denser. The GPU adjacency buffer caps the band near
+- $`MAX_{\mathrm{BAND}}`$ or $`MAX_{\mathrm{CELLS}}`$, how many cells. Larger is denser. The GPU adjacency buffer caps the band near
   700k on a 128 MiB-limit device. At a few hundred thousand the band reads as a continuum, at 50k to 100k the
   cluster structure is legible.
 - `FRAMES`, beats rendered (one frame per beat).
 - `IMG`, output pixel size. `RADIUS`, dot size per cell.
-- `ZOOM_FIT`, fraction of band cells to fit in frame, lower zooms harder on the dense core.
-- For `render-band-life-anim.ts` only, `SEED_DENSITY` (material to coarsen, higher gives bigger selves),
+- $`ZOOM_{\mathrm{FIT}}`$, fraction of band cells to fit in frame, lower zooms harder on the dense core.
+- For `render-band-life-anim.ts` only, $`SEED_{\mathrm{DENSITY}}`$ (material to coarsen, higher gives bigger selves),
   `COHESION` (surface tension), `ARROW` (creation rate).
 
 ## Notes

@@ -20,8 +20,8 @@ The hyperbolic-geometry helper layer. These are the small, pure math primitives 
 
 ## Mobius (`mobius.ts`)
 
-- `ballIsometry(a): (x) => Vec` returns the hyperbolic translation that sends the origin to point `a`, the basic ball isometry.
-- `ballBoundaryConformalFactor(a, x): number` is the conformal stretch of that boundary map at a point `x` on the unit sphere.
+- $`ballIsometry(a): (x) => Vec`$ returns the hyperbolic translation that sends the origin to point $`a`$, the basic ball isometry.
+- `ballBoundaryConformalFactor(a, x): number` is the conformal stretch of that boundary map at a point $`x`$ on the unit sphere.
 
 ## Packing (`packing.ts`)
 
@@ -29,10 +29,10 @@ Deterministic sphere-packing helpers, no RNG anywhere.
 
 - `deterministicSpiral(count, dimension): number[][]` lays `count` points on the unit sphere by a golden-ratio spiral.
 - `relaxRiesz(start, { steps, powerStart?, powerEnd?, stepSize? }): number[][]` relaxes a point set by gradient descent on a repulsive Riesz potential with a power-continuation schedule.
-- `isKissingConfiguration(directions, minAngleDegrees = 60): boolean` checks that every pair of directions is at least the minimum angle apart.
+- $`isKissingConfiguration(directions, minAngleDegrees = 60): boolean`$ checks that every pair of directions is at least the minimum angle apart.
 - `maxPairwiseCosine(directions): number` is the largest cosine between any two directions (the smallest pairwise angle).
-- `coordinationAtMinAngle(directions): Record<number, number>` histograms neighbour counts at the minimum angle.
-- `canExtendKissing(directions, candidates, minAngleDegrees = 60): boolean` asks whether any candidate can be added while keeping the kissing separation.
+- $`coordinationAtMinAngle(directions): Record<number, number>`$ histograms neighbour counts at the minimum angle.
+- $`canExtendKissing(directions, candidates, minAngleDegrees = 60): boolean`$ asks whether any candidate can be added while keeping the kissing separation.
 - `unit(vector): number[]` normalizes a vector.
 
 ## Tree embedding (`tree-embedding.ts`)

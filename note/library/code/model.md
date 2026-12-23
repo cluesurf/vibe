@@ -31,7 +31,7 @@ Builder setters (each returns the builder, so they chain):
 The world:
 
 - `run(beats): VibeWorld` runs the rule for `beats` beats and returns itself, so runs chain.
-- `read()` reads the emergent structures off the settled mesh, `{ meanDegree, lorentzAnisotropy, exponentialReach, hamiltonianMin, hamiltonianBoundedBelow, integrationPhi, higherVibes, toneHistogram }`.
+- `read()` reads the emergent structures off the settled mesh, $`\{ meanDegree, lorentzAnisotropy, exponentialReach, hamiltonianMin, hamiltonianBoundedBelow, integrationPhi, higherVibes, toneHistogram \}`$.
 
 ```ts
 import { vibe } from '@/code/model/vibe'
@@ -47,13 +47,13 @@ The shared substrate and dynamics for the selves experiments. Note, the `beat` h
 - Topology: `ball(g, center, radius)`, `boundaryFraction(cells, g)` (leakiness), `degreeOf(g, v)`.
 - Dynamics: `beat(tone, g, moved, rng, arrow, cohesion)` runs one cohesive update in place (annihilate opposites, cohesive hop, spawn pairs). `totalCharge(t)`, `sameSignNeighbors(tone, g, c, sign)`, `discreteArrow(tone, g, beatIndex, period)` (deterministic pair creation).
 - Clustering: `largestPositiveCluster(tone, g)`, `positiveClusters(tone, g)`, `countLargeSameSignComponents({ tone, g, minSize, sign?, cells? })`, `clusterIntegration(cluster, g)` (the phi proxy, fraction of internal edges).
-- Emergence: `emergeSelf(g, rng, moved, opts?)` seeds a low-density net-positive fill, runs to settle, and returns `{ tone, cluster }`. `selfLeakAndFidelity({ g, seed, settleBeats?, cohesion? })` returns leak per beat and passive fidelity.
+- Emergence: `emergeSelf(g, rng, moved, opts?)` seeds a low-density net-positive fill, runs to settle, and returns $`\{ tone, cluster \}`$. `selfLeakAndFidelity({ g, seed, settleBeats?, cohesion? })` returns leak per beat and passive fidelity.
 
 ## Choice, selection, agency
 
 - `deliberation.ts` models a choice as **Hopfield settling** under an added urge. `makeSelf({ n, patterns, seed })` builds stored attractors. `settle({ patterns, coupling, urge, urgeWeight, init, maxBeats? })` relaxes to a fixed point, `settleTrace` keeps the trajectory, `settleWithInjection` pins some sites to an exogenous input (showing how uncaused input erodes authorship). `selfCoherence(state, patterns)` measures how authored the act is, `consensusStep(subs, coupling)` binds sub-selves toward their aggregate.
 - `selection.ts` has `evolvePopulation({ n, populationSize, generations, select })`, deterministic variation and rank selection over ternary genomes (or a no-selection control), returning start and end mean fitness.
-- `trajectory.ts` measures agency as counterfactual impact. `runTrajectory({ m, beats, effort, agent, steered })` runs a decaying ring world with an agent (`'self'` goal-directed repair, `'rock'` fixed pattern, `'none'`) and returns the distance-to-goal trace. `steeringImpact(...)` compares the steered run against an ablated one (`impact = ablatedFinal - steeredFinal`). `multiAgentTrajectory(...)` runs several sub-policies whose integration versus fragmentation decides success.
+- `trajectory.ts` measures agency as counterfactual impact. `runTrajectory({ m, beats, effort, agent, steered })` runs a decaying ring world with an agent (`'self'` goal-directed repair, `'rock'` fixed pattern, `'none'`) and returns the distance-to-goal trace. `steeringImpact(...)` compares the steered run against an ablated one ($`impact = ablatedFinal - steeredFinal`$). `multiAgentTrajectory(...)` runs several sub-policies whose integration versus fragmentation decides success.
 
 ## Used by
 
