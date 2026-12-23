@@ -2,7 +2,7 @@
 
 *The complete chain of logical, algebraic, and dynamical transformations from bare experience to the three-state alphabet, the infinite 4D reflection bulk, every higher dimensional roof, and unitary time iteration.*
 
-> **Scope.** This concise reference joins [space-as-closure-time-as-iteration.md](space-as-closure-time-as-iteration.md) (Sections 1 through 10) and [dimensional-ceilings-of-the-reflection-ladder.md](dimensional-ceilings-of-the-reflection-ladder.md) (Sections 1 through 9) into one unbroken transformation chain with no hidden jumps. Every link is tagged as a **starting postulate**, **modeling principle**, **definition**, **forced theorem**, **exact inclusion**, **classic ceiling theorem**, or **open boundary**. Anyone can reject the experience-first starting postulates and still verify every mathematical claim from the algebraic axioms downward.
+> **Scope.** This concise reference joins [space-as-closure-time-as-iteration.md](space-as-closure-time-as-iteration.md) (Sections 1 through 10) and [dimensional-ceilings-of-the-reflection-ladder.md](dimensional-ceilings-of-the-reflection-ladder.md) (Sections 1 through 9) into one unbroken transformation chain with no hidden jumps (for the complete elimination survey comparing every alternative closure and group in mathematics against $`\{3, 4, 3, 4\}`$, see [why-this-closure-uniqueness-and-alternatives.md](why-this-closure-uniqueness-and-alternatives.md)). Every link is tagged as a **starting postulate**, **modeling principle**, **definition**, **forced theorem**, **exact inclusion**, **classic ceiling theorem**, or **open boundary**. Anyone can reject the experience-first starting postulates and still verify every mathematical claim from the algebraic axioms downward.
 
 ---
 
