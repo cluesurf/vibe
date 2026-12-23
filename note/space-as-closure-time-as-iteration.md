@@ -2,7 +2,7 @@
 
 *How experience, differentiation, and an infinite 4D hyperbolic spatial mesh hold together all at once, before time enters as unitary iteration.*
 
-> **Scope.** Each piece below is tagged as a **starting postulate**, a **modeling principle**, a **definition**, an **exact theorem** (algebraic or machine-checked in Lean), or an **open physics wall**. Anyone can reject the experience-first starting postulates and still verify every mathematical claim from the algebraic axioms downward.
+> **Scope.** Each piece below is tagged as a **starting postulate**, a **modeling principle**, a **definition**, an **exact theorem** (algebraic or machine-checked in Lean), or an **open physics wall**. Anyone can reject the experience-first starting postulates and still verify every mathematical claim from the algebraic axioms downward. For a rapid one-page map of the entire transformation chain from bare experience through every higher dimensional ceiling to unitary time, see [transformation-chain-from-experience-to-ceilings.md](transformation-chain-from-experience-to-ceilings.md).
 
 ---
 
@@ -66,14 +66,14 @@ Global difference rules out total blankness across all of $`\mathcal{E}`$. Expre
 
 1. **Distributed local channels.** Rather than collapsing all of $`\mathcal{E}`$ into a single indivisible global value, model differentiation across many local channels so distinct patterns can coexist side by side (whose spatial adjacency Sections 3 through 5 fix).
 2. **Local neutrality ($`0`$).** Once channels are distributed, ruling out *global* blankness across all of $`\mathcal{E}`$ still allows a local rest state (written 0) meaning "no distinction expressed here", so local patterns can move, appear, and vanish instead of locking every channel into $`\pm 1`$ forever.
-3. **Reversible polarity ($`r^2 = 1`$).** A difference has two opposing sides, and inside bare $`\mathcal{E}`$ neither side carries an external label privileging it over the other. Swapping the two sides is a symmetric reversal $`r`$ satisfying $`r(r(x)) = x`$: neutrality stays neutral ($`r(0) = 0`$), while any differentiated orientation $`u`$ reverses into a distinct state ($`r(u) \neq u`$).
+3. **Reversible polarity ($`r^2 = 1`$).** A difference has two opposing sides, and inside bare $`\mathcal{E}`$ neither side carries an external label privileging it over the other. Swapping the two sides is a symmetric reversal $`r`$ satisfying $`r(r(x)) = x`$: neutrality stays neutral ($`r(0) = 0`$), while any non-neutral state reverses into a different state.
 4. **Minimality.** Take the smallest alphabet $`A`$ satisfying neutrality and reversibility so no unmotivated extra states are added at the base.
 
-Check every smaller set size directly:
+Before assuming opposite signs $`+1`$ and $`-1`$ already exist, test every smaller alphabet size using a single temporary placeholder $`a`$ for one non-neutral state (think of 0 as *blank* and $`a`$ as *active*):
 
-1. **One element $`\{0\}`$ fails.** Every element equals 0, so no differentiated state exists at all ($`r(u) \neq u`$ can never hold).
-2. **Two elements $`\{0, u\}`$ fail.** Because $`r(0) = 0`$ (neutral stays neutral) and $`r(u) \neq u`$ (a difference must flip to something else), the only remaining target inside a two-element set would be $`r(u) = 0`$ (flipping $`u`$ straight into neutral). Flipping a second time then gives $`r^2(u) = r(0) = 0 \neq u`$ (you are stuck at neutral and cannot get back to $`u`$), breaking reversibility ($`r^2 = 1`$, flipping twice must return to the start).
-3. **Three elements $`\{0, u, r(u)\}`$ are the minimum.** The reversed state $`r(u)`$ must differ from both neutral 0 and $`u`$, proving $`|A| \ge 3`$ (at least three distinct tones). Larger symmetric sets such as $`\{-2, -1, 0, +1, +2\}`$ also work, so **minimality** uniquely selects three elements. Relabeling $`u = +1`$ and $`r(u) = -1`$ gives the local tone alphabet:
+1. **One element $`\{0\}`$ fails.** Every element equals blank 0, so no non-neutral state exists at all.
+2. **Two elements $`\{0, a\}`$ fail.** Because $`r(0) = 0`$ (blank stays blank) and $`r(a) \neq a`$ (reversing active must change it), the only remaining state inside a two-element set would be $`r(a) = 0`$ (flipping active straight into blank). Flipping a second time then gives $`r^2(a) = r(0) = 0 \neq a`$ (you are stuck at blank and cannot get back to active), breaking reversibility ($`r^2 = 1`$, flipping twice must return to the start).
+3. **Three elements $`\{0, a, r(a)\}`$ are the minimum.** The reversed state $`r(a)`$ must differ from both blank 0 and active $`a`$, proving $`|A| \ge 3`$ (at least three distinct tones). Larger symmetric sets such as $`\{-2, -1, 0, +1, +2\}`$ also work, so **minimality** uniquely selects three elements. Relabeling $`a = +1`$ and $`r(a) = -1`$ gives the local tone alphabet:
 
 $$
 A = \{-1, 0, +1\}, \qquad r(x) = -x.
@@ -85,7 +85,7 @@ $$
 | 0 | 0 | Fixed neutral point $`\{0\}`$ |
 | +1 | −1 | Exchanged polarity pair $`\{-1, +1\}`$ |
 
-> **Boundary.** A free binary involution on $`\{-1, +1\}`$ has only 2 elements if local neutrality is dropped, and larger alphabets exist if minimality is dropped. Exactly three tones follow when distributed channels, local neutrality ($`r(0) = 0`$), reversible polarity ($`r(u) \neq u`$), and minimality hold together.
+> **Boundary.** A free binary involution on $`\{-1, +1\}`$ has only 2 elements if local neutrality is dropped, and larger alphabets exist if minimality is dropped. Exactly three tones follow when distributed channels, local neutrality ($`r(0) = 0`$), reversible polarity ($`r(a) \neq a`$), and minimality hold together.
 
 ### Logical Co-Definition
 
@@ -107,9 +107,9 @@ At this point bare contrast, distributed channels, local neutrality, reversibili
 
 Section 2 fixed the *internal value-flip* involution $`r`$ acting on the tone alphabet $`A = \{-1, 0, +1\}`$ of a single channel. That single reflection generates only the two-element group $`C_2 = \langle r \mid r^2 = 1 \rangle = \{1, r\}`$: repeating $`r`$ merely alternates between $`r`$ and 1.
 
-To organize many channels into **space** without assuming a preexisting background box, we use a **modeling principle of spatial reflection closure**: positions (blocks) and adjacency are generated directly by a family of spatial reflections $`S`$. Section 4 couples $`A`$ back to the geometry through the 4D ternary cube $`\{-1, 0, +1\}^4`$, and Section 7 couples $`A`$ back to the mesh as the local port tones carried at every block.
+To organize many channels into **space** without smuggling in a preexisting background box, we extend the only operation already present in Section 2: reversible flipping (reflection). One value-flip alone stays trapped at size 2, whereas composing multiple flips builds positions, neighbors, and distance straight out of the flips themselves (a **modeling principle of spatial reflection closure** generated by a finite family of spatial reflections $`S`$). Section 4 couples $`A`$ back to the geometry through the 4D ternary cube $`\{-1, 0, +1\}^4`$, and Section 7 couples $`A`$ back to the mesh as the local port tones carried at every block.
 
-To see how finite reflection rules generate an infinite structure instantaneously with zero elapsed time, take **two** reflections on the real line:
+To see how finite reflection rules generate an infinite structure instantaneously with zero elapsed time, stand between two parallel mirrors facing each other in a hallway. When two mirrors meet at a corner (like a kaleidoscope at 90° or 60°), reflections wrap around a circle and return to you after a fixed count of bounces (a finite return order). When two facing mirrors never meet, there is no return loop at all: each bounce pushes your reflection deeper down the corridor forever. Put concretely on the real line, take **two** facing mirrors:
 
 $$
 \sigma_0(x) = -x \quad (\text{reflect across } 0), \qquad \sigma_1(x) = 2 - x \quad (\text{reflect across } 1).
@@ -269,18 +269,18 @@ Why does every block connect to **exactly 24** neighbors (not 8, 16, or 25)? Cut
 
 Compute $`\langle r_v, r_v \rangle = v \cdot v - 1 = 2 - 1 = +1`$. Each $`r_v`$ is a unit spacelike normal defining the hyperbolic wall reflection $`R_v(y) = y - 2 \langle y, r_v \rangle r_v`$: geometrically, $`R_v`$ mirrors every point of $`\mathcal{H}^4`$ straight across the wall $`\langle y, r_v \rangle = 0`$, flipping the current block onto its neighbor across that doorway (and mirroring twice lands right back where you started, $`R_v^2 = I`$). Because there are 24 walls and one reflection per wall, every block has strictly 24 direct neighbors.
 
-### Why Each Wall Meets Only 8 Other Walls (Four Wall-Pair Cases)
+### Why Each Wall Commutes With Strictly 8 Others (Four Wall-Pair Cases)
 
-Pick one fixed wall, say $`v = (1, 1, 0, 0)`$, and check its Euclidean dot product $`v \cdot w`$ against all 23 other roots $`w \in \Phi \setminus \{v\}`$. Only four values occur ($`1, 0, -1, -2`$), partitioning all 23 other walls cleanly via $`\langle r_v, r_w \rangle = v \cdot w - 1`$:
+In the discrete reflection algebra itself, there are no continuous real-number angles. What matters algebraically is whether two wall reflections **commute** ($`R_v R_w = R_w R_v`$, meaning order does not matter and four blocks close a discrete loop). Pick one fixed wall, say $`v = (1, 1, 0, 0)`$, and compute its integer pairing $`\langle r_v, r_w \rangle = v \cdot w - 1`$ against all 23 other roots $`w \in \Phi \setminus \{v\}`$. Only four integer values occur ($`1, 0, -1, -2`$ for $`v \cdot w`$), partitioning all 23 other walls strictly into four algebraic classes (whose last column notes how each discrete relation embeds inside continuous real hyperbolic space $`\mathcal{H}^4`$):
 
-| $`v \cdot w`$ | $`\langle r_v, r_w \rangle`$ | Count per wall | Hyperbolic geometry of the two walls | Relation for $`R_v R_w`$ |
+| $`v \cdot w`$ | $`\langle r_v, r_w \rangle`$ | Count per wall | Discrete algebra of $`R_v R_w`$ | Continuous real $`\mathcal{H}^4`$ embedding |
 | ---: | ---: | ---: | :--- | :--- |
-| 1 | 0 | **8** | **Orthogonal (90°)**, meeting on a triangular ridge (96 pairs total) | $`(R_v R_w)^2 = I`$ |
-| 0 | −1 | **6** | **Asymptotically parallel**, touching only at an ideal cusp on $`\partial \mathcal{H}^4`$ | Infinite order (parabolic) |
-| −1 | −2 | **8** | **Ultraparallel** (disjoint across the block), distance $`\mathrm{arcosh}(2)`$ | Infinite order (hyperbolic) |
-| −2 | −3 | **1** | **Ultraparallel opposite wall** ($`w = -v`$), distance $`d_{\mathcal{H}} = \mathrm{arcosh}(3)`$ | Infinite order (hyperbolic) |
+| 1 | 0 | **8** | **Commuting** ($`R_v R_w = R_w R_v`$, $`(R_v R_w)^2 = I`$, 96 pairs total) | Intersecting perpendicular (90°) walls on a triangular ridge |
+| 0 | −1 | **6** | Infinite order (parabolic) | Asymptotically parallel, touching only at an ideal cusp on $`\partial \mathcal{H}^4`$ |
+| −1 | −2 | **8** | Infinite order (hyperbolic) | Disjoint ultraparallel walls at distance $`\mathrm{arcosh}(2)`$ |
+| −2 | −3 | **1** | Infinite order (hyperbolic, opposite wall $`w = -v`$) | Disjoint opposite wall at distance $`d_{\mathcal{H}} = \mathrm{arcosh}(3)`$ |
 
-Check the count directly on $`v = (1, 1, 0, 0)`$: the **8** walls with $`v \cdot w = 1`$ are the 8 vectors sharing one matching nonzero coordinate with $`v`$ ($`(1, 0, \pm 1, 0)`$, $`(1, 0, 0, \pm 1)`$, $`(0, 1, \pm 1, 0)`$, $`(0, 1, 0, \pm 1)`$). Only those 8 walls physically intersect wall $`v`$ inside hyperbolic space, meeting it at exact 90° ridges ($`(24 \times 8) / 2 = 96`$ triangular ridges where 4 blocks close a square loop around $`C_2 \times C_2`$). The remaining $`6 + 8 + 1 = 15`$ walls never intersect wall $`v`$ inside $`\mathcal{H}^4`$. Once wall-to-wall tiling and the 24-cell are fixed, the connectivity counts (24 neighbors per block, 8 meeting walls per wall, 96 ridges) are forced by 4D geometry rather than chosen by hand.
+Check the count directly on $`v = (1, 1, 0, 0)`$: the **8** walls with $`v \cdot w = 1`$ (zero integer pairing $`\langle r_v, r_w \rangle = 0`$) are the 8 vectors sharing one matching nonzero coordinate with $`v`$ ($`(1, 0, \pm 1, 0)`$, $`(1, 0, 0, \pm 1)`$, $`(0, 1, \pm 1, 0)`$, $`(0, 1, 0, \pm 1)`$). Strictly those 8 reflections commute with $`R_v`$, giving $`(24 \times 8) / 2 = 96`$ commuting pairs where 4 blocks close a $`C_2 \times C_2`$ loop around a shared ridge (in the continuous real $`\mathcal{H}^4`$ realization, those commuting pairs are the exact walls intersecting at 90°, while the remaining $`6 + 8 + 1 = 15`$ walls never intersect wall $`v`$ inside $`\mathcal{H}^4`$). Once wall-to-wall tiling and the 24-cell are fixed, the connectivity counts (24 neighbors per block, 8 commuting walls per wall, 96 commuting pairs) are forced by discrete integer arithmetic rather than chosen by hand.
 
 ### Arithmetic Proof of Infinity
 
@@ -434,8 +434,8 @@ For every depth $`b \ge 4`$ (with base cases 1, 18, 330, and 6,034 verified dire
 flowchart TD
     A["Experiential monism (postulate)"]
     B["Contrastive self-distinction (postulate)"]
-    C["Channels + local 0 + r² = 1 + minimality -> {-1, 0, +1}"]
-    D["Closure of 24 ideal D₄ mirrors -> infinite W (modeling principle)"]
+    C["Channels, neutral 0, reversible r² = 1, minimality → {−1, 0, +1}"]
+    D["Closure of 24 ideal D₄ mirrors → infinite W (modeling principle)"]
     E["Unitary cyclotomic beat Uᵗ over ℤ[ζ₉][1/6] (modeling principle)"]
     F["4D {3,4,3,4} bulk (experience) + 3D {4,3,4} husk (physics)"]
     G["Strict causal cones distance ≤ |Δt| (no block birth)"]

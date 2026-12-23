@@ -2,7 +2,7 @@
 
 *Why the hierarchy of reflective hyperbolic grids above the 4D honeycomb does not continue ad infinitum, and where every branch hits a hard mathematical roof.*
 
-> **Scope.** This guide extends Section 6 of [space-as-closure-time-as-iteration.md](space-as-closure-time-as-iteration.md). Each claim separates **standard proved ceiling theorems** (Lannér, Coxeter, Koszul, Chein, Vinberg, Nikulin, Conway, Khovanskii, Prokhorov, Borcherds, Li, Kac, Bugaenko, Esselmann, King, Potyagailo-Vinberg, Dufour, Kolpakov, and Ma), **Lean and TypeScript verifications inside this repository**, and **physical scope boundaries**. Bare integer lattices continue forever as algebraic arrays, whereas finite-volume hyperbolic mirror tilings cap out sharply at fixed dimensions.
+> **Scope.** This guide extends Section 6 of [space-as-closure-time-as-iteration.md](space-as-closure-time-as-iteration.md) (for a rapid one-page transformation chain joining both guides from bare experience to every ceiling and unitary time, see [transformation-chain-from-experience-to-ceilings.md](transformation-chain-from-experience-to-ceilings.md)). Each claim separates **standard proved ceiling theorems** (Lannér, Coxeter, Koszul, Chein, Vinberg, Nikulin, Conway, Khovanskii, Prokhorov, Borcherds, Li, Kac, Bugaenko, Esselmann, King, Potyagailo-Vinberg, Dufour, Kolpakov, and Ma), **Lean and TypeScript verifications inside this repository**, and **physical scope boundaries**. Bare integer lattices continue forever as algebraic arrays, whereas finite-volume hyperbolic mirror tilings cap out sharply at fixed dimensions.
 
 ---
 
