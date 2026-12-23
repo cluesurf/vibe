@@ -377,7 +377,7 @@ Four timeless facts hold together simultaneously before any clock runs:
 3. **Simple arithmetic rules out finiteness.** Projecting those 24 walls onto the unit hyperboloid gives 96 perpendicular ridges and opposite walls separated by $`\mathrm{arcosh}(3)`$. Composing two opposite reflections already drives the block center from fifth coordinate 1 to 17, 577, 19,601, and onward without bound.
 4. **Closure determines every layer and embedding simultaneously with no center.** Poincaré's Polyhedron Theorem identifies those 24 hyperbolic mirrors with the full Coxeter group $`W`$, fixing every shell count (1, 24, 456, 8,376, and every shell beyond) alongside its higher timeless embeddings ($`\{3, 3, 3, 4, 3\}`$, $`E_{10}`$, and $`L_{5,2}`$), while left multiplication $`g \mapsto h g`$ puts every block on identical footing.
 
-None of those four items happens before another. Sequence enters for the first time below, when unitary iteration runs across this already complete honeycomb.
+None of those four items happens before another. For why this higher reflection ladder stops at fixed dimensional ceilings (5D regular honeycombs, rank-10 hyperbolic $`E_{10}`$, and the 25D Leech summit $`\mathrm{II}_{25, 1}`$) rather than climbing ad infinitum, see [dimensional-ceilings-of-the-reflection-ladder.md](dimensional-ceilings-of-the-reflection-ladder.md). Sequence enters for the first time below, when unitary iteration runs across this already complete honeycomb.
 
 ---
 
