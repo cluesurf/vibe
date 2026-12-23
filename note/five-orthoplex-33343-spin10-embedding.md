@@ -24,14 +24,16 @@ The Coxeter diagram $`[3, 3, 3, 4, 3]`$ on nodes $`\{0, 1, 2, 3, 4, 5\}`$ carrie
 
 The single $`-\sqrt{2}`$ entry on edge $`(3, 4)`$ separates $`\{0, 1, 2, 3\}`$ from $`\{4, 5\}`$. Rescaling the simple-root basis by $`D = \mathrm{diag}(1, 1, 1, 1, \sqrt{2}, \sqrt{2})`$ yields the exact integer Gram matrix $`G_v = D (2 B) D`$:
 
-$$G_v = \begin{pmatrix}
+$$
+G_v = \begin{pmatrix}
 2 & -1 & 0 & 0 & 0 & 0 \\
 -1 & 2 & -1 & 0 & 0 & 0 \\
 0 & -1 & 2 & -1 & 0 & 0 \\
 0 & 0 & -1 & 2 & -2 & 0 \\
 0 & 0 & 0 & -2 & 4 & -2 \\
 0 & 0 & 0 & 0 & -2 & 4
-\end{pmatrix}$$
+\end{pmatrix}
+$$
 
 Exact Bareiss determinant and Jacobi eigenvalue verification establish:
 

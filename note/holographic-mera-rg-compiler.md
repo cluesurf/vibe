@@ -43,11 +43,11 @@ Key verified metrics across all 20 RG layers:
 
 ### 3A. Zero-Hand-Off, Zero-Smearing 3D Horosphere Hydrogen Spectrum ($`\sigma_c^2 = 0`$, $`g_C = 0.50`$, $`L = 16, 20, 24, 32`$)
 
-Feeding the RG-compiled operator $`S_n^{D4}`$ directly into both the kinetic term $`T_n = S_n / (2 c_*^2)`$ and the exact un-smeared lattice Gauss-law point-charge potential $`\varphi_n = 4\pi (L_n^-1 \delta_0) + c_{\mathrm{Madelung}} / L`$ ($`\sigma_c^2 = 0`$, zero nuclear smearing dial, physically resolved Bohr radius $`a_0 = 1 / g_C = 2.0`$ sites) yields exact Lanczos eigenvalues ($`\lVert H \psi - E \psi \rVert \le 1.51 \times 10^-14 < 10^-12`$ on every $`1\,\mathrm{s}`$, $`2\,\mathrm{s}`$, and `2p` state across all 17 spectra) with zero manual EFT matching:
+Feeding the RG-compiled operator $`S_n^{D4}`$ directly into both the kinetic term $`T_n = S_n / (2 c_*^2)`$ and the exact un-smeared lattice Gauss-law point-charge potential $`\varphi_n = 4\pi (L_n^-1 \delta_0) + c_{\mathrm{Madelung}} / L`$ ($`\sigma_c^2 = 0`$, zero nuclear smearing dial, physically resolved Bohr radius $`a_0 = 1 / g_C = 2.0`$ sites) yields exact Lanczos eigenvalues ($`\lVert H \psi - E \psi \rVert \le 1.51 \times 10^-14 < 10^-12`$ on every $`1s`$, $`2s`$, and `2p` state across all 17 spectra) with zero manual EFT matching:
 
 #### Monotonic Finite-Volume Convergence Ladder ($`D_4`$ MERA-RG $`n = 20`$, $`\sigma_c^2 = 0`$, $`g_C = 0.50`$)
 
-| Box $`L`$ | $`E_{1\,\mathrm{s}}`$ | $`E_{2\,\mathrm{s}}`$ | $`E_{2p}`$ | $`E_{2p} / E_{1\,\mathrm{s}}`$ | $`\vert E_{2p}/E_{1\,\mathrm{s}} - 1/4\vert`$ | $`\vert E_{2\,\mathrm{s}} - E_{2p}\vert / \vert E_{1\,\mathrm{s}}\vert`$ | Max Residual |
+| Box $`L`$ | $`E_{1s}`$ | $`E_{2s}`$ | $`E_{2p}`$ | $`E_{2p} / E_{1s}`$ | $`\vert E_{2p}/E_{1s} - 1/4\vert`$ | $`\vert E_{2s} - E_{2p}\vert / \vert E_{1s}\vert`$ | Max Residual |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 16 | $`-0.137303`$ | $`-0.059783`$ | $`-0.015119`$ | 0.110117 | $`1.399 \times 10^-1`$ | 0.3253 | $`2.64 \times 10^-15`$ |
 | 20 | $`-0.133998`$ | $`-0.056277`$ | $`-0.026258`$ | 0.195961 | $`5.404 \times 10^-2`$ | 0.2240 | $`3.81 \times 10^-15`$ |
@@ -56,14 +56,14 @@ Feeding the RG-compiled operator $`S_n^{D4}`$ directly into both the kinetic ter
 
 #### Operator Comparison at $`L = 32`$ ($`\sigma_c^2 = 0`$, $`g_C = 0.50`$)
 
-| Operator ($`L = 32`$) | $`E_{1\,\mathrm{s}}`$ | $`E_{2\,\mathrm{s}}`$ | $`E_{2p}`$ | $`E_{2p} / E_{1\,\mathrm{s}}`$ | $`\vert E_{2p}/E_{1\,\mathrm{s}} - 1/4\vert`$ | $`\vert E_{2\,\mathrm{s}} - E_{2p}\vert / \vert E_{1\,\mathrm{s}}\vert`$ | Max Residual |
+| Operator ($`L = 32`$) | $`E_{1s}`$ | $`E_{2s}`$ | $`E_{2p}`$ | $`E_{2p} / E_{1s}`$ | $`\vert E_{2p}/E_{1s} - 1/4\vert`$ | $`\vert E_{2s} - E_{2p}\vert / \vert E_{1s}\vert`$ | Max Residual |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Bare cubic $`\mathbb{Z}^3`$ ($`n = 0`$) | $`-0.155669`$ | $`-0.043514`$ | $`-0.032939`$ | 0.211596 | $`3.840 \times 10^-2`$ | 0.0679 | $`1.50 \times 10^-14`$ |
 | Bare UV $`D_4`$ ($`n = 0`$) | $`-0.336690`$ | $`-0.057427`$ | $`-0.033075`$ | 0.098236 | $`1.518 \times 10^-1`$ | 0.0723 | $`4.80 \times 10^-15`$ |
 | RG-compiled $`D_4`$ ($`n = 2`$) | $`-0.135375`$ | $`-0.042022`$ | $`-0.032711`$ | 0.241634 | $`8.366 \times 10^-3`$ | 0.0688 | $`1.41 \times 10^-14`$ |
 | RG-compiled $`D_4`$ ($`n = 20`$) | $`-0.132569`$ | $`-0.041815`$ | $`-0.032688`$ | 0.246573 | $`3.427 \times 10^-3`$ | 0.0688 | $`1.15 \times 10^-14`$ |
 
-With zero nuclear smearing ($`\sigma_c^2 = 0`$), the RG-compiled $`D_4`$ spectrum converges monotonically from below toward the exact continuum Bohr ratio $`1/4 = 0.25`$ as the box expands ($`0.1101 \to 0.1960 \to 0.2294 \to 0.2466`$). At $`L = 32`$, $`E_{2p}/E_{1\,\mathrm{s}} = 0.246573`$ lands within **$`3.43 \times 10^-3`$ (1.37%) of $`1/4`$**, which is **`11.21x` tighter than bare cubic $`\mathbb{Z}^3`$** ($`3.84 \times 10^-2`$) and **`44.29x` tighter than bare UV $`D_4`$** ($`1.52 \times 10^-1`$). Meanwhile, the periodic-box `2s - 2p` splitting drops monotonically by **`4.73x`** from 0.3253 ($`L = 16`$) down to 0.0688 ($`L = 32`$) as the box boundary recedes past the $`n = 2`$ orbital radius.
+With zero nuclear smearing ($`\sigma_c^2 = 0`$), the RG-compiled $`D_4`$ spectrum converges monotonically from below toward the exact continuum Bohr ratio $`1/4 = 0.25`$ as the box expands ($`0.1101 \to 0.1960 \to 0.2294 \to 0.2466`$). At $`L = 32`$, $`E_{2p}/E_{1s} = 0.246573`$ lands within **$`3.43 \times 10^-3`$ (1.37%) of $`1/4`$**, which is **`11.21x` tighter than bare cubic $`\mathbb{Z}^3`$** ($`3.84 \times 10^-2`$) and **`44.29x` tighter than bare UV $`D_4`$** ($`1.52 \times 10^-1`$). Meanwhile, the periodic-box `2s - 2p` splitting drops monotonically by **`4.73x`** from 0.3253 ($`L = 16`$) down to 0.0688 ($`L = 32`$) as the box boundary recedes past the $`n = 2`$ orbital radius.
 
 ### 3B. Candid Non-Perturbative Entanglement Stress Test ($`N = 8`$ Qutrits, $`3^8 = 6{,}561`$ States)
 

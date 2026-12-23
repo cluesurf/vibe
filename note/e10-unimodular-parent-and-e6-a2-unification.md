@@ -69,7 +69,8 @@ These 8 norm-2 roots satisfy $`\langle\alpha_4, \beta_4\rangle = \langle\alpha_5
 
 Now fold the two symmetric legs of $`E_6^{++}`$ by setting $`r_i = \gamma_i`$ ($`i = 0\text{–}3`$), $`r_4 = \alpha_4 + \beta_4`$, and $`r_5 = \alpha_5 + \beta_5`$. This gives the explicit $`10 \times 6`$ integer embedding matrix $`M_{E_{10}} \in \mathbb{Z}^{10 \times 6}`$ (rows $`\alpha_0\text{–}\alpha_9`$, columns $`r_0\text{–}r_5`$):
 
-$$M_{E_{10}} = \begin{pmatrix}
+$$
+M_{E_{10}} = \begin{pmatrix}
 0 & 0 & 0 & 0 & 0 & 1 \\
 0 & 0 & 0 & 0 & 0 & 2 \\
 0 & 0 & 0 & 0 & 1 & 1 \\
@@ -80,7 +81,8 @@ $$M_{E_{10}} = \begin{pmatrix}
 0 & 1 & 0 & 0 & 2 & 0 \\
 1 & 0 & 0 & 0 & 1 & 0 \\
 0 & 0 & 0 & 0 & 2 & 0
-\end{pmatrix}.$$
+\end{pmatrix}.
+$$
 
 Direct exact `bigint` checks confirm:
 1. **Exact isometric primitive embedding:** $`M_{E_{10}}^T G_{E_{10}} M_{E_{10}} = G_v(\{3, 3, 3, 4, 3\})`$ ($`\det = -4`$, signature $`(5, 1)`$), and the `gcd` of its $`6 \times 6`$ minors is 1 ($`im(M_{E_{10}})`$ is strictly primitive in $`\mathrm{II}_{9, 1}`$).

@@ -443,7 +443,7 @@ alongside open continuum walls):
   ($`m = 1\text{–}4`$, $`S = 16\text{–}4{,}096`$, $`N_z = 0\text{–}128`$) suppresses curved
   diffeomorphism breaking $`12.134\times`$ on $`S^4(K)`$ and $`13.398\times`$ on an
   inhomogeneous Weyl star (contrasted against barycenter 1-5 pancake
-  collapse $`0.842\times`$), curved off-center $`S^4(K = 4\,\mathrm{s})`$ harmonic slices
+  collapse $`0.842\times`$), curved off-center $`S^4(K = 4s)`$ harmonic slices
   resolve the discrete Faddeev-Popov Gribov horizon $`s_G = 1.2450`$
   ($`K_G = 4.9802`$, raw orbit $`W_{\mathrm{signed}} = 1`$ vs $`W_{\mathrm{unsigned}} = 3`$,
   inside-$`\Omega`$ FP error $`\le 3.71 \times 10^{-13}`$ vs 18.42% omitted),

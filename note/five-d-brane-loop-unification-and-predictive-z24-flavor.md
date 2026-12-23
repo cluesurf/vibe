@@ -38,9 +38,9 @@ Dual-method cross-checks between analytical zeta-regularized modified-Bessel Wro
 
 | Control Configuration ($`L_5 = 34`$, $`M_{\mathrm{KK}} = 3459.47\ \mathrm{GeV}`$) | $`\Delta_{\mathrm{unif}}`$ | $`M_{\mathrm{GUT}}`$ (GeV) | $`\sin^2\hat{\theta}_W`$ (prop / bare pull) | $`\alpha_s(M_Z)`$ (pull) | $`\tau_p`$ (yr) |
 | --- | --- | --- | --- | --- | --- |
-| Baseline ($`BLKT = 0`$, PDG 5f, 2-loop) | 0.1247 | $`1.212 \times 10^{+16}`$ | 0.23052 ($`-3.36\,\mathrm{s}`$ / $`-19.3\,\mathrm{s}`$) | 0.11743 ($`-0.64\,\mathrm{s}`$) | $`4.54 \times 10^{+35}`$ |
-| Negative Control A1 (Unbroken $`\mathrm{SU}(5)`$ `(+,+)` everywhere) | 0.1247 ($`diff = 0.00 \times 10^{+0}`$) | $`1.212 \times 10^{+16}`$ | 0.23052 ($`-3.36\,\mathrm{s}`$ / $`-19.3\,\mathrm{s}`$) | 0.11743 ($`-0.64\,\mathrm{s}`$) | $`4.54 \times 10^{+35}`$ |
-| Negative Control A2 (Wrong-sign parity on bulk 24 gauge, $`\Lambda_{\mathrm{UV}}/k = 4`$) | 0.2809 | $`3.873 \times 10^{+15}`$ | 0.22955 ($`-7.57\,\mathrm{s}`$ / $`-43.4\,\mathrm{s}`$) | 0.11671 ($`-1.43\,\mathrm{s}`$) | $`4.70 \times 10^{+33}`$ |
+| Baseline ($`BLKT = 0`$, PDG 5f, 2-loop) | 0.1247 | $`1.212 \times 10^{+16}`$ | 0.23052 ($`-3.36s`$ / $`-19.3s`$) | 0.11743 ($`-0.64s`$) | $`4.54 \times 10^{+35}`$ |
+| Negative Control A1 (Unbroken $`\mathrm{SU}(5)`$ `(+,+)` everywhere) | 0.1247 ($`diff = 0.00 \times 10^{+0}`$) | $`1.212 \times 10^{+16}`$ | 0.23052 ($`-3.36s`$ / $`-19.3s`$) | 0.11743 ($`-0.64s`$) | $`4.54 \times 10^{+35}`$ |
+| Negative Control A2 (Wrong-sign parity on bulk 24 gauge, $`\Lambda_{\mathrm{UV}}/k = 4`$) | 0.2809 | $`3.873 \times 10^{+15}`$ | 0.22955 ($`-7.57s`$ / $`-43.4s`$) | 0.11671 ($`-1.43s`$) | $`4.70 \times 10^{+33}`$ |
 
 Unbroken $`\mathrm{SU}(5)`$ boundary conditions yield exact zero differential beta spread ($`0.00 \times 10^{+0}`$) and exact zero unification shift ($`0.00 \times 10^{+0}`$). Reversing the orbifold parity on bulk 24 gauge flips the sign of the threshold and widens $`\Delta_{\mathrm{unif}}`$ past 0.25 to 0.2809.
 
@@ -51,25 +51,25 @@ For each bulk multiplet component with UV-broken boundary conditions `(+,+)` vs 
 | Model and $`\Lambda_{\mathrm{UV}} / k`$ | $`I_{\mathrm{tot}}`$ | $`\Delta_{\mathrm{unif}}`$ | $`M_{\mathrm{GUT}}`$ (GeV) | $`\sin^2\hat{\theta}_W`$ (prop / bare pull) | $`\alpha_s(M_Z)`$ (pull) | $`\tau_p`$ (yr) | Bare $`1\sigma`$ / Prop $`1\sigma`$ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **`M1`: Bulk $`\mathrm{SU}(5)`$ 24 gauge + $`1x 5_H`$ (IR split-adjoint)** | | | | | | | |
-| $`\Lambda_{\mathrm{UV}}/k = 2`$ | $`+0.17447`$ | 0.0659 | $`6.15 \times 10^{+16}`$ | 0.23170 ($`+1.77\,\mathrm{s}`$ / $`+10.2\,\mathrm{s}`$) | 0.11831 ($`+0.34\,\mathrm{s}`$) | $`3.02 \times 10^{+38}`$ | No / No |
-| $`\Lambda_{\mathrm{UV}}/k = 3`$ | $`+0.14397`$ | 0.0326 | $`4.65 \times 10^{+16}`$ | 0.23149 ($`+0.88\,\mathrm{s}`$ / $`+5.0\,\mathrm{s}`$) | 0.11815 ($`+0.17\,\mathrm{s}`$) | $`9.89 \times 10^{+37}`$ | No / **Yes** |
-| $`\Lambda_{\mathrm{UV}}/k = 4`$ | $`+0.12294`$ | 0.0097 | $`3.84 \times 10^{+16}`$ | 0.23135 ($`+0.26\,\mathrm{s}`$ / $`+1.5\,\mathrm{s}`$) | 0.11804 ($`+0.05\,\mathrm{s}`$) | $`4.58 \times 10^{+37}`$ | No / **Yes** |
-| $`\Lambda_{\mathrm{UV}}/k = M_{\mathrm{Pl,red}}/k = 4.329`$ | $`+0.11723`$ | **0.0035** | $`3.64 \times 10^{+16}`$ | **0.23131 ($`+0.09\,\mathrm{s}`$ / $`+0.5\,\mathrm{s}`$)** | 0.11802 ($`+0.02\,\mathrm{s}`$) | $`3.72 \times 10^{+37}`$ | **Yes / Yes** |
-| $`\Lambda_{\mathrm{UV}}/k = 5`$ | $`+0.10691`$ | 0.0078 | $`3.32 \times 10^{+16}`$ | 0.23124 ($`-0.21\,\mathrm{s}`$ / $`-1.2\,\mathrm{s}`$) | 0.11796 ($`-0.04\,\mathrm{s}`$) | $`2.55 \times 10^{+37}`$ | No / **Yes** |
-| $`\Lambda_{\mathrm{UV}}/k = 2\pi`$ | $`+0.09072`$ | 0.0255 | $`2.86 \times 10^{+16}`$ | 0.23113 ($`-0.69\,\mathrm{s}`$ / $`-3.9\,\mathrm{s}`$) | 0.11788 ($`-0.13\,\mathrm{s}`$) | $`1.41 \times 10^{+37}`$ | No / **Yes** |
-| $`\Lambda_{\mathrm{UV}}/k = 8`$ | $`+0.07380`$ | 0.0439 | $`2.45 \times 10^{+16}`$ | 0.23102 ($`-1.18\,\mathrm{s}`$ / $`-6.8\,\mathrm{s}`$) | 0.11780 ($`-0.23\,\mathrm{s}`$) | $`7.58 \times 10^{+36}`$ | No / No |
+| $`\Lambda_{\mathrm{UV}}/k = 2`$ | $`+0.17447`$ | 0.0659 | $`6.15 \times 10^{+16}`$ | 0.23170 ($`+1.77s`$ / $`+10.2s`$) | 0.11831 ($`+0.34s`$) | $`3.02 \times 10^{+38}`$ | No / No |
+| $`\Lambda_{\mathrm{UV}}/k = 3`$ | $`+0.14397`$ | 0.0326 | $`4.65 \times 10^{+16}`$ | 0.23149 ($`+0.88s`$ / $`+5.0s`$) | 0.11815 ($`+0.17s`$) | $`9.89 \times 10^{+37}`$ | No / **Yes** |
+| $`\Lambda_{\mathrm{UV}}/k = 4`$ | $`+0.12294`$ | 0.0097 | $`3.84 \times 10^{+16}`$ | 0.23135 ($`+0.26s`$ / $`+1.5s`$) | 0.11804 ($`+0.05s`$) | $`4.58 \times 10^{+37}`$ | No / **Yes** |
+| $`\Lambda_{\mathrm{UV}}/k = M_{\mathrm{Pl,red}}/k = 4.329`$ | $`+0.11723`$ | **0.0035** | $`3.64 \times 10^{+16}`$ | **0.23131 ($`+0.09s`$ / $`+0.5s`$)** | 0.11802 ($`+0.02s`$) | $`3.72 \times 10^{+37}`$ | **Yes / Yes** |
+| $`\Lambda_{\mathrm{UV}}/k = 5`$ | $`+0.10691`$ | 0.0078 | $`3.32 \times 10^{+16}`$ | 0.23124 ($`-0.21s`$ / $`-1.2s`$) | 0.11796 ($`-0.04s`$) | $`2.55 \times 10^{+37}`$ | No / **Yes** |
+| $`\Lambda_{\mathrm{UV}}/k = 2\pi`$ | $`+0.09072`$ | 0.0255 | $`2.86 \times 10^{+16}`$ | 0.23113 ($`-0.69s`$ / $`-3.9s`$) | 0.11788 ($`-0.13s`$) | $`1.41 \times 10^{+37}`$ | No / **Yes** |
+| $`\Lambda_{\mathrm{UV}}/k = 8`$ | $`+0.07380`$ | 0.0439 | $`2.45 \times 10^{+16}`$ | 0.23102 ($`-1.18s`$ / $`-6.8s`$) | 0.11780 ($`-0.23s`$) | $`7.58 \times 10^{+36}`$ | No / No |
 | **`M2`: Bulk $`\mathrm{SU}(5)`$ 24 gauge + $`2x 5_H`$** | | | | | | | |
-| Best discrete $`\Lambda_{\mathrm{UV}}/k = 3`$ | $`+0.11876`$ | 0.0075 | $`4.72 \times 10^{+16}`$ | 0.23134 ($`+0.20\,\mathrm{s}`$ / $`+1.2\,\mathrm{s}`$) | 0.11803 ($`+0.04\,\mathrm{s}`$) | $`1.04 \times 10^{+38}`$ | No / **Yes** |
-| $`\Lambda_{\mathrm{UV}}/k = 4`$ | $`+0.10092`$ | 0.0122 | $`3.88 \times 10^{+16}`$ | 0.23121 ($`-0.33\,\mathrm{s}`$ / $`-1.9\,\mathrm{s}`$) | 0.11794 ($`-0.06\,\mathrm{s}`$) | $`4.80 \times 10^{+37}`$ | No / **Yes** |
+| Best discrete $`\Lambda_{\mathrm{UV}}/k = 3`$ | $`+0.11876`$ | 0.0075 | $`4.72 \times 10^{+16}`$ | 0.23134 ($`+0.20s`$ / $`+1.2s`$) | 0.11803 ($`+0.04s`$) | $`1.04 \times 10^{+38}`$ | No / **Yes** |
+| $`\Lambda_{\mathrm{UV}}/k = 4`$ | $`+0.10092`$ | 0.0122 | $`3.88 \times 10^{+16}`$ | 0.23121 ($`-0.33s`$ / $`-1.9s`$) | 0.11794 ($`-0.06s`$) | $`4.80 \times 10^{+37}`$ | No / **Yes** |
 | **`M3`: Bulk $`\mathrm{SU}(5)`$ 24 gauge only (IR Higgs)** | | | | | | | |
-| $`\Lambda_{\mathrm{UV}}/k = 5`$ | $`+0.12650`$ | 0.0117 | $`3.28 \times 10^{+16}`$ | 0.23136 ($`+0.31\,\mathrm{s}`$ / $`+1.8\,\mathrm{s}`$) | 0.11805 ($`+0.06\,\mathrm{s}`$) | $`2.44 \times 10^{+37}`$ | No / **Yes** |
-| Best discrete $`\Lambda_{\mathrm{UV}}/k = 2\pi`$ | $`+0.10787`$ | 0.0084 | $`2.83 \times 10^{+16}`$ | 0.23124 ($`-0.23\,\mathrm{s}`$ / $`-1.3\,\mathrm{s}`$) | 0.11796 ($`-0.04\,\mathrm{s}`$) | $`1.36 \times 10^{+37}`$ | No / **Yes** |
+| $`\Lambda_{\mathrm{UV}}/k = 5`$ | $`+0.12650`$ | 0.0117 | $`3.28 \times 10^{+16}`$ | 0.23136 ($`+0.31s`$ / $`+1.8s`$) | 0.11805 ($`+0.06s`$) | $`2.44 \times 10^{+37}`$ | No / **Yes** |
+| Best discrete $`\Lambda_{\mathrm{UV}}/k = 2\pi`$ | $`+0.10787`$ | 0.0084 | $`2.83 \times 10^{+16}`$ | 0.23124 ($`-0.23s`$ / $`-1.3s`$) | 0.11796 ($`-0.04s`$) | $`1.36 \times 10^{+37}`$ | No / **Yes** |
 | **`M4`: Full bulk 24 + $`2x 5_H`$ + $`24_F`$ + $`5_F+5bar_F`$ + $`3x 16_i`$ at $`c=1/2`$** | | | | | | | |
-| Range $`\Lambda_{\mathrm{UV}}/k \in [2, 8]`$ | $`-0.247`$ to $`-0.317`$ | 0.3618 to 0.4406 | $`3.37 \times 10^{+16}`$ to $`1.37 \times 10^{+16}`$ | 0.22906 to 0.22857 ($`-9.74\,\mathrm{s}`$ to $`-11.87\,\mathrm{s}`$ prop) | 0.11635 to 0.11599 | $`2.72 \times 10^{+37}`$ to $`7.30 \times 10^{+35}`$ | No / No |
+| Range $`\Lambda_{\mathrm{UV}}/k \in [2, 8]`$ | $`-0.247`$ to $`-0.317`$ | 0.3618 to 0.4406 | $`3.37 \times 10^{+16}`$ to $`1.37 \times 10^{+16}`$ | 0.22906 to 0.22857 ($`-9.74s`$ to $`-11.87s`$ prop) | 0.11635 to 0.11599 | $`2.72 \times 10^{+37}`$ to $`7.30 \times 10^{+35}`$ | No / No |
 | **`M5`: Bulk $`\mathrm{Spin}(10)`$ 45 (UV Pati-Salam) + $`10_H`$ (pure UV log)** | | | | | | | |
-| Best discrete $`\Lambda_{\mathrm{UV}}/k = 2`$ | $`+0.33095`$ | 0.2046 | $`1.02 \times 10^{+16}`$ | 0.23255 ($`+5.51\,\mathrm{s}`$ / $`+31.6\,\mathrm{s}`$) | 0.11896 ($`+1.06\,\mathrm{s}`$) | $`2.26 \times 10^{+35}`$ | No / No |
+| Best discrete $`\Lambda_{\mathrm{UV}}/k = 2`$ | $`+0.33095`$ | 0.2046 | $`1.02 \times 10^{+16}`$ | 0.23255 ($`+5.51s`$ / $`+31.6s`$) | 0.11896 ($`+1.06s`$) | $`2.26 \times 10^{+35}`$ | No / No |
 | **`M6`: Diagnostic pure UV log only (24 + $`5_H`$, warped KK OFF)** | | | | | | | |
-| Range $`\Lambda_{\mathrm{UV}}/k \in [2, 8]`$ | $`-0.046`$ to $`-0.138`$ | 0.1748 to 0.2750 | $`7.97 \times 10^{+15}`$ to $`3.44 \times 10^{+15}`$ | 0.23021 to 0.22959 ($`-4.71\,\mathrm{s}`$ to $`-7.41\,\mathrm{s}`$ prop) | 0.11720 to 0.11674 | $`8.45 \times 10^{+34}`$ to $`2.93 \times 10^{+33}`$ | No / No |
+| Range $`\Lambda_{\mathrm{UV}}/k \in [2, 8]`$ | $`-0.046`$ to $`-0.138`$ | 0.1748 to 0.2750 | $`7.97 \times 10^{+15}`$ to $`3.44 \times 10^{+15}`$ | 0.23021 to 0.22959 ($`-4.71s`$ to $`-7.41s`$ prop) | 0.11720 to 0.11674 | $`8.45 \times 10^{+34}`$ to $`2.93 \times 10^{+33}`$ | No / No |
 
 ### 1.4 Candid Sensitivity, Matching-Scale, and Proton-Decay Disclosures for $`\Lambda_{\mathrm{UV}} / k`$
 
@@ -79,7 +79,7 @@ Evaluating the exact cutoff sensitivity, bridge constants, and UV-brane scale au
 - Exact local total cutoff derivative at $`r_* = 4.5243`$ (including the Bessel threshold term $`-\frac{d}{d\ln r}\ln(K_0(r)/K_1(r))`$): $`dI_{\mathrm{tot}} / d\ln r \big|_{r_*} = -0.07178`$ (central finite-difference cross-check $`-0.07178`$, analytic-vs-FD discrepancy $`8.78 \times 10^{-12}`$).
 - Exact central closure point and Lean Theorem 2 bridge constants: $`r_* = \Lambda_{\mathrm{UV}} / k = 4.5243`$, required unification invariant $`I_{\mathrm{req}}(r_*) = 0.114061 \in [0.1140, 0.1141]`$, and effective warped logarithm $`L_{\mathrm{warp}}(r_*) = \ln(k\pi R) - \ln(K_0(r_*)/K_1(r_*)) = 3.588295 \in [3.588, 3.589]`$.
 - **Propagated $`1\sigma`$ simultaneous closure band:** $`\Lambda_{\mathrm{UV}} / k \in [2.836, 7.321]`$, spanning a $`2.58\times`$ wide window that covers four of the six non-Planck discrete ratios (`3, 4, 5, 2pi`) plus the canonical reduced-Planck ratio $`M_{\mathrm{Pl,red}}/k = 4.329`$, with 4D dimension-6 proton lifetimes $`\tau_p \in [1.41 \times 10^{37}, 9.89 \times 10^{37}]\ \mathrm{yr}`$ ($`588\times`$ to $`4120\times`$ Super-K) and zero $`1.98\ \mathrm{TeV}`$ LHC resonance tension.
-- **Bare $`1\sigma`$ simultaneous closure band ($`\pm0.00004`$ on $`\sin^2\hat{\theta}_W`$):** $`\Lambda_{\mathrm{UV}} / k \in [4.166, 4.916]`$ ($`\pm 8.3\%`$ width around 4.5243). The canonical reduced-Planck cutoff $`\Lambda_{\mathrm{UV}} = M_{\mathrm{Pl,red}}`$ ($`4.329\, k`$) falls cleanly inside this bare $`1\sigma`$ window ($`\Delta_{\mathrm{unif}} = 0.0035`$, $`\sin^2\hat{\theta}_W = 0.23131`$ at $`+0.5\sigma`$ bare and $`+0.09\sigma`$ propagated). However, none of the coarse integer ratios $`\{2, 3, 4, 5, 2pi, 8\}`$ lands inside $`[4.166, 4.916]`$ (integer 4 sits at $`+1.5\,\mathrm{s}`$ bare and integer 5 at $`-1.2\,\mathrm{s}`$ bare). Thus propagated $`1\sigma`$ closure is robust across the NDA/Planck scale, whereas sub-$`0.00004`$ bare $`1\sigma`$ closure still depends continuously on $`\ln(\Lambda_{\mathrm{UV}}/k)`$ and on any $`O(1)`$ UV-brane bare kinetic matching constant.
+- **Bare $`1\sigma`$ simultaneous closure band ($`\pm0.00004`$ on $`\sin^2\hat{\theta}_W`$):** $`\Lambda_{\mathrm{UV}} / k \in [4.166, 4.916]`$ ($`\pm 8.3\%`$ width around 4.5243). The canonical reduced-Planck cutoff $`\Lambda_{\mathrm{UV}} = M_{\mathrm{Pl,red}}`$ ($`4.329\, k`$) falls cleanly inside this bare $`1\sigma`$ window ($`\Delta_{\mathrm{unif}} = 0.0035`$, $`\sin^2\hat{\theta}_W = 0.23131`$ at $`+0.5\sigma`$ bare and $`+0.09\sigma`$ propagated). However, none of the coarse integer ratios $`\{2, 3, 4, 5, 2pi, 8\}`$ lands inside $`[4.166, 4.916]`$ (integer 4 sits at $`+1.5s`$ bare and integer 5 at $`-1.2s`$ bare). Thus propagated $`1\sigma`$ closure is robust across the NDA/Planck scale, whereas sub-$`0.00004`$ bare $`1\sigma`$ closure still depends continuously on $`\ln(\Lambda_{\mathrm{UV}}/k)`$ and on any $`O(1)`$ UV-brane bare kinetic matching constant.
 - **UV-brane matching-scale gap ($`M_{\mathrm{GUT}}`$ vs $`\mu = k`$):** For `M1` at $`\Lambda_{\mathrm{UV}} = M_{\mathrm{Pl,red}}`$, effective 4D coupling unification occurs at $`M_{\mathrm{GUT}} = 3.6440 \times 10^{16}\ \mathrm{GeV}`$, which sits $`15.44\times`$ below the UV brane curvature scale $`k = 5.6256 \times 10^{17}\ \mathrm{GeV}`$. Evaluating $`\alpha_i^{-1}(\mu = k) - \Delta_i`$ directly at the UV brane yields $`spreadAtUvBraneK = 4.1728`$. Matching directly at $`\mu = k`$ would therefore require either lowering $`k`$ to $`\sim 3.64 \times 10^{16}\ \mathrm{GeV}`$ (reducing warp depth to $`L_5 \approx 31`$ to keep $`M_{\mathrm{KK}} \ge 3.4\ \mathrm{TeV}`$) or adding non-universal $`O(4.2)`$ bare UV-brane kinetic shifts.
 - **5D `(-,+)` $`X,Y`$ KK proton-decay localization caveat:** The reported $`\tau_p = 3.72 \times 10^{37}\ \mathrm{yr}`$ uses standard 4D dimension-6 $`X, Y`$ exchange at $`M_{\mathrm{GUT}}`$. In the 5D `(-,+)` orbifold, the first $`X, Y`$ Kaluza-Klein boson sits at $`m_1^{(-,+)} = 8.32\ \mathrm{TeV}`$, so five-dimensional proton stability relies on UV-localized first- and second-generation fermion wavefunctions ($`c > 1/2`$) suppressing the $`X, Y`$ KK overlap and on the absence of flavor-mixing decay through the IR-localized third-generation $`c(10_3) = 0`$.
 - **Essential mechanism isolated by `M4` and `M6`:** Dropping the exact warped Bessel KK threshold (`M6`) flips the shift negative ($`\Delta_{\mathrm{unif}} \ge 0.1748`$), and placing the vector-like $`24_F`$ and $`5_F + 5bar_F`$ multiplets in the bulk at conformal $`c = 1/2`$ (`M4`) also flips $`I_{\mathrm{KK}}`$ negative ($`\Delta_{\mathrm{unif}} \ge 0.3618`$). Closure specifically relies on the positive warped gauge KK mass splitting $`m_n^{(+,+)} > m_n^{(-,+)}`$ with split-adjoint matter localized on the IR brane (or UV-localized with $`c > 1/2`$).
@@ -126,24 +126,24 @@ Dual-method verification and discrete flux assignments:
 
 | Observable | Predicted | PDG 2024 / NuFIT 6.0 Target | Ratio | $`\log_{10}(\mathrm{pred}/\mathrm{target})`$ | Pull ($`\sigma`$) |
 | --- | --- | --- | --- | --- | --- |
-| $`m_u(M_Z)`$ [GeV] | $`2.0219 \times 10^{-3}`$ | $`1.2400 \times 10^{-3}`$ | `1.631x` | $`+0.212`$ | $`+3.50\,\mathrm{s}`$ |
-| $`m_c(M_Z)`$ [GeV] | $`7.2252 \times 10^{-1}`$ | $`6.2000 \times 10^{-1}`$ | `1.165x` | $`+0.066`$ | $`+4.72\,\mathrm{s}`$ |
-| $`m_t(M_Z)`$ [GeV] | $`1.0094 \times 10^{+2}`$ | $`1.6826 \times 10^{+2}`$ | `0.600x` | $`-0.222`$ | $`-40.01\,\mathrm{s}`$ |
-| $`m_d(M_Z)`$ [GeV] | $`1.9582 \times 10^{-3}`$ | $`2.6900 \times 10^{-3}`$ | `0.728x` | $`-0.138`$ | $`-2.72\,\mathrm{s}`$ |
-| $`m_s(M_Z)`$ [GeV] | $`5.7869 \times 10^{-2}`$ | $`5.3500 \times 10^{-2}`$ | `1.082x` | $`+0.034`$ | $`+0.96\,\mathrm{s}`$ |
-| $`m_b(M_Z)`$ [GeV] | $`2.0259 \times 10^{+0}`$ | $`2.8550 \times 10^{+0}`$ | `0.710x` | $`-0.149`$ | $`-19.36\,\mathrm{s}`$ |
-| $`m_e(M_Z)`$ [GeV] | $`4.9384 \times 10^{-4}`$ | $`4.8658 \times 10^{-4}`$ | `1.015x` | $`+0.006`$ | $`+1.49\,\mathrm{s}`$ |
-| $`m_\mu(M_Z)`$ [GeV] | $`5.7694 \times 10^{-2}`$ | $`1.0272 \times 10^{-1}`$ | `0.562x` | $`-0.251`$ | $`-43.83\,\mathrm{s}`$ |
-| $`m_\tau(M_Z)`$ [GeV] | $`1.7554 \times 10^{+0}`$ | $`1.7462 \times 10^{+0}`$ | `1.005x` | $`+0.002`$ | $`+0.53\,\mathrm{s}`$ |
-| $`\vert V_{us}\vert`$ | $`1.5016 \times 10^{-1}`$ | $`2.2500 \times 10^{-1}`$ | `0.667x` | $`-0.176`$ | $`-33.26\,\mathrm{s}`$ |
-| $`\vert V_{cb}\vert`$ | $`4.5326 \times 10^{-2}`$ | $`4.1820 \times 10^{-2}`$ | `1.084x` | $`+0.035`$ | $`+4.19\,\mathrm{s}`$ |
-| $`\vert V_{ub}\vert`$ | $`9.1151 \times 10^{-3}`$ | $`3.6900 \times 10^{-3}`$ | `2.470x` | $`+0.393`$ | $`+49.01\,\mathrm{s}`$ |
-| $`\delta_{\mathrm{CKM}}`$ [deg] | $`7.4277 \times 10^{+1}`$ | $`6.5550 \times 10^{+1}`$ | `1.133x` | $`+0.054`$ | $`+5.63\,\mathrm{s}`$ |
-| $`\sin^2(\theta_{12})`$ | $`1.9187 \times 10^{-1}`$ | $`3.0800 \times 10^{-1}`$ | `0.623x` | $`-0.206`$ | $`-9.68\,\mathrm{s}`$ |
-| $`\sin^2(\theta_{23})`$ | $`2.1108 \times 10^{-1}`$ | $`4.7000 \times 10^{-1}`$ | `0.449x` | $`-0.348`$ | $`-15.23\,\mathrm{s}`$ |
-| $`\sin^2(\theta_{13})`$ | $`1.2736 \times 10^{-2}`$ | $`2.2150 \times 10^{-2}`$ | `0.575x` | $`-0.240`$ | $`-16.23\,\mathrm{s}`$ |
-| $`\Delta m^2_{21}`$ [$`\mathrm{eV}^2`$] | $`4.8144 \times 10^{-5}`$ | $`7.4900 \times 10^{-5}`$ | `0.643x` | $`-0.192`$ | $`-14.08\,\mathrm{s}`$ |
-| $`\Delta m^2_{31}`$ [$`\mathrm{eV}^2`$] | $`3.7134 \times 10^{-3}`$ | $`2.5130 \times 10^{-3}`$ | `1.478x` | $`+0.170`$ | $`+57.16\,\mathrm{s}`$ |
+| $`m_u(M_Z)`$ [GeV] | $`2.0219 \times 10^{-3}`$ | $`1.2400 \times 10^{-3}`$ | `1.631x` | $`+0.212`$ | $`+3.50s`$ |
+| $`m_c(M_Z)`$ [GeV] | $`7.2252 \times 10^{-1}`$ | $`6.2000 \times 10^{-1}`$ | `1.165x` | $`+0.066`$ | $`+4.72s`$ |
+| $`m_t(M_Z)`$ [GeV] | $`1.0094 \times 10^{+2}`$ | $`1.6826 \times 10^{+2}`$ | `0.600x` | $`-0.222`$ | $`-40.01s`$ |
+| $`m_d(M_Z)`$ [GeV] | $`1.9582 \times 10^{-3}`$ | $`2.6900 \times 10^{-3}`$ | `0.728x` | $`-0.138`$ | $`-2.72s`$ |
+| $`m_s(M_Z)`$ [GeV] | $`5.7869 \times 10^{-2}`$ | $`5.3500 \times 10^{-2}`$ | `1.082x` | $`+0.034`$ | $`+0.96s`$ |
+| $`m_b(M_Z)`$ [GeV] | $`2.0259 \times 10^{+0}`$ | $`2.8550 \times 10^{+0}`$ | `0.710x` | $`-0.149`$ | $`-19.36s`$ |
+| $`m_e(M_Z)`$ [GeV] | $`4.9384 \times 10^{-4}`$ | $`4.8658 \times 10^{-4}`$ | `1.015x` | $`+0.006`$ | $`+1.49s`$ |
+| $`m_\mu(M_Z)`$ [GeV] | $`5.7694 \times 10^{-2}`$ | $`1.0272 \times 10^{-1}`$ | `0.562x` | $`-0.251`$ | $`-43.83s`$ |
+| $`m_\tau(M_Z)`$ [GeV] | $`1.7554 \times 10^{+0}`$ | $`1.7462 \times 10^{+0}`$ | `1.005x` | $`+0.002`$ | $`+0.53s`$ |
+| $`\vert V_{us}\vert`$ | $`1.5016 \times 10^{-1}`$ | $`2.2500 \times 10^{-1}`$ | `0.667x` | $`-0.176`$ | $`-33.26s`$ |
+| $`\vert V_{cb}\vert`$ | $`4.5326 \times 10^{-2}`$ | $`4.1820 \times 10^{-2}`$ | `1.084x` | $`+0.035`$ | $`+4.19s`$ |
+| $`\vert V_{ub}\vert`$ | $`9.1151 \times 10^{-3}`$ | $`3.6900 \times 10^{-3}`$ | `2.470x` | $`+0.393`$ | $`+49.01s`$ |
+| $`\delta_{\mathrm{CKM}}`$ [deg] | $`7.4277 \times 10^{+1}`$ | $`6.5550 \times 10^{+1}`$ | `1.133x` | $`+0.054`$ | $`+5.63s`$ |
+| $`\sin^2(\theta_{12})`$ | $`1.9187 \times 10^{-1}`$ | $`3.0800 \times 10^{-1}`$ | `0.623x` | $`-0.206`$ | $`-9.68s`$ |
+| $`\sin^2(\theta_{23})`$ | $`2.1108 \times 10^{-1}`$ | $`4.7000 \times 10^{-1}`$ | `0.449x` | $`-0.348`$ | $`-15.23s`$ |
+| $`\sin^2(\theta_{13})`$ | $`1.2736 \times 10^{-2}`$ | $`2.2150 \times 10^{-2}`$ | `0.575x` | $`-0.240`$ | $`-16.23s`$ |
+| $`\Delta m^2_{21}`$ [$`\mathrm{eV}^2`$] | $`4.8144 \times 10^{-5}`$ | $`7.4900 \times 10^{-5}`$ | `0.643x` | $`-0.192`$ | $`-14.08s`$ |
+| $`\Delta m^2_{31}`$ [$`\mathrm{eV}^2`$] | $`3.7134 \times 10^{-3}`$ | $`2.5130 \times 10^{-3}`$ | `1.478x` | $`+0.170`$ | $`+57.16s`$ |
 
 With only 12 discrete integers against 18 observables ($`\mathrm{dof} = 6`$), `P12` places $`16/18`$ observables within a factor of `2x` ($`all18RMS = 0.1943\,\mathrm{dex}`$), outperforming both the over-parameterized `K19` baseline ($`0.3627\,\mathrm{dex}`$, $`9/18`$) and `K25` Tier-4 ($`0.2778\,\mathrm{dex}`$, $`13/18`$) while cutting total $`\chi^2`$ by $`4.4\times`$ relative to `K19` and $`2.3\times`$ relative to `K25`.
 

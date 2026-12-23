@@ -149,7 +149,7 @@ Adding two unconstrained representation offsets inside a separable law (`R1 -> R
 
 We verify exact reproduction of the canonical 15-integer benchmark (`Model A` at $`p = 6`$: $`chi^2_{18} = 70.61`$, $`chi^2/DoF = 5.88`$, $`16/18 \le 3 sigma`$, `Model B1` at $`p = 7`$: $`chi^2_{18} = 51.08`$, $`chi^2/DoF = 4.64`$, $`17/18 \le 3 sigma`$) and then search each structured integer flux law directly through the exact 18-observable PDG RGE + $`2T`$ ($`tau = omega`$, 1-Higgs $`N_S = 4`$) evaluator with warm-started $`p = 7`$ optimization:
 
-| Flux Law | Flux Integers | Compression | $`p = 6`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, $`\le 3\,\mathrm{s}`$) | $`p = 7`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, $`\le 3\,\mathrm{s}`$) | Max Pull ($`p = 7`$) | Distance to Bench ($`L_2`$, `L_inf`) |
+| Flux Law | Flux Integers | Compression | $`p = 6`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, $`\le 3s`$) | $`p = 7`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, $`\le 3s`$) | Max Pull ($`p = 7`$) | Distance to Bench ($`L_2`$, `L_inf`) |
 |---|---:|---:|---:|---:|---:|---:|
 | `Flux-A` (additive Abelian) | 5 | `3.00x` | `22801.60` (`1900.1`, $`3/18`$) | `11333.43` (`1030.3`, $`6/18`$) | `86.89 sigma` | `(8.49, 4)` |
 | `Flux-B` (coupled Abelian) | 6 | `2.50x` | `8255.76` (688.0, $`6/18`$) | `7913.09` (719.4, $`5/18`$) | `70.21 sigma` | `(9.43, 6)` |

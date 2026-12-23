@@ -77,7 +77,7 @@ Integrating the conditional Starobinsky / $`\{3,4,3,4\}`$ horosphere-plateau pot
 - **Exact Quantitative Prediction:** Primordial spectral tilt $`n_s = 0.9667 \pm 0.0025`$ (spanning $`N = 55`$ to 62, giving $`n_s = 0.9644`$ to 0.9675) and primordial tensor-to-scalar ratio $`r = 0.00316`$ (0.0028 to 0.0038 across $`N = 55`$ to 62).
 - **Falsification Criterion:** Detection of $`r > 0.01`$ at $`> 5\sigma`$ by Simons Observatory or BICEP Array, or a 95% upper limit $`r < 0.002`$ from LiteBIRD and CMB-S4, refutes the horosphere-plateau inflationary branch.
 - **Competitor Theories Distinguished:** Large-field monomial inflation ($`r > 0.04`$, already excluded), ekpyrotic / cyclic bounce models ($`r < 10^{-6}`$), and natural / axion inflation ($`r \approx 0.01`$ to 0.03).
-- **Facility Cost and Timeline:** Simons Observatory (`2026` to `2029`), BICEP Array (`2026` to `2028`), LiteBIRD (`2032+`), and CMB-S4 ($`2030\,\mathrm{s}`$, `$0` marginal cost on public $`B`$-mode releases).
+- **Facility Cost and Timeline:** Simons Observatory (`2026` to `2029`), BICEP Array (`2026` to `2028`), LiteBIRD (`2032+`), and CMB-S4 ($`2030s`$, `$0` marginal cost on public $`B`$-mode releases).
 - **Repo Anchor:** `test/verify/dark-sector-joint-cosmology.ts`, `test/verify/inflation-dm-cosmo.ts`, `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean`
 
 ### EXP-04: Cosmic Birefringence and $`\mathbb{Z}_{18}`$ Axion Polarization Rotation
@@ -162,7 +162,7 @@ Radial minisuperspace and $`D_4`$ static Poisson solvers converge at $`O(h^4)`$ 
 - **Exact Quantitative Prediction:** For supermassive black holes (`M87*`, `Sgr A*`), exterior photon-ring radii and $`n = 1, 2`$ sub-ring demagnification factors match classical Kerr-Schwarzschild to better than $`O((\ell_P / r_s)^2) \sim 10^{-100}`$, with zero $`O(1\%)`$ macroscopic horizon-scale shadow deviation.
 - **Falsification Criterion:** Confirmed $`> 5\sigma`$ measurement by ngEHT or space-VLBI (BHEX) of a macroscopic ($`> 1\%`$) vacuum deviation in the $`n = 1`$ photon-ring shape from Kerr geometry (unrelated to accretion-disk plasma systematics) falsifies Planck-scale horizon confinement and favors macroscopic horizonless compact objects.
 - **Competitor Theories Distinguished:** Macroscopic gravastars, boson stars, and large-scale non-local fuzzballs ($`l_0 \sim r_s`$) vs classical GR and Planck-scale regular interiors (indistinguishable from GR here).
-- **Facility Cost and Timeline:** Event Horizon Telescope (`2026+`), ngEHT (`2028` to `2032`), and Black Hole Explorer space-VLBI ($`2030\,\mathrm{s}`$, `$0` marginal analysis cost).
+- **Facility Cost and Timeline:** Event Horizon Telescope (`2026+`), ngEHT (`2028` to `2032`), and Black Hole Explorer space-VLBI ($`2030s`$, `$0` marginal analysis cost).
 - **Repo Anchor:** `test/verify/nonlinear-gravity-gr.ts`, `test/verify/eprl-qg-unitary-collapse.ts`, `code/proof/Vibe/NonlinearGravityGR.lean`, `code/proof/Vibe/NonlinearReggeEvaporation.lean`
 
 ### EXP-11: Short-Range Inverse-Square Gravity and Warped-Throat Fifth-Force Absence
@@ -269,7 +269,7 @@ A $`\mathbb{Z}_3`$-stabilized Strongly Interacting Massive Particle ($`3 \to 2`$
 - **Exact Quantitative Prediction:** Sub-GeV missing-momentum dark-photon / mediator signal near $`m_{\mathrm{DM}} \approx 120\,\mathrm{MeV}`$ ($`m_{A'} \sim 300`$ to $`500\,\mathrm{MeV}`$) at LDMX and Belle II, plus observable $`\sigma_{\mathrm{self}} / m \approx 0.1`$ to $`0.5\,\mathrm{cm}^2/g`$ dwarf-galaxy density cored profiles and a small positive $`\Delta N_{\mathrm{eff}}`$ accessible to CMB-S4 ($`\sigma(N_{\mathrm{eff}}) \approx 0.03`$).
 - **Falsification Criterion:** Exclusion of kinetically mixed dark-photon thermal targets across $`m_{\mathrm{SIMP}} \in [50, 300]\,\mathrm{MeV}`$ by LDMX Phase 2 and Belle II, combined with CMB-S4 bounding $`\Delta N_{\mathrm{eff}} < 0.06`$ and strong-lensing constraints forcing $`\sigma_{\mathrm{self}} / m < 0.05\,\mathrm{cm}^2/g`$, falsifies the $`120\,\mathrm{MeV}`$ $`\mathbb{Z}_3`$ SIMP benchmark.
 - **Competitor Theories Distinguished:** Collisionless CDM / WIMPs ($`\sigma_{\mathrm{self}} / m \approx 0`$), QCD axions ($`\Delta N_{\mathrm{eff}} = 0`$), and $`\mathbb{Z}_2`$ WIMP freeze-out ($`2 \to 2`$).
-- **Facility Cost and Timeline:** Belle II (`2026` to `2032`), LDMX at SLAC (`2027` to `2032`), and CMB-S4 ($`2030\,\mathrm{s}`$, `$0` marginal cost).
+- **Facility Cost and Timeline:** Belle II (`2026` to `2032`), LDMX at SLAC (`2027` to `2032`), and CMB-S4 ($`2030s`$, `$0` marginal cost).
 - **Repo Anchor:** `test/verify/dark-sector-joint-cosmology.ts`, `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean`
 
 ### EXP-20: Inelastic $`U(1)_{B-L}`$ `Z'` Displaced Vertices at HL-LHC and MATHUSLA
@@ -295,7 +295,7 @@ Vibe Theory evolves globally by an exact unitary bijection over $`\mathbb{Z}[\ze
 - **Exact Quantitative Prediction:** In a space-based (`MAQRO`) or cryogenic free-fall $`10^8 amu`$ nanosphere Talbot-Lau interferometer after subtracting residual-gas collisions and blackbody photon scattering, interference fringe visibility stays at the strictly unitary value $`V_{\mathrm{unitary}} = 1.000`$ (normalized against environmental decoherence), contrasted against GRW ($`\lambda_{\mathrm{GRW}} = 10^{-16} s^{-1}`$, $`r_C = 10^{-7} m`$) which collapses visibility to $`V_{\mathrm{GRW}} = 0.01270`$ ($`78.7\times`$ suppression) and Diósi-Penrose ($`\Gamma_{\mathrm{DP}} = E_G / \hbar`$) which destroys fringes completely for $`R_0 \le 10^{-7} m`$.
 - **Falsification Criterion:** Confirmed reproducible loss of interferometric fringe visibility scaling with squared nucleon number $`N^2`$ (or gravitational self-energy $`E_G / \hbar`$) after full pressure-sweep residual-gas and thermal-photon subtraction directly falsifies exact universal unitarity ($`\lambda_{\mathrm{CSL}} = 0`$).
 - **Competitor Theories Distinguished:** GRW ($`\lambda = 10^{-16} s^{-1}`$), Adler CSL ($`\lambda \sim 10^{-8} s^{-1}`$, already excluded by X-ray/cantilever bounds), and Diósi-Penrose gravitational collapse vs unitary QM and unitary QCA ($`\lambda = 0`$).
-- **Facility Cost and Timeline:** Ground levitated-nanosphere interferometers (Vienna, UCL, ETH, `$1M` to `$5M`, `2026` to `2031`) and MAQRO / space interferometry ($`2030\,\mathrm{s}`$, `$0` marginal theory cost).
+- **Facility Cost and Timeline:** Ground levitated-nanosphere interferometers (Vienna, UCL, ETH, `$1M` to `$5M`, `2026` to `2031`) and MAQRO / space interferometry ($`2030s`$, `$0` marginal theory cost).
 - **Repo Anchor:** `test/verify/collapse-bounds-3d-sphaleron.ts`, `test/verify/measurement-collapse-sphaleron.ts`, `code/proof/Vibe/Rule.lean`, `code/proof/Vibe/BornMeasureUniqueness3434.lean`
 
 ### EXP-22: Underground X-Ray Spontaneous Radiation and Macroscopic Force-Noise Floors
