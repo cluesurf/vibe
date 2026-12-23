@@ -425,6 +425,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/twoslice-d4-transfer-positivity-lab.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/causal-set-covariant-1loop-renormalization-lab.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/yang-mills-3d-crossover-mass-gap-lab.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-d4-gauge-measure-cohomology-lab.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/four-d-causal-triangulation-phase-diagram-lab.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

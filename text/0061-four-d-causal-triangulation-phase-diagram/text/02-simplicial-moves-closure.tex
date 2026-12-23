@@ -1,0 +1,214 @@
+\section{Simplicial Dynamics}
+\label{sec:simplicial-dynamics}
+
+Reliable Monte Carlo sampling of four-dimensional dynamical geometry rests first on exact combinatorial control of the state space. Subtle duplicate-simplex collisions, non-manifold identifications, or miscounted proposal multiplicities silently bias the sampled ensemble and mimic phase transitions. Establishing exact closure relations, Euclidean volume thresholds, certified spatial seeds, and verified detailed balance removes those artifacts before any phase scan begins.
+
+\subsection{Closure Identities}
+\label{subsec:closure-identities}
+
+Consider a closed, strictly simplicial, foliated four-dimensional triangulation $\mathcal{T}$ of periodic topology $S^3 \times S^1$ with $T \ge 3$ integer time slices (requiring $T \ge 3$ prevents self-adjacent simplices wrapping around $S^1$). Each vertex carries a discrete time label $t \in \mathbb{Z}/T\mathbb{Z}$, and every $4$-simplex spans a single slab $[t, t+1]$ in one of four causal orientations: $(4,1)$ or $(1,4)$ (combined count $N_{41}$), and $(3,2)$ or $(2,3)$ (combined count $N_{32}$), with total four-volume $N_4 = N_{41} + N_{32}$. Classifying every subsimplex as spacelike ($\mathrm{SL}$) if all vertices lie on one time slice and timelike ($\mathrm{TL}$) otherwise defines the nine-component count vector
+\begin{equation}
+\label{eq:cdt-count-vector}
+c \;=\; \bigl(N_0,\, N_1^{\mathrm{SL}},\, N_1^{\mathrm{TL}},\, N_2^{\mathrm{SL}},\, N_2^{\mathrm{TL}},\, N_3^{\mathrm{SL}},\, N_3^{\mathrm{TL}},\, N_{41},\, N_{32}\bigr).
+\end{equation}
+Because every spatial slice is a closed $3$-manifold of topology $S^3$ ($\chi_3 = 0$) and every $3$-face is shared by exactly two $4$-simplices, the nine counts obey six exact linear closure identities (combining the four-dimensional Dehn--Sommerville relations with foliation incidence):
+\begin{align}
+\label{eq:cdt-closure-3}
+2 N_3^{\mathrm{SL}} &\;=\; N_{41},
+& 2 N_3^{\mathrm{TL}} &\;=\; 4 N_{41} + 5 N_{32}, \\
+\label{eq:cdt-closure-2}
+N_2^{\mathrm{SL}} &\;=\; N_{41},
+& N_2^{\mathrm{TL}} &\;=\; 2 N_0 + N_{41} + 2 N_{32}, \\
+\label{eq:cdt-closure-1}
+2 N_1^{\mathrm{SL}} &\;=\; 2 N_0 + N_{41},
+& 2 N_1^{\mathrm{TL}} &\;=\; 4 N_0 + N_{32}.
+\end{align}
+Equations~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1} leave exactly three independent combinatorial variables $(N_0, N_{41}, N_{32})$. Consequently, the nine-count Euclidean Regge gravitational action~\cite{regge1961,ambjorn2001},
+\begin{equation}
+\label{eq:cdt-regge-action}
+\begin{aligned}
+S_E(c) \;=\; -\Bigl[&a_{\mathrm{SL}}\bigl(2\pi N_2^{\mathrm{SL}} - d_{41}^{\mathrm{SL}} N_{41} - d_{32}^{\mathrm{SL}} N_{32}\bigr) \\
+&+ a_{\mathrm{TL}}\bigl(2\pi N_2^{\mathrm{TL}} - d_{41}^{\mathrm{TL}} N_{41} - d_{32}^{\mathrm{TL}} N_{32}\bigr) - \Lambda\bigl(v_{41} N_{41} + v_{32} N_{32}\bigr)\Bigr],
+\end{aligned}
+\end{equation}
+with hinge areas $a_{\mathrm{SL}}, a_{\mathrm{TL}}$, per-simplex dihedral-angle sums $d_{41}^{\mathrm{SL}}, d_{32}^{\mathrm{SL}}, d_{41}^{\mathrm{TL}}, d_{32}^{\mathrm{TL}}$, cosmological parameter $\Lambda$, and simplex four-volumes $v_{41}, v_{32}$, collapses identically onto the three-coupling CDT action
+\begin{equation}
+\label{eq:cdt-three-coupling}
+S_{\mathrm{CDT}}(c) \;=\; -(\kappa_0 + 6\Delta)\, N_0 + \kappa_4 (N_{41} + N_{32}) + \Delta\, N_{41},
+\end{equation}
+where $\kappa_0$ is the bare inverse Newton coupling, $\kappa_4$ tunes the cosmological constant toward $\kappa_4^c(\kappa_0, \Delta)$, and $\Delta$ controls the timelike-to-spacelike edge asymmetry.
+
+\subsection{Volume Threshold}
+\label{subsec:volume-threshold}
+
+Assigning unit squared length $a_s^2 = 1$ to spacelike edges and Wick-rotated Euclidean squared length $a_t^2 = \alpha > 0$ to timelike edges determines the squared four-volume of a $(4,1)$ or $(3,2)$ simplex from its $6 \times 6$ bordered Cayley--Menger distance-squared matrix $M_{41}(\alpha)$ or $M_{32}(\alpha)$ (border row and column $(0, 1, 1, 1, 1, 1)$, interior entries equal to squared vertex-pair lengths):
+\begin{equation}
+\label{eq:cdt-cayley-menger}
+V_{41}^2(\alpha) \;=\; -\frac{\det M_{41}(\alpha)}{2^4 (4!)^2} \;=\; -\frac{\det M_{41}(\alpha)}{9216},
+\qquad
+V_{32}^2(\alpha) \;=\; -\frac{\det M_{32}(\alpha)}{9216}.
+\end{equation}
+Requiring strictly positive Euclidean four-volumes for both simplex species fixes a sharp algebraic lower bound on $\alpha$. Explicitly, $M_{41}(\alpha)$ encodes a unit spatial tetrahedron joined to one apex vertex at squared distance $\alpha$, while $M_{32}(\alpha)$ joins a unit spatial triangle on slice $t$ to a unit spatial edge on slice $t+1$ via six timelike edges of squared length $\alpha$.
+
+\begin{theorem}[Simplicial Closure and Volume Threshold]
+\label{thm:cdt-closure-volume}
+Let $c$ be any nine-component simplicial count vector as in Eq.~\eqref{eq:cdt-count-vector}.
+\begin{enumerate}
+  \item If $c$ satisfies all six closure identities~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1}, then its four-dimensional Euler characteristic vanishes identically,
+  \begin{equation}
+  \label{eq:cdt-euler-zero}
+  \chi_4(c) \;=\; N_0 - (N_1^{\mathrm{SL}} + N_1^{\mathrm{TL}}) + (N_2^{\mathrm{SL}} + N_2^{\mathrm{TL}}) - (N_3^{\mathrm{SL}} + N_3^{\mathrm{TL}}) + (N_{41} + N_{32}) \;=\; 0,
+  \end{equation}
+  whereas the five-simplex boundary $\partial\Delta^5 \cong S^4$ with counts $(6, 15, 0, 20, 0, 15, 0, 6, 0)$ satisfies $\chi_4(\partial\Delta^5) = 2$.
+  \item On every closed foliated count vector satisfying Eqs.~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1}, the Regge action~\eqref{eq:cdt-regge-action} equals the three-coupling action~\eqref{eq:cdt-three-coupling} identically with closed-form induced couplings
+  \begin{align}
+  \label{eq:cdt-induced-couplings}
+  \kappa_4 &\;=\; a_{\mathrm{SL}} d_{32}^{\mathrm{SL}} - a_{\mathrm{TL}}(4\pi - d_{32}^{\mathrm{TL}}) + \Lambda v_{32}, \\
+  \Delta &\;=\; -a_{\mathrm{SL}}(2\pi - d_{41}^{\mathrm{SL}} + d_{32}^{\mathrm{SL}}) + a_{\mathrm{TL}}(2\pi + d_{41}^{\mathrm{TL}} - d_{32}^{\mathrm{TL}}) + \Lambda (v_{41} - v_{32}), \\
+  \kappa_0 &\;=\; 4\pi a_{\mathrm{TL}} - 6\Delta.
+  \end{align}
+  \item For every real $\alpha$, $\det M_{41}(\alpha) = -(8\alpha - 3)$ and $\det M_{32}(\alpha) = -(12\alpha - 7)$, giving
+  \begin{equation}
+  \label{eq:cdt-volumes-exact}
+  V_{41}^2(\alpha) \;=\; \frac{8\alpha - 3}{9216},
+  \qquad
+  V_{32}^2(\alpha) \;=\; \frac{12\alpha - 7}{9216},
+  \end{equation}
+  so both Euclidean four-volumes are strictly positive if and only if $\alpha > 7/12$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) substitutes Eqs.~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1} linearly into Eq.~\eqref{eq:cdt-euler-zero}, canceling every variable, while $\partial\Delta^5$ gives $6 - 15 + 20 - 15 + 6 = 2$. Part~(2) substitutes Eq.~\eqref{eq:cdt-closure-2} into Eq.~\eqref{eq:cdt-regge-action} and collects coefficients of $N_0$, $N_{41}$, and $N_{32}$. For Part~(3), unimodular row and column eliminations conjugate $M_{41}(\alpha)$ and $M_{32}(\alpha)$ to block upper-triangular matrices with lower-right block $-I_3$ ($\det = -1$) and upper-left $3 \times 3$ blocks having determinants $8\alpha - 3$ and $12\alpha - 7$, giving Eq.~\eqref{eq:cdt-volumes-exact} and joint positivity $\alpha > \max(3/8, 7/12) = 7/12$. Every step is formally proved in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+At $\alpha = 1$ (equilateral simplices), both species share $V_{41}^2(1) = V_{32}^2(1) = 5/9216$, whereas below $\alpha = 7/12$ the $(3,2)$ simplices violate the generalized triangle inequality while $(4,1)$ simplices stay positive down to $\alpha = 3/8$.
+
+\subsection{Local Moves}
+\label{subsec:local-moves}
+
+We initialize periodic $S^3 \times S^1$ triangulations from two certified spatial $S^3$ complexes lifted across $T$ slabs via the vertex-ordered staircase prism triangulation. Each spatial tetrahedron $(a < b < c < d)$ between slices $t$ and $t+1$ decomposes into four causal $4$-simplices,
+\begin{equation}
+\label{eq:cdt-staircase-prism}
+(a_0, b_0, c_0, d_0, d_1),
+\quad
+(a_0, b_0, c_0, c_1, d_1),
+\quad
+(a_0, b_0, b_1, c_1, d_1),
+\quad
+(a_0, a_1, b_1, c_1, d_1),
+\end{equation}
+yielding one $(4,1)$, one $(3,2)$, one $(2,3)$, and one $(1,4)$ simplex per spatial tetrahedron with automatic shared-face matching across all adjacent prisms.
+
+Our primary spatial seed is the triangulated 24-cell boundary. Its $24$ integer vertices are the minimal $D_4$ lattice vectors $\pm e_i \pm e_j$ ($i < j$, squared norm $2$)~\cite{conway1999}, and its $24$ facets are regular octahedra ($v \cdot d = 2$ for the $24$ dual normals $\pm 2 e_k$ and $(\pm 1)^4$). Subdividing each octahedron into four tetrahedra around its unique canonical lowest-index opposite vertex pair ($u \cdot v = 0$) inserts $24$ collision-free interior diagonals and yields $(V, E, F, T_{\mathrm{sp}}) = (24, 120, 192, 96)$. As a minimal lower-coordination control, we pair it against the simplicial 16-cell cross-polytope boundary $(8, 24, 32, 16)$.
+
+\needspace{5\baselineskip}
+\begin{proposition}[Causal Prism Lifting of Certified $S^3$ Seeds]
+\label{prop:cdt-prism-seeds}
+Let $s = (V, E, F, T_{\mathrm{sp}})$ be a spatial face-count tuple, and define its $T$-slab staircase prism lift $\mathcal{L}(s, T)$ by
+\begin{equation}
+\label{eq:cdt-prism-lift}
+\begin{aligned}
+N_0 &= V T, & N_1^{\mathrm{SL}} &= E T, & N_1^{\mathrm{TL}} &= (V + E) T, \\
+N_2^{\mathrm{SL}} &= F T, & N_2^{\mathrm{TL}} &= 2(E + F) T, & N_3^{\mathrm{SL}} &= T_{\mathrm{sp}} T, \\
+N_3^{\mathrm{TL}} &= 3(F + T_{\mathrm{sp}}) T, & N_{41} &= 2 T_{\mathrm{sp}} T, & N_{32} &= 2 T_{\mathrm{sp}} T.
+\end{aligned}
+\end{equation}
+\begin{enumerate}
+  \item Every closed $S^3$ spatial triangulation satisfying $F = 2 T_{\mathrm{sp}}$ and $E = V + T_{\mathrm{sp}}$ has $\chi_3(s) = 0$ (contrasted with the tetrahedron boundary $S^2$ tuple $(4, 6, 4, 0)$, which has $\chi_3 = 2$), and $\mathcal{L}(s, T)$ satisfies all six closure relations~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1} and $\chi_4 = 0$ for every real $T$. Lifting $(4, 6, 4, 0)$ fails four-dimensional closure for every $T \neq 0$.
+  \item Both the 24-cell $(24, 120, 192, 96)$ and 16-cell $(8, 24, 32, 16)$ satisfy closed-$S^3$ closure, lifting to $(N_0, N_{41}, N_{32}) = (24T, 192T, 192T)$ and $(8T, 32T, 32T)$, respectively.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Substituting $F = 2 T_{\mathrm{sp}}$ and $E = V + T_{\mathrm{sp}}$ into $\chi_3$ and Eq.~\eqref{eq:cdt-prism-lift} verifies $\chi_3 = 0$, Eqs.~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1}, and $\chi_4 = 0$. On $(4, 6, 4, 0)$, $N_2^{\mathrm{SL}} = N_{41}$ forces $4T = 0$, failing for $T \neq 0$. Direct arithmetic checks both seeds in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Direct graph audits in the compiled engine verify further that every vertex link in both the 24-cell and 16-cell spatial complexes is a single connected $2$-sphere ($\chi = 2$), certifying genuine combinatorial manifoldness.
+
+To explore the foliated ensemble locally, we implement all five standard four-dimensional CDT Pachner move pairs~\cite{ambjorn2001,ambjorn2005recon}, summarized in Table~\ref{tab:moves}. Moves $(2,8)/(8,2)$ insert or delete a spatial vertex inside a paired $(4,1)$--$(1,4)$ bipyramid, moves $(4,6)/(6,4)$ perform a spatial $(2,3)/(3,2)$ bistellar flip across the shared top and bottom cones, moves $(2,4)/(4,2)$ replace two slab-interior simplices across a shared timelike $3$-face (covering $(4,1)+(3,2)$, $(1,4)+(2,3)$, and $(3,2)+(2,3)$) by four simplices around a new timelike edge, $(3,3)$ flips three simplices around a degree-$3$ timelike triangle onto its dual triangle, and $(4,4)$ flips an eight-simplex octahedral cluster around a degree-$8$ spatial edge onto either alternative octahedral diagonal. Every move enforces strict simpliciality (forbidding duplicate edges, triangles, or $3$-faces), causal foliation (forbidding $(5,0)$ or $(0,5)$ simplices), and a spatial slice floor $N_3(t) \ge 5$.
+
+\begin{table}[tb]
+\centering
+\caption{Exact simplex-count shifts, topological excess shift $\Delta(N_{41} - 6 N_0)$, asymmetric Metropolis--Hastings forward proposal ratios $q_{\mathrm{rev}} / q_{\mathrm{fwd}}$, and selection weights $p_{\mathrm{sel}}$ across all five four-dimensional local CDT Pachner move pairs~\cite{pollard2026repo}.}
+\label{tab:moves}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Move Pair & $\Delta(N_0, N_{41}, N_{32})$ & $\Delta(N_1^{\mathrm{SL}}, N_1^{\mathrm{TL}})$ & $\Delta(N_2^{\mathrm{SL}}, N_2^{\mathrm{TL}})$ & $\Delta(N_3^{\mathrm{SL}}, N_3^{\mathrm{TL}})$ & $\Delta(N_{41}\!-\!6N_0)$ & Proposal Ratio (fwd) & $p_{\mathrm{sel}}$ \\
+\midrule
+$(2,8)/(8,2)$ & $\pm(1, 6, 0)$ & $\pm(4, 2)$ & $\pm(6, 8)$ & $\pm(3, 12)$ & $0$ & $N_3^{\mathrm{SL}} / (N_0 + 1)$ & $0.025 / 0.025$ \\
+$(4,6)/(6,4)$ & $\pm(0, 2, 0)$ & $\pm(1, 0)$ & $\pm(2, 2)$ & $\pm(1, 4)$ & $\pm 2$ & $N_3^{\mathrm{SL}} / (N_3^{\mathrm{SL}} + 1)$ & $0.380 / 0.380$ \\
+$(2,4)/(4,2)$ & $\pm(0, 0, 2)$ & $\pm(0, 1)$ & $\pm(0, 4)$ & $\pm(0, 5)$ & $0$ & $N_4 / (N_4 + 2)$ & $0.070 / 0.070$ \\
+$(3,3)$ self & $(0, 0, 0)$ & $(0, 0)$ & $(0, 0)$ & $(0, 0)$ & $0$ & $1$ & $0.030$ \\
+$(4,4)$ self & $(0, 0, 0)$ & $(0, 0)$ & $(0, 0)$ & $(0, 0)$ & $0$ & $1$ & $0.020$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:moves} exposes a structural bottleneck that shapes Monte Carlo equilibration in Section~\ref{sec:phase-diagram}: four of the five move pairs leave $N_{41} - 6 N_0$ strictly invariant, while $(4,6)/(6,4)$ shifts it exclusively by $\pm 2$. Because $(4,6)/(6,4)$ also has the lowest geometric eligibility acceptance ($\approx 0.49\%$ in Phase~$C$) and cheap $O(1)$ neighbor rejection, assigning $p_{\mathrm{sel}} = 0.38$ to each direction accelerates vertex-density relaxation without altering the stationary Boltzmann measure.
+
+\subsection{Detailed Balance}
+\label{subsec:detailed-balance}
+
+Because forward and reverse moves sample uniformly from state-dependent candidate pools (for example $N_3^{\mathrm{SL}}$ spatial tetrahedra in $(2,8)$ versus $N_0 + 1$ vertices in $(8,2)$, or $4 N_3^{\mathrm{SL}}$ oriented faces in $(4,6)$ versus $6(N_3^{\mathrm{SL}} + 1)$ oriented spatial edges in $(6,4)$ with exact $2$-to-$3$ multiplicity ratio $N_3^{\mathrm{SL}} / (N_3^{\mathrm{SL}} + 1)$), the proposal kernel $q_{ij}$ is asymmetric. Detailed balance with respect to positive weights $w_i = \exp(-S(i))$ therefore uses the Metropolis--Hastings acceptance rule~\cite{metropolis1953,hastings1970}
+\begin{equation}
+\label{eq:cdt-mh-acceptance}
+A_{ij} \;=\; \min\!\left(1,\, \frac{w_j\, q_{ji}}{w_i\, q_{ij}}\right),
+\qquad
+P_{ij} \;=\;
+\begin{cases}
+q_{ij} A_{ij} & (i \neq j), \\
+1 - \sum_{k \neq i} q_{ik} A_{ik} & (i = j).
+\end{cases}
+\end{equation}
+
+\needspace{3\baselineskip}
+\begin{theorem}[Local Move Closure and Asymmetric Detailed Balance]
+\label{thm:cdt-moves-balance}
+Write $\Delta_m$ for the nine-component shift vector in Table~\ref{tab:moves} of each move $m \in \{(2,8), (4,6), (2,4), (3,3), (4,4)\}$.
+\begin{enumerate}
+  \item For every closed count vector $c$ satisfying Eqs.~\eqref{eq:cdt-closure-3}--\eqref{eq:cdt-closure-1}, every move $m$, and every real multiple $s$ (including $s = \pm 1$), $c + s\,\Delta_m$ satisfies all six closure identities and $\chi_4(c + s\,\Delta_m) = 0$.
+  \item The invariant $N_{41} - 6 N_0$ is preserved by $(2,8)$, $(2,4)$, $(3,3)$, and $(4,4)$, whereas $(4,6)$ shifts it by $+2s$. Integer combinations of $\Delta_{(2,8)}$, $\Delta_{(4,6)}$, and $\Delta_{(2,4)}$ generate every even-parity closed count triple $(N_0, 2a, 2b)$ uniquely via $N_0 \Delta_{(2,8)} + (a - 3 N_0)\Delta_{(4,6)} + b \Delta_{(2,4)}$.
+  \item For every finite state space of size $n$, positive weights $w_i > 0$, and row-stochastic proposal $q_{ij} \ge 0$ with symmetric support ($q_{ij} = 0 \iff q_{ji} = 0$), the chain~\eqref{eq:cdt-mh-acceptance} is entrywise non-negative, row-stochastic ($\sum_j P_{ij} = 1$), satisfies the flux identity $w_i P_{ij} = \min(w_i q_{ij}, w_j q_{ji})$ ($i \neq j$), obeys exact detailed balance $w_i P_{ij} = w_j P_{ji}$, and leaves $w$ stationary ($\sum_i w_i P_{ij} = w_j$). On the asymmetric two-state witness $w = (1, 3)$ and $q = ((1/2, 1/2), (1/3, 2/3))$, $A_{01} = 1$, $A_{10} = 1/2$, $P_{01} = 1/2$, and $P_{10} = 1/6$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1) and~(2) follow by direct linear verification on the shift vectors of Table~\ref{tab:moves}. For Part~(3), $0 \le A_{ij} \le 1$ yields $P_{ij} \ge 0$ off the diagonal and $\sum_{k \neq i} q_{ik} A_{ik} \le \sum_k q_{ik} = 1$ on the diagonal, with unit row sums by definition. For $i \neq j$, if $q_{ij} = 0$ then symmetric support gives $q_{ji} = 0$ and both sides of the flux identity vanish. If $q_{ij} > 0$, multiplying $A_{ij}$ by $w_i q_{ij} > 0$ yields $\min(w_i q_{ij}, w_j q_{ji})$, which is symmetric in $(i, j)$ and implies $w_i P_{ij} = w_j P_{ji}$ and $\sum_i w_i P_{ij} = w_j \sum_i P_{ji} = w_j$. Direct arithmetic checks the two-state witness. All parts are formally proved in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Before production scans, three live fail-closed diagnostics verify the compiled Rust engine directly against Theorem~\ref{thm:cdt-moves-balance}: exact canonical snapshot restoration (full sorted simplex set, dual graph, all nine face counts, and integer $\sum_t c_t^2$) across all $5/5$ move pairs, a $250{,}000$-move mixed chain activating all eight directed moves with zero incremental drift, and exact small-system Boltzmann partition-sum cross-checks ($400{,}000$ steps per channel, $20$ blocks) running the unmodified engine on star graphs of $M_{\mathrm{exc}}$ single-step excited states around the $T = 3$ 16-cell seed ($Z = e^{-S_0} + M_{\mathrm{exc}} e^{-S_1}$). Table~\ref{tab:seeds-boltzmann} confirms exact manifold closure and agreement within $0.67\sigma$ across all three channels.
+
+\begin{table}[tb]
+\centering
+\caption{Live manifold audits of the $T = 10$ spatial prism seeds and the $250{,}000$-move mixed chain (top), paired with exact small-system Boltzmann detailed-balance cross-checks ($400{,}000$ steps per channel, $20$ blocks, unmodified engine) on $T = 3$ 16-cell star graphs (bottom)~\cite{pollard2026repo}.}
+\label{tab:seeds-boltzmann}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrrrrrrrc@{}}
+\toprule
+Manifold Audit & $T$ & $N_0$ & $N_1^{\mathrm{SL}}$ & $N_1^{\mathrm{TL}}$ & $N_2^{\mathrm{SL}}$ & $N_2^{\mathrm{TL}}$ & $N_{41}$ & $N_{32}$ & $\chi_4$ & Status \\
+\midrule
+24-cell prism seed & $10$ & $240$ & $1{,}200$ & $1{,}440$ & $1{,}920$ & $6{,}240$ & $1{,}920$ & $1{,}920$ & $0$ & pass ($0$ drift) \\
+16-cell prism seed & $10$ & $80$ & $240$ & $320$ & $320$ & $1{,}120$ & $320$ & $320$ & $0$ & pass ($0$ drift) \\
+Mixed chain ($250\text{k}$) & $6$ & $160$ & $798$ & $1{,}067$ & $1{,}276$ & $4{,}584$ & $1{,}276$ & $1{,}494$ & $0$ & pass ($0$ drift) \\
+\bottomrule
+\end{tabular}
+
+\vspace{3.5pt}
+\begin{tabular}{@{}llrrrrrc@{}}
+\toprule
+Boltzmann Channel & Observable & $M_{\mathrm{exc}}$ & Exact Mean & MC Mean & MC SE & $|z|$ & Status \\
+\midrule
+$(2,8)/(8,2)$ & $N_0$ & $48$ & $24.09719$ & $24.09877$ & $0.00428$ & $0.37$ & pass \\
+$(4,6)/(6,4)$ & $N_{41}$ & $48$ & $97.23134$ & $97.22493$ & $0.01907$ & $0.34$ & pass \\
+$(2,4)/(4,2)$ & $N_{32}$ & $144$ & $97.27744$ & $97.25265$ & $0.03680$ & $0.67$ & pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To regulate the four-volume near $N_{41}^{\mathrm{target}}$ without violating detailed balance during measurement, every run adds a quadratic potential $\varepsilon_{\mathrm{vol}}(N_{41} - N_{41}^{\mathrm{target}})^2$ to Eq.~\eqref{eq:cdt-three-coupling}. During thermalization, a temporary well $\varepsilon_{\mathrm{vol}}^{\mathrm{tune}} = 0.25 / N_{41}^{\mathrm{target}}$ pairs with damped Newton updates on $\kappa_4$ to locate $\kappa_4^c(\kappa_0, \Delta)$. Thereafter $\kappa_4$ is strictly frozen and the measurement well $\varepsilon_{\mathrm{vol}} = 0.05 / N_{41}^{\mathrm{target}}$ is restored for post-freeze equilibration and all measurement sweeps, guaranteeing exact time-homogeneous detailed balance throughout data collection.

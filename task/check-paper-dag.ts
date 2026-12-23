@@ -5,7 +5,7 @@
 // Standalone (Node built-ins only), strictly deterministic, zero working-directory dependence
 // (resolves repository root via import.meta.url), fast (< 2 s), fail-closed on structural errors.
 //
-// Parses LaTeX manuscripts (`text/0018-*` through `text/0059-*`, excluding overview monograph `0043`) in exact `\input{...}`
+// Parses LaTeX manuscripts (`text/0018-*` through `text/0061-*`, excluding overview monograph `0043`) in exact `\input{...}`
 // document order and audits:
 //   (a) Strict acyclicity of the theorem, lemma, proposition, corollary, definition, and equation
 //       reference graph (0 circular reference cycles via Tarjan SCC).
@@ -239,6 +239,16 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
   {
     id: '0059',
     dir: 'text/0059-yang-mills-3d-crossover-mass-gap',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0060',
+    dir: 'text/0060-chiral-d4-gauge-measure-cohomology',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0061',
+    dir: 'text/0061-four-d-causal-triangulation-phase-diagram',
     mainTex: 'paper.tex',
   },
 ]

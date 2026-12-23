@@ -552,6 +552,8 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.TwoSliceD4TransferPositivityAndRefutoFlagships',
   'Vibe.CausalSetCovariantOneLoopRenormalization',
   'Vibe.YangMills3DCrossoverMassGap',
+  'Vibe.ChiralD4GaugeMeasureCohomology',
+  'Vibe.FourDCausalTriangulationPhaseDiagram',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

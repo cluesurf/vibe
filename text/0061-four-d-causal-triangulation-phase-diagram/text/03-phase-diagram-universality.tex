@@ -1,0 +1,275 @@
+\section{Phase Diagram}
+\label{sec:phase-diagram}
+
+With manifold integrity and frozen-$\kappa_4$ detailed balance verified, we map the phase structure of four-dimensional 24-cell CDT across the $(\kappa_0, \Delta)$ coupling plane. Two physical questions guide this scan: whether strictly simplicial 24-cell triangulations resolve all four canonical phases ($A$, $B$, $C$, and $C_b$) without topological anomalies, and how strongly the choice of spatial polytope seed and higher-curvature perturbations influence the extended Phase~$C$ geometry.
+
+\subsection{Order Parameters}
+\label{subsec:order-parameters}
+
+Every configuration is weighted by the three-coupling CDT action~\eqref{eq:cdt-three-coupling} augmented by the volume-fixing potential and an optional unweighted equilateral-reference hinge-variance proxy with coupling $\lambda_{R^2}$:
+\begin{equation}
+\label{eq:cdt-full-action}
+S(\mathcal{T}) \;=\; -(\kappa_0 + 6\Delta) N_0 + \kappa_4 (N_{41} + N_{32}) + \Delta N_{41} + \varepsilon_{\mathrm{vol}}(N_{41} - N_{41}^{\mathrm{target}})^2 + \lambda_{R^2} \sum_{t \in \Delta_2} (c_t - c_0)^2,
+\end{equation}
+where $c_t$ is the $4$-simplex degree of triangle $t$ and $c_0 = 2\pi / \arccosOp(1/4) \approx 4.766792$ is the flat equilateral four-simplex hinge coordination (distinct from dual-volume-weighted Regge curvature-squared $\sum_t (c_t - c_0)^2 / c_t$). Because $\sum_t c_t = 10 N_4$, expanding $(c_t - c_0)^2$ tracks $\sum_t c_t^2$ as an exact integer sum with zero floating-point drift.
+
+Each measurement sweep records four standard dimensionless order parameters~\cite{ambjorn2012second,ambjorn2015cb} together with the peak single-slice volume fraction:
+\begin{align}
+\label{eq:cdt-order-params}
+O_1 &= \frac{N_0}{N_4},
+& O_2 &= \frac{N_{32}}{N_{41}},
+& O_3 &= \frac{1}{N_4^2} \sum_{t=0}^{T-1} \bigl(N_3(t+1) - N_3(t)\bigr)^2, \\
+\label{eq:cdt-order-params-2}
+O_4 &= \frac{\max_v \deg_4(v)}{N_4},
+& f_{\max} &= \frac{\max_t N_3(t)}{N_3^{\mathrm{SL}}}.
+\end{align}
+Here $O_1$ measures vertex density (peaking in the branched-polymer Phase~$A$), $O_2$ tracks the causal $(3,2)/(2,3)$ gluing simplices binding adjacent slices (order unity in Phase~$C$, suppressed in Phases~$A$ and~$B$), $O_3$ measures squared temporal volume gradients, and $O_4$ detects macroscopic singular-vertex condensation in Phases~$B$ and~$C_b$. All grid, hysteresis, stability, and finite-size-scaling standard errors use autocorrelation-corrected blocked jackknife estimators with automatic window truncation ($t \ge 6\tau_{\mathrm{int}}$), while dynamical spectral-dimension curves use leave-one-out jackknife across $K$ thinned configurations spaced $24$ sweeps apart in Phase~$C$ and $15$ sweeps apart in Phases~$A$, $B$, and~$C_b$.
+
+For reproducible phase assignment on strictly simplicial $S^3 \times S^1$ manifolds of extent $T$, fixed thresholds classify each thermalized point cleanly. Phase~$B$ requires single-slice collapse with macroscopic hub condensation ($f_{\max} > \max(0.55, 3.5/T)$, $O_4 > 0.22$, and $O_2 < 0.50$). Phase~$A$ requires high vertex density with decoupled slices ($O_1 > 0.130$ and $O_2 < 0.38$). Phase~$C_b$ flags extended slab content carrying singular-vertex condensation or pronounced droplet localization ($O_4 > 0.095$, or $f_{\max} > \max(0.25, 2.2/T)$ with $O_2 \ge 0.45$, or $O_3 > 0.003$ with $O_2 \ge 0.50$). Here the $f_{\max}$ and $O_3$ clauses serve as empirical moderate-volume thick-stalk heuristics, whereas asymptotic $C$ versus $C_b$ separation rests strictly on singular-vertex condensation $O_4$ (verified at $(2.2, -0.32)$ with $O_4 = 0.178$). All remaining extended, homogeneous geometries are assigned to Phase~$C$.
+
+\subsection{Phase Map}
+\label{subsec:phase-map}
+
+We sweep an $8 \times 7$ grid of $56$ coupling points spanning $\kappa_0 \in \{0.5, 1.0, 1.5, 2.2, 3.0, 3.8, 4.7, 5.8\}$ and $\Delta \in \{-0.50, -0.32, -0.18, 0.05, 0.15, 0.35, 0.65\}$ at $T = 12$ and $N_{41}^{\mathrm{target}} = 3{,}600$ ($1{,}200$ tuning, $300$ post-freeze, and $400$ measurement sweeps at $14{,}000$ moves per sweep). Inside the low-$\kappa_0$, negative-to-small-$\Delta$ bifurcation wedge, runs start from a pre-nucleated droplet prepared from the 24-cell seed to test whether droplet condensation persists. Every grid point ($56/56$) passes the post-run from-scratch manifold audit with $\chi_4 = 0$ and zero incremental drift.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+% Panel (a): 56-point phase diagram map
+\begin{axis}[
+    name=axA,
+    width=0.415\textwidth,
+    height=3.30cm,
+    xlabel={Inverse gravitational coupling $\kappa_0$},
+    ylabel={Asymmetry $\Delta$},
+    title={(a) 56-point 24-cell $(\kappa_0, \Delta)$ phase map},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.1, xmax=6.2,
+    ymin=-0.62, ymax=0.77,
+    xtick={0.5, 1.5, 2.2, 3.0, 3.8, 4.7, 5.8},
+    ytick={-0.50, -0.25, 0.00, 0.25, 0.50},
+    scaled y ticks=false,
+    y tick label style={/pgf/number format/fixed, /pgf/number format/precision=2},
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,1.0)}, anchor=south, yshift=16pt, legend columns=4, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=1.6pt, column sep=3pt},
+]
+\addplot[twZinc, dashed, semithick, forget plot] coordinates {(5.25,-0.41) (5.25,0.75)};
+\addplot[twZinc, dashed, semithick, forget plot] coordinates {(0.2,-0.25) (2.6,-0.25) (2.8,-0.41) (6.1,-0.41)};
+\addplot[only marks, twBlue, mark=*, mark size=1.6pt] coordinates {
+    (0.5,-0.50) (0.5,-0.18) (0.5,0.05) (0.5,0.15) (0.5,0.35) (0.5,0.65)
+    (1.0,-0.18) (1.0,0.05) (1.0,0.15) (1.0,0.35) (1.0,0.65)
+    (1.5,-0.32) (1.5,-0.18) (1.5,0.05) (1.5,0.15) (1.5,0.35) (1.5,0.65)
+    (2.2,-0.18) (2.2,0.05) (2.2,0.15) (2.2,0.35) (2.2,0.65)
+    (3.0,-0.32) (3.0,-0.18) (3.0,0.05) (3.0,0.15) (3.0,0.35) (3.0,0.65)
+    (3.8,-0.32) (3.8,-0.18) (3.8,0.05) (3.8,0.15) (3.8,0.35) (3.8,0.65)
+    (4.7,-0.32) (4.7,-0.18) (4.7,0.05) (4.7,0.15) (4.7,0.35) (4.7,0.65)
+};
+\addlegendentry{$C$ ($40$)}
+\addplot[only marks, twPink, mark=triangle*, mark size=2.0pt] coordinates {
+    (0.5,-0.32) (1.0,-0.50) (1.0,-0.32) (1.5,-0.50) (2.2,-0.50)
+    (3.0,-0.50) (3.8,-0.50) (4.7,-0.50) (5.8,-0.50)
+};
+\addlegendentry{$B$ ($9$)}
+\addplot[only marks, twViolet, mark=diamond*, mark size=2.2pt] coordinates {
+    (2.2,-0.32)
+};
+\addlegendentry{$C_b$ ($1$)}
+\addplot[only marks, twEmerald, mark=square*, mark size=1.6pt] coordinates {
+    (5.8,-0.32) (5.8,-0.18) (5.8,0.05) (5.8,0.15) (5.8,0.35) (5.8,0.65)
+};
+\addlegendentry{$A$ ($6$)}
+\draw[twZincInk, thin] (axis cs:0.5,-0.50) circle[radius=3.4pt];
+\end{axis}
+
+% Panel (b): Fixed Delta = 0.65 cross-section (C -> A)
+\begin{axis}[
+    name=axB,
+    at={(axA.east)},
+    anchor=west,
+    xshift=1.95cm,
+    width=0.415\textwidth,
+    height=3.30cm,
+    xlabel={Inverse gravitational coupling $\kappa_0$},
+    ylabel={Order parameter},
+    title={(b) Cross-section $\Delta = 0.65$ ($C \to A$)},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.3, xmax=6.0,
+    ymin=0.0, ymax=0.22,
+    ytick={0.00, 0.05, 0.10, 0.15, 0.20},
+    scaled y ticks=false,
+    y tick label style={/pgf/number format/fixed, /pgf/number format/precision=2},
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,1.0)}, anchor=south, yshift=16pt, legend columns=3, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=1.6pt, column sep=4pt},
+]
+\addplot[twViolet, thick, mark=*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.5,0.0464) +- (0,0.0001) (1.0,0.0491) +- (0,0.0002) (1.5,0.0522) +- (0,0.0001)
+    (2.2,0.0572) +- (0,0.0001) (3.0,0.0652) +- (0,0.0002) (3.8,0.0798) +- (0,0.0006)
+    (4.7,0.1102) +- (0,0.0048) (5.8,0.1471) +- (0,0.0042)
+};
+\addlegendentry{$O_1$}
+\addplot[twBlue, thick, mark=square*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.5,0.1890) +- (0,0.0003) (1.0,0.1773) +- (0,0.0012) (1.5,0.1678) +- (0,0.0005)
+    (2.2,0.1479) +- (0,0.0003) (3.0,0.1253) +- (0,0.0005) (3.8,0.0960) +- (0,0.0007)
+    (4.7,0.0560) +- (0,0.0048) (5.8,0.0205) +- (0,0.0028)
+};
+\addlegendentry{$O_2 / 10$}
+\addplot[twPink, thick, mark=triangle*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.5,0.0289) +- (0,0.0003) (1.0,0.0333) +- (0,0.0003) (1.5,0.0318) +- (0,0.0014)
+    (2.2,0.0371) +- (0,0.0009) (3.0,0.0382) +- (0,0.0007) (3.8,0.0431) +- (0,0.0006)
+    (4.7,0.0597) +- (0,0.0024) (5.8,0.0894) +- (0,0.0015)
+};
+\addlegendentry{$O_4$}
+\end{axis}
+
+% Panel (c): Fixed kappa_0 = 2.2 cross-section (B -> C_b -> C)
+\begin{axis}[
+    name=axC,
+    at={(axA.south)},
+    anchor=north,
+    yshift=-1.95cm,
+    width=0.415\textwidth,
+    height=3.25cm,
+    xlabel={Asymmetry coupling $\Delta$},
+    ylabel={Order parameter},
+    title={(c) Slice $\kappa_0 = 2.2$ ($B \to C_b \to C$)},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=-0.56, xmax=0.72,
+    ymin=0.0, ymax=0.39,
+    ytick={0.0, 0.1, 0.2, 0.3},
+    scaled y ticks=false,
+    y tick label style={/pgf/number format/fixed, /pgf/number format/precision=1},
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-26pt, legend columns=3, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=1.6pt, column sep=4pt},
+]
+\addplot[twPink, thick, mark=triangle*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (-0.50,0.3336) +- (0,0.0169) (-0.32,0.1776) +- (0,0.0815) (-0.18,0.0384) +- (0,0.0006)
+    (0.05,0.0397) +- (0,0.0010) (0.15,0.0409) +- (0,0.0007) (0.35,0.0323) +- (0,0.0003) (0.65,0.0371) +- (0,0.0009)
+};
+\addlegendentry{$O_4$}
+\addplot[twBlue, thick, mark=square*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (-0.50,0.0521) +- (0,0.0059) (-0.32,0.1329) +- (0,0.0473) (-0.18,0.2702) +- (0,0.0032)
+    (0.05,0.2764) +- (0,0.0009) (0.15,0.2781) +- (0,0.0011) (0.35,0.2928) +- (0,0.0012) (0.65,0.2958) +- (0,0.0007)
+};
+\addlegendentry{$O_2 / 5$}
+\addplot[twViolet, thick, mark=*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (-0.50,0.0409) +- (0,0.0010) (-0.32,0.0506) +- (0,0.0064) (-0.18,0.0534) +- (0,0.0007)
+    (0.05,0.0548) +- (0,0.0004) (0.15,0.0568) +- (0,0.0002) (0.35,0.0555) +- (0,0.0002) (0.65,0.0572) +- (0,0.0001)
+};
+\addlegendentry{$O_1$}
+\end{axis}
+
+% Panel (d): Curvature-squared stability probe
+\begin{axis}[
+    name=axD,
+    at={(axB.south)},
+    anchor=north,
+    yshift=-1.95cm,
+    width=0.415\textwidth,
+    height=3.25cm,
+    xlabel={Curvature-squared coupling $\lambda_{R^2}$},
+    ylabel={$\kappa_4^{\mathrm{frozen}}$ / Phase $C$},
+    title={(d) Curvature shift $(2.2, 0.60)$},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=-0.004, xmax=0.055,
+    ymin=0.48, ymax=1.62,
+    xtick={0.00, 0.02, 0.05},
+    xticklabels={$0.00$, $0.02$, $0.05$},
+    scaled x ticks=false,
+    scaled y ticks=false,
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-26pt, legend columns=3, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=1.6pt, column sep=4pt},
+]
+\addplot[twEmerald, thick, mark=diamond*, mark size=1.9pt] coordinates {
+    (0.00,0.9659) (0.02,0.8359) (0.05,0.6828)
+};
+\addlegendentry{$\kappa_4^{\mathrm{frozen}}$}
+\addplot[twBlue, thick, mark=square*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.00,1.4726) +- (0,0.0052) (0.02,1.3919) +- (0,0.0049) (0.05,1.2777) +- (0,0.0031)
+};
+\addlegendentry{$O_2$}
+\addplot[twViolet, thick, mark=*, mark size=1.4pt, error bars/.cd, y dir=both, y explicit] coordinates {
+    (0.00,0.5682) +- (0,0.0013) (0.02,0.5831) +- (0,0.0014) (0.05,0.5999) +- (0,0.0011)
+};
+\addlegendentry{$10\,O_1$}
+\end{axis}
+\end{tikzpicture}
+\caption{Full 24-cell four-dimensional CDT phase diagram ($T = 12$, $N_{41}^{\mathrm{target}} = 3{,}600$). (a) Full $56$-point $(\kappa_0, \Delta)$ phase map resolving all four phases ($40$ in $C$, $9$ in $B$, $1$ in $C_b$ at $(2.2, -0.32)$, $6$ in $A$). The circle at $(0.5, -0.50)$ marks a low-volume metastable cylinder trapped by the uniform 24-cell nucleation barrier. (b) Cross-section along $\Delta = 0.65$ ($C \to A$) tracking monotonic growth of $O_1, O_4$ and slab collapse ($O_2: 1.890 \to 0.205$). (c) Cross-section along $\kappa_0 = 2.2$ ($B \to C_b \to C$) tracking singular-vertex decondensation ($O_4: 0.334 \to 0.178 \to 0.038$) and slab expansion ($O_2: 0.261 \to 0.665 \to 1.351$). (d) Phase-$C$ stability probe at $(2.2, 0.60)$: Phase~$C$ survives across $\lambda_{R^2} \in \{0, 0.02, 0.05\}$ while $\kappa_4^{\mathrm{frozen}}$ drops monotonically ($0.9659 \to 0.8359 \to 0.6828$)~\cite{pollard2026repo}.}
+\label{fig:phase-diagram}
+\end{figure}
+
+Figure~\ref{fig:phase-diagram}(a)--(c) and the top block of Table~\ref{tab:phase-diagnostics} show all four canonical phases emerging cleanly across the $56$-point grid. Phase~$C$ ($40$ points) occupies $\kappa_0 \le 4.7$, $\Delta \ge -0.18$, plus $(1.5, -0.32)$ and $(3.0, -0.32)$--$(4.7, -0.32)$ (excluding Phase~$C_b$ at $(2.2, -0.32)$) and the low-volume trapped cylinder at $(0.5, -0.50)$. Across all $40$ Phase~$C$ points, $f_{\max} = 0.097$--$0.215$, $O_3 = 3.5 \times 10^{-5}$--$8.8 \times 10^{-3}$, $O_4 = 0.029$--$0.088$, and $O_2 = 0.401$--$1.890$ (tightening in the deep interior $\kappa_0 \le 3.8, \Delta \ge -0.18$ to $f_{\max} \le 0.122$, $O_3 \le 8.0 \times 10^{-4}$, $O_4 \le 0.052$, and $O_2 = 0.841$--$1.890$). Phase~$B$ ($9$ points) dominates the negative-$\Delta$ floor ($\Delta = -0.50$ for $\kappa_0 \ge 1.0$, plus $(0.5, -0.32)$ and $(1.0, -0.32)$), collapsing $74\%$--$87\%$ of the spatial volume onto one slice around a macroscopic hub vertex ($O_4 = 0.281$--$0.386$) with depleted slabs ($O_2 = 0.102$--$0.387$).
+
+Between these regimes, Phase~$C_b$ appears at $(2.2, -0.32)$ with intermediate hub condensation ($O_4 = 0.178 \pm 0.082$), partial droplet localization ($f_{\max} = 0.493$), and active causal slabs ($O_2 = 0.665 \pm 0.237$), expanding into a broader wedge as volume increases in Section~\ref{subsec:finite-size-scaling}. Along the high-$\kappa_0$ strip ($\kappa_0 = 5.8$, $\Delta \ge -0.32$), Phase~$A$ ($6$ points) raises vertex density to $O_1 = 0.140$--$0.150$ while thinning causal slabs ($O_2 = 0.133$--$0.240$) into decoupled branched polymers. Two finite-sweep post-freeze volume behaviors merit explicit note: seven negative-$\Delta$ Phase~$B/C_b$ grid points overshoot target $N_{41} = 3{,}600$ by $1.5\times$--$2.95\times$ ($\langle N_{41} \rangle = 5{,}366$ to $10{,}627$) after freezing $\kappa_4$, and at $(0.5, -0.50)$ (circled in Figure~\ref{fig:phase-diagram}(a)), starting directly from the uniform $96$-tetrahedron 24-cell cylinder trapped the chain in a low-volume metastable cylinder ($\langle N_{41} \rangle = 1{,}041.4$, $O_4 = 0.0815$, $f_{\max} = 0.139$, labeled $C$), whereas pre-droplet $(0.5, -0.32)$ and every $\kappa_0 \ge 1.0$ point at $\Delta = -0.50$ collapsed directly to Phase~$B$.
+
+\subsection{Hysteresis Tests}
+\label{subsec:hysteresis-tests}
+
+To probe metastability near the three phase boundaries at $T = 12$ and $N_{41}^{\mathrm{target}} = 3{,}600$, we pair hot-start and cold-start runs pre-thermalized inside opposing phases ($1{,}100$ tuning, $280$ post-freeze, and $380$ measurement sweeps at $13{,}000$ moves per sweep), reported in Table~\ref{tab:phase-diagnostics}. At the $C$--$A$ boundary $(4.7, 0.60)$, both starts remain labeled Phase~$C$, yet substantial memory persists between the cold start ($O_1 = 0.0956 \pm 0.0020$, $\tau_{\mathrm{int}} = 60.0$) and the hot Phase~$A$ start ($O_1 = 0.1237 \pm 0.0025$, $\tau_{\mathrm{int}} = 65.4$), yielding $\Delta O_1 = 8.70\sigma$, $\Delta O_3 = 7.34\sigma$, and $\Delta O_4 = 7.77\sigma$. Each branch also ran at its own independently tuned $\kappa_4^{\mathrm{frozen}}$ ($1.2181$ cold versus $1.1878$ hot, yielding $\langle N_4 \rangle = 5{,}455$ versus $4{,}720$), which contributes directly to the $8.70\sigma$ offset alongside slow relaxation ($\tau_{\mathrm{int}}$ approaching one sixth of the measurement window). Single-volume hysteresis therefore cannot separate true coexistence from critical slowing down or $\kappa_4^{\mathrm{frozen}}$ mismatch, motivating the five-volume Binder-cumulant test of Section~\ref{subsec:finite-size-scaling}. At $(2.2, -0.15)$ ($C_b$--$B$) and $(1.5, 0.08)$ ($C$--$C_b$), both starts settle in Phase~$C$ at $V = 3{,}600$ with closely matched $O_1$ ($1.65\sigma$ and $0.84\sigma$) and $O_2$, while mild residual $O_3$ and $O_4$ memory persists ($8.34\sigma$ and $4.29\sigma$) because the $B$--$C_b$ line still sits below $\Delta = -0.15$ at $V = 3{,}600$ before drifting upward past $\Delta = -0.10$ at $V \ge 6{,}400$.
+
+\begin{table}[tb]
+\centering
+\caption{Representative phase points ($T = 12$, $N_{41}^{\mathrm{target}} = 3{,}600$), hot/cold boundary hysteresis pairs, 24-cell versus 16-cell seed comparison ($T = 12$, $N_{41}^{\mathrm{target}} = 4{,}000$), and curvature-squared Phase-$C$ stability probe at $(\kappa_0, \Delta) = (2.2, 0.60)$~\cite{pollard2026repo}.}
+\label{tab:phase-diagnostics}
+\scriptsize
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrrrrrrrc@{}}
+\toprule
+Run / Probe & $\kappa_0$ & $\Delta$ & $\lambda_{R^2}$ & $\kappa_4^{\mathrm{frozen}}$ & $\langle N_4 \rangle$ & $O_1$ & $O_2$ & $O_3$ & $O_4$ & Phase \\
+\midrule
+Phase $C$ anchor & $2.2$ & $+0.65$ & $0.00$ & $0.9497$ & $8{,}746$ & $0.0572(1)$ & $1.479(3)$ & $7.0 \times 10^{-5}$ & $0.0371(9)$ & $C$ \\
+Phase $C_b$ wedge & $2.2$ & $-0.32$ & $0.00$ & $0.9984$ & $10{,}412$ & $0.0506(64)$ & $0.665(237)$ & $6.4 \times 10^{-2}$ & $0.1776(815)$ & $C_b$ \\
+Phase $B$ crumpled & $2.2$ & $-0.50$ & $0.00$ & $1.2566$ & $8{,}036$ & $0.0409(10)$ & $0.261(30)$ & $2.0 \times 10^{-1}$ & $0.3336(169)$ & $B$ \\
+Phase $A$ polymer & $5.8$ & $+0.65$ & $0.00$ & $1.3653$ & $3{,}727$ & $0.1471(42)$ & $0.205(28)$ & $1.3 \times 10^{-2}$ & $0.0894(15)$ & $A$ \\
+\midrule
+Hyst.\ $C$--$A$ (cold $C$) & $4.7$ & $+0.60$ & $0.00$ & $1.2181$ & $5{,}455$ & $0.0956(20)$ & $0.695(19)$ & $8.6 \times 10^{-4}$ & $0.0513(11)$ & $C$ \\
+Hyst.\ $C$--$A$ (hot $A$) & $4.7$ & $+0.60$ & $0.00$ & $1.1878$ & $4{,}720$ & $0.1237(25)$ & $0.402(19)$ & $3.8 \times 10^{-3}$ & $0.0732(26)$ & $C$ \\
+Hyst.\ $C_b$--$B$ (cold $B$) & $2.2$ & $-0.15$ & $0.00$ & $1.0050$ & $7{,}554$ & $0.0553(3)$ & $1.311(4)$ & $2.1 \times 10^{-4}$ & $0.0396(9)$ & $C$ \\
+Hyst.\ $C_b$--$B$ (hot $C$) & $2.2$ & $-0.15$ & $0.00$ & $0.9967$ & $8{,}184$ & $0.0548(2)$ & $1.324(3)$ & $8.3 \times 10^{-5}$ & $0.0374(2)$ & $C$ \\
+Hyst.\ $C$--$C_b$ (cold $B$) & $1.5$ & $+0.08$ & $0.00$ & $0.9056$ & $9{,}061$ & $0.0523(3)$ & $1.495(9)$ & $1.1 \times 10^{-4}$ & $0.0409(7)$ & $C$ \\
+Hyst.\ $C$--$C_b$ (hot $C$) & $1.5$ & $+0.08$ & $0.00$ & $0.9223$ & $9{,}039$ & $0.0525(1)$ & $1.507(9)$ & $1.6 \times 10^{-4}$ & $0.0374(4)$ & $C$ \\
+\midrule
+Seed: 24-cell ($V\!=\!4\text{k}$) & $2.2$ & $+0.60$ & $0.00$ & $0.9548$ & $9{,}001$ & $0.0624(8)$ & $1.395(20)$ & $1.2 \times 10^{-4}$ & $0.0381(5)$ & $C$ \\
+Seed: 16-cell ($V\!=\!4\text{k}$) & $2.2$ & $+0.60$ & $0.00$ & $0.9197$ & $9{,}043$ & $0.0755(1)$ & $1.244(5)$ & $2.9 \times 10^{-4}$ & $0.0607(8)$ & $C$ \\
+\midrule
+Curv.\ $\lambda_{R^2}=0.00$ & $2.2$ & $+0.60$ & $0.00$ & $0.9659$ & $8{,}893$ & $0.0568(1)$ & $1.473(5)$ & $6.8 \times 10^{-5}$ & $0.0339(2)$ & $C$ \\
+Curv.\ $\lambda_{R^2}=0.02$ & $2.2$ & $+0.60$ & $0.02$ & $0.8359$ & $8{,}857$ & $0.0583(1)$ & $1.392(5)$ & $7.1 \times 10^{-5}$ & $0.0290(4)$ & $C$ \\
+Curv.\ $\lambda_{R^2}=0.05$ & $2.2$ & $+0.60$ & $0.05$ & $0.6828$ & $8{,}136$ & $0.0600(1)$ & $1.278(3)$ & $9.6 \times 10^{-5}$ & $0.0334(10)$ & $C$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Seed Relaxation}
+\label{subsec:seed-relaxation}
+
+Comparing the 24-cell seed against the minimal 16-cell control at identical Phase~$C$ couplings $(2.2, 0.60)$, $T = 12$, and $N_{41}^{\mathrm{target}} = 4{,}000$ ($3{,}100$ total sweeps at $16{,}000$ moves per sweep) reveals a clear finite-sweep relaxation asymmetry (Table~\ref{tab:phase-diagnostics}). Both seeds occupy Phase~$C$ at matching four-volume ($\langle N_4 \rangle = 9{,}001$ versus $9{,}043$), yet remain separated in vertex density and autocorrelation time: $O_1 = 0.0624 \pm 0.0008$ ($\tau_{\mathrm{int}} = 67.3$) on the 24-cell versus $O_1 = 0.0755 \pm 0.0001$ ($\tau_{\mathrm{int}} = 15.9$) on the 16-cell.
+
+Theorem~\ref{thm:cdt-moves-balance}(2) pinpoints the algebraic cause directly. By Proposition~\ref{prop:cdt-prism-seeds}(2), the two initial $T$-slice prisms start with opposite signs of the topological invariant $N_{41} - 6 N_0$:
+\begin{equation}
+\label{eq:cdt-seed-excess}
+(N_{41} - 6 N_0)_{\text{24-cell}} \;=\; +48 T,
+\qquad
+(N_{41} - 6 N_0)_{\text{16-cell}} \;=\; -16 T.
+\end{equation}
+At $T = 12$, the seeds begin $64 T = 768$ units apart ($O_1 = 0.0625$ versus $0.125$), and only the low-acceptance ($\approx 0.49\%$) $(4,6)/(6,4)$ channel can move $N_{41} - 6 N_0$ (by $\pm 2$ per accepted step). Documenting this gap explicitly ties slow 24-cell relaxation directly to a proved invariant of the Pachner move set rather than claiming premature seed independence.
+
+\subsection{Curvature Stability}
+\label{subsec:curvature-stability}
+
+Switching on the unweighted equilateral-reference hinge-variance coupling $\lambda_{R^2} \in \{0.00, 0.02, 0.05\}$ in Eq.~\eqref{eq:cdt-full-action} at $(2.2, 0.60)$ ($T = 12$, $N_{41}^{\mathrm{target}} = 3{,}600$) tests whether Phase~$C$ survives local higher-derivative deformations. As Figure~\ref{fig:phase-diagram}(d) and Table~\ref{tab:phase-diagnostics} confirm, Phase~$C$ stays intact across all three couplings while $\kappa_4^{\mathrm{frozen}}$ absorbs the extensive hinge-variance energy through a strictly monotonic downward shift ($0.9659 \to 0.8359 \to 0.6828$). Simultaneously, $O_2$ tightens smoothly ($1.473 \to 1.278$), $O_1$ edges upward ($0.0568 \to 0.0600$), and $O_4 \in [0.0290, 0.0339]$ stays flat, opening the door to direct geometric probes of Phase~$C$ in Section~\ref{sec:spectral-scaling}.

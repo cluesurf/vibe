@@ -1,0 +1,194 @@
+\section{Nonzero Topological Sectors}
+\label{sec:nonzero-sectors}
+
+A viable chiral lattice gauge formulation cannot remain confined to the topologically trivial sector $Q = 0$, because instanton tunneling drives baryon- and lepton-number violation and tests mixed non-Abelian--Abelian anomalies directly~\cite{belavin1975,luscher1999}. On any lattice satisfying the Ginsparg--Wilson relation, the topological charge $Q = \Ind(D_{\mathrm{ov}})$ shifts the dimensions of the left- and right-handed chiral subspaces asymmetrically~\cite{hasenfratz1998}, obstructing any global homotopy anchored at the free vacuum $U = I$. Sector-pinned homotopy currents and sector-relative torus Hodge projections inside $Q \neq 0$ for constant-flux $\mathrm{U}(1)$ sectors and conformal quaternionic Hopf $\mathrm{SU}(2)$ instantons isolate how $D_4$'s compressed upper Wilson band widens instanton spectral gaps over $\mathbb{Z}^4$.
+
+\subsection{Chiral Rank Asymmetry}
+\label{subsec:chiral-rank}
+
+For any overlap sign involution $S = \sgn(H_W)$ ($S^2 = I$) of matrix order $n$, the orthogonal complementary projectors $P_\pm = \tfrac{1}{2}(I \pm S)$ from Eq.~\eqref{eq:cd-overlap} satisfy $\Tr(P_+) + \Tr(P_-) = n$ and $\Tr(P_+) - \Tr(P_-) = \Tr(S)$. In topological sector $Q = \tfrac{1}{2}\Tr(S) \in \mathbb{Z}$, their subspace dimensions split asymmetrically:
+\begin{equation}
+\label{eq:cd-rank-shift}
+\Tr(P_+) \;=\; \frac{n}{2} + Q,
+\qquad
+\Tr(P_-) \;=\; \frac{n}{2} - Q,
+\qquad
+\Tr(P_+) - \Tr(P_-) \;=\; 2 Q.
+\end{equation}
+Because any continuous path connecting a configuration $U$ in sector $Q \neq 0$ to the trivial vacuum $U = I$ ($Q = 0$) must force at least $|Q|$ eigenvalues of $H_W$ across zero, the projector bundle is disconnected across sectors and $j_\eta^{\mathrm{hom}}$ must be anchored to a smooth base configuration $U_0^{(Q)}$ already inside sector $Q$:
+\begin{equation}
+\label{eq:cd-sector-homotopy}
+j_\eta^{(Q)}(U) \;=\; \int_0^1 ds\, s\, \Omega\bigl(P(s);\, \partial_s P(s),\, \partial_\eta P(s)\bigr),
+\qquad
+U(s) \;=\; U_0^{(Q)} \exp\!\bigl(s\, X\bigr),
+\end{equation}
+where $X$ parameterizes the smooth link deformation inside the gapped basin of $U_0^{(Q)}$. Provided $\min_{s \in [0, 1]} |\lambda(H_W(U(s)))| > 0$, the sector index remains locked at $Q$ and $j_\eta^{(Q)}$ satisfies exact integrability on the star-shaped neighborhood of $U_0^{(Q)}$:
+\[
+\delta_{\eta_1} j_{\eta_2}^{(Q)} - \delta_{\eta_2} j_{\eta_1}^{(Q)} \;=\; \Omega(\delta_{\eta_1}, \delta_{\eta_2}).
+\]
+
+\subsection{Constant-Flux Abelian Sectors}
+\label{subsec:u1-sectors}
+
+We first verify sector-pinned homotopy currents on exact constant-flux $\mathrm{U}(1)$ backgrounds carrying integer magnetic fluxes $(m_{01}, m_{23})$ in the $(0, 1)$ and $(2, 3)$ planes ($Q = m_{01} m_{23}$). Unlike the strictly simple $V = 81$ quotient tori, these small constant-flux boxes contain $L = 2$ axes ($D_4\,[4,2,4,2]$, $\mathbb{Z}^4\,[4,2,4,2]$, and $\mathbb{Z}^4\,[4,4,4,2]$) with two-cycle wraparounds. On $\mathbb{Z}^4$, the Landau-gauge link angles are exact on every square plaquette, whereas on orthogonal $D_4$ tori each diagonal link $\pm\hat{e}_a \pm \hat{e}_b$ receives the exact branch-cut-safe midpoint of its two $L$-shaped ambient parallel-transport paths. Table~\ref{tab:u1-sectors} compares $Q = +1$ and $Q = +2$ sectors at canonical overlap mass $m_0 = 1.0$.
+
+\begin{table}[tb]
+\centering
+\caption{Constant-flux $\mathrm{U}(1)$ nonzero topological sectors ($Q = +1, +2$) at canonical overlap mass $m_0 = 1.0$ on $L = 2$-axis tori, comparing orthogonal $D_4$ against hypercubic $\mathbb{Z}^4$ across Ginsparg--Wilson precision, background and path spectral gaps, $\mathrm{GL}_{12}$ versus $\mathrm{GL}_8$ homotopy convergence, sector integrability, and single-ray bisected per-link perturbation distance $\delta_{\max}$~\cite{pollard2026repo}.}
+\label{tab:u1-sectors}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Lattice & $V$ & $Q$ & GW Error & $\min|H_W|_0$ & $\min|H_W|_{\mathrm{path}}$ & $\mathrm{GL}_{12}$--$\mathrm{GL}_8$ & Integrability & Ray $\delta_{\max}$ \\
+\midrule
+$D_4\,[4,2,4,2]$ & $32$ & $+1$ & $5.73 \times 10^{-14}$ & $0.3504$ & $0.3423$ & $9.05 \times 10^{-19}$ & $9.53 \times 10^{-13}$ & $0.7109$ \\
+$D_4\,[4,2,4,2]$ & $32$ & $+2$ & $6.20 \times 10^{-14}$ & $0.1139$ & $0.1089$ & $9.08 \times 10^{-19}$ & $8.63 \times 10^{-14}$ & $0.4075$ \\
+$\mathbb{Z}^4\,[4,2,4,2]$ & $64$ & $+1$ & $9.81 \times 10^{-14}$ & $0.2736$ & $0.2656$ & $4.12 \times 10^{-18}$ & $2.26 \times 10^{-12}$ & $0.4130$ \\
+$\mathbb{Z}^4\,[4,4,4,2]$ & $128$ & $+2$ & $1.69 \times 10^{-13}$ & $0.2736$ & $0.2548$ & $2.36 \times 10^{-18}$ & $4.94 \times 10^{-13}$ & $0.3742$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two geometric effects appear immediately in Table~\ref{tab:u1-sectors}. First, on $D_4\,[4,2,4,2]$ ($V = 32$), the triangular plaquettes carry half the projected $(0, 1)$-plane area of ambient squares, reducing the per-plaquette flux at $m_{01} = 2$ from $\pi/2$ to $\pi/4$ and resolving both $Q = +1$ and $Q = +2$ cleanly on $32$ sites at $m_0 = 1.0$. On $\mathbb{Z}^4\,[4,2,4,2]$ ($V = 64$), $m_{01} = 2$ saturates the square plaquette flux at $\pi/2$ and fails to resolve $Q = +2$ at $m_0 = 1.0$, requiring an expanded $V = 128$ volume ($4\times$ more sites than $D_4$) to match the $\pi/4$ plaquette flux. Second, even with half the site count at $Q = +1$ ($V = 32$ versus $64$), $D_4$ yields a $1.28\times$ wider spectral gap ($0.3504$ versus $0.2736$) and a $1.72\times$ larger single-ray bisected per-link perturbation distance ($\delta_{\max} = 0.7109$ versus $0.4130$, subject to the $2\sqrt{2}\times$ per-link hopping-scale normalization analyzed below), while maintaining sector-pinned integrability to $\le 9.54 \times 10^{-13}$ and $\mathrm{GL}_{12}$--$\mathrm{GL}_8$ agreement to $\le 9.09 \times 10^{-19}$.
+
+\subsection{Quaternionic Hopf Instantons}
+\label{subsec:bpst-instantons}
+
+To test genuinely non-Abelian topological charge and mixed $\mathrm{SU}(2)_L^2 \mathrm{U}(1)_Y$ anomaly cancellation on strictly simple quotient tori at matched site count ($V = 81$ sites, ambient Dirac-metric four-volume $2V = 162$ on $D_4$ versus $V = 81$ on $\mathbb{Z}^4$ under continuum normalization), we pull back the conformal stereographic quaternionic Hopf bundle $S^7 \to S^4$ onto $D_4 / (3 D_4)$ and $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ ($\dim = 648$ per $\mathrm{SU}(2)_L$ doublet). Given instanton radius $\rho$ and smooth cutoff $r_{\mathrm{cut}}$ around Cartesian center $x_0$, each site $s$ at periodic displacement $d_s$ with radius $r = |d_s| < r_{\mathrm{cut}}$ carries effective radius $r_{\mathrm{eff}} = r / (1 - r^2 / r_{\mathrm{cut}}^2)$ and unit-quaternion section $(\psi_0(s), \psi_1(s))$ defining parallel-transported $\mathrm{SU}(2)$ links:
+\begin{align}
+\label{eq:cd-bpst-pullback}
+y_4(s) &\;=\; \frac{\rho^2 - r_{\mathrm{eff}}^2}{\rho^2 + r_{\mathrm{eff}}^2},
+\qquad
+\psi_0(s) \;=\; \sqrt{\frac{1 + y_4(s)}{2}}\, q_{\mathrm{dir}}(s)^\dagger,
+\qquad
+\psi_1(s) \;=\; \sqrt{\frac{1 - y_4(s)}{2}}\, I, \\
+q_{\mathrm{dir}}(s) &\;=\; \frac{d_{s,3} + i d_{s,0}\sigma_1 + i d_{s,1}\sigma_2 + i d_{s,2}\sigma_3}{r},
+\qquad
+U_{s,d} \;=\; \frac{\psi_0(s)^\dagger \psi_0(t) + \psi_1(s)^\dagger \psi_1(t)}{\bigl\|\psi_0(s)^\dagger \psi_0(t) + \psi_1(s)^\dagger \psi_1(t)\bigr\|}, \nonumber
+\end{align}
+with $q_{\mathrm{dir}}(s)$ conjugated for the anti-instanton $Q = -1$. At canonical mass $m_0 = 1.0$, we scan an explicit asymmetric stereographic Hopf-pullback grid in both orientations, with $\mathbf{1} = (1, 1, 1, 1)$ ($8$ candidates on $D_4$ versus $5$ on $\mathbb{Z}^4$):
+\begin{align*}
+D_4/(3 D_4) &:\; x_0 \in \bigl\{\tfrac{1}{2}\mathbf{1},\, \tfrac{1}{4}\mathbf{1}\bigr\},\; (\rho, r_{\mathrm{cut}}) \in \bigl\{(1.15,2.20),\, (1.35,2.45),\, (1.55,2.75),\, (1.80,3.00)\bigr\}, \\
+\mathbb{Z}^4/(3 \mathbb{Z}^4) &:\; x_0 = \tfrac{1}{2}\mathbf{1},\; r_{\mathrm{cut}} = 1.45,\; \rho \in \{2.20,\, 3.00,\, 4.50,\, 7.00,\, 12.0\}.
+\end{align*}
+Across this tested stereographic Hopf-pullback grid at $m_0 = 1.0$, $D_4 / (3 D_4)$ resolves exact doublet index $Q = +1$ whereas $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ stays at $\max|Q| = 0$, reflecting both $D_4$'s twofold larger ambient Dirac-metric four-volume ($\det(D_4) = 2$ versus $\det(\mathbb{Z}^4) = 1$) and its compressed upper Wilson band ($[2, 8/3]$ versus $[2, 8]$). This grid test does not assert that $\mathbb{Z}^4$ cannot support $Q = +1$ at $m_0 = 1.0$ under other instanton constructions or parameterizations. Raising the overlap mass to matched $m_0 = 1.5$ brings both $V = 81$ lattices cleanly into the $Q = \pm 1$ instanton basin.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=ax1,
+    ybar=4pt,
+    bar width=11pt,
+    width=0.44\textwidth,
+    height=3.65cm,
+    ylabel={Gap / per-link $\delta_{\max}$},
+    title={(a) BPST $Q = +1$ stability ($V = 81$)},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    symbolic x coords={Bg gap,Path gap,Ray $\delta_{\max}$},
+    xtick=data,
+    ymin=0.0, ymax=1.32,
+    enlarge x limits=0.25,
+    grid=major,
+    ymajorgrids=true,
+    xmajorgrids=false,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-26pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=6pt},
+]
+\addplot[draw=twEmerald, fill=twEmerald!78] coordinates {
+    (Bg gap, 0.3683)
+    (Path gap, 0.3563)
+    (Ray $\delta_{\max}$, 1.0668)
+};
+\addlegendentry{$D_4 / (3 D_4)$}
+\addplot[draw=twPink, fill=twPink!72] coordinates {
+    (Bg gap, 0.2246)
+    (Path gap, 0.2092)
+    (Ray $\delta_{\max}$, 0.4463)
+};
+\addlegendentry{$\mathbb{Z}^4 / (3 \mathbb{Z}^4)$}
+\node[twEmerald, font=\tiny\bfseries, anchor=south] at (axis cs:Bg gap,0.38) {$1.64\times$};
+\node[twEmerald, font=\tiny\bfseries, anchor=south] at (axis cs:Path gap,0.37) {$1.70\times$};
+\node[twEmerald, font=\tiny\bfseries, anchor=south] at (axis cs:Ray $\delta_{\max}$,1.08) {$2.39\times$};
+\end{axis}
+
+\begin{axis}[
+    at={(ax1.east)},
+    anchor=west,
+    xshift=1.72cm,
+    width=0.44\textwidth,
+    height=3.65cm,
+    ymode=log,
+    ylabel={$Q = +1$ orbit defect (log)},
+    title={(b) Sector-pinned $\mathrm{U}(1)_Y$ orbits},
+    title style={font=\footnotesize\bfseries, yshift=-3pt},
+    label style={font=\footnotesize},
+    tick label style={font=\scriptsize},
+    xmin=0.55, xmax=5.45,
+    ymin=3e-16, ymax=3.0,
+    xtick={1,2,3,4,5},
+    xticklabels={$16_L^{\mathrm{coh}}$,$16_L^{\mathrm{hom}}$,$15_L$,$14_W^{\mathrm{inh}}$,$14_W^{\alpha}$},
+    grid=both,
+    grid style={dotted, twZincRule},
+    axis lines*=left,
+    legend style={at={(0.5,0)}, anchor=north, yshift=-26pt, legend columns=2, font=\tiny, draw=twZincRule, fill=white, cells={anchor=west}, inner sep=2pt, column sep=6pt},
+]
+\addplot[twEmerald, only marks, mark=square*, mark size=2.1pt] coordinates {
+    (0.90, 6.661e-15)
+    (1.90, 1.825e-6)
+    (2.90, 2.543e-5)
+    (3.90, 1.225e-3)
+    (4.90, 0.7500)
+};
+\addlegendentry{$D_4 / (3 D_4)$}
+\addplot[twViolet, only marks, mark=diamond*, mark size=2.3pt] coordinates {
+    (1.10, 8.882e-16)
+    (2.10, 2.783e-6)
+    (3.10, 1.466e-5)
+    (4.10, 2.682e-3)
+    (5.10, 0.7500)
+};
+\addlegendentry{$\mathbb{Z}^4 / (3 \mathbb{Z}^4)$}
+\addplot[twZinc, dotted, thick, domain=0.55:5.45, forget plot] {1e-12};
+\node[twZinc, font=\tiny, anchor=south west] at (axis cs:1.3,1.5e-12) {machine floor};
+\end{axis}
+\end{tikzpicture}
+\caption{Head-to-head $Q = +1$ quaternionic Hopf $\mathrm{SU}(2)$ instantons on strictly simple tori at matched site count ($V = 81$, $m_0 = 1.5$). (a) $D_4 / (3 D_4)$ widens the background spectral gap by $1.64\times$ and the perturbed homotopy path gap by $1.70\times$ over $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$, while the $2.39\times$ single-ray bisected per-link perturbation distance $\delta_{\max}$ includes a $2\sqrt{2}\times$ smaller per-site operator norm per unit link noise on $D_4$. (b) Sector-pinned $\mathrm{U}(1)_Y$ orbit defects inside $Q = +1$: anomaly-free Standard Model $16_L$ cancels to $\le 6.67 \times 10^{-15}$ under nonlocal sector-relative torus Hodge projection, whereas anomalous SM $15_L$ (missing $e_R^c$) and $14$-Weyl (missing $L_L$) expose large inhomogeneous ($1.22 \times 10^{-3}$) and global ($0.750$) anomaly defects~\cite{pollard2026repo}.}
+\label{fig:nonzero-sectors}
+\end{figure}
+
+Table~\ref{tab:bpst-sectors} and Figure~\ref{fig:nonzero-sectors} summarize the head-to-head $V = 81$ instanton audit inside a smoothly perturbed $Q = +1$ $\mathrm{SU}(2)_L$ instanton ($\delta_{\mathrm{SU}(2)} = 0.06$, $\varepsilon = 0.18$), where the four doublets ($3\,q_L + 1\,l_L$) carry index $Q = +1$ while $\mathrm{SU}(2)_L$ singlets remain in $Q = 0$. A constant global $\mathrm{U}(1)_Y$ rotation ($\alpha = 0.25$) probes the mixed $\mathrm{SU}(2)_L^2 \mathrm{U}(1)_Y$ anomaly directly: complete SM $16_L$ cancels $-\tfrac{1}{2}(3(+1)+(-3))(2Q) = 0$ to $\le 2.07 \times 10^{-13}$, whereas $14$-Weyl (missing $L_L$) produces the exact topological anomaly sum $-3.000000$ and orbit defect $0.750000$ ($= 3/4$), activating the live numerical torus zero-mode obstruction directly inside $Q = +1$. Under inhomogeneous $\mathrm{U}(1)_Y$ transformations, the sector-relative nonlocal torus Hodge counterterm cancels SM $16_L$ orbit variation to $\le 6.67 \times 10^{-15}$ (Hodge residual $\le 9.63 \times 10^{-16}$), cleanly separated from anomalous SM $15_L$ ($\mathrm{U}(1)_Y^3$) and $14$-Weyl ($\mathrm{SU}(2)_L^2 \mathrm{U}(1)_Y$).
+
+\begin{table}[tb]
+\centering
+\caption{Head-to-head $Q = \pm 1$ quaternionic Hopf $\mathrm{SU}(2)$ instanton audit on strictly simple tori at matched site count ($V = 81$, ambient Dirac-metric four-volume $162$ on $D_4 / (3 D_4)$ versus $81$ on $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$). Across the tested Hopf-pullback grid at $m_0 = 1.0$, $Q = +1$ resolves on $D_4$ and remains $0$ on $\mathbb{Z}^4$, while full stability and sector-pinned $\mathrm{U}(1)_Y$ orbit comparisons are evaluated at matched $m_0 = 1.5$~\cite{pollard2026repo}.}
+\label{tab:bpst-sectors}
+\scriptsize
+\renewcommand{\arraystretch}{1.01}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Instanton Observable ($V = 81$, $\dim = 648$ / doublet) & $D_4 / (3 D_4)$ & $\mathbb{Z}^4 / (3 \mathbb{Z}^4)$ & Ratio $D_4 / \mathbb{Z}^4$ \\
+\midrule
+Max resolved $|Q|$ at $m_0 = 1.0$ (tested pullback grid) & $1$ & $0$ & --- \\
+Doublet index $Q$ / anti-instanton index ($m_0 = 1.5$) & $+1$ / $-1$ & $+1$ / $-1$ & exact \\
+Ginsparg--Wilson / Sector integrability error & $2.08 \times 10^{-13}$ / $1.87 \times 10^{-14}$ & $2.00 \times 10^{-13}$ / $1.14 \times 10^{-14}$ & --- \\
+Background spectral gap $\min|H_W|_0$ & $0.3683$ & $0.2246$ & $1.64\times$ \\
+Perturbed homotopy path gap $\min|H_W|_{\mathrm{path}}$ & $0.3563$ & $0.2092$ & $1.70\times$ \\
+Single-ray bisected per-link perturbation $\delta_{\max}$ & $1.0668$ & $0.4463$ & $2.39\times$ \\
+\midrule
+SM $16_L$ global $Q = +1$ sum / $\alpha = 0.25$ defect & $2.06 \times 10^{-13}$ / $5.16 \times 10^{-14}$ & $1.33 \times 10^{-13}$ / $3.32 \times 10^{-14}$ & --- \\
+Anom.\ $14$-Weyl global $Q = +1$ sum / $\alpha$ defect & $-3.000000$ / $0.750000$ & $-3.000000$ / $0.750000$ & exact \\
+SM $16_L$ inhom.\ homotopy / cohomology defect & $1.82 \times 10^{-6}$ / $6.66 \times 10^{-15}$ & $2.78 \times 10^{-6}$ / $8.88 \times 10^{-16}$ & --- \\
+SM $16_L$ Hodge Poisson residual inside $Q = +1$ & $9.27 \times 10^{-16}$ & $9.62 \times 10^{-16}$ & --- \\
+Anom.\ SM $15_L$ / $14$-Weyl inhom.\ homotopy defect & $2.54 \times 10^{-5}$ / $1.22 \times 10^{-3}$ & $1.47 \times 10^{-5}$ / $2.68 \times 10^{-3}$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Interpreting $\delta_{\max}$ requires separating the coordinate-free spectral gap from per-link hopping-scale normalization. Under unit-RMS per-link Lie-algebra noise, $D_4$'s hopping weight $h_{D_4} = 1/12$ across $24$ vectors of squared length $2$ produces a per-site operator norm $\|\Delta H_W\|$ scaling as $\sqrt{24(1/12)^2(1 + 2)} = \sqrt{0.5}$, compared with $\sqrt{8(1/2)^2(1 + 1)} = 2$ on $\mathbb{Z}^4$ ($2\sqrt{2} \approx 2.83\times$ smaller per unit link noise). Thus the coordinate-free spectral-gap widening ($1.64\times$ on the $m_0 = 1.5$ BPST instanton, $1.28\times$ on constant-flux $\mathrm{U}(1)$ $Q = +1$) isolates the genuine geometric stability gain, whereas the $2.39\times$ and $1.72\times$ ratios in single-ray per-link $\delta_{\max}$ reflect hopping normalization. Sector-pinned torus Hodge projection inside $Q = +1$ still acts strictly along the Abelian $\mathrm{U}(1)_Y$ orbit, while the genuine non-Abelian obstruction appears along non-commuting $\mathrm{SU}(2)_L$ gauge directions with nonzero hypercharge.

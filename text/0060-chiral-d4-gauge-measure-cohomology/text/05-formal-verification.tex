@@ -1,0 +1,64 @@
+\section{Formal Verification}
+\label{sec:formal-verification}
+
+The finite-dimensional projector identities, radial homotopy derivatives, $W(F_4)$ rank-$4$ isotropy and bandwidth bounds, nonzero-sector chiral rank shifts, and non-Abelian pseudoreality-breaking obstructions of Sections~\ref{sec:abelian-measure}--\ref{sec:nonabelian-obstruction} are formalized without custom axioms in Lean~4~\cite{pollard2026repo} using only the standard kernel axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}), audited by live definition-perturbation testing~\cite{he2026refuto} alongside deterministic Rust unit tests and an independent mutation-tested numerical verifier.
+
+\subsection{Non-Vacuity}
+\label{subsec:non-vacuity}
+
+Abstract matrix-algebra theorems in a proof assistant can compile cleanly while holding vacuously on empty hypothesis sets or collapsing when key definitions are replaced by constants. To certify constructive non-vacuity and prove an explicit logical separation between Abelian or pseudoreal closure and the non-Abelian obstruction inside the kernel, we pair Theorems~\ref{thm:cd-projector-anomaly}, \ref{thm:cd-wf4-bandwidth}, and~\ref{thm:cd-sector-nonabelian} with Theorem~\ref{thm:cd-nonvacuity-scope}.
+
+\needspace{5\baselineskip}
+\begin{theorem}[Non-Vacuity and Algebraic Separation]
+\label{thm:cd-nonvacuity-scope}
+The hypotheses of Theorems~\ref{thm:cd-projector-anomaly}, \ref{thm:cd-wf4-bandwidth}, and~\ref{thm:cd-sector-nonabelian} are realized constructively with strictly nonzero values, and Abelian or pure-$\mathrm{SU}(2)$ algebraic closure neither eliminates non-Abelian orbit curvature nor prevents hypercharge breaking:
+\begin{enumerate}
+  \item The explicit $2 \times 2$ Hermitian witnesses $P = \diag(1, 0)$, $\alpha = \sigma_1$, $dP_1 = \sigma_1$, and $dP_2 = \sigma_2$ satisfy $P^2 = P$, $P\, dP_k + dP_k\, P = dP_k$, $\Omega(P;\, dP_1,\, dP_2) = -2 \neq 0$, $\Tr(\alpha\, dP_1) = 2 \neq 0$, and $\Omega(P;\, \delta_\alpha P,\, dP_1) = 2$.
+  \item The explicit $4 \times 4$ diagonal involution $\Gamma = \diag(1, 1, 1, -1)$ satisfies $\Gamma^2 = I$, $\Tr(\Gamma) = 2$, $\Tr(P_+) = 3$, and $\Tr(P_-) = 1$, realizing $Q = +1$ constructively.
+  \item The nearest-neighbor stencils realize $\bigl(\sum_i e_{i,0}^4\bigr) / \bigl(\sum_i e_{i,0}^2 e_{i,1}^2\bigr) = 3$ on $D_4$ against $2$ and $0$ on $\mathbb{Z}^4$.
+  \item Simultaneously on $P = \diag(1, 0)$, all projector, gauge-curvature, Abelian-orbit vanishing ($\Omega(P; \delta_{\sigma_1} P, \delta_{\sigma_1} P) = 0$), and pure-$\mathrm{SU}(2)$ pseudoreality and cubic-anomaly identities hold, yet $\Omega(P; \delta_{\sigma_1} P, \delta_{\sigma_2} P) = -2 \neq 0$ and every $y \neq 0$ breaks pseudoreality and yields $d(\sigma_1, \sigma_1, y I) = 4 y \neq 0$. In particular, no universal implication carries finite-dimensional projector gauge-curvature closure to vanishing non-Abelian orbit curvature, nor pure-$\mathrm{SU}(2)$ pseudoreality to hypercharge invariance.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct complex matrix arithmetic verifies Hermiticity, idempotence, tangent sandwiches, $\Omega(P; \sigma_1, \sigma_2) = -2$, $\Tr(\sigma_1^2) = 2$, and the $4 \times 4$ involution traces. Part~(3) specializes Theorem~\ref{thm:cd-wf4-bandwidth}(1). For Part~(4), instantiating the negated universal claims at $(P, \alpha, \beta, dP) = (\diag(1,0), \sigma_1, \sigma_2, \sigma_1)$ and $Y = I$ produces the explicit contradictions $-2 = 0$ and $4 = 0$. All four parts are proved in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Perturbation Auditing}
+\label{subsec:auditing}
+
+Live definition-perturbation auditing~\cite{he2026refuto} tested every local definition in the Lean~4 module by injecting constant, zero, and proposition-collapse mutations and requiring at least one of the four public headline theorems to fail compilation. All $45/45$ live probes were killed with zero survivors, zero malformed probes, zero static vacuity errors, zero warnings, and zero external-kernel portability findings.
+
+On the computational side, the compiled Rust laboratory passes $20/20$ deterministic unit tests covering Clifford algebras, $\mathrm{SU}(2)$ exponential/logarithm and Fr{\'e}chet differentials, $W(F_4)$ isotropy, graph simplicity, dual-method sign and determinant cross-checks, Daleckii--Krein contractions, Abelian integrability and fail-closed torus Hodge refusal, $Q \neq 0$ sectors, exact $W_8$ real structure versus $\mathrm{U}(1)_Y$ breaking, non-Abelian integrability, locality FD cross-checks, bit-exact SHA-256 determinism, and bare $\pi_4(\mathrm{SU}(2))$ holonomy. An independent verifier recomputes tensors, bandwidths, curvatures, slopes, and anomaly sums from scratch, audits smoke-versus-full consistency, and kills $20/20$ target-gate-guarded payload mutants.
+
+\begin{table}[tb]
+\centering
+\caption{Consolidated theorem-to-evidence ledger separating closed algebraic, finite-volume, and formally audited results from the remaining open problems in nonperturbative chiral lattice gauge theory.}
+\label{tab:synthesis}
+\scriptsize
+\renewcommand{\arraystretch}{0.99}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{8.00cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Sector & Closed Result & Remaining Open Problem \\
+\midrule
+Abelian Measure (Thms.~\ref{thm:cd-projector-anomaly}--\ref{thm:cd-wf4-bandwidth}) & Lean-proved projector curvature, $d\Omega = 0$, homotopy derivative, $W(F_4)$ rank-$4$ isotropy, $3\times$ ($9\times$ upper-band) bandwidth compression, and $1/3$ on-site shift. On $V = 81$: $O(a^4)$ dispersion ($801.9\times$ at $p = 0.15$), $14.7\times$--$53.6\times$ raw polar phase ($1.53\times$--$3.25\times$ raw orbit variation), $1.06 \times 10^5\times$ $\mathrm{GL}_8$ quadrature margin via nonlocal torus Hodge projection, rough-Haar reversal & Analytic admissibility bound $\varepsilon_c(D_4)$ guaranteeing $\min|H_W| > 0$ and infinite-volume exponential locality of $D_{\mathrm{ov}}$ and local Abelian $j_\eta$ \\
+\addlinespace[3pt]
+Nonzero Sectors (Sec.~\ref{sec:nonzero-sectors}, Thm.~\ref{thm:cd-sector-nonabelian}(1)) & Lean-proved rank shift $n/2 \pm Q$. Constant-flux $\mathrm{U}(1)$ $Q = +1, +2$ ($L = 2$ axes, $V = 32$ vs.\ $128$ at $Q = +2$) and $V = 81$ Hopf $\mathrm{SU}(2)$ instantons: $D_4$ resolves $Q = +1$ at $m_0 = 1.0$ across tested pullback grid, widens $m_0 = 1.5$ gap $1.64\times$ (single-ray $\delta_{\max}$ $2.39\times$, $2\sqrt{2}\times$ hopping normalization), SM $16_L$ Hodge residual $\le 6.67 \times 10^{-15}$ & Smooth global patching of chiral determinant phases across distinct topological sectors and tunneling ensembles without fixed anchors \\
+\addlinespace[3pt]
+Non-Abelian Obstructions (Thm.~\ref{thm:cd-sector-nonabelian}(2)--(4)) & Lean-proved $\mathrm{SU}(2)$ pseudoreality vs.\ $\mathrm{U}(1)_Y$ breaking, anomaly drift, and orbit cocycle $i\Tr([\alpha,\beta]P)$. Single-config $V = 32$ ($L = 2$): exact $W_8$ at $\varepsilon = 0$, nonzero $O(\varepsilon^3)$ SM $16_L$ vs.\ $O(\varepsilon^1)$ $14$-Weyl, $10\%$--$48\%$ locality tails ($\sqrt{2}$-rescaled Dirac $\xi$), and bare $D_4$ $\pi_4(\mathrm{SU}(2))$ holonomy $-1$ with uncompensated $O(g_1^3)$ Berry drift ($9{,}076\times$ vs.\ $1$ doublet at $g_1 = 0.30$) & Nonperturbative infinite-volume local cohomological construction of a gauge-invariant non-Abelian chiral fermion measure \\
+\addlinespace[3pt]
+Scope \& Auditing (Thm.~\ref{thm:cd-nonvacuity-scope}) & Constructive non-vacuity and separation proofs, $45/45$ Lean~4 perturbation kills, $20/20$ Rust unit tests, $20/20$ payload mutants & Continuum $a \to 0$ and thermodynamic $V \to \infty$ reconstruction of nonperturbative chiral gauge theories \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Open Problems}
+\label{subsec:open-problems}
+
+Table~\ref{tab:synthesis} isolates three open analytical walls. First, turning the near-critical spectral-gap advantage of $D_4$ (reversing on rough Haar links) into a theorem requires an explicit $D_4$ Hern{\'a}ndez--Jansen--L{\"u}scher bound~\cite{hernandez1999} proving $H_W^2 > 0$ from triangular plaquette admissibility $\|1 - U_p\| < \varepsilon_c(D_4)$. Second, both $j_\eta^{\mathrm{hom}}$ and the torus Laplacian inverse $L^{-1}$ are nonlocal in infinite volume, so extending L{\"u}scher's local construction~\cite{luscher1999,kadoh2008} onto $D_4$ requires a lattice Poincar{\'e} lemma on the $24$-cell cochain complex. Third, the nonzero $O(\varepsilon^3)$ electroweak orbit defect and uncompensated $O(g_1^3)$ bare Witten holonomy drift show directly that $D_4$ isotropy and wider spectral gaps suppress smooth-field artifacts without solving the non-Abelian local cohomology problem~\cite{luscher2000,grabowska2016}.
+
+Taken together, these results provide a quantitative benchmark for chiral lattice gauge theory on $D_4$, separating exact $W(F_4)$ isotropy, bandwidth, and smooth-field gains from the admissibility, locality, and non-Abelian cohomological walls that still stand before a complete nonperturbative Standard Model lattice measure.
+
+\needspace{7\baselineskip}
+\section*{Acknowledgments}
+The author thanks Claude~Opus~5.5 (Anthropic) for earlier exploratory modeling, experiments, and initial proofs, and Gemini~4~Neon (Google DeepMind) for iterative assistance in Lean~4 proof formalization, deterministic Rust implementation, adversarial verification auditing, and manuscript revision. All theorems, numerical outputs, and scope boundaries were independently verified by compiled deterministic binaries and the Lean~4.35.0 proof kernel with Mathlib, and the author takes full responsibility for all claims and any remaining errors.
