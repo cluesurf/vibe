@@ -35,7 +35,7 @@ Evaluated for three generations with right-handed neutrinos ($`N_D = 24`$) acros
 
 | Gauge Regime | $`N_D`$ | $`N_V`$ | $`N_S^{div}`$ | $`N_S^{screen}`$ ($`B_1(0)=0`$) | $`N_S^{unimod}`$ ($`D(0)=0`$) | No-FP Gap | First Pole-Artifact Screening |
 |---|---:|---:|---:|---:|---:|---|---:|
-| Standard Model + $`3 nu_R`$ | 24 | 12 | 14 | 22 | 23 | $`[14, 57]`$ | 58 |
+| Standard Model + $`3 nu_R`$ | 24 | 12 | 14 | 22 | 23 | [14, 57] | 58 |
 | Pati-Salam $`G_{422}`$ | 24 | 21 | 50 | 58 | 59 | none (crosses $`lambda = 0`$ at `52 -> 53`) | 58 |
 | $`\mathrm{Spin}(10)`$ | 24 | 45 | 146 | 154 | 155 | none (positive $`lambda_*`$ throughout) | 154 |
 
@@ -89,11 +89,11 @@ Two caveats remain open. First, the beta functions above are evaluated in the 4D
 
 ---
 
-## 2. Overdetermined Discrete-Warp + $`2T`$ Minimal-Higgs Yukawa Closure
+## 2. Overdetermined Discrete-Warp + 2T Minimal-Higgs Yukawa Closure
 
-### 2.1 Setup and Exact $`2T`$ Modular Equivariance
+### 2.1 Setup and Exact 2T Modular Equivariance
 
-We eliminate $`126bar_H`$ and $`120_H`$ completely and evaluate all 18 PDG fermion flavor observables at the $`\{3,3,3,4,3\}`$ electroweak throat IR scale $`M_{\mathrm{IR}} = 3460.0\,\mathrm{GeV}`$ ($`Delta D = 34`$, $`w = phi^{-2}`$, $`k L = 34 \ln(phi^2) = 32.722404`$, $`epsilon_{\mathrm{IR}} = phi^{-68} = 6.1495 \times 10^{-15}`$). SM quark and charged-lepton Yukawas and CKM parameters are evolved from $`M_Z = 91.1876\,\mathrm{GeV}`$ to $`3460.0\,\mathrm{GeV}`$ by exact 2-loop gauge and 1-loop matrix Yukawa RK4 integration.
+We eliminate $`126bar_H`$ and $`120_H`$ completely and evaluate all 18 PDG fermion flavor observables at the $`\{3,3,3,4,3\}`$ electroweak throat IR scale $`M_{\mathrm{IR}} = 3460.0\,\mathrm{GeV}`$ ($`Delta D = 34`$, $`w = phi^{-2}`$, $`k L = 34 \ln(phi^2) = 32.722404`$, $`epsilon_{\mathrm{IR}} = phi^{-68} = 6.1495 \times 10^{-15}`$). SM quark and charged-lepton Yukawas and CKM parameters are evolved from $`M_Z = 91.1876\,\mathrm{GeV}`$ to 3460.0 GeV by exact 2-loop gauge and 1-loop matrix Yukawa RK4 integration.
 
 Bulk fermion localization parameters are strictly quantized on $`Z/24`$ (zero continuous $`c_i`$):
 
@@ -110,7 +110,7 @@ Y_e = g_e F_e [sym3(Y_3^{(2)}) + e^{i pi / 6} a_e anti3(Y_3^{(2)})] F_L
 M_nu = (v^2 / Lambda_W) F_L [sym3(Y_3^{(2)}) + e^{i 4 pi / 6} c_1 Y_{1'}^{(4)} M_{1''} + c_2 sym3(Y_3^{(4)})] F_L
 ```
 
-Every matrix contraction ($`sym3(Y_3^{(2)})`$, $`anti3(Y_3^{(2)})`$, $`sym3(Y_3^{(4)})`$, $`anti3(Y_3^{(4)})`$, $`M_1`$, and the `1' x 1'' -> 1` singlet $`Y_{1'}^{(4)} M_{1''}`$) is verified numerically at $`tau = 0.17 + 1.13 i`$ to satisfy exact $`S`$ and $`T`$ modular equivariance to $`4.60 \times 10^{-15}`$ relative error. Notice that $`Y_{1'}^{(4)}`$ must pair with $`(3 x 3)_{1''} = a_2 b_2 + a_1 b_3 + a_3 b_1`$ (not $`(3 x 3)_{1'}`$) to form a $`2T`$ singlet.
+Every matrix contraction ($`sym3(Y_3^{(2)})`$, $`anti3(Y_3^{(2)})`$, $`sym3(Y_3^{(4)})`$, $`anti3(Y_3^{(4)})`$, $`M_1`$, and the `1' x 1'' -> 1` singlet $`Y_{1'}^{(4)} M_{1''}`$) is verified numerically at $`tau = 0.17 + 1.13 i`$ to satisfy exact $`S`$ and $`T`$ modular equivariance to $`4.60 \times 10^{-15}`$ relative error. Notice that $`Y_{1'}^{(4)}`$ must pair with $`(3 x 3)_{1''} = a_2 b_2 + a_1 b_3 + a_3 b_1`$ (not $`(3 x 3)_{1'}`$) to form a 2T singlet.
 
 ### 2.2 Head-to-Head Comparison Across Parameter Budgets
 
@@ -119,21 +119,21 @@ All models below are evaluated on the same 18 PDG observables (9 charged fermion
 | Model | $`N_S`$ | $`p`$ | `DoF` | `tau` | $`chi^2_{18}`$ | $`chi^2/DoF`$ | Max Pull | $`\le 3 sigma`$ | $`O(1)`$ Range | $`J_{\mathrm{CKM}}`$ | $`delta_{\mathrm{CP}}^l`$ | $`sum m_{\mathrm{nu}}`$ [meV] | $`m_{beta beta}`$ [meV] |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---|---:|---:|---:|---:|
 | Previous 4D $`\mathrm{Spin}(10)`$ (`10+126bar+120`) | >=262 | 14 | 3 (17 obs) | interior | 51.0 | 17.00 | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
-| Model C (`p=0`, $`Lambda_W = M_{\mathrm{PS}}`$) | 4 | 0 | 18 | `omega` | $`4.59 \times 10^{17}`$ | $`2.55 \times 10^{16}`$ | >10^8 | 0/18 | $`[1.00, 1.00]`$ | N/A | N/A | N/A | N/A |
-| Model C (`p=0`, $`Lambda_W = M_{\mathrm{GUT}}`$) | 4 | 0 | 18 | `omega` | $`2.32 \times 10^{4}`$ | `1287` | >100 | 0/18 | $`[1.00, 1.00]`$ | N/A | N/A | N/A | N/A |
-| Model A-i (fixed $`tau = i`$, $`Z/24`$) | 4 | 6 | 12 | $`i`$ | `17700.65` | `1475.05` | `100.0 sigma` | 1/18 | $`[0.35, 2.29]`$ | $`5.32 \times 10^{-5}`$ | 211.7 deg | 65.28 | 6.24 |
-| Model A-Z12 (fixed $`tau = omega`$, $`Z/12`$) | 4 | 6 | 12 | `omega` | `7114.72` | 592.89 | `73.8 sigma` | 5/18 | $`[0.01, 1.02]`$ | $`2.47 \times 10^{-5}`$ | 157.3 deg | 61.64 | 0.83 |
-| **Model A** (fixed $`tau = omega`$, $`a_d = a_e`$) | **4** | **6** | **12** | `omega` | **70.61** | **5.88** | **3.35 sigma** | **16/18** | $`[0.41, 1.95]`$ | $`3.02 \times 10^{-5}`$ | 212.8 deg | 61.27 | 2.33 |
-| **Model B1** (fixed $`tau = omega`$, $`a_d \neq a_e`$) | **4** | **7** | **11** | `omega` | **51.08** | **4.64** | **3.02 sigma** | **17/18** | $`[0.48, 2.20]`$ | $`3.31 \times 10^{-5}`$ | 215.3 deg | 61.61 | 2.45 |
-| **Model B2a** (free 2D `tau`, $`a_d = a_e`$) | **4** | **8** | **10** | `-0.5175 + 0.8641 i` | **49.64** | **4.96** | **2.98 sigma** | **18/18** | $`[0.45, 2.13]`$ | $`2.77 \times 10^{-5}`$ | 219.0 deg | 61.55 | 2.65 |
-| **Model B2b** (2HDM $`N_S=10`$, fixed $`tau = omega`$) | **10** | **8** | **10** | `omega` | **46.49** | **4.65** | **3.52 sigma** | **17/18** | $`[0.47, 2.18]`$ | $`3.32 \times 10^{-5}`$ | 215.1 deg | 61.58 | 2.44 |
-| **Model B2c** (free `Im tau`, $`a_d \neq a_e`$) | **4** | **8** | **10** | `-0.5000 + 0.8640 i` | **50.16** | **5.02** | **2.93 sigma** | **18/18** | $`[0.49, 2.26]`$ | $`3.31 \times 10^{-5}`$ | 215.4 deg | 61.69 | 2.49 |
+| Model C (`p=0`, $`Lambda_W = M_{\mathrm{PS}}`$) | 4 | 0 | 18 | `omega` | $`4.59 \times 10^{17}`$ | $`2.55 \times 10^{16}`$ | >10^8 | 0/18 | [1.00, 1.00] | N/A | N/A | N/A | N/A |
+| Model C (`p=0`, $`Lambda_W = M_{\mathrm{GUT}}`$) | 4 | 0 | 18 | `omega` | $`2.32 \times 10^{4}`$ | `1287` | >100 | 0/18 | [1.00, 1.00] | N/A | N/A | N/A | N/A |
+| Model A-i (fixed $`tau = i`$, $`Z/24`$) | 4 | 6 | 12 | $`i`$ | `17700.65` | `1475.05` | `100.0 sigma` | 1/18 | [0.35, 2.29] | $`5.32 \times 10^{-5}`$ | 211.7 deg | 65.28 | 6.24 |
+| Model A-Z12 (fixed $`tau = omega`$, $`Z/12`$) | 4 | 6 | 12 | `omega` | `7114.72` | 592.89 | `73.8 sigma` | 5/18 | [0.01, 1.02] | $`2.47 \times 10^{-5}`$ | 157.3 deg | 61.64 | 0.83 |
+| **Model A** (fixed $`tau = omega`$, $`a_d = a_e`$) | **4** | **6** | **12** | `omega` | **70.61** | **5.88** | **3.35 sigma** | **16/18** | [0.41, 1.95] | $`3.02 \times 10^{-5}`$ | 212.8 deg | 61.27 | 2.33 |
+| **Model B1** (fixed $`tau = omega`$, $`a_d \neq a_e`$) | **4** | **7** | **11** | `omega` | **51.08** | **4.64** | **3.02 sigma** | **17/18** | [0.48, 2.20] | $`3.31 \times 10^{-5}`$ | 215.3 deg | 61.61 | 2.45 |
+| **Model B2a** (free 2D `tau`, $`a_d = a_e`$) | **4** | **8** | **10** | `-0.5175 + 0.8641 i` | **49.64** | **4.96** | **2.98 sigma** | **18/18** | [0.45, 2.13] | $`2.77 \times 10^{-5}`$ | 219.0 deg | 61.55 | 2.65 |
+| **Model B2b** (2HDM $`N_S=10`$, fixed $`tau = omega`$) | **10** | **8** | **10** | `omega` | **46.49** | **4.65** | **3.52 sigma** | **17/18** | [0.47, 2.18] | $`3.32 \times 10^{-5}`$ | 215.1 deg | 61.58 | 2.44 |
+| **Model B2c** (free `Im tau`, $`a_d \neq a_e`$) | **4** | **8** | **10** | `-0.5000 + 0.8640 i` | **50.16** | **5.02** | **2.93 sigma** | **18/18** | [0.49, 2.26] | $`3.31 \times 10^{-5}`$ | 215.4 deg | 61.69 | 2.49 |
 
 ### 2.3 Observable-by-Observable Pulls for Model B1 ($`p = 7, DoF = 11`$, Fixed $`tau = omega`$, $`N_S = 4`$)
 
 Model B1 parameters are $`g_0 = 1.4496`$, $`a_u = -1.6732`$, $`a_d = -0.6609`$, $`a_e = -0.5537`$, $`c_1 = -2.2010`$, $`c_2 = -0.4765`$, and $`Lambda_W = 6.628 \times 10^{14}\,\mathrm{GeV}`$ (with exact Takagi residual $`< 1 \times 10^{-13}`$ and $`m_{beta beta}`$ direct-vs-PMNS cross-check error $`< 1 \times 10^{-13}`$).
 
-| Observable | Predicted | Target ($`3.46\,\mathrm{TeV}`$) | Relative Error | Pull |
+| Observable | Predicted | Target (3.46 TeV) | Relative Error | Pull |
 |---|---:|---:|---:|---:|
 | $`m_u`$ [GeV] | $`7.764 \times 10^{-4}`$ | $`1.022 \times 10^{-3}`$ | -24.03% | -1.33 sigma |
 | $`m_c`$ [GeV] | $`5.475 \times 10^{-1}`$ | $`5.110 \times 10^{-1}`$ | +7.15% | +2.04 sigma |
@@ -160,7 +160,7 @@ Sector breakdown for Model B1 is $`chi^2_Q = 31.82`$, $`chi^2_E = 14.87`$, and $
 
 Locking all $`O(1)`$ brane couplings to 1 ($`p = 0, DoF = 18`$) at $`tau = omega`$ fails quantitatively even on scale-independent dimensionless ratios:
 
-| Dimensionless Ratio | Model C ($`p = 0`$) | Target ($`3.46\,\mathrm{TeV}`$) | Relative Error |
+| Dimensionless Ratio | Model C ($`p = 0`$) | Target (3.46 TeV) | Relative Error |
 |---|---:|---:|---:|
 | $`m_t / m_b`$ | 34.7056 | 62.0344 | -44.1% |
 | $`V_{\mathrm{us}}`$ | 0.1110 | 0.2250 | -50.7% |
@@ -176,7 +176,7 @@ The mechanism is elementary. At $`Delta D = 34`$ ($`k L = 32.722`$), a single $`
 
 1. The 15 rational integers $`n_i in Z/24`$ and the discrete `pi/6` phase steps are found by discrete search rather than derived from bulk flux quantization or anomaly matching on $`\{3,3,3,4,3\}`$.
 2. Even at $`p = 7`$ ($`chi^2/DoF = 4.64`$) and $`p = 8`$ ($`chi^2/DoF = 4.65 - 5.02`$), $`chi^2/DoF`$ remains above 1.0 because the 1% matching floors on $`m_t, m_b, m_e, m_{\mathrm{mu}}, m_{\mathrm{tau}}, V_{\mathrm{us}}, Delta m^2_{31}`$ resolve sub-percent tensions inside the rigid $`Z/24`$ grid.
-3. The 2-term $`2T`$ Weinberg operator combines weight-2 ($`Y_3^{(2)}`$) and weight-4 ($`Y_{1'}^{(4)} M_{1''}`$, $`Y_3^{(4)}`$) modular forms, which is consistent in a non-SUSY 5D warped brane EFT after `SL(2, Z) -> Z_3` stabilization at $`tau = omega`$. A strictly homogeneous weight-4 Weinberg operator ($`sym3(Y_3^{(4)}) + e^{i phi} c_1 Y_{1'}^{(4)} M_{1''}`$) alone gives $`chi^2_{18} = 243.75`$ ($`chi^2/DoF = 20.31`$) at $`p = 6`$.
+3. The 2-term 2T Weinberg operator combines weight-2 ($`Y_3^{(2)}`$) and weight-4 ($`Y_{1'}^{(4)} M_{1''}`$, $`Y_3^{(4)}`$) modular forms, which is consistent in a non-SUSY 5D warped brane EFT after `SL(2, Z) -> Z_3` stabilization at $`tau = omega`$. A strictly homogeneous weight-4 Weinberg operator ($`sym3(Y_3^{(4)}) + e^{i phi} c_1 Y_{1'}^{(4)} M_{1''}`$) alone gives $`chi^2_{18} = 243.75`$ ($`chi^2/DoF = 20.31`$) at $`p = 6`$.
 4. Replacing 4D $`126bar_H`$ with the dimension-5 Weinberg operator at $`Lambda_W \sim 6.6 x 10^{14}\,\mathrm{GeV}`$ requires heavy right-handed neutrinos (Type-I seesaw) or UV-brane Majorana masses above $`M_{\mathrm{IR}} = 3.46\,\mathrm{TeV}`$.
 
 ---
@@ -200,13 +200,13 @@ For any $`Z_2`$ shift ($`2 V in E_8`$), $`q(-alpha) = (-q(alpha)) mod 2 = q(alph
 - 135 cosets in the $`\mathrm{SO}(16)`$ Kac class ($`120_+ + 128_-`$, witness $`V = (1, 0^7)`$)
 - `0 / 256` cosets separate any root `alpha` from `-alpha`
 
-Consequently, no $`Z_2`$ inner automorphism of $`E_8`$ can separate $`(27, 3)`$ from `(27bar, 3bar)` or yield a chiral 4D zero-mode spectrum from the 248 gauge adjoint. On a 5D $`S^1 / Z_2`$ interval, chiral 4D $`(16_L, 3)`$ matter must therefore arise from bulk Dirac/hypermultiplets (where the 5D chirality matrix $`gamma_5`$ distinguishes $`psi_L`$ from $`psi_R`$), not from the 248 gauge multiplet alone.
+Consequently, no $`Z_2`$ inner automorphism of $`E_8`$ can separate (27, 3) from `(27bar, 3bar)` or yield a chiral 4D zero-mode spectrum from the 248 gauge adjoint. On a 5D $`S^1 / Z_2`$ interval, chiral 4D $`(16_L, 3)`$ matter must therefore arise from bulk Dirac/hypermultiplets (where the 5D chirality matrix $`gamma_5`$ distinguishes $`psi_L`$ from $`psi_R`$), not from the 248 gauge multiplet alone.
 
 ### 3.2 Exact Chiral Orbifold Projections and $`W(A_2)`$ Breaking
 
 | Shift $`V`$ ($`N V in E_8`$) | Order $`N`$ | Surviving $`q = 0`$ Gauge Algebra (dim) | Residual $`\vert W(A_2)\vert`$ | Mirror-Free Chiral Sectors | Mirror Sectors | Notes |
 |---|---:|---|---:|---|---|---|
-| $`(0^5, 2/3, 2/3, 2/3)`$ | 3 | $`E_6 x \mathrm{SU}(3)_F`$ (86) | 6 ($`S_3`$) | $`q = 2`$: all 81 roots of $`(27, 3)`$ | $`q = 1`$: `(27bar, 3bar)` | Pure chiral 3-gen 27 on $`T^2/Z_3`$ |
+| $`(0^5, 2/3, 2/3, 2/3)`$ | 3 | $`E_6 x \mathrm{SU}(3)_F`$ (86) | 6 ($`S_3`$) | $`q = 2`$: all 81 roots of (27, 3) | $`q = 1`$: `(27bar, 3bar)` | Pure chiral 3-gen 27 on $`T^2/Z_3`$ |
 | $`(0^5, 1/3, 1/3, 1/3)`$ | 6 | $`\mathrm{Spin}(10) x U(1)_{\mathrm{psi}} x \mathrm{SU}(3)_F`$ (54) | 6 ($`S_3`$) | $`q = 5`$: $`(16_{+1}, 3)`$ [48], $`q = 2`$: $`(10_{-2}, 3) + (1_{+4}, 3)`$ [33] | $`q = 1`$: `(16bar, 3bar)`, $`q = 4`$: $`(10_{+2}, 3bar) + (1_{-4}, 3bar)`$ | Exact $`Z_6`$ Yukawa $`5 + 5 + 2 = 0 mod 6`$ |
 | $`(0^5, 1/6, 1/6, 4/6)`$ | 6 | $`\mathrm{Spin}(10) x \mathrm{SU}(2)_F x U(1)_{\mathrm{psi}} x U(1)_F`$ (50) | 2 ($`S_2`$) | $`q = 4`$: $`(16_1, 16_2) + 10_{H,3} + 1_3`$, $`q = 1`$: $`16_3 + 10_{H,1,2} + 1_{1,2}`$ | $`q = 2`$: $`(16bar_1, 16bar_2)`$, $`q = 5`$: $`16bar_3`$ | `2 + 1` split, top Yukawa $`1 + 1 + 4 = 0 mod 6`$ |
 | $`(0^5, 2/7, 4/7, 8/7)`$ | 7 | $`E_6 x U(1)_1 x U(1)_2`$ (80) | 1 ($`\{1\}`$) | $`q = 1`$: $`27_3`$, $`q = 2`$: $`27_1`$, $`q = 4`$: $`27_2`$ (each + 1 $`A_2`$ root) | `q in {6, 5, 3}` | Crystallographic $`T^6/Z_7`$, CY $`1 + 2 + 4 = 7 = 0 mod 7`$ |

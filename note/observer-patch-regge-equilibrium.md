@@ -106,12 +106,12 @@ Global gluing fails in two distinct ways, both verified in Gate OP-4.
 
 An internal observer (Observer 0) with no external coordinate grid reconstructs spatial distances from discrete wavefront arrival times $`t(\hat{k}) = R / c_{\mathrm{ph}}(\hat{k})`$ with phase speed $`c_{\mathrm{ph}}(\hat{k}) = \sqrt{\Delta(k)} / |k|`$. On hypercubic $`\mathbb{Z}^4`$ (and 3D $`\{4,3,4\}`$), the fourth-order Laplacian expansion contains the anisotropic term $`-(a^4 / 12) \sum k_\mu^4`$, which differs by $`1/12 - 1/48 = 1/16`$ between coordinate axes and main diagonals. On 4D $`D_4`$, the 24 root vectors form a spherical 5-design (`Vibe.Base.D4.root24_sum_dot_pow4`), forcing the fourth-order term $`-(1/12) (k^2)^2`$ to be strictly $`\mathrm{SO}(4)`$-isotropic.
 
-Directional distortion on $`D_4`$ begins only at sixth order $`O(k^6 a^4)`$, where $`W(F_4)`$ self-duality still keeps the axial $`(1, 0, 0, 0)`$ and dual-24-cell `(1/2, 1/2, 1/2, 1/2)` coefficients equal at 1/360, differing from root directions `(1/√2, 1/√2, 0, 0)` (1/240) by 1/720. Sampling 204 deterministic directions on $`S^3`$ confirms these exact scalings in Gate OP-5.
+Directional distortion on $`D_4`$ begins only at sixth order $`O(k^6 a^4)`$, where $`W(F_4)`$ self-duality still keeps the axial (1, 0, 0, 0) and dual-24-cell `(1/2, 1/2, 1/2, 1/2)` coefficients equal at 1/360, differing from root directions `(1/√2, 1/√2, 0, 0)` (1/240) by 1/720. Sampling 204 deterministic directions on $`S^3`$ confirms these exact scalings in Gate OP-5.
 
 | Reconstruction Metric | Hypercubic $`\mathbb{Z}^4`$ | 4D $`D_4`$ Lattice | Separation Factor |
 | --- | --- | --- | --- |
-| Wavefront arrival distortion at equal site density $`k a_{\mathrm{vol1}} = 1.4`$ | 6.322% | 0.1372% | $`46.1\times`$ cleaner |
-| Wavefront arrival distortion at $`k a = \pi / 2`$ | 8.026% | 0.4445% (`a_coord`), 0.2191% (`a_vol1`) | $`18.1\times`$ to $`36.6\times`$ cleaner |
+| Wavefront arrival distortion at equal site density $`k a_{\mathrm{vol1}} = 1.4`$ | 6.322% | 0.1372% | 46.1× cleaner |
+| Wavefront arrival distortion at $`k a = \pi / 2`$ | 8.026% | 0.4445% (`a_coord`), 0.2191% (`a_vol1`) | 18.1× to 36.6× cleaner |
 | Asymptotic distortion slope across $`k a \in [0.2, 0.4]`$ | $`O(k^{2.003})`$ | $`O(k^{4.004})`$ | Two full orders higher |
 | Axial vs dual-24-cell dispersion mismatch on $`D_4`$ | Not self-dual | $`< 10^{-14}`$ at all $`k`$ | Exact $`W(F_4)`$ duality |
 

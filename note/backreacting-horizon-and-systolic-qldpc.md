@@ -42,12 +42,12 @@ Full 52-beat benchmark ($`M_0 = 3.0`$, $`l_0 = 1.0`$, $`alpha_H = 1.25`$, $`du =
 | $`\{3,4,3,4\} B_1`$ (Gauss-phase) | 25 | 1.3019 | 0.0028 | `0.0177 -> 0.0033` | 0.1326 | 8 | 0.0503 | 0.9461 |
 | $`\{3,4,3,4\} B_2`$ (Gauss-phase) | 481 | 1.3022 | 0.0031 | `0.0177 -> 0.0035` | 0.1387 | 1 | 0.0047 | 0.9220 |
 | $`\{3,4,3,4\} B_3`$ (Gauss-phase) | 8,857 | 1.3028 | 0.0038 | `0.0177 -> 0.0038` | 0.1529 | 0 | 0.0006 | 0.9155 |
-| $`\{3,4,3,4\} B_3`$ ($`+1`$ reflecting) | 8,857 | 1.9451 | 0.6461 | `0.0172 -> 0.0170` | 2.3849 | 19 | 0.1168 | 0.3697 |
+| $`\{3,4,3,4\} B_3`$ (+1 reflecting) | 8,857 | 1.9451 | 0.6461 | `0.0172 -> 0.0170` | 2.3849 | 19 | 0.1168 | 0.3697 |
 | Static Control ($`alpha_H = 0`$) | 481 | 3.0000 | 1.7010 | `0.0125 -> 0.0125` | 4.7156 | 0 | 0.0000 | 0.0000 |
 | $`D_4`$ Finite Box (`L=3`, Gauss-phase) | 41 | 1.3068 | 0.0077 | `0.0177 -> 0.0053` | 0.2190 | 7 | 0.0280 | 0.3825 |
-| $`D_4`$ Finite Box (`L=3`, $`+1`$ reflecting) | 41 | 2.8277 | 1.5287 | `0.0138 -> 0.0131` | 4.3500 | 31 | 0.1832 | 0.3815 |
+| $`D_4`$ Finite Box (`L=3`, +1 reflecting) | 41 | 2.8277 | 1.5287 | `0.0138 -> 0.0131` | 4.3500 | 31 | 0.1832 | 0.3815 |
 
-On the 8,857-dock $`\{3,4,3,4\}`$ $`B_3`$ ball ($`[1, 24, 456, 8376]`$ hyperbolic shell growth $`\ge 18^D`$), closed-loop evaporation stays 100% monotone (0 echo re-absorption beats), preserves global unitarity (`max_norm_err < 1e-14`) and exact energy conservation $`M(t) + E_{\mathrm{bath}}(t) = M_0`$ (`max_energy_err < 2e-14`), drains 91.55% of emitted energy into the outer hyperbolic shell, and suppresses origin return by `305x` relative to the closed reflecting $`D_4`$ box (0.0006 vs 0.1832, where 31 beats suffer re-absorption revivals and $`M`$ stalls at 2.8277).
+On the 8,857-dock $`\{3,4,3,4\}`$ $`B_3`$ ball ([1, 24, 456, 8376] hyperbolic shell growth $`\ge 18^D`$), closed-loop evaporation stays 100% monotone (0 echo re-absorption beats), preserves global unitarity (`max_norm_err < 1e-14`) and exact energy conservation $`M(t) + E_{\mathrm{bath}}(t) = M_0`$ (`max_energy_err < 2e-14`), drains 91.55% of emitted energy into the outer hyperbolic shell, and suppresses origin return by `305x` relative to the closed reflecting $`D_4`$ box (0.0006 vs 0.1832, where 31 beats suffer re-absorption revivals and $`M`$ stalls at 2.8277).
 
 ### Live Unitary Page Curve Turnover and Hayden-Preskill Petz Recovery
 
@@ -68,7 +68,7 @@ Exact Hayden-Preskill Petz recovery on a 4-qubit unitary scrambler (`scrambler_u
 
 ### Flat-Space Overlap $`D_4`$ Lichnerowicz Shift and $`\mathrm{Spin}(10)`$ Induced-Gravity Diagnostic
 
-In 4D Seeley-DeWitt Sakharov induced gravity (normalized so 1 minimally coupled real scalar contributes $`+1`$ and 1 massless gauge vector contributes $`-4`$), the continuum IR weight $`+1`$ of 1 Weyl fermion decomposes into $`-2`$ from the covariant-Laplacian $`-nabla^2`$ geometric curvature term plus $`+3`$ from the Lichnerowicz scalar shift `+R/4` ($`-2 + 3 = +1`$). Evaluating the flat-space $`D_4`$ Wilson-overlap Lichnerowicz curvature ratio $`r_{\mathrm{lich}}(m_0)`$ across $`m_0 in [0.25, 1.50]`$ via $`S_4`$-reduced Brillouin-zone quadrature ($`L = 16, 24, 32, 48`$ Neville extrapolation from `results-full.json`, $`I_0 = 0.138230474740`$, analytic vs finite-difference residual $`3.25 \times 10^{-12}`$) and combining it with the continuum geometric curvature weight $`w_{\mathrm{geom}} = -2`$ gives $`w_{\mathrm{Weyl}}(m_0) = -2 + 3 * r_{\mathrm{lich}}(m_0)`$, $`N_{\mathrm{eff}} = N_0 + N_{\mathrm{Weyl}} * w_{\mathrm{Weyl}}(m_0) - 4 * N_1`$ ($`xi = 0`$), and minimum $`\mathrm{Spin}(10)`$ scalar threshold $`N_{0,\mathrm{min}}(r_{\mathrm{lich}}) = 276 - 144 * r_{\mathrm{lich}}`$:
+In 4D Seeley-DeWitt Sakharov induced gravity (normalized so 1 minimally coupled real scalar contributes +1 and 1 massless gauge vector contributes −4), the continuum IR weight +1 of 1 Weyl fermion decomposes into −2 from the covariant-Laplacian $`-nabla^2`$ geometric curvature term plus +3 from the Lichnerowicz scalar shift `+R/4` ($`-2 + 3 = +1`$). Evaluating the flat-space $`D_4`$ Wilson-overlap Lichnerowicz curvature ratio $`r_{\mathrm{lich}}(m_0)`$ across $`m_0 in [0.25, 1.50]`$ via $`S_4`$-reduced Brillouin-zone quadrature ($`L = 16, 24, 32, 48`$ Neville extrapolation from `results-full.json`, $`I_0 = 0.138230474740`$, analytic vs finite-difference residual $`3.25 \times 10^{-12}`$) and combining it with the continuum geometric curvature weight $`w_{\mathrm{geom}} = -2`$ gives $`w_{\mathrm{Weyl}}(m_0) = -2 + 3 * r_{\mathrm{lich}}(m_0)`$, $`N_{\mathrm{eff}} = N_0 + N_{\mathrm{Weyl}} * w_{\mathrm{Weyl}}(m_0) - 4 * N_1`$ ($`xi = 0`$), and minimum $`\mathrm{Spin}(10)`$ scalar threshold $`N_{0,\mathrm{min}}(r_{\mathrm{lich}}) = 276 - 144 * r_{\mathrm{lich}}`$:
 
 | $`m_0`$ | $`r_{\mathrm{lich}}(m_0)`$ | $`w_{\mathrm{Weyl}}`$ | $`N_{0,\mathrm{min}}`$ | Bare 16 Weyl | Bare 48 Weyl | SM + $`3 nu_R`$ | $`\mathrm{Spin}(10)`$ $`10_H`$ | $`\mathrm{Spin}(10)`$ $`220_H`$ | $`\mathrm{Spin}(10)`$ $`307_H`$ | $`\mathrm{Spin}(10)`$ $`472_H`$ |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -83,29 +83,29 @@ In 4D Seeley-DeWitt Sakharov induced gravity (normalized so 1 minimally coupled 
 | 1.40 | -0.761952 | -4.285856 | 385.72 | -68.57 | -205.72 | -249.72 | -375.72 | -165.72 | -78.72 | +86.28 |
 | 1.50 | -0.885153 | -4.655459 | 403.46 | -74.49 | -223.46 | -267.46 | -393.46 | -183.46 | -96.46 | +68.54 |
 
-Candid physical finding: because $`r_{\mathrm{lich}}(m_0) < 0`$ across the entire topological overlap window $`[0.25, 1.50]`$, including the full Seeley-DeWitt Weyl weight $`w_{\mathrm{Weyl}} = -2 + 3 * r_{\mathrm{lich}}`$ drives each Weyl fermion even more negative ($`-2.751`$ at $`m_0 = 0.25`$ to $`-4.655`$ at $`m_0 = 1.50`$). Consequently, bare overlap fermions, the Standard Model ($`N_0 = 4, N_{\mathrm{Weyl}} = 48, N_1 = 12`$), and $`\mathrm{Spin}(10)`$ embeddings with $`10_H`$, $`220_H`$, AND $`307_H`$ are ALL strictly repulsive ($`N_{\mathrm{eff}} < 0`$) everywhere across $`[0.25, 1.50]`$ (the minimum $`\mathrm{Spin}(10)`$ scalar multiplicity rises from 312.05 at $`m_0 = 0.25`$ to 343.25 at $`m_0 = 1.00`$ and 403.46 at $`m_0 = 1.50`$). Only $`472_H`$ stays positive across $`[0.25, 1.50]`$ under the continuum $`w_{\mathrm{geom}} = -2`$ ansatz, and full curved-background lattice computation of the overlap $`a_1`$ geometric weight `w_geom` remains explicitly Tier C open.
+Candid physical finding: because $`r_{\mathrm{lich}}(m_0) < 0`$ across the entire topological overlap window [0.25, 1.50], including the full Seeley-DeWitt Weyl weight $`w_{\mathrm{Weyl}} = -2 + 3 * r_{\mathrm{lich}}`$ drives each Weyl fermion even more negative (−2.751 at $`m_0 = 0.25`$ to −4.655 at $`m_0 = 1.50`$). Consequently, bare overlap fermions, the Standard Model ($`N_0 = 4, N_{\mathrm{Weyl}} = 48, N_1 = 12`$), and $`\mathrm{Spin}(10)`$ embeddings with $`10_H`$, $`220_H`$, AND $`307_H`$ are ALL strictly repulsive ($`N_{\mathrm{eff}} < 0`$) everywhere across [0.25, 1.50] (the minimum $`\mathrm{Spin}(10)`$ scalar multiplicity rises from 312.05 at $`m_0 = 0.25`$ to 343.25 at $`m_0 = 1.00`$ and 403.46 at $`m_0 = 1.50`$). Only $`472_H`$ stays positive across [0.25, 1.50] under the continuum $`w_{\mathrm{geom}} = -2`$ ansatz, and full curved-background lattice computation of the overlap $`a_1`$ geometric weight `w_geom` remains explicitly Tier C open.
 
 ## Part 2 Systole-Certified Compact 4D Hyperbolic qLDPC Covers
 
 ### Eliminating the Weight-4 $`Z`$-Logical on $`Z_{31} |x|_2 Z_5`$
 
-An unfiltered involution-free metabelian cover `pi_1(M_Davis) -> Z_31 |x|_2 Z_5` ($`n = 22{,}320, k = 4{,}408`$) can still map two short non-homologous pentagonal pairs onto a single coset, admitting an exact weight-4 $`Z`$-logical witness ($`d_Z = 4`$). By running exact deck-group orbit-reduced branch-and-bound logical exclusion ($`ker(H_X) \ im(H_Z^T)`$ and $`ker(H_Z) \ im(H_X^T)`$ over $`\mathrm{GF}(3)`$) as a systole filter over surjective homomorphisms, the search rejects 11 vulnerable $`Z_{31} |x|_2 Z_5`$ homomorphisms in $`407\,\mathrm{ms}`$ and returns a systole-certified $`n = 22{,}320, k = 4{,}692`$ cover with **zero logicals of Hamming weight $`\le 5`$** ($`d_Z in [6, 10]`$, $`d_X in [6, 10]`$).
+An unfiltered involution-free metabelian cover `pi_1(M_Davis) -> Z_31 |x|_2 Z_5` ($`n = 22{,}320, k = 4{,}408`$) can still map two short non-homologous pentagonal pairs onto a single coset, admitting an exact weight-4 $`Z`$-logical witness ($`d_Z = 4`$). By running exact deck-group orbit-reduced branch-and-bound logical exclusion ($`\ker(H_X) \ im(H_Z^T)`$ and $`\ker(H_Z) \ im(H_X^T)`$ over $`\mathrm{GF}(3)`$) as a systole filter over surjective homomorphisms, the search rejects 11 vulnerable $`Z_{31} |x|_2 Z_5`$ homomorphisms in 407 ms and returns a systole-certified $`n = 22{,}320, k = 4{,}692`$ cover with **zero logicals of Hamming weight ≤ 5** ($`d_Z in [6, 10]`$, $`d_X in [6, 10]`$).
 
-Every cover in the 11-manifold tower satisfies exact multiplicative Euler characteristic, $`[0, 0, 0]`$ integer $`Z`$ chain defects, $`[0, 0, 0]`$ $`\mathrm{GF}(3)`$ chain defects, and exact Poincare duality ($`b_0 = b_4 = 1`$, $`b_1 = b_3`$):
+Every cover in the 11-manifold tower satisfies exact multiplicative Euler characteristic, [0, 0, 0] integer $`Z`$ chain defects, [0, 0, 0] $`\mathrm{GF}(3)`$ chain defects, and exact Poincare duality ($`b_0 = b_4 = 1`$, $`b_1 = b_3`$):
 
 | Compact 4D Cover | Deck Group | Role | $`n`$ | $`k`$ | `k / n` | $`H_X / H_Z`$ Max Wt | Certified $`d_Z`$ | Certified $`d_X`$ | Weight-4 Free |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- | --- |
 | $`M_{\mathrm{Davis}} S_3`$ | $`Z_3 \vert x\vert Z_2`$ | Involution control | 864 | 234 | 0.2708 | 12 / 12 | 2 (exact) | 2 (exact) | `false` |
-| $`M_{\mathrm{Davis}} Z_{31}\vert x\vert Z_5`$ (unfiltered) | $`Z_{31} \vert x\vert _2 Z_5`$ | Vulnerable control | 22,320 | 4,408 | 0.1975 | 12 / 12 | 4 (exact) | $`[5, 62]`$ | `false` |
-| $`M_{\mathrm{Davis}} Z_{31}\vert x\vert Z_5`$ (certified) | $`Z_{31} \vert x\vert _2 Z_5`$ | Systole-certified | 22,320 | 4,692 | 0.2102 | 12 / 12 | $`[6, 10]`$ | $`[6, 10]`$ | `true` |
-| $`M_{\mathrm{Davis}} Z_5`$ | $`Z_5`$ | Systole-certified | 720 | 176 | 0.2444 | 12 / 12 | $`[6, 10]`$ | $`[6, 10]`$ | `true` |
-| $`M_{\mathrm{Davis}} Z_7`$ | $`Z_7`$ | Systole-certified | 1,008 | 228 | 0.2262 | 12 / 12 | $`[7, 14]`$ | $`[7, 14]`$ | `true` |
-| $`M_{\mathrm{Davis}} Z_{11}`$ | $`Z_{11}`$ | Systole-certified | 1,584 | 332 | 0.2096 | 12 / 12 | $`[6, 22]`$ | $`[6, 22]`$ | `true` |
-| $`M_{\mathrm{Davis}} Z_{19}\vert x\vert Z_3`$ | $`Z_{19} \vert x\vert _7 Z_3`$ | Systole-certified | 8,208 | 1,696 | 0.2066 | 12 / 12 | $`[6, 38]`$ | $`[6, 38]`$ | `true` |
-| $`M_{\mathrm{Davis}} Z_{31}\vert x\vert Z_3`$ | $`Z_{31} \vert x\vert _5 Z_3`$ | Systole-certified | 13,392 | 2,728 | 0.2037 | 12 / 12 | 6 (exact) | $`[6, 62]`$ | `true` |
-| $`M_{\mathrm{Davis}} Heis(F_5)`$ | $`Heis(F_5)`$ | Systole-certified | 18,000 | 3,392 | 0.1884 | 12 / 12 | $`[6, 10]`$ | $`[6, 10]`$ | `true` |
-| $`M_{\mathrm{RA}} \{5,3,3,4\} (N=32)`$ | $`F_2^5`$ | Systole-certified | 5,760 | 270 | 0.0469 | 6 / 12 | $`[5, 939]`$ | $`[5, 653]`$ | `true` |
-| $`M_{\mathrm{RA}} \{5,3,3,4\} (N=64)`$ | $`F_2^6`$ | Systole-certified | 11,520 | 548 | 0.0476 | 6 / 12 | $`[5, 2014]`$ | $`[5, 120]`$ | `true` |
+| $`M_{\mathrm{Davis}} Z_{31}\vert x\vert Z_5`$ (unfiltered) | $`Z_{31} \vert x\vert _2 Z_5`$ | Vulnerable control | 22,320 | 4,408 | 0.1975 | 12 / 12 | 4 (exact) | [5, 62] | `false` |
+| $`M_{\mathrm{Davis}} Z_{31}\vert x\vert Z_5`$ (certified) | $`Z_{31} \vert x\vert _2 Z_5`$ | Systole-certified | 22,320 | 4,692 | 0.2102 | 12 / 12 | [6, 10] | [6, 10] | `true` |
+| $`M_{\mathrm{Davis}} Z_5`$ | $`Z_5`$ | Systole-certified | 720 | 176 | 0.2444 | 12 / 12 | [6, 10] | [6, 10] | `true` |
+| $`M_{\mathrm{Davis}} Z_7`$ | $`Z_7`$ | Systole-certified | 1,008 | 228 | 0.2262 | 12 / 12 | [7, 14] | [7, 14] | `true` |
+| $`M_{\mathrm{Davis}} Z_{11}`$ | $`Z_{11}`$ | Systole-certified | 1,584 | 332 | 0.2096 | 12 / 12 | [6, 22] | [6, 22] | `true` |
+| $`M_{\mathrm{Davis}} Z_{19}\vert x\vert Z_3`$ | $`Z_{19} \vert x\vert _7 Z_3`$ | Systole-certified | 8,208 | 1,696 | 0.2066 | 12 / 12 | [6, 38] | [6, 38] | `true` |
+| $`M_{\mathrm{Davis}} Z_{31}\vert x\vert Z_3`$ | $`Z_{31} \vert x\vert _5 Z_3`$ | Systole-certified | 13,392 | 2,728 | 0.2037 | 12 / 12 | 6 (exact) | [6, 62] | `true` |
+| $`M_{\mathrm{Davis}} Heis(F_5)`$ | $`Heis(F_5)`$ | Systole-certified | 18,000 | 3,392 | 0.1884 | 12 / 12 | [6, 10] | [6, 10] | `true` |
+| $`M_{\mathrm{RA}} \{5,3,3,4\} (N=32)`$ | $`F_2^5`$ | Systole-certified | 5,760 | 270 | 0.0469 | 6 / 12 | [5, 939] | [5, 653] | `true` |
+| $`M_{\mathrm{RA}} \{5,3,3,4\} (N=64)`$ | $`F_2^6`$ | Systole-certified | 11,520 | 548 | 0.0476 | 6 / 12 | [5, 2014] | [5, 120] | `true` |
 
 ### Circuit-Level Noisy-Syndrome Single-Shot Threshold Curves
 
@@ -134,7 +134,7 @@ Round-by-round progression at $`p = 0.004`$ ($`R = 1\text{–}8`$) contrasts sus
 | 7 | 0.0% | 4.2% | 0.0% | 21.9% | 19.0% | 18.0% |
 | 8 | 0.0% | 16.7% | 0.0% | 25.0% | 22.2% | 21.0% |
 
-Engineering tradeoff noted candidly: while $`M_{\mathrm{Davis}}`$ covers achieve `~20%` encoding rate and certified $`d_Z \ge 6`$ up to $`n = 22{,}320`$, their vertex links are 120-cells ($`M_X, M_Z`$ meta-check weights `100..120`), which puts $`M_{\mathrm{Davis}}`$ above its single-shot meta-check threshold at $`p_{\mathrm{meas}} = 4 * p`$ (`25%..94%` at $`R = 8`$). By contrast, $`M_{\mathrm{RA}} \{5,3,3,4\}`$ ($`k/n = 4.76\%`$, constant weight-8 $`M_X`$ meta-checks) stays cleanly below threshold through $`p = 0.004`$ (0.0% X failure across all 8 rounds) and suppresses both X and Z logical error rates as $`N`$ grows from 32 to 64.
+Engineering tradeoff noted candidly: while $`M_{\mathrm{Davis}}`$ covers achieve ~20% encoding rate and certified $`d_Z \ge 6`$ up to $`n = 22{,}320`$, their vertex links are 120-cells ($`M_X, M_Z`$ meta-check weights 100–120), which puts $`M_{\mathrm{Davis}}`$ above its single-shot meta-check threshold at $`p_{\mathrm{meas}} = 4 * p`$ (`25%..94%` at $`R = 8`$). By contrast, $`M_{\mathrm{RA}} \{5,3,3,4\}`$ ($`k/n = 4.76\%`$, constant weight-8 $`M_X`$ meta-checks) stays cleanly below threshold through $`p = 0.004`$ (0.0% X failure across all 8 rounds) and suppresses both X and Z logical error rates as $`N`$ grows from 32 to 64.
 
 ## Reproducibility Commands
 

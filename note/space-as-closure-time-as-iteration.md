@@ -13,7 +13,7 @@ A common misreading of discrete physics treats the lattice as something assembli
 Vibe Theory separates two distinct mathematical operations:
 
 - **Space is algebraic closure.** Given finite local reflection relations, the entire infinite spatial honeycomb is already completely determined as the closure of a Coxeter reflection group $`W = \langle S \rangle`$. No elapsed time or outward construction is needed for the millionth layer to be defined, and left-translation symmetry $`g \mapsto h g`$ ensures there is no center.
-- **Time is dynamical iteration.** Once the spatial graph $`\mathcal{M} = \operatorname{Cay}(W, S)`$ is fixed, time enters through repeated application of a local unitary operator $`U`$ acting on quantum amplitudes over $`\mathbb{Z}[\zeta_9][1/6]`$: $`|\Psi_t\rangle = U^t |\Psi_0\rangle`$. What expands with time is not the underlying spatial mesh, but the finite Lieb-Robinson causal reach $`d(g, h) \le \Delta t`$ of a local disturbance moving through an already infinite mesh.
+- **Time is dynamical iteration.** Once the spatial graph $`\mathcal{M} = \mathrm{Cay}(W, S)`$ is fixed, time enters through repeated application of a local unitary operator $`U`$ acting on quantum amplitudes over $`\mathbb{Z}[\zeta_9][1/6]`$: $`|\Psi_t\rangle = U^t |\Psi_0\rangle`$. What expands with time is not the underlying spatial mesh, but the finite Lieb-Robinson causal reach $`d(g, h) \le \Delta t`$ of a local disturbance moving through an already infinite mesh.
 
 | Concept | Space | Time |
 | :--- | :--- | :--- |
@@ -27,14 +27,14 @@ Vibe Theory separates two distinct mathematical operations:
 
 ## 2. Minimal Reflected Alphabet (Postulate and Exact Consequence)
 
-Vibe Theory adopts an explicit starting postulate: experience is primitive, and its elementary structure admits both **neutrality** (absence of expressed differentiation, written $`0`$) and **nontrivial reversible polarity** (an involution $`r`$ with $`r^2 = 1`$).
+Vibe Theory adopts an explicit starting postulate: experience is primitive, and its elementary structure admits both **neutrality** (absence of expressed differentiation, written 0) and **nontrivial reversible polarity** (an involution $`r`$ with $`r^2 = 1`$).
 
 A crucial precision prevents a common logical objection. A free binary involution on $`\{-1, +1\}`$ has only 2 elements, so "involution alone" does not force a ternary alphabet. Three elements follow **precisely** when both requirements are imposed together:
 
 1. Neutrality is preserved under reversal: $`r(0) = 0`$.
 2. Differentiation is nontrivial: there exists $`a`$ with $`r(a) \neq a`$.
 
-Because $`r(0) = 0`$, the element $`a`$ cannot equal $`0`$, and neither can $`r(a)`$ (since $`r(a) = 0 \implies a = r^2(a) = r(0) = 0`$). Thus $`\{0, a, r(a)\}`$ has at least 3 distinct elements, and the minimal set carrying both a fixed neutral point and a nontrivial involution is the ternary tone alphabet:
+Because $`r(0) = 0`$, the element $`a`$ cannot equal 0, and neither can $`r(a)`$ (since $`r(a) = 0 \implies a = r^2(a) = r(0) = 0`$). Thus $`\{0, a, r(a)\}`$ has at least 3 distinct elements, and the minimal set carrying both a fixed neutral point and a nontrivial involution is the ternary tone alphabet:
 
 $$
 A = \{-1, 0, +1\}, \qquad r(x) = -x.
@@ -46,11 +46,11 @@ In group-theoretic terms, $`C_2 = \{1, r\}`$ decomposes $`A`$ into two orbits: o
 
 ## 3. Why Closure Produces Infinite Space Without Elapsed Time
 
-A single involution $`\langle r \mid r^2 = 1 \rangle = C_2`$ has only 2 elements. Infinite geometry arises only when multiple reflections stand in specified commutation and non-commutation relations — the domain of **Coxeter groups**.
+A single involution $`\langle r \mid r^2 = 1 \rangle = C_2`$ has only 2 elements. Infinite geometry arises only when multiple reflections stand in specified commutation and non-commutation relations, which is the domain of **Coxeter groups**.
 
 Even two real-line reflections $`a(x) = -x`$ and $`b(x) = 2 - x`$ satisfy $`a^2 = b^2 = 1`$ yet generate the infinite dihedral group $`D_\infty = \langle a, b \mid a^2 = b^2 = 1 \rangle`$ because $`(b a)^n(x) = x + 2 n`$ produces a distinct transformation for every $`n \in \mathbb{Z}`$. Specifying two generators and their relations determines the entire infinite group simultaneously. A computer requires time to enumerate group elements, whereas mathematical closure requires none.
 
-In a Coxeter group $`W`$ with generating set $`S = \{s_i\}`$ satisfying $`s_i^2 = 1`$ and $`(s_i s_j)^{m_{ij}} = 1`$, spatial geometry is recovered purely from relations via the Cayley graph $`\mathcal{M} = \operatorname{Cay}(W, S)`$:
+In a Coxeter group $`W`$ with generating set $`S = \{s_i\}`$ satisfying $`s_i^2 = 1`$ and $`(s_i s_j)^{m_{ij}} = 1`$, spatial geometry is recovered purely from relations via the Cayley graph $`\mathcal{M} = \mathrm{Cay}(W, S)`$:
 
 - **Location.** A group element $`g \in W`$ (representing a single fundamental cell).
 - **Direction.** An elementary generator $`s_i \in S`$.
@@ -68,7 +68,7 @@ Why does Vibe Theory single out four spatial dimensions and 24 directional ports
 
 ### 4.1 Associative Normed Composition (Hurwitz)
 
-By Hurwitz's theorem, the only finite-dimensional real normed division algebras satisfying $`N(a b) = N(a) N(b)`$ are $`\mathbb{R}`$ (1D), $`\mathbb{C}`$ (2D), $`\mathbb{H}`$ (4D), and $`\mathbb{O}`$ (8D) ([Baez, *The Octonions*](https://math.ucr.edu/home/baez/rch.pdf#page=6)). The maximal **associative** normed division algebra is the quaternions $`\mathbb{H}`$ of dimension 4. Treating associative lossless composition as a structural principle selects 4 real components (while remaining an explicit modeling principle rather than a theorem of logic alone).
+By Hurwitz's theorem, the only finite-dimensional real normed division algebras satisfying $`N(a b) = N(a) N(b)`$ are $`\mathbb{R}`$ (1D), $`\mathbb{C}`$ (2D), $`\mathbb{H}`$ (4D), and $`\mathbb{O}`$ (8D) ([Baez, *The Octonions*, arXiv:math/0105155](https://arxiv.org/abs/math/0105155)). The maximal **associative** normed division algebra is the quaternions $`\mathbb{H}`$ of dimension 4. Treating associative lossless composition as a structural principle selects 4 real components (while remaining an explicit modeling principle rather than a theorem of logic alone).
 
 ### 4.2 Unique Spherical 5-Design Inside the Ternary 4-Cube
 
@@ -76,11 +76,11 @@ With 4 ternary components, the complete elementary configuration cube $`\{-1, 0,
 
 | Squared norm $`N(x)`$ | Shell size | Representative | Cancels $`O(a^2)`$ wave anisotropy? |
 | ---: | ---: | :--- | :--- |
-| 0 | 1 | $`(0, 0, 0, 0)`$ | Zero vector |
-| 1 | 8 | $`(1, 0, 0, 0)`$ | No (hypercubic axis bias) |
-| 2 | 24 | $`(1, 1, 0, 0)`$ | **Yes (unique spherical 5-design)** |
-| 3 | 32 | $`(1, 1, 1, 0)`$ | No |
-| 4 | 16 | $`(1, 1, 1, 1)`$ | No (diagonal bias) |
+| 0 | 1 | (0, 0, 0, 0) | Zero vector |
+| 1 | 8 | (1, 0, 0, 0) | No (hypercubic axis bias) |
+| 2 | 24 | (1, 1, 0, 0) | **Yes (unique spherical 5-design)** |
+| 3 | 32 | (1, 1, 1, 0) | No |
+| 4 | 16 | (1, 1, 1, 1) | No (diagonal bias) |
 
 In `code/proof/Vibe/TernaryHypercube24CellIsotropyAndSpectrum.lean`, Lean 4.35.0 certifies that among all four nonzero shells of $`\{-1, 0, +1\}^4`$, the 24-vector $`D_4`$ root shell $`\Phi = \{\pm e_i \pm e_j : 1 \le i < j \le 4\}`$ is the **unique** shell satisfying the fourth-order isotropy identity $`\sum_{r \in \Phi} r_0^4 = 12 = 3 \sum_{r \in \Phi} r_0^2 r_1^2`$, canceling leading $`O(a^2)`$ directional lattice distortion down to $`O(a^4)`$. Reflections $`s_\alpha(x) = x - (x \cdot \alpha)\alpha`$ across $`\alpha \in \Phi`$ preserve $`\{-1, 0, +1\}^4`$, preserve $`N(x)`$, and close on $`\Phi`$.
 
@@ -88,16 +88,16 @@ In `code/proof/Vibe/TernaryHypercube24CellIsotropyAndSpectrum.lean`, Lean 4.35.0
 
 Leaving the spatial dimension $`n \ge 3`$ free, consider the dual of the pairwise root polytope $`D_n = \{\pm e_i \pm e_j : 1 \le i < j \le n\}`$ inside the Klein ball model of $`\mathbb{H}^n`$, cut out by the $`2 n (n - 1)`$ half-spaces $`\lvert x_i \rvert + \lvert x_j \rvert \le 1`$. Its vertices fall into two families:
 
-- **Coordinate axes:** $`(\pm 1, 0, \ldots, 0)`$ with squared Euclidean radius $`1`$.
+- **Coordinate axes:** $`(\pm 1, 0, \ldots, 0)`$ with squared Euclidean radius 1.
 - **Half-integer corners:** $`(\pm 1/2, \ldots, \pm 1/2)`$ with squared Euclidean radius $`n / 4`$.
 
-Requiring **every** vertex to be ideal (lying exactly on the boundary sphere $`\|x\|^2 = 1`$ at hyperbolic infinity) forces:
+Requiring **every** vertex to be ideal (lying exactly on the boundary sphere $`\Vert x\Vert ^2 = 1`$ at hyperbolic infinity) forces:
 
 $$
 \frac{n}{4} = 1 \implies n = 4.
 $$
 
-For $`n = 3`$ the corners sit strictly inside the ball ($`3/4 < 1`$), and for $`n \ge 5`$ they spill outside ($`n/4 > 1`$). Four is the unique dimension where both vertex families meet the boundary simultaneously, yielding $`2n + 2^n = 24`$ ideal vertices and $`2n(n-1) = 24`$ octahedral facets — the self-dual ideal right-angled 24-cell, which additionally minimizes both volume and facet count among all ideal right-angled hyperbolic 4-polytopes ([Kolpakov, arXiv:1211.2944](https://arxiv.org/abs/1211.2944); [Kolpakov and Martelli, *Proc. LMS*](https://londmathsoc.onlinelibrary.wiley.com/doi/full/10.1112/plms.12421)). Across all dimensions, `{3,4,3,4}` is also formalized as the unique regular paracompact hyperbolic honeycomb combining 24-cell facets with flat cubic horospheres (`text/0021-unique-4d-hyperbolic-honeycomb-flat-horospheres/`).
+For $`n = 3`$ the corners sit strictly inside the ball ($`3/4 < 1`$), and for $`n \ge 5`$ they spill outside ($`n/4 > 1`$). Four is the unique dimension where both vertex families meet the boundary simultaneously, yielding $`2n + 2^n = 24`$ ideal vertices and $`2n(n-1) = 24`$ octahedral facets: the self-dual ideal right-angled 24-cell, which additionally minimizes both volume and facet count among all ideal right-angled hyperbolic 4-polytopes ([Kolpakov, arXiv:1211.2944](https://arxiv.org/abs/1211.2944); [Kolpakov and Martelli, *Proc. LMS*](https://londmathsoc.onlinelibrary.wiley.com/doi/full/10.1112/plms.12421)). Across all dimensions, $`\{3,4,3,4\}`$ is also formalized as the unique regular paracompact hyperbolic honeycomb combining 24-cell facets with flat cubic horospheres (`text/0021-unique-4d-hyperbolic-honeycomb-flat-horospheres/`).
 
 ---
 
@@ -106,15 +106,15 @@ For $`n = 3`$ the corners sit strictly inside the ball ($`3/4 < 1`$), and for $`
 Extending each $`D_4`$ root $`v \in \Phi`$ to $`r_v = (v, 1) \in \mathbb{R}^{4,1}`$ under the Lorentzian form $`\langle x, y \rangle = \sum_{i=1}^4 x_i y_i - x_5 y_5`$ gives 24 unit spacelike wall normals ($`\langle r_v, r_v \rangle = 2 - 1 = 1`$) defining involutive hyperbolic reflections $`R_v(x) = x - 2 \langle x, r_v \rangle r_v`$:
 
 1. **96 commuting ridge pairs.** Whenever $`v \cdot w = 1`$, $`\langle r_v, r_w \rangle = 1 - 1 = 0`$, so the mirrors are orthogonal and commute: $`(R_v R_w)^2 = I`$. Each of the 24 facets meets 8 orthogonal neighbors, giving $`(24 \times 8) / 2 = 96`$ triangular ridges where 4 cells meet around a $`C_2 \times C_2`$ subgroup.
-2. **Immediate infinity from opposite mirrors.** For opposite roots $`w = -v`$, $`\langle r_v, r_{-v} \rangle = -2 - 1 = -3`$, so the mirrors are ultraparallel at perpendicular distance $`d = \operatorname{arcosh}(3)`$. Their product translates by $`2 d`$, so $`(R_v R_{-v})^n`$ translates by $`2 n \operatorname{arcosh}(3) \neq 0`$ for every $`n \ge 1`$, embedding $`D_\infty`$ inside $`W`$ and proving $`|W| = \infty`$ directly from the local relations.
+2. **Immediate infinity from opposite mirrors.** For opposite roots $`w = -v`$, $`\langle r_v, r_{-v} \rangle = -2 - 1 = -3`$, so the mirrors are ultraparallel at perpendicular distance $`d = \mathrm{arcosh}(3)`$. Their product translates by $`2 d`$, so $`(R_v R_{-v})^n`$ translates by $`2 n\,\mathrm{arcosh}(3) \neq 0`$ for every $`n \ge 1`$, embedding $`D_\infty`$ inside $`W`$ and proving $`|W| = \infty`$ directly from the local relations.
 
-The complete cell-adjacency honeycomb $`\{3, 4, 3, 4\}`$ is therefore the Cayley graph $`\mathcal{M} = \operatorname{Cay}(W, S)`$ of the right-angled Coxeter group ([Qing, *Action of Right-Angled Coxeter Groups*](https://www.math.toronto.edu/yqing/ActionofRACG.pdf#page=5)):
+The complete cell-adjacency honeycomb $`\{3, 4, 3, 4\}`$ is therefore the Cayley graph $`\mathcal{M} = \mathrm{Cay}(W, S)`$ of the right-angled Coxeter group ([Qing, *Action of Right-Angled Coxeter Groups*](https://www.math.toronto.edu/yqing/ActionofRACG.pdf#page=5)):
 
 $$
-W = \left\langle s_v,\; v \in \Phi \;\middle|\; s_v^2 = 1,\; [s_v, s_w] = 1 \text{ when } v \cdot w = 1 \right\rangle.
+W = \langle s_v,\, v \in \Phi \mid s_v^2 = 1,\, [s_v, s_w] = 1 \text{ when } v \cdot w = 1 \rangle.
 $$
 
-Its mutually commuting generator cliques have exact counts $`(1, 24, 96, 96)`$ (maximal clique size 3: 64 shared-axis triples plus 32 cyclic triples, with zero 4-cliques because no $`D_4`$ vector has dot product 1 with three mutually dot-1 roots). By the standard growth formula for right-angled Coxeter groups:
+Its mutually commuting generator cliques have exact counts (1, 24, 96, 96) (maximal clique size 3: 64 shared-axis triples plus 32 cyclic triples, with zero 4-cliques because no $`D_4`$ vector has dot product 1 with three mutually dot-1 roots). By the standard growth formula for right-angled Coxeter groups:
 
 $$
 \frac{1}{G(z)} = 1 - 24\frac{z}{1+z} + 96\left(\frac{z}{1+z}\right)^2 - 96\left(\frac{z}{1+z}\right)^3
@@ -122,7 +122,7 @@ $$
 G(z) = \frac{(1+z)^3}{1 - 21 z + 51 z^2 - 23 z^3} = 1 + 24 z + 456 z^2 + 8{,}376 z^3 + \cdots
 $$
 
-Every shell beyond $`n = 3`$ satisfies $`a_n = 21 a_{n-1} - 51 a_{n-2} + 23 a_{n-3}`$ with asymptotic growth rate $`\lambda \approx 18.2787`$, matching the exact integer Coxeter BFS verified in `test/universe.ts`. Because left multiplication $`g \mapsto h g`$ is a graph automorphism of $`\operatorname{Cay}(W, S)`$, every 24-cell sees the identical infinite shell hierarchy and the mesh has no distinguished center.
+Every shell beyond $`n = 3`$ satisfies $`a_n = 21 a_{n-1} - 51 a_{n-2} + 23 a_{n-3}`$ with asymptotic growth rate $`\lambda \approx 18.2787`$, matching the exact integer Coxeter BFS verified in `test/universe.ts`. Because left multiplication $`g \mapsto h g`$ is a graph automorphism of $`\mathrm{Cay}(W, S)`$, every 24-cell sees the identical infinite shell hierarchy and the mesh has no distinguished center.
 
 ---
 
@@ -130,9 +130,9 @@ Every shell beyond $`n = 3`$ satisfies $`a_n = 21 a_{n-1} - 51 a_{n-2} + 23 a_{n
 
 The higher-dimensional architecture of `deck/vibe` (Tier B scoped extensions) likewise holds by timeless algebraic inclusion rather than temporal assembly:
 
-- **5D orthoplex honeycomb $`\{3, 3, 3, 4, 3\}`$ and index-1 slice.** Extending to 5 axes gives the 40-root $`D_5`$ / $`\mathrm{Spin}(10)`$ system and the ideal 5-orthoplex with $`2^5 = 32`$ facets ($`16_L \oplus 16_R`$) and unit normals $`a_s = \frac{1}{2}(s_1, s_2, s_3, s_4, s_5, 1)`$ in signature $`(5, 1)`$. Taking $`a = \frac{1}{2}(1, 1, 1, 1, 1, 1)`$ and $`b = \frac{1}{2}(1, 1, -1, -1, -1, 1)`$ yields $`\langle a, b \rangle = -1/2`$ and $`R_a(b) = b + a = (1, 1, 0, 0, 0, 1)`$, so every 4D wall reflection arises as a conjugate $`R_{a+b} = R_a R_b R_a`$ of 5D reflections. In `code/proof/Vibe/FiveOrthoplex33343Spin10AndIndexOneEmbedding.lean`, Lean certifies the stronger exact **index-1** short-root hyperplane slice $`v_0^\perp`$ cutting $`\{3, 4, 3, 4\}`$ out of the integer Gram lattice of $`\{3, 3, 3, 4, 3\}`$.
-- **Unimodular $`E_{10}`$ folding.** Gluing two copies of $`D_4^*`$ along matching discriminant classes in $`D_4^* / D_4 \cong C_2 \times C_2`$ produces the even unimodular lattice $`E_8`$ ($`240 = 24 + 24 + 3 \times 64`$ roots), and adjoining the hyperbolic plane $`U`$ gives $`E_{10} = \mathrm{II}_{9,1} = E_8 \oplus U`$. Inside $`E_{10}`$, the specific primitive $`10 \times 6`$ $`\mathbb{Z}_2`$ diagram folding of $`E_6^{++}`$ (proved in `code/proof/Vibe/E10UnimodularParentE6A2FoldingAndBorcherdsGluing.lean`) embeds the rescaled $`\{3, 3, 3, 4, 3\}`$ Gram lattice with determinant $`-4`$ and unique transverse complement $`D_4`$.
-- **Even rank-7 parent lattice $`L_{5,2}`$ (not odd $`\mathbb{Z}^{5,2}`$).** Rather than an odd diagonal real space $`\mathbb{R}^{5,2}`$, Vibe Theory's actual parent lattice is the **even** integer lattice $`L_{5,2} = D_4 \oplus U \oplus \langle -2 \rangle \subset \mathrm{II}_{10,2}`$ (`code/proof/Vibe/L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.lean`). Its signature-$(5, 1)$ slice recovers the hyperbolic orthoplex geometry, while its signature-$(4, 2)$ slice $`L_{4,2} = D_{3,1} \oplus U`$ preserves the exact even-parity 24-vector split into 6 future null rays, 12 spacelike links, and 6 past null rays.
+- **5D orthoplex honeycomb $`\{3, 3, 3, 4, 3\}`$ and index-1 slice.** Extending to 5 axes gives the 40-root $`D_5`$ / $`\mathrm{Spin}(10)`$ system and the ideal 5-orthoplex with $`2^5 = 32`$ facets ($`16_L \oplus 16_R`$) and unit normals $`a_s = \frac{1}{2}(s_1, s_2, s_3, s_4, s_5, 1)`$ in signature (5, 1). Taking $`a = \frac{1}{2}(1, 1, 1, 1, 1, 1)`$ and $`b = \frac{1}{2}(1, 1, -1, -1, -1, 1)`$ yields $`\langle a, b \rangle = -1/2`$ and $`R_a(b) = b + a = (1, 1, 0, 0, 0, 1)`$, so every 4D wall reflection arises as a conjugate $`R_{a+b} = R_a R_b R_a`$ of 5D reflections. In `code/proof/Vibe/FiveOrthoplex33343Spin10AndIndexOneEmbedding.lean`, Lean certifies the stronger exact **index-1** short-root hyperplane slice $`v_0^\perp`$ cutting $`\{3, 4, 3, 4\}`$ out of the integer Gram lattice of $`\{3, 3, 3, 4, 3\}`$.
+- **Unimodular $`E_{10}`$ folding.** Gluing two copies of $`D_4^*`$ along matching discriminant classes in $`D_4^* / D_4 \cong C_2 \times C_2`$ produces the even unimodular lattice $`E_8`$ ($`240 = 24 + 24 + 3 \times 64`$ roots), and adjoining the hyperbolic plane $`U`$ gives $`E_{10} = \mathrm{II}_{9,1} = E_8 \oplus U`$. Inside $`E_{10}`$, the specific primitive $`10 \times 6`$ $`\mathbb{Z}_2`$ diagram folding of $`E_6^{++}`$ (proved in `code/proof/Vibe/E10UnimodularParentE6A2FoldingAndBorcherdsGluing.lean`) embeds the rescaled $`\{3, 3, 3, 4, 3\}`$ Gram lattice with determinant −4 and unique transverse complement $`D_4`$.
+- **Even rank-7 parent lattice $`L_{5,2}`$ (not odd $`\mathbb{Z}^{5,2}`$).** Rather than an odd diagonal real space $`\mathbb{R}^{5,2}`$, Vibe Theory's actual parent lattice is the **even** integer lattice $`L_{5,2} = D_4 \oplus U \oplus \langle -2 \rangle \subset \mathrm{II}_{10,2}`$ (`code/proof/Vibe/L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.lean`). Its signature-(5, 1) slice recovers the hyperbolic orthoplex geometry, while its signature-(4, 2) slice $`L_{4,2} = D_{3,1} \oplus U`$ preserves the exact even-parity 24-vector split into 6 future null rays, 12 spacelike links, and 6 past null rays.
 
 ```mermaid
 flowchart TD
@@ -165,7 +165,7 @@ Each beat applies 8 local layers (6 distinct unitary gates in palindromic order,
 
 This unitary formulation preserves every insight of the Closure-versus-Iteration split while staying faithful to quantum physics:
 
-1. **Finite causal reach inside an already infinite mesh.** Because $`U`$ couples each 24-cell strictly to its 24 adjacent neighbors per beat, any local excitation at $`g \in W`$ remains strictly supported inside the causal ball $`\mathcal{C}_t(g) = \{h \in W : d(g, h) \le t\}`$ (shell counts `1, 24, 456, 8,376`; cumulative volumes `1, 25, 481, 8,857`). The wake is the expanding causal reach of a unitary amplitude disturbance through an already complete spatial closure, with zero cell creation or destruction.
+1. **Finite causal reach inside an already infinite mesh.** Because $`U`$ couples each 24-cell strictly to its 24 adjacent neighbors per beat, any local excitation at $`g \in W`$ remains strictly supported inside the causal ball $`\mathcal{C}_t(g) = \{h \in W : d(g, h) \le t\}`$ (shell counts 1, 24, 456, 8,376 and cumulative volumes 1, 25, 481, 8,857). The wake is the expanding causal reach of a unitary amplitude disturbance through an already complete spatial closure, with zero cell creation or destruction.
 2. **Flat 3D husk and exponential bulk sink.** Fixing an ideal cusp of $`\{3, 4, 3, 4\}`$ slices the 4D hyperbolic interior into flat 3D cubic horospheres $`\{4, 3, 4\}`$ (the *husk* where ordinary 3D Euclidean geometry is read). Behind every husk cell lies a widening 4D *bulk* beam with at least $`18^D`$ cells at depth $`D`$, providing a built-in reversible drain for outgoing scratch wake without deleting information or injecting randomness.
 3. **No first instability.** Exact global symmetry pins the quiescent vacuum as a stationary eigenstate: $`U |V_1\rangle = |V_1\rangle`$ (analogous to $`B(0_\Omega) = 0_\Omega`$ for a sign-symmetric classical map). Neutrality $`0 \in A`$ is an element of the local tone alphabet, not a claim that the global quantum state ever sat at the trivial vacuum $`|V_1\rangle`$ waiting to fluctuate. A bi-infinite unitary orbit $`t \in \mathbb{Z}`$ requires no first temporal event.
 
@@ -217,4 +217,4 @@ Six foundational questions separate "experience obtains" from full logical neces
 5. What selects the actual nontrivial quantum history $`|\Psi_t\rangle \neq |V_1\rangle`$.
 6. How single-shot record actualization and 3+1D continuum relativistic dynamics emerge on the horosphere husk.
 
-Everything **between** those six premises — from $`n/4 = 1 \implies n = 4`$ and unique $`D_4`$ spherical 5-design isotropy through $`|W| = \infty`$, exact shell growth $`G(z)`$, index-1 $`\{3, 4, 3, 4\} \hookrightarrow \{3, 3, 3, 4, 3\}`$, $`E_{10}`$ folding, and exact memoryless cyclotomic reversal — holds by exact theorem.
+Everything **between** those six premises, from $`n/4 = 1 \implies n = 4`$ and unique $`D_4`$ spherical 5-design isotropy through $`|W| = \infty`$, exact shell growth $`G(z)`$, index-1 $`\{3, 4, 3, 4\} \hookrightarrow \{3, 3, 3, 4, 3\}`$, $`E_{10}`$ folding, and exact memoryless cyclotomic reversal, holds by exact theorem.

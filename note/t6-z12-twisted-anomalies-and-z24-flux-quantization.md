@@ -1,6 +1,6 @@
 # Heterotic $`T^6 / Z_{12}-I`$ Twisted Anomalies and $`Z/24`$ Bulk Flux Quantization
 
-This note documents two deterministic investigations closing open structural questions in the $`\{3,3,3,4,3\}`$ warped unification and `E_8 -> E_6 x A_2` chiral orbifold program. The first investigation computes the exact modular-invariant heterotic $`E_8 x E_8'`$ twisted-sector spectrum and 4D Dine-Seiberg-Witten / Green-Schwarz anomaly cancellation for the $`T^6 / Z_{12}-I`$ orbifold shift $`V = (0^5, 1/12, 4/12, 19/12)`$. The second investigation tests whether the 15 discrete $`Z/24`$ bulk localization integers $`(n_Q, n_u, n_d, n_L, n_e)`$ compress into a low-parameter quantized bulk-flux law over $`\mathrm{Spin}(10)`$ and $`A_2`$ Cartan charges inside the exact 18-observable PDG RGE and $`2T`$ ($`tau = omega`$) flavor evaluator.
+This note documents two deterministic investigations closing open structural questions in the $`\{3,3,3,4,3\}`$ warped unification and `E_8 -> E_6 x A_2` chiral orbifold program. The first investigation computes the exact modular-invariant heterotic $`E_8 x E_8'`$ twisted-sector spectrum and 4D Dine-Seiberg-Witten / Green-Schwarz anomaly cancellation for the $`T^6 / Z_{12}-I`$ orbifold shift $`V = (0^5, 1/12, 4/12, 19/12)`$. The second investigation tests whether the 15 discrete $`Z/24`$ bulk localization integers $`(n_Q, n_u, n_d, n_L, n_e)`$ compress into a low-parameter quantized bulk-flux law over $`\mathrm{Spin}(10)`$ and $`A_2`$ Cartan charges inside the exact 18-observable PDG RGE and 2T ($`tau = omega`$) flavor evaluator.
 
 All numbers below are reproduced deterministically (zero PRNGs, exact `BigInt` / `BigRational` arithmetic for Part 1) by `code/physics/t6-z12-twisted-anomalies-and-z24-flux-quantization-lab.ts` and verified by `test/experiment/t6-z12-twisted-anomalies-and-z24-flux-quantization-lab.ts` (11/11 checks passing).
 
@@ -48,11 +48,11 @@ Sector-by-sector breakdown on the $`E_6`$ root lattice shows how the untwisted c
 
 | Sector $`k`$ | $`delta c_k`$ | Fixed Components | 27 | `27bar` | $`E_6`$ Singlets | $`\mathrm{Tr}((2 sqrt(3) T_8)^3)`$ | $`\mathrm{Tr}((2 T_3)^2 (2 sqrt(3) T_8))`$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 0 (untwisted) | 0/48 | 1 | 3 | 0 | 0 | $`-162`$ | $`+54`$ |
+| 0 (untwisted) | 0/48 | 1 | 3 | 0 | 0 | −162 | +54 |
 | 1 | $`13/48`$ | 3 | 3 | 0 | 21 | `-1887/32` | `-543/32` |
 | 2 | $`12/48`$ | 3 | 3 | 0 | 24 | `+435/8` | `+51/8` |
 | 3 | $`9/48`$ | 1 | 1 | 0 | 3 | `-2025/32` | `-105/32` |
-| 4 | $`16/48`$ | 27 | 9 | 0 | 63 | $`+126`$ | $`-42`$ |
+| 4 | $`16/48`$ | 27 | 9 | 0 | 63 | +126 | −42 |
 | 6 | $`12/48`$ | 4 | 2 | 1 | 8 | `-27/8` | `-27/8` |
 | 7 | $`13/48`$ | 3 | 3 | 0 | 21 | `+3081/32` | `+9/32` |
 | 9 | $`9/48`$ | 1 | 1 | 0 | 3 | `+351/32` | `+159/32` |
@@ -147,18 +147,18 @@ Adding two unconstrained representation offsets inside a separable law (`R1 -> R
 
 ### 2.3 Direct Structured Flux-Law Search on the 18 PDG Observables
 
-We verify exact reproduction of the canonical 15-integer benchmark (`Model A` at $`p = 6`$: $`chi^2_{18} = 70.61`$, $`chi^2/DoF = 5.88`$, $`16/18 \le 3 sigma`$, `Model B1` at $`p = 7`$: $`chi^2_{18} = 51.08`$, $`chi^2/DoF = 4.64`$, $`17/18 \le 3 sigma`$) and then search each structured integer flux law directly through the exact 18-observable PDG RGE + $`2T`$ ($`tau = omega`$, 1-Higgs $`N_S = 4`$) evaluator with warm-started $`p = 7`$ optimization:
+We verify exact reproduction of the canonical 15-integer benchmark (`Model A` at $`p = 6`$: $`chi^2_{18} = 70.61`$, $`chi^2/DoF = 5.88`$, $`16/18 \le 3 sigma`$, `Model B1` at $`p = 7`$: $`chi^2_{18} = 51.08`$, $`chi^2/DoF = 4.64`$, $`17/18 \le 3 sigma`$) and then search each structured integer flux law directly through the exact 18-observable PDG RGE + 2T ($`tau = omega`$, 1-Higgs $`N_S = 4`$) evaluator with warm-started $`p = 7`$ optimization:
 
-| Flux Law | Flux Integers | Compression | $`p = 6`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, $`\le 3s`$) | $`p = 7`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, $`\le 3s`$) | Max Pull ($`p = 7`$) | Distance to Bench ($`L_2`$, `L_inf`) |
+| Flux Law | Flux Integers | Compression | $`p = 6`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, ≤ 3s) | $`p = 7`$ $`chi^2_{18}`$ ($`chi^2/DoF`$, ≤ 3s) | Max Pull ($`p = 7`$) | Distance to Bench ($`L_2`$, `L_inf`) |
 |---|---:|---:|---:|---:|---:|---:|
-| `Flux-A` (additive Abelian) | 5 | `3.00x` | `22801.60` (`1900.1`, $`3/18`$) | `11333.43` (`1030.3`, $`6/18`$) | `86.89 sigma` | `(8.49, 4)` |
-| `Flux-B` (coupled Abelian) | 6 | `2.50x` | `8255.76` (688.0, $`6/18`$) | `7913.09` (719.4, $`5/18`$) | `70.21 sigma` | `(9.43, 6)` |
-| `Flux-E` (general separable) | 7 | `2.14x` | `16262.79` (`1355.2`, $`4/18`$) | `7792.99` (708.5, $`4/18`$) | `47.55 sigma` | `(10.30, 5)` |
-| `Flux-M` (maximal Abelian, $`Q+d = L+e`$) | 9 | `1.67x` | `13327.32` (`1110.6`, $`3/18`$) | `1535.90` (139.6, $`10/18`$) | `28.79 sigma` | `(7.14, 4)` |
-| **`Flux-GJ6` (Pati-Salam GJ)** | **6** | **`2.50x`** | **`2325.55` (193.8, $`7/18`$)** | **`1266.27` (115.1, $`7/18`$)** | **`18.77 sigma`** | `(8.66, 4)` |
-| `Flux-A2PS7` ($`A_2`$ Cartan x PS) | 7 | `2.14x` | `8736.63` (728.1, $`2/18`$) | `7953.22` (723.0, $`2/18`$) | `58.54 sigma` | `(8.00, 4)` |
-| `Flux-A2PS8` ($`A_2`$ Cartan x PS) | 8 | `1.88x` | `23670.24` (`1972.5`, $`6/18`$) | `3693.82` (335.8, $`3/18`$) | `32.56 sigma` | `(4.80, 3)` |
-| **Benchmark-15 (unconstrained)** | **15** | **`1.00x`** | **70.61 (5.88, $`16/18`$)** | **51.08 (4.64, $`17/18`$)** | **`3.02 sigma`** | `(0.00, 0)` |
+| `Flux-A` (additive Abelian) | 5 | `3.00x` | `22801.60` (`1900.1`, $`3/18`$) | `11333.43` (`1030.3`, $`6/18`$) | `86.89 sigma` | (8.49, 4) |
+| `Flux-B` (coupled Abelian) | 6 | `2.50x` | `8255.76` (688.0, $`6/18`$) | `7913.09` (719.4, $`5/18`$) | `70.21 sigma` | (9.43, 6) |
+| `Flux-E` (general separable) | 7 | `2.14x` | `16262.79` (`1355.2`, $`4/18`$) | `7792.99` (708.5, $`4/18`$) | `47.55 sigma` | (10.30, 5) |
+| `Flux-M` (maximal Abelian, $`Q+d = L+e`$) | 9 | `1.67x` | `13327.32` (`1110.6`, $`3/18`$) | `1535.90` (139.6, $`10/18`$) | `28.79 sigma` | (7.14, 4) |
+| **`Flux-GJ6` (Pati-Salam GJ)** | **6** | **`2.50x`** | **`2325.55` (193.8, $`7/18`$)** | **`1266.27` (115.1, $`7/18`$)** | **`18.77 sigma`** | (8.66, 4) |
+| `Flux-A2PS7` ($`A_2`$ Cartan x PS) | 7 | `2.14x` | `8736.63` (728.1, $`2/18`$) | `7953.22` (723.0, $`2/18`$) | `58.54 sigma` | (8.00, 4) |
+| `Flux-A2PS8` ($`A_2`$ Cartan x PS) | 8 | `1.88x` | `23670.24` (`1972.5`, $`6/18`$) | `3693.82` (335.8, $`3/18`$) | `32.56 sigma` | (4.80, 3) |
+| **Benchmark-15 (unconstrained)** | **15** | **`1.00x`** | **70.61 (5.88, $`16/18`$)** | **51.08 (4.64, $`17/18`$)** | **`3.02 sigma`** | (0.00, 0) |
 
 ### 2.4 Why $`Z/24`$ and the Honest Exponential-Stiffness Wall
 

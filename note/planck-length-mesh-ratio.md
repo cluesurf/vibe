@@ -107,23 +107,23 @@ At equal 4-volume density ($`V_4 = 1`$), $`I_0^{D_{4,\mathrm{vol1}}}`$ is 26.18%
 
 ### Species Sign Audit and the `11 / 12` Wilson Sign Wall
 
-Evaluating `C_ind` across realistic particle spectra reveals a severe sensitivity to the gauge-boson minus sign ($`-4`$ per vector in `N_eff`) and the lattice fermion dispersion.
+Evaluating `C_ind` across realistic particle spectra reveals a severe sensitivity to the gauge-boson minus sign (−4 per vector in `N_eff`) and the lattice fermion dispersion.
 
 | Matter Spectrum | Universal `N_eff` | Universal $`\ell_P / a_{\mathrm{vol1}}`$ | $`D_4`$ Wilson `N_eff` | $`D_4`$ Wilson $`\ell_P / a_{\mathrm{vol1}}`$ |
 | --- | --- | --- | --- | --- |
-| Single real scalar ($`\xi = 0`$) | $`+1.00`$ | 1.10509 | $`+1.00`$ | 1.10509 |
-| Minimal SM ($`4 H, 45 W, 12 V, \xi = 0`$) | $`+1.00`$ | 1.10509 | $`-2.77`$ | Negative `G_ind` |
-| Minimal SM ($`\xi = 1/6`$) | $`-3.00`$ | Negative `G_ind` | $`-6.77`$ | Negative `G_ind` |
-| SM plus $`3 \nu_R`$ ($`4 H, 48 W, 12 V, \xi = 0`$) | $`+4.00`$ | 0.55254 | $`-0.0236`$ | Negative `G_ind` |
-| 24 minimally coupled port modes | $`+24.00`$ | 0.22557 | $`+24.00`$ | 0.22557 |
-| Minimal $`\mathrm{Spin}(10)`$ (`10 H, 48 W, 45 V`) | $`-122.00`$ | Negative `G_ind` | $`-126.02`$ | Negative `G_ind` |
-| $`\mathrm{Spin}(10)`$ plus $`10 + 45 + 126_C`$ (`307 H`) | $`+175.00`$ | 0.08354 | $`+170.98`$ | 0.08451 |
-| UV $`48 \times 16`$ Dirac tower (`4 H, 1536 W, 45 V`) | $`+1360.00`$ | 0.02997 | $`+1231.24`$ | 0.03149 |
+| Single real scalar ($`\xi = 0`$) | +1.00 | 1.10509 | +1.00 | 1.10509 |
+| Minimal SM ($`4 H, 45 W, 12 V, \xi = 0`$) | +1.00 | 1.10509 | −2.77 | Negative `G_ind` |
+| Minimal SM ($`\xi = 1/6`$) | −3.00 | Negative `G_ind` | −6.77 | Negative `G_ind` |
+| SM plus $`3 \nu_R`$ ($`4 H, 48 W, 12 V, \xi = 0`$) | +4.00 | 0.55254 | −0.0236 | Negative `G_ind` |
+| 24 minimally coupled port modes | +24.00 | 0.22557 | +24.00 | 0.22557 |
+| Minimal $`\mathrm{Spin}(10)`$ (`10 H, 48 W, 45 V`) | −122.00 | Negative `G_ind` | −126.02 | Negative `G_ind` |
+| $`\mathrm{Spin}(10)`$ plus $`10 + 45 + 126_C`$ (`307 H`) | +175.00 | 0.08354 | +170.98 | 0.08451 |
+| UV $`48 \times 16`$ Dirac tower (`4 H, 1536 W, 45 V`) | +1360.00 | 0.02997 | +1231.24 | 0.03149 |
 
 Two exact sign walls appear directly from this algebra.
 
 1. In minimal SM without right-handed neutrinos, $`N_{\mathrm{eff}} = 4 + 45 - 48 - 24 \xi = 1 - 24 \xi`$, which flips negative for any non-minimal Higgs coupling $`\xi > 1/24`$. Adding three right-handed neutrinos ($`3 \times 16 = 48`$ Weyl) cancels the 12 gauge bosons identically under universal cutoff ($`48 - 48 = 0`$), leaving $`N_{\mathrm{eff}} = 4(1 - 6 \xi)`$.
-2. With lattice Wilson-Dirac fermions ($`r_W = 1`$), $`4 + 48 r - 48 < 0`$ whenever $`r = I_{1/2,W} / I_0 < 11/12 = 0.916667`$. Because 4D $`D_4`$ gives $`r = 0.916175`$, it falls below $`11/12`$ by $`4.9 \times 10^{-4}`$, tipping both minimal SM ($`-2.772`$) and SM plus $`3 \nu_R`$ ($`-0.0236`$) to negative `G_ind`. Minimal $`\mathrm{Spin}(10)`$ (45 gauge bosons) requires $`N_0 > 132`$ minimally coupled scalars (or extra heavy fermions, or a positive bare Regge coupling $`\kappa_R`$) to restore attractive gravity.
+2. With lattice Wilson-Dirac fermions ($`r_W = 1`$), $`4 + 48 r - 48 < 0`$ whenever $`r = I_{1/2,W} / I_0 < 11/12 = 0.916667`$. Because 4D $`D_4`$ gives $`r = 0.916175`$, it falls below $`11/12`$ by $`4.9 \times 10^{-4}`$, tipping both minimal SM (−2.772) and SM plus $`3 \nu_R`$ (−0.0236) to negative `G_ind`. Minimal $`\mathrm{Spin}(10)`$ (45 gauge bosons) requires $`N_0 > 132`$ minimally coupled scalars (or extra heavy fermions, or a positive bare Regge coupling $`\kappa_R`$) to restore attractive gravity.
 
 ## Cross-Checking Route 1 Against Route 2
 
@@ -137,15 +137,15 @@ Because $`\tilde{\sigma}`$ and $`I_0`$ both rescale by $`c^2`$ under $`a \mapsto
 
 | Cut Geometry | Lattice Heat Kernel | `N_eff_match` ($`s_{\mathrm{link}} = \ln 3`$) | Route 2 ($`\mathrm{SM} + 3 \nu_R`$, `N=4`) / Route 1 | Required $`s_{\mathrm{link}} / \ln 3`$ for `N=4` |
 | --- | --- | --- | --- | --- |
-| $`D_3`$ (FCC) axial `(100)` | $`D_4`$ scalar $`I_0`$ | 15.1790 | $`1.9480\times`$ | 26.35% |
-| $`D_3`$ (FCC) $`S^2`$-average | $`D_4`$ scalar $`I_0`$ | 16.0997 | $`2.0062\times`$ | 24.85% |
-| $`D_4`$ slab (6 roots / $`V_4`$) | $`D_4`$ scalar $`I_0`$ | 22.7684 | $`2.3858\times`$ | 17.57% |
-| $`\{4,3,4\}`$ axial `(100)` | $`\mathbb{Z}^4`$ scalar $`I_0`$ | 6.7713 | $`1.3011\times`$ | 59.07% |
+| $`D_3`$ (FCC) axial `(100)` | $`D_4`$ scalar $`I_0`$ | 15.1790 | 1.9480× | 26.35% |
+| $`D_3`$ (FCC) $`S^2`$-average | $`D_4`$ scalar $`I_0`$ | 16.0997 | 2.0062× | 24.85% |
+| $`D_4`$ slab (6 roots / $`V_4`$) | $`D_4`$ scalar $`I_0`$ | 22.7684 | 2.3858× | 17.57% |
+| $`\{4,3,4\}`$ axial `(100)` | $`\mathbb{Z}^4`$ scalar $`I_0`$ | 6.7713 | 1.3011× | 59.07% |
 
 The comparison yields three sharp quantitative outcomes.
 
-1. Route 1 and Route 2 agree to $`O(1)`$ for modest effective species counts ($`N_{\mathrm{eff}} \sim 4`$ to 24). Universal-cutoff SM plus $`3 \nu_R`$ ($`N_{\mathrm{eff}} = 4`$) gives $`\ell_P / a_{\mathrm{vol1}} = 0.5525`$, a factor of $`2.006\times`$ larger than saturated $`D_3`$ $`S^2`$-average Route 1 (0.2754), and matches Route 1 identically if the dynamical horizon carries 24.85% of the ternary ceiling ($`s_{\mathrm{link}} = 0.2730`$ nats). Twenty-four minimally coupled port modes ($`N_{\mathrm{eff}} = 24`$) give $`\ell_P / a_{\mathrm{vol1}} = 0.2256`$, within 2.6% of the saturated $`D_4`$ slab (0.2316) and 18.1% of the $`D_3`$ $`S^2`$-average (0.2754).
-2. Large UV spectra hit the Dvali species ceiling. For $`\mathrm{Spin}(10)`$ plus $`10 + 45 + 126_C`$ ($`N_{\mathrm{eff}} = 175`$), Route 2 gives $`a_{\mathrm{vol1}} / \ell_P = 11.97`$, exceeding the single-qutrit Bekenstein ceiling (3.63) by $`3.30\times`$. For the heavy UV $`48 \times 16`$ Dirac tower ($`N_{\mathrm{eff}} = 1360`$), Route 2 gives $`a_{\mathrm{vol1}} / \ell_P = 33.37`$, exceeding the single-qutrit ceiling by $`9.19\times`$. A single $`\mathbb{Z}_3`$ port per cut link cannot hold the entropy of hundreds of light species. Consistency with $`\kappa_R \ge 0`$ forces $`N_{\mathrm{eff}} \le 16.10`$ for $`d_{\mathrm{port}} = 3`$ ($`\mathbb{Z}_3`$ qutrit) and $`N_{\mathrm{eff}} \le 43.15`$ for $`d_{\mathrm{port}} = 19`$ (9-role `BareBeat` port).
+1. Route 1 and Route 2 agree to $`O(1)`$ for modest effective species counts ($`N_{\mathrm{eff}} \sim 4`$ to 24). Universal-cutoff SM plus $`3 \nu_R`$ ($`N_{\mathrm{eff}} = 4`$) gives $`\ell_P / a_{\mathrm{vol1}} = 0.5525`$, a factor of 2.006× larger than saturated $`D_3`$ $`S^2`$-average Route 1 (0.2754), and matches Route 1 identically if the dynamical horizon carries 24.85% of the ternary ceiling ($`s_{\mathrm{link}} = 0.2730`$ nats). Twenty-four minimally coupled port modes ($`N_{\mathrm{eff}} = 24`$) give $`\ell_P / a_{\mathrm{vol1}} = 0.2256`$, within 2.6% of the saturated $`D_4`$ slab (0.2316) and 18.1% of the $`D_3`$ $`S^2`$-average (0.2754).
+2. Large UV spectra hit the Dvali species ceiling. For $`\mathrm{Spin}(10)`$ plus $`10 + 45 + 126_C`$ ($`N_{\mathrm{eff}} = 175`$), Route 2 gives $`a_{\mathrm{vol1}} / \ell_P = 11.97`$, exceeding the single-qutrit Bekenstein ceiling (3.63) by 3.30×. For the heavy UV $`48 \times 16`$ Dirac tower ($`N_{\mathrm{eff}} = 1360`$), Route 2 gives $`a_{\mathrm{vol1}} / \ell_P = 33.37`$, exceeding the single-qutrit ceiling by 9.19×. A single $`\mathbb{Z}_3`$ port per cut link cannot hold the entropy of hundreds of light species. Consistency with $`\kappa_R \ge 0`$ forces $`N_{\mathrm{eff}} \le 16.10`$ for $`d_{\mathrm{port}} = 3`$ ($`\mathbb{Z}_3`$ qutrit) and $`N_{\mathrm{eff}} \le 43.15`$ for $`d_{\mathrm{port}} = 19`$ (9-role `BareBeat` port).
 3. Under actual $`D_4`$ Wilson-Dirac fermions ($`r_W = 1`$), Route 2 alone fails to produce positive `G_ind` for SM or SM plus $`3 \nu_R`$, forcing either a positive bare Regge coupling $`\kappa_R > 0`$, a non-Wilson chiral lattice fermion action with $`I_{1/2} / I_0 > 11/12`$, or additional UV scalar degrees of freedom.
 
 ## Route 3 via Bare Regge Coupling and Observational Bounds
@@ -166,7 +166,7 @@ Matching the saturated $`D_3`$ $`S^2`$-average ternary horizon ($`\tilde{\sigma}
 
 ### Hyperbolic $`\{3,4,3,4\}`$ Warp and Electroweak Hierarchy
 
-Along the radial direction of $`\{3,4,3,4\}`$, the exact cell-center-to-cell-center hop rapidity satisfies $`cosh \eta_0 = 3`$, giving $`\eta_0 = arccosh(3) = \ln(3 + 2 \sqrt{2}) = 1.762747`$ and per-shell warp factor $`\lambda = 3 + 2 \sqrt{2} = (1 + \sqrt{2})^2`$ (whose square root matches the 24-cell inradius $`r_{\mathrm{in}} = arccosh(\sqrt{2})`$). Comparing against a hypothetical $`cosh \eta = 2`$ warp ($`\mu = 2 + \sqrt{3}`$, $`arccosh(2) = 1.316958`$), the actual $`\{3,4,3,4\}`$ warp decays strictly faster ($`\lambda^{-1k} < \mu^{-1k}`$ for every $`k \ge 1`$), placing $`v_{\mathrm{EW}} / M_{\mathrm{Pl},\mathrm{red}} = 1.011 \times 10^{-16}`$ at $`k = 20.89`$ shells (21.81 shells for full $`M_{\mathrm{Pl}}`$), rather than 27.97 shells for `arccosh(2)`. This warp relates the electroweak scale to the Planck scale through an integer shell count, leaving the ratio $`\ell_P / a`$ and SI meters unchanged.
+Along the radial direction of $`\{3,4,3,4\}`$, the exact cell-center-to-cell-center hop rapidity satisfies $`\cosh \eta_0 = 3`$, giving $`\eta_0 = \mathrm{arccosh}(3) = \ln(3 + 2 \sqrt{2}) = 1.762747`$ and per-shell warp factor $`\lambda = 3 + 2 \sqrt{2} = (1 + \sqrt{2})^2`$ (whose square root matches the 24-cell inradius $`r_{\mathrm{in}} = \mathrm{arccosh}(\sqrt{2})`$). Comparing against a hypothetical $`\cosh \eta = 2`$ warp ($`\mu = 2 + \sqrt{3}`$, $`\mathrm{arccosh}(2) = 1.316958`$), the actual $`\{3,4,3,4\}`$ warp decays strictly faster ($`\lambda^{-1k} < \mu^{-1k}`$ for every $`k \ge 1`$), placing $`v_{\mathrm{EW}} / M_{\mathrm{Pl},\mathrm{red}} = 1.011 \times 10^{-16}`$ at $`k = 20.89`$ shells (21.81 shells for full $`M_{\mathrm{Pl}}`$), rather than 27.97 shells for `arccosh(2)`. This warp relates the electroweak scale to the Planck scale through an integer shell count, leaving the ratio $`\ell_P / a`$ and SI meters unchanged.
 
 ### Astrophysical Dispersion Window on $`a / \ell_P`$
 
@@ -176,7 +176,7 @@ Gamma-ray burst arrival-time observations bound energy-dependent dispersion $`E^
 | --- | --- | --- |
 | Fermi-LAT GRB 090510 ($`E_{\mathrm{QG},2} > 1.3 \times 10^{11}\,\mathrm{GeV}`$) | $`n = 2`$, $`\xi_2 = 1/12`$ (fixed foliation or $`\mathbb{Z}^4`$) | $`a / \ell_P < 3.25 \times 10^8`$ |
 | LHAASO GRB 221009A ($`E_{\mathrm{QG},2} > 6.0 \times 10^{10}\,\mathrm{GeV}`$) | $`n = 2`$, $`\xi_2 = 1/12`$ (fixed foliation or $`\mathbb{Z}^4`$) | $`a / \ell_P < 7.05 \times 10^8`$ |
-| LHAASO GRB 221009A ($`18\,\mathrm{TeV}`$, $`z = 0.151`$, $`\Delta t < 10 s`$) | $`n = 4`$, $`\xi_4 = 1/360`$ ($`D_4`$ on-shell protected) | $`a / \ell_P < 2.43 \times 10^{11}`$ |
+| LHAASO GRB 221009A (18 TeV, $`z = 0.151`$, $`\Delta t < 10\,\mathrm{s}`$) | $`n = 4`$, $`\xi_4 = 1/360`$ ($`D_4`$ on-shell protected) | $`a / \ell_P < 2.43 \times 10^{11}`$ |
 | Bekenstein $`D_3`$ $`S^2`$-average ($`\mathbb{Z}_3`$ saturated) | Holographic horizon bound | $`a_{\mathrm{vol1}} / \ell_P \le 3.63`$ |
 
 On 4D $`D_4`$ with Wick-rotated $`\mathrm{SO}(4)`$ symmetry, the isotropic $`O(k^4 a^2)`$ term $`(k_\mu k^\mu)^2`$ vanishes on shell for massless photons ($`k^2 = 0`$), pushing the first on-shell dispersion shift to quartic order $`O((E a)^4)`$. Even without that protection, gamma-ray burst bounds allow $`a / \ell_P`$ up to $`3 \times 10^8`$, nearly eight orders of magnitude looser than the Bekenstein single-port ceiling $`a_{\mathrm{vol1}} / \ell_P \le 3.63`$.

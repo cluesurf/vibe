@@ -29,11 +29,11 @@ Every numerical value reported below is reproduced deterministically by `test/ve
 | Arena | Proven Algebra or Live Verification (Tier A / B) | Explicit Open Boundary (Tier C) |
 | --- | --- | --- |
 | Manuscript DAG (`0018`, `0019`, `0020`) | 287 labels, 356 references, 25 theorem/equation derivation edges, 0 cycles, 0 undefined targets | Prose forward previews (164 total) remain narrative signposts outside proofs |
-| Human TMS-EEG ($`N = 84`$, $`2 \times 2`$) | Balanced $`rank(P_{\perp} J_\theta) = 2`$, $`\sigma_{\mathrm{min}} = 14.050`$, $`\kappa_F = 1.353`$, 100% nuisance-orthogonal vs confounded $`rank = 1`$ collapse | In-silico identifiability certification only, not human laboratory measurement |
-| Four-Probe Cosmology (252 observables) | $`rank(P_{\perp} J_\theta) = 3`$, `A_log` retains 100.0% orthogonality yet yields Planck PR3 TT+TE+EE $`p = 0.850`$ (`Null`) | No primordial log-oscillation signal detected in Planck PR3 |
+| Human TMS-EEG ($`N = 84`$, $`2 \times 2`$) | Balanced $`\mathrm{rank}(P_{\perp} J_\theta) = 2`$, $`\sigma_{\mathrm{min}} = 14.050`$, $`\kappa_F = 1.353`$, 100% nuisance-orthogonal vs confounded $`\mathrm{rank} = 1`$ collapse | In-silico identifiability certification only, not human laboratory measurement |
+| Four-Probe Cosmology (252 observables) | $`\mathrm{rank}(P_{\perp} J_\theta) = 3`$, `A_log` retains 100.0% orthogonality yet yields Planck PR3 TT+TE+EE $`p = 0.850`$ (`Null`) | No primordial log-oscillation signal detected in Planck PR3 |
 | Wall 2.1 ($`D_4`$ Yang-Mills) | Exact 1-loop $`\Lambda_{D_4}/\Lambda_{\mathbb{Z}^4}`$ (0.34371 $`\mathrm{SU}(2)`$, 0.29875 $`\mathrm{SU}(3)`$), Dobrushin $`\beta_D`$, Balaban $`\beta_{\mathrm{UV}}`$ window bounded | Analytic gap continuity across $`[\beta_D, \beta_{\mathrm{UV}}]`$ remains the open Clay Millennium problem |
-| Wall 2.2 (Cosmological Constant $`\Lambda`$) | Exact $`(\lambda^{-1k})^2 = \lambda^{-1(2k)}`$ gives $`10^{-122}\cdot^{49}`$ at $`k = 80`$ (0.46 decades from $`\rho_\Lambda / M_{\mathrm{Pl}}^4`$) plus exact 4D unimodular shift decoupling | Deriving $`k = 80`$ dynamically and fixing the $`2.87\times`$ $`O(1)`$ prefactor from bare $`U`$ remain open |
-| Wall 2.4 ($`\mathrm{Spin}(10)`$ RGE) | $`M_{\mathrm{heavy}} = 1.24`$ to $`1.30 \times 10^{16}\,\mathrm{GeV}`$ sits $`1.56\times`$ to $`1.64\times`$ ($`~1.60\times`$, $`+0.19`$ to $`+0.21`$ decades, corresponding to $`5.9\times`$ to $`7.2\times`$ or $`~6.6\times`$ uncertainty on $`\tau_p \propto M_X^4`$) above 2-loop gauge + $`(y_t, y_b, y_\tau)`$ Pati-Salam $`M_{\mathrm{GUT}} = 7.95 \times 10^{15}\,\mathrm{GeV}`$ | Pure single-scale non-SUSY SM misses unification by $`\Delta\alpha^{-1} = 8.13`$ ($`\sin^2 \theta_W = 0.20743`$), and heavy threshold splittings carry a $`~6.6\times`$ proton-lifetime uncertainty |
+| Wall 2.2 (Cosmological Constant $`\Lambda`$) | Exact $`(\lambda^{-1k})^2 = \lambda^{-1(2k)}`$ gives $`10^{-122}\cdot^{49}`$ at $`k = 80`$ (0.46 decades from $`\rho_\Lambda / M_{\mathrm{Pl}}^4`$) plus exact 4D unimodular shift decoupling | Deriving $`k = 80`$ dynamically and fixing the 2.87× $`O(1)`$ prefactor from bare $`U`$ remain open |
+| Wall 2.4 ($`\mathrm{Spin}(10)`$ RGE) | $`M_{\mathrm{heavy}} = 1.24`$ to $`1.30 \times 10^{16}\,\mathrm{GeV}`$ sits 1.56× to 1.64× (~1.60×, +0.19 to +0.21 decades, corresponding to 5.9× to 7.2× or ~6.6× uncertainty on $`\tau_p \propto M_X^4`$) above 2-loop gauge + $`(y_t, y_b, y_\tau)`$ Pati-Salam $`M_{\mathrm{GUT}} = 7.95 \times 10^{15}\,\mathrm{GeV}`$ | Pure single-scale non-SUSY SM misses unification by $`\Delta\alpha^{-1} = 8.13`$ ($`\sin^2 \theta_W = 0.20743`$), and heavy threshold splittings carry a ~6.6× proton-lifetime uncertainty |
 | Wall 2.5 (Past Hypothesis) | $`N_D \ge 18^D`$ eliminates finite-box Poincaré recurrence, and $`T U T = U^{-1}`$ proves exact two-sided dispersion symmetry | Initial low-entropy boundary smoothness at the waist remains an external boundary condition |
 
 ## Automated Paper Backward-DAG Audit
@@ -63,15 +63,15 @@ Theorem `thm_pw_nuisance_projector_idempotent_and_orthogonal` proves uncondition
 
 ### Prospective Human TMS-EEG Protocol (`PW-1`)
 
-For the prospective $`N = 84`$ $`2 \times 2`$ arousal-canceling factorial protocol over integration `I` and $`C`$-odd valence $`V`$, each of the four factorial cells $`(\pm I, \pm V)`$ feeds three whitened channels (`PCI`, frontal alpha asymmetry `FAA`, and late positive potential `LPP`), yielding a $`12 \times 2`$ target Jacobian $`J_\theta`$ projected against a $`12 \times 4`$ nuisance subspace spanning $`C`$-even arousal, baseline alpha offset, scalp EMG artifact, and uniform baseline drift.
+For the prospective $`N = 84`$ $`2 \times 2`$ arousal-canceling factorial protocol over integration I and $`C`$-odd valence $`V`$, each of the four factorial cells $`(\pm I, \pm V)`$ feeds three whitened channels (`PCI`, frontal alpha asymmetry `FAA`, and late positive potential `LPP`), yielding a $`12 \times 2`$ target Jacobian $`J_\theta`$ projected against a $`12 \times 4`$ nuisance subspace spanning $`C`$-even arousal, baseline alpha offset, scalp EMG artifact, and uniform baseline drift.
 
-| Design Configuration | $`rank(P_{\perp} J_\theta)`$ | $`\sigma_{\mathrm{min}}(P_{\perp} J_\theta)`$ | $`\sigma_{\mathrm{max}}(P_{\perp} J_\theta)`$ | $`\kappa_F`$ | Retention $`\lVert P_{\perp} j_k \rVert / \lVert j_k \rVert`$ | Status |
+| Design Configuration | $`\mathrm{rank}(P_{\perp} J_\theta)`$ | $`\sigma_{\mathrm{min}}(P_{\perp} J_\theta)`$ | $`\sigma_{\mathrm{max}}(P_{\perp} J_\theta)`$ | $`\kappa_F`$ | Retention $`\lVert P_{\perp} j_k \rVert / \lVert j_k \rVert`$ | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | Balanced $`2 \times 2`$ arousal-canceling | `2 / 2` | 14.0499 | 16.3438 | 1.3532 | 100.0%, 100.0% | Well-conditioned |
 | Non-orthogonal arousal-confounded ($`V = a`$) | `1 / 2` | $`1.62 \times 10^{-13}`$ | 14.0499 | $`\infty`$ | Collapse | Unidentifiable |
 | Rank-1 collapse control ($`V = f(I)`$) | `1 / 2` | 0.00 | 19.8696 | $`\infty`$ | Collapse | Rejected |
 
-Theorem `thm_pw_balanced_2x2_valence_arousal_orthogonality` formalizes the exact $`4 \times 4`$ algebraic mechanism behind this separation. In the balanced factorial basis $`c_I = (+1, +1, -1, -1)`$ and $`c_V = (+1, -1, +1, -1)`$, both target columns sit strictly orthogonal to $`C`$-even arousal $`(1, 1, 1, 1)`$ with projected Gram determinant $`16 > 0`$, whereas any confounded valence vector in $`span(arousal, c_I)`$ collapses to exact determinant 0 after nuisance projection.
+Theorem `thm_pw_balanced_2x2_valence_arousal_orthogonality` formalizes the exact $`4 \times 4`$ algebraic mechanism behind this separation. In the balanced factorial basis $`c_I = (+1, +1, -1, -1)`$ and $`c_V = (+1, -1, +1, -1)`$, both target columns sit strictly orthogonal to $`C`$-even arousal (1, 1, 1, 1) with projected Gram determinant $`16 > 0`$, whereas any confounded valence vector in $`span(arousal, c_I)`$ collapses to exact determinant 0 after nuisance projection.
 
 ### Four-Probe Cosmology Likelihood (`PW-2`)
 
@@ -79,7 +79,7 @@ The four-probe cosmological verifier loads the locked public data bundles direct
 
 Projecting out the four conventional background and calibration nuisance parameters $`\nu = (H_0, \Omega_m, r_d, M_B)`$ against $`\theta = (A_{\mathrm{log}}, w_0, w_a)`$ at the exact $`\{3,4,3,4\}`$ Steinberg log-oscillation frequency $`\omega_{\mathrm{log}} = 2\pi / \ln(\lambda_{\mathrm{ball}}) = 2.162338`$ yields:
 
-- Full rank $`rank(P_{\perp} J_\theta) = 3 / 3`$ with singular values `[678.40, 42.15, 4.48]` and Fisher condition number $`\kappa_F = 2.294 \times 10^4`$.
+- Full rank $`\mathrm{rank}(P_{\perp} J_\theta) = 3 / 3`$ with singular values `[678.40, 42.15, 4.48]` and Fisher condition number $`\kappa_F = 2.294 \times 10^4`$.
 - Extending to both oscillation phases $`\theta = (A_{\mathrm{cos}}, A_{\mathrm{sin}}, w_0, w_a)`$ preserves full rank `4 / 4` ($`\sigma_{\mathrm{min}} = 4.479`$, $`\kappa_F = 2.513 \times 10^4`$).
 - Per-parameter nuisance retention separates high-frequency CMB oscillations from smooth dark-energy evolution: `A_log` retains 100.00% of its norm after projecting out $`(H_0, \Omega_m, r_d, M_B)`$, whereas $`w_0`$ retains 12.23% and $`w_a`$ retains 13.17%.
 - Evaluating the live Planck PR3 data directly at $`\omega_{\mathrm{log}} = 2.162338`$ confirms that `A_log` is both well-conditioned and empirically absent: TT-only (83 bins) gives $`\Delta\chi^2 = 0.1059`$ ($`p = 0.9484`$), and joint TT+TE+EE (215 bins) gives $`\hat{A} = 0.00101`$, $`\Delta\chi^2 = 0.3243`$, and $`p_{\mathrm{local}} = 0.8503`$ (mechanical verdict `Null`).
@@ -92,8 +92,8 @@ Independent 4D Brillouin-zone Neville quadrature reproduces both exact unit-volu
 
 | Gauge Group | $`\Lambda_{MS} / \Lambda_{D_4}^{vol1}`$ | $`\Lambda_{D_4}^{vol1} / \Lambda_{\mathbb{Z}^4}`$ | Certified $`\beta_D`$ (Disjoint / Overlap) | Mapped MC Scaling Onset $`\beta_{\mathrm{MC}}`$ | Conservative Balaban $`\beta_{\mathrm{UV}}`$ | Open Window in Bare $`g_0^2 = N_c / \beta`$ |
 | --- | --- | --- | --- | --- | --- | --- |
-| $`\mathrm{SU}(2)`$ | 57.6930 | 0.343706 | 0.296 / 0.311 | 1.448 | 18.563 | $`[0.108, 6.431]`$ |
-| $`\mathrm{SU}(3)`$ | 96.4648 | 0.298746 | 0.581 / 0.589 | 3.405 | 49.500 | $`[0.061, 5.093]`$ |
+| $`\mathrm{SU}(2)`$ | 57.6930 | 0.343706 | 0.296 / 0.311 | 1.448 | 18.563 | [0.108, 6.431] |
+| $`\mathrm{SU}(3)`$ | 96.4648 | 0.298746 | 0.581 / 0.589 | 3.405 | 49.500 | [0.061, 5.093] |
 
 Subsequent coupled $`B_{17}`$ certification in [certified-b17-yang-mills-and-witten-schrodinger.md](certified-b17-yang-mills-and-witten-schrodinger.md) (`Vibe.CertifiedB17YangMillsAndWittenSchrodinger`) upgrades the audited strong-coupling Dobrushin ceilings from the $`B_9`$ values above (0.311 / 0.589) to $`\mathrm{SU}(2)`$ $`\beta_D = 0.317`$ and $`\mathrm{SU}(3)`$ $`\beta_D = 0.601`$.
 
@@ -101,16 +101,16 @@ Here $`\beta_{\mathrm{UV}}`$ corresponds to requiring the exact weak-coupling $`
 
 ## Wall 2.2: Double-Horizon Exponential Scaling and Unimodular Decoupling
 
-On the $`\{3,4,3,4\}`$ hyperbolic honeycomb, each cell-center step across a shared octahedral facet has exact hyperbolic distance $`\eta_0 = arccosh(3)`$ and exact horosphere warp factor $`\lambda = 3 + 2\sqrt{2} \approx 5.828427`$ ($`\lambda^{-1} = 3 - 2\sqrt{2}`$).
+On the $`\{3,4,3,4\}`$ hyperbolic honeycomb, each cell-center step across a shared octahedral facet has exact hyperbolic distance $`\eta_0 = \mathrm{arccosh}(3)`$ and exact horosphere warp factor $`\lambda = 3 + 2\sqrt{2} \approx 5.828427`$ ($`\lambda^{-1} = 3 - 2\sqrt{2}`$).
 
 Comparing integer shell depth $`k = 80`$ against Planck 2018 cosmology ($`H_0 = 67.36 km/s/Mpc`$, $`\Omega_\Lambda = 0.6847`$) and CODATA-2022 $`\ell_P`$ yields two tightly coupled geometric ratios:
 
 - Single-horizon ratio: $`\lambda^{-80}`$ gives $`log_{10}(\lambda^{-80}) = -61.2441`$, within 0.31 decades of the observed Planck-to-Hubble ratio $`log_{10}(\ell_P / R_H) = -60.9293`$.
-- Double-horizon density ratio: squaring via $`(\lambda^{-1k})^2 = \lambda^{-1(2k)}`$ gives $`\lambda^{-160} = 3.249 \times 10^{-123}`$ ($`log_{10} = -122.4882`$), within 0.46 decades (a linear factor of $`2.87\times`$) of the observed vacuum energy density in full Planck units $`\rho_\Lambda / M_{\mathrm{Pl}}^4 = 3 \Omega_\Lambda (\ell_P / R_H)^2 / (8\pi) = 1.132 \times 10^{-123}`$ ($`log_{10} = -122.9461`$). In reduced Planck units $`\bar{M}_{\mathrm{Pl}} = M_{\mathrm{Pl}} / \sqrt{8\pi}`$, $`log_{10}(\rho_\Lambda / \bar{M}_{\mathrm{Pl}}^4) = -120.1457`$.
+- Double-horizon density ratio: squaring via $`(\lambda^{-1k})^2 = \lambda^{-1(2k)}`$ gives $`\lambda^{-160} = 3.249 \times 10^{-123}`$ ($`log_{10} = -122.4882`$), within 0.46 decades (a linear factor of 2.87×) of the observed vacuum energy density in full Planck units $`\rho_\Lambda / M_{\mathrm{Pl}}^4 = 3 \Omega_\Lambda (\ell_P / R_H)^2 / (8\pi) = 1.132 \times 10^{-123}`$ ($`log_{10} = -122.9461`$). In reduced Planck units $`\bar{M}_{\mathrm{Pl}} = M_{\mathrm{Pl}} / \sqrt{8\pi}`$, $`log_{10}(\rho_\Lambda / \bar{M}_{\mathrm{Pl}}^4) = -120.1457`$.
 
 Theorem `thm_pw_double_horizon_warp_and_unimodular_decoupling` proves both the exact algebraic identity $`(\lambda^{-1k})^2 = \lambda^{-1(2k)}`$ with strict monotone decay in $`k`$ and exact four-dimensional trace-free unimodular decoupling: for any non-degenerate $`4 \times 4`$ metric satisfying $`\mathrm{Tr}(g^{-1} g) = 4`$, the trace-free stress-energy projection $`T_{\mathrm{tf}}(T) = T - (1/4) \mathrm{Tr}(g^{-1} T) g`$ satisfies $`T_{\mathrm{tf}}(T + c g) = T_{\mathrm{tf}}(T)`$ for every constant vacuum energy shift $`c`$ (verified numerically to $`2.19 \times 10^{-14}`$ at $`c = 100`$).
 
-Two explicit open problems remain untouched by this match: unimodular decoupling removes radiative vacuum shifts from the local field equations without fixing the integration constant $`\Lambda_{\mathrm{int}}`$, and bare unitary dynamics $`U = P \circ C`$ does not yet derive $`k = 80`$ or the $`2.87\times`$ prefactor dynamically.
+Two explicit open problems remain untouched by this match: unimodular decoupling removes radiative vacuum shifts from the local field equations without fixing the integration constant $`\Lambda_{\mathrm{int}}`$, and bare unitary dynamics $`U = P \circ C`$ does not yet derive $`k = 80`$ or the 2.87× prefactor dynamically.
 
 ## Wall 2.4: $`\mathrm{Spin}(10)`$ Gauge Running From the Coarse-Graining Scale
 
@@ -127,7 +127,7 @@ Gate `PW-5` runs coupled 1-loop and 2-loop RK4 Standard Model and Pati-Salam ($`
 Two complementary facts stand out cleanly without parameter fudging:
 
 1. Pure single-scale non-SUSY Standard Model running fails exact unification at every scale. The 1-loop single-scale unification condition requires $`(\alpha_1^{-1} - \alpha_2^{-1}) / (\alpha_2^{-1} - \alpha_3^{-1}) = 218 / 115 = 1.8957`$, whereas PDG-2024 gives 1.3943, producing the $`\Delta\alpha^{-1} = 8.13`$ 2-loop (+Yukawa) miss and a 0.0238 shift in $`\sin^2 \theta_W`$.
-2. Introducing the minimal Pati-Salam intermediate breaking scale yields a non-singular $`2 \times 2`$ linear threshold system ($`\det = -386 / 9 \neq 0`$) whose zero-threshold 2-loop (+Yukawa) unification scale $`7.947 \times 10^{15}\,\mathrm{GeV}`$ lies $`1.56\times`$ below $`M_{\mathrm{heavy}}^{univ} = 1.237 \times 10^{16}\,\mathrm{GeV}`$ and $`1.64\times`$ below $`M_{\mathrm{heavy}}^{Wilson} = 1.300 \times 10^{16}\,\mathrm{GeV}`$ (an average $`~1.60\times`$ scale uncertainty between `M_heavy` and $`M_{\mathrm{GUT}}`$). Because proton decay scales as $`\tau_p \propto M_X^4`$, this $`1.56\times`$ to $`1.64\times`$ ($`~1.60\times`$) scale gap translates into a $`5.9\times`$ to $`7.2\times`$ ($`~6.6\times`$) uncertainty on the predicted proton lifetime $`\tau_p`$. Pinning $`M_{\mathrm{GUT}} = M_{\mathrm{heavy}}`$ with zero GUT threshold splitting leaves a residual mismatch $`\Delta\alpha_{\mathrm{GUT}}^{-1} = 0.344`$ ($`\Delta\alpha_s = +0.00508`$), within standard $`O(1)`$ heavy-multiplet threshold splittings ($`45_H`$, $`120_H`$, $`126_H`$).
+2. Introducing the minimal Pati-Salam intermediate breaking scale yields a non-singular $`2 \times 2`$ linear threshold system ($`\det = -386 / 9 \neq 0`$) whose zero-threshold 2-loop (+Yukawa) unification scale $`7.947 \times 10^{15}\,\mathrm{GeV}`$ lies 1.56× below $`M_{\mathrm{heavy}}^{univ} = 1.237 \times 10^{16}\,\mathrm{GeV}`$ and 1.64× below $`M_{\mathrm{heavy}}^{Wilson} = 1.300 \times 10^{16}\,\mathrm{GeV}`$ (an average ~1.60× scale uncertainty between `M_heavy` and $`M_{\mathrm{GUT}}`$). Because proton decay scales as $`\tau_p \propto M_X^4`$, this 1.56× to 1.64× (~1.60×) scale gap translates into a 5.9× to 7.2× (~6.6×) uncertainty on the predicted proton lifetime $`\tau_p`$. Pinning $`M_{\mathrm{GUT}} = M_{\mathrm{heavy}}`$ with zero GUT threshold splitting leaves a residual mismatch $`\Delta\alpha_{\mathrm{GUT}}^{-1} = 0.344`$ ($`\Delta\alpha_s = +0.00508`$), within standard $`O(1)`$ heavy-multiplet threshold splittings ($`45_H`$, $`120_H`$, $`126_H`$).
 
 ## Wall 2.5: Non-Amenable Two-Sided Dispersion and Boundary Isolation
 

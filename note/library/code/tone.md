@@ -15,7 +15,7 @@ The state layer. A **tone** is one ternary value per direction per cell, and thi
 
 `will.ts` is the state the base rule runs on. Everything else in the model is a pattern in it.
 
-- `Tone` is `-1 | 0 | 1`, peace 0, pleasure $`+1`$, pain $`-1`$.
+- `Tone` is `-1 | 0 | 1`, peace 0, pleasure +1, pain −1.
 - `Will` is $`\{ mesh, data \}`$ where `data` is an `Int8Array` laid out as `data[cell * degree + direction]`. There is no other state.
 - `makeWill(mesh): Will` allocates the vacuum, every slot 0.
 - `cloneWill(will): Will` deep-copies a will.

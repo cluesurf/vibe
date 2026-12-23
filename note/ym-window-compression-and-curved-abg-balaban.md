@@ -57,23 +57,23 @@ Three structural assumptions bound the scope of Part 2 and are stated explicitly
 
 ### Simplicial Haar-Polymer $`N_{\mathrm{Haar}}(5) = 0`$ and Sharpened Kotecký-Preiss
 
-In any connected Haar-surviving triangular polymer $`\Gamma`$ on 4D $`D_4`$, every edge belongs to at least two triangles ($`2 E \le 3 F`$) and every vertex belongs to at least three edges ($`3 V \le 2 E`$). For $`F = 5`$, these inequalities force $`V \le 4`$, which admits at most $`C(4, 3) = 4 < 5`$ distinct triangles, proving $`N_{\mathrm{Haar}}(5) = 0`$ unconditionally. Together with the kernel-decided exact incidence $`N_{\mathrm{Haar}}(4) = 3`$ (each $`D_4`$ triangle sits in exactly three regular tetrahedra), exact $`L^8(Haar)`$ interval quadrature of the centered Boltzmann factor $`f_p(U) = \exp(\beta \mathrm{Re} \mathrm{Tr}(U)/N)/Z_1 - 1`$, and optimal Kotecký-Preiss test weight $`a`$, pure outward-rounded interval certification pushes Kotecký-Preiss strictly past `v2.17.0` (0.036 for both groups):
+In any connected Haar-surviving triangular polymer $`\Gamma`$ on 4D $`D_4`$, every edge belongs to at least two triangles ($`2 E \le 3 F`$) and every vertex belongs to at least three edges ($`3 V \le 2 E`$). For $`F = 5`$, these inequalities force $`V \le 4`$, which admits at most $`C(4, 3) = 4 < 5`$ distinct triangles, proving $`N_{\mathrm{Haar}}(5) = 0`$ unconditionally. Together with the kernel-decided exact incidence $`N_{\mathrm{Haar}}(4) = 3`$ (each $`D_4`$ triangle sits in exactly three regular tetrahedra), exact $`L^8(\mathrm{Haar})`$ interval quadrature of the centered Boltzmann factor $`f_p(U) = \exp(\beta \mathrm{Re} \mathrm{Tr}(U)/N)/Z_1 - 1`$, and optimal Kotecký-Preiss test weight $`a`$, pure outward-rounded interval certification pushes Kotecký-Preiss strictly past `v2.17.0` (0.036 for both groups):
 
 | Gauge Group | `v2.17.0` KP $`\beta_c`$ | New KP $`\beta_c`$ | Dual First-Fail $`\beta`$ | Optimal $`a`$ | KP LHS at $`\beta_c`$ | KP LHS at Fail | $`\lVert f_p \rVert_{L^8}`$ Interval Upper |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| $`\mathrm{SU}(2)`$ | 0.036 | **0.047** (`+31%`) | 0.048 | 0.12 | 0.118804 ($`< 0.12`$) | 0.149837 ($`> 0.12`$) | 0.032938 |
-| $`\mathrm{SU}(3)`$ | 0.036 | **0.060** (`+67%`) | 0.061 | 0.09 | 0.089905 ($`< 0.09`$) | 0.136799 ($`> 0.09`$) | 0.032678 |
+| $`\mathrm{SU}(2)`$ | 0.036 | **0.047** (+31%) | 0.048 | 0.12 | 0.118804 ($`< 0.12`$) | 0.149837 ($`> 0.12`$) | 0.032938 |
+| $`\mathrm{SU}(3)`$ | 0.036 | **0.060** (+67%) | 0.061 | 0.09 | 0.089905 ($`< 0.09`$) | 0.136799 ($`> 0.09`$) | 0.032678 |
 
 We also record the candid fundamental-character cluster-radius barrier for $`\mathrm{SU}(2)`$: under the exact $`D_4`$ Haar-polymer growth constant $`\mu_{D_{4,\mathrm{Haar}}} = 15.733267`$, the product $`u_{1/2}(\beta) \cdot \mu_{D_{4,\mathrm{Haar}}}`$ reaches unity at $`\beta = 0.254926 < 0.336`$. Consequently, no single-scale polymer cluster expansion using $`\mu_{D_{4,\mathrm{Haar}}}`$ alone can surpass 0.2549 for $`\mathrm{SU}(2)`$, and pushing the headline threshold past 0.336 requires multi-link Dobrushin contraction.
 
 ### Simultaneous-$`Z`$ Optimal-Shift $`L^4`$ Bhatia-Davis $`B_{17} + S_{13}`$ Push
 
-On $`S^3 = \mathrm{SU}(2)`$, exact Bessel Chebyshev moment certification across 4,096 $`\kappa`$-intervals establishes $`E_{\mu_\kappa}[(u \cdot v - E[u \cdot v])^4] \le 0.125003`$ (within $`3.2 \times 10^{-6}`$ of the exact peak $`1/8 = 0.125`$) for every $`\kappa \in [0, 2.0]`$ and every unit direction $`v \in S^3`$. Combining the exact optimal-shift $`L^\infty`$ Bhatia-Davis reduction ($`1/4 + (\sqrt{V} / Z) \sqrt{A^2 - 1/16}`$), exact two-point Bernoulli fourth-moment convexity on `[1, M]`, and Simultaneous-$`Z`$ evaluation of all four coupled terms in $`B_{17}`$ and $`S_{13}`$ pushes both $`\mathrm{SU}(2)`$ and $`\mathrm{SU}(3)`$ strictly beyond `v2.17.0` with exact $`+0.001`$ dual first-fail witnesses:
+On $`S^3 = \mathrm{SU}(2)`$, exact Bessel Chebyshev moment certification across 4,096 $`\kappa`$-intervals establishes $`E_{\mu_\kappa}[(u \cdot v - E[u \cdot v])^4] \le 0.125003`$ (within $`3.2 \times 10^{-6}`$ of the exact peak $`1/8 = 0.125`$) for every $`\kappa \in [0, 2.0]`$ and every unit direction $`v \in S^3`$. Combining the exact optimal-shift $`L^\infty`$ Bhatia-Davis reduction ($`1/4 + (\sqrt{V} / Z) \sqrt{A^2 - 1/16}`$), exact two-point Bernoulli fourth-moment convexity on `[1, M]`, and Simultaneous-$`Z`$ evaluation of all four coupled terms in $`B_{17}`$ and $`S_{13}`$ pushes both $`\mathrm{SU}(2)`$ and $`\mathrm{SU}(3)`$ strictly beyond `v2.17.0` with exact +0.001 dual first-fail witnesses:
 
 | Gauge Group | `v2.17.0` $`\beta_c`$ | New Certified $`\beta_c`$ | Certified $`\rho_{\mathrm{hi}}`$ | Certified Mass Gap $`m_D`$ | Dual First-Fail $`\beta`$ | First-Fail $`\rho_{\mathrm{hi}}`$ |
 | --- | --- | --- | --- | --- | --- | --- |
-| $`\mathrm{SU}(2)`$ | 0.336 | **0.337** | 0.995105 | $`\ge 0.002454`$ | 0.338 | 1.005385 |
-| $`\mathrm{SU}(3)`$ | 0.632 | **0.633** | 0.999211 | $`\ge 0.000395`$ | 0.634 | 1.004356 |
+| $`\mathrm{SU}(2)`$ | 0.336 | **0.337** | 0.995105 | ≥ 0.002454 | 0.338 | 1.005385 |
+| $`\mathrm{SU}(3)`$ | 0.632 | **0.633** | 0.999211 | ≥ 0.000395 | 0.634 | 1.004356 |
 
 ## Uniform-in-Volume Curved-Background $`A_{\mathrm{bg}} \neq 0`$ Coercivity and Duhamel $`\beta_{\mathrm{UV}}`$
 
@@ -147,12 +147,12 @@ We report both the `Q_box`-compatible $`\lambda = 2.00`$ baseline ($`\mathrm{SU}
 
 | Configuration | `lam_floor` | $`\mathrm{SU}(2)`$ $`\delta_*`$ | $`\mathrm{SU}(2)`$ $`\beta_{\mathrm{UV}}`$ (`v2.17.0`) | $`\mathrm{SU}(2)`$ Compression | $`\mathrm{SU}(3)`$ $`\delta_*`$ | $`\mathrm{SU}(3)`$ $`\beta_{\mathrm{UV}}`$ (`v2.17.0`) | $`\mathrm{SU}(3)`$ Compression |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Q_box`-compatible (2.00, 10%) | 2.00 | 0.301 | **666** (1,701) | $`2.55\times`$ | 0.296 | **1,117** (3,279) | $`2.94\times`$ |
-| `Q_box`-compatible (2.00, 1%) | 2.00 | 0.390 | **361** (1,097) | $`3.04\times`$ | 0.382 | **619** (2,186) | $`3.53\times`$ |
-| Local Covariant $`S^4`$ $`\gamma = 8`$ (10%) | 2.50 | 0.315 | **599** (1,701) | $`2.84\times`$ | 0.310 | **1,004** (3,279) | $`3.27\times`$ |
-| Local Covariant $`S^4`$ $`\gamma = 8`$ (1%) | 2.50 | 0.409 | **323** (1,097) | $`3.40\times`$ | 0.400 | **556** (2,186) | $`3.93\times`$ |
-| Local Covariant $`S^4`$ $`\gamma = 16`$ (10%) | 2.90 | 0.326 | **552** (1,701) | $`3.08\times`$ | 0.321 | **926** (3,279) | $`3.54\times`$ |
-| Local Covariant $`S^4`$ $`\gamma = 16`$ (1%) | 2.90 | 0.423 | **298** (1,097) | $`3.68\times`$ | 0.413 | **516** (2,186) | $`4.24\times`$ |
+| `Q_box`-compatible (2.00, 10%) | 2.00 | 0.301 | **666** (1,701) | 2.55× | 0.296 | **1,117** (3,279) | 2.94× |
+| `Q_box`-compatible (2.00, 1%) | 2.00 | 0.390 | **361** (1,097) | 3.04× | 0.382 | **619** (2,186) | 3.53× |
+| Local Covariant $`S^4`$ $`\gamma = 8`$ (10%) | 2.50 | 0.315 | **599** (1,701) | 2.84× | 0.310 | **1,004** (3,279) | 3.27× |
+| Local Covariant $`S^4`$ $`\gamma = 8`$ (1%) | 2.50 | 0.409 | **323** (1,097) | 3.40× | 0.400 | **556** (2,186) | 3.93× |
+| Local Covariant $`S^4`$ $`\gamma = 16`$ (10%) | 2.90 | 0.326 | **552** (1,701) | 3.08× | 0.321 | **926** (3,279) | 3.54× |
+| Local Covariant $`S^4`$ $`\gamma = 16`$ (1%) | 2.90 | 0.423 | **298** (1,097) | 3.68× | 0.413 | **516** (2,186) | 4.24× |
 
 ## Live $`L = 4`$ $`L = 6`$ and $`L = 8`$ Wilson-Flow Step-Scaling
 
@@ -171,14 +171,14 @@ On the exact cubic-parity 4D $`D_4`$ torus $`D_4 / (L \mathbb{Z})^4`$ ($`L^4 / 2
 | 8 | `2,048 / 65,536` | 1.70 | $`0.6567 \pm 0.0003`$ | 0.22 | 24 | 0.80 | $`0.1382 \pm 0.0004`$ | $`0.0630 \pm 0.0008`$ | 0 |
 | 8 | `2,048 / 65,536` | 1.85 | $`0.6896 \pm 0.0003`$ | 0.24 | 24 | 1.53 | $`0.1945 \pm 0.0028`$ | $`0.0509 \pm 0.0017`$ | 0 |
 
-Matching the fine $`L = 8`$ gradient-flow coupling $`\Phi(8, \beta = 1.85) = 0.0509 \pm 0.0017`$ against the coarse $`L = 4`$ curve and propagating all independent ensemble uncertainties yields matched coarse coupling $`\beta_4 = 1.7871 \pm 0.0225`$ and live coarsening shift $`\Delta\beta_{\mathrm{live}}(L = 8 \to L = 4) = -0.0629 \pm 0.0225`$ ($`2.8\sigma`$ strictly negative), matching the negative sign and order of magnitude ($`0.47\times`$ ratio, with finite-volume lattice artifacts expected at $`L = 4`$ vs $`L = 8`$) of exact 2-loop asymptotic freedom on 4D $`D_4`$ ($`\Delta\beta_{2-loop} = -2 N b_0 \ln 2 - 2 N^2 b_1 \ln 2 / \beta = -0.1342`$, $`\Delta\beta_{1-loop} = -0.1288`$). Every point across $`L = 4`$, $`L = 6`$, and $`L = 8`$ is thermalized within $`\max hc_\sigma = 2.00`$ with 0 RK3 monotonicity violations.
+Matching the fine $`L = 8`$ gradient-flow coupling $`\Phi(8, \beta = 1.85) = 0.0509 \pm 0.0017`$ against the coarse $`L = 4`$ curve and propagating all independent ensemble uncertainties yields matched coarse coupling $`\beta_4 = 1.7871 \pm 0.0225`$ and live coarsening shift $`\Delta\beta_{\mathrm{live}}(L = 8 \to L = 4) = -0.0629 \pm 0.0225`$ (2.8σ strictly negative), matching the negative sign and order of magnitude (0.47× ratio, with finite-volume lattice artifacts expected at $`L = 4`$ vs $`L = 8`$) of exact 2-loop asymptotic freedom on 4D $`D_4`$ ($`\Delta\beta_{2-loop} = -2 N b_0 \ln 2 - 2 N^2 b_1 \ln 2 / \beta = -0.1342`$, $`\Delta\beta_{1-loop} = -0.1288`$). Every point across $`L = 4`$, $`L = 6`$, and $`L = 8`$ is thermalized within $`\max hc_\sigma = 2.00`$ with 0 RK3 monotonicity violations.
 
 ## Compressed Open Crossover Windows and Lean Formalization
 
 Combining Part 1 and Part 2 compresses the open crossover window $`[\beta_c, \beta_{\mathrm{UV}}]`$ from both ends simultaneously while preserving strict Tier C honesty that the remaining interior window is non-empty:
 
-- $`\mathrm{SU}(2)`$: `[0.336, 1,701]` (1,097 at 1%) compresses to **$`[0.337, 666]`$** (361 at 1%, `Q_box`-compatible $`\lambda = 2.00`$), **$`[0.337, 599]`$** (323 at 1%, local $`S^4`$ $`\gamma = 8`$), and **$`[0.337, 552]`$** (298 at 1%, local $`S^4`$ $`\gamma = 16`$).
-- $`\mathrm{SU}(3)`$: `[0.632, 3,279]` (2,186 at 1%) compresses to **`[0.633, 1,117]`** (619 at 1%, `Q_box`-compatible $`\lambda = 2.00`$), **`[0.633, 1,004]`** (556 at 1%, local $`S^4`$ $`\gamma = 8`$), and **$`[0.633, 926]`$** (516 at 1%, local $`S^4`$ $`\gamma = 16`$).
+- $`\mathrm{SU}(2)`$: `[0.336, 1,701]` (1,097 at 1%) compresses to **[0.337, 666]** (361 at 1%, `Q_box`-compatible $`\lambda = 2.00`$), **[0.337, 599]** (323 at 1%, local $`S^4`$ $`\gamma = 8`$), and **[0.337, 552]** (298 at 1%, local $`S^4`$ $`\gamma = 16`$).
+- $`\mathrm{SU}(3)`$: `[0.632, 3,279]` (2,186 at 1%) compresses to **`[0.633, 1,117]`** (619 at 1%, `Q_box`-compatible $`\lambda = 2.00`$), **`[0.633, 1,004]`** (556 at 1%, local $`S^4`$ $`\gamma = 8`$), and **[0.633, 926]** (516 at 1%, local $`S^4`$ $`\gamma = 16`$).
 
 All five constructive public headline theorems compile in `code/proof/Vibe/YMWindowCompressionAndCurvedABgBalaban.lean` under Lean `4.35.0` with zero `sorry`, zero `axiom`, zero `lemma`, zero `unsafe`, zero $`implemented_{\mathrm{by}}`$, zero `native_decide`, zero `open Classical`, and zero warnings:
 

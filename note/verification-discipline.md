@@ -25,7 +25,7 @@ P_⊥ = I − J_ν (J_νᵀ J_ν)⁺ J_νᵀ
 σ_min = min singular value of (P_⊥ J_θ)
 ```
 
-Report $`rank(P_{\perp} J_\theta)`$, $`\sigma_{\mathrm{min}}`$, and the Fisher-matrix condition number alongside statistical power in every empirical protocol, including prospective `TMS-EEG` valence protocols ($`N = 84`$, $`2 \times 2`$ arousal-canceling design) and multi-probe cosmological likelihoods (Planck, Dark Energy Spectroscopic Instrument Data Release 2, Pantheon+, and SH0ES). If $`\sigma_{\mathrm{min}}`$ collapses under nuisance projection, classify the test as unidentifiable rather than reporting a spurious fit.
+Report $`\mathrm{rank}(P_{\perp} J_\theta)`$, $`\sigma_{\mathrm{min}}`$, and the Fisher-matrix condition number alongside statistical power in every empirical protocol, including prospective `TMS-EEG` valence protocols ($`N = 84`$, $`2 \times 2`$ arousal-canceling design) and multi-probe cosmological likelihoods (Planck, Dark Energy Spectroscopic Instrument Data Release 2, Pantheon+, and SH0ES). If $`\sigma_{\mathrm{min}}`$ collapses under nuisance projection, classify the test as unidentifiable rather than reporting a spurious fit.
 
 ## 3. Version-Locked External Source Metadata
 
@@ -113,7 +113,7 @@ Two rhetorical failure modes are permanently banned from papers, READMEs, and te
 ## Pre-Ship Checklist
 
 - [ ] Revised papers carry a front-of-paper **Supersession Record** table listing every retired or narrowed claim.
-- [ ] Empirical protocols report $`rank(P_{\perp} J_\theta)`$, smallest singular value $`\sigma_{\mathrm{min}}`$, and Fisher condition number under nuisance projection.
+- [ ] Empirical protocols report $`\mathrm{rank}(P_{\perp} J_\theta)`$, smallest singular value $`\sigma_{\mathrm{min}}`$, and Fisher condition number under nuisance projection.
 - [ ] Every empirical script under `test/verify/` version-locks dataset DOI, release tag, local artifact SHA-256 hash, and $`\sigma / |value|`$ reconciliation before computing residuals.
 - [ ] Compact-object and Regge analyses separate lattice causal boundary, Regge apparent horizon, and finite-resolution observer boundary explicitly.
 - [ ] Table-top analog benchmarks include the strict ontological isolation boundary sentence.

@@ -2,7 +2,7 @@
 
 ## 1. Scientific Question & Resolution
 
-In the zero-momentum $`0++`$ time-slice Hankel SDP on the 4D triangular $`D_4`$ lattice, site-hyperplane reflection across $`x_0 = t`$ has zero straddling triangles ($`|r_0| \le 1`$ for every $`D_4`$ root), unconditionally proving $`3 \times 3`$ $`H^{(0)}(g_0, g_1, g_2, g_3, g_4) \ge 0`$ for all real couplings $`\beta`$. By contrast, the half-integer link hyperplane $`x_0 = t + 1/2`$ is crossed by $`D_4`$ temporal triangles, leaving open whether the single-step transfer operator $`T`$ between consecutive $`x_0`$ slices is positive semidefinite ($`T \ge 0 \Leftrightarrow H^{(1)} \ge 0`$).
+In the zero-momentum 0++ time-slice Hankel SDP on the 4D triangular $`D_4`$ lattice, site-hyperplane reflection across $`x_0 = t`$ has zero straddling triangles ($`|r_0| \le 1`$ for every $`D_4`$ root), unconditionally proving $`3 \times 3`$ $`H^{(0)}(g_0, g_1, g_2, g_3, g_4) \ge 0`$ for all real couplings $`\beta`$. By contrast, the half-integer link hyperplane $`x_0 = t + 1/2`$ is crossed by $`D_4`$ temporal triangles, leaving open whether the single-step transfer operator $`T`$ between consecutive $`x_0`$ slices is positive semidefinite ($`T \ge 0 \Leftrightarrow H^{(1)} \ge 0`$).
 
 This study resolves that question decisively by exact finite-slab block-resolved matrix diagonalization (with Jacobi-Demmel relative pair convergence and zero additive tolerance floor), exact arbitrary-precision `BigInt` rational $`LDL^T`$ dual SDP certification, Lean `4.35.0` formalization, and a candid Refuto definition-perturbation audit across seven core Tier-A flagship modules and four recent modules.
 
@@ -11,13 +11,13 @@ This study resolves that question decisively by exact finite-slab block-resolved
 1. **Single-step $`T_{\mathrm{shift}}`$ on $`K_4`$/$`Q_3`$ ($`L_s = 2`$) is STRICTLY INDEFINITE on the full single-slice Hilbert space for EVERY tested nonzero coupling $`\beta \neq 0`$ (including $`\beta = +2.0`$ and $`\beta = +4.0`$):**
    - On the simple-edge $`K_4`$/$`Q_3`$ quotient of the minimal periodic $`L_s = 2`$ $`D_4`$ temporal slab with unwrapped equilateral $`D_4`$ root-triangles (4 sites/slice, 6 spatial edges/slice, 12 temporal edges forming $`Q_3`$, `4 + 4` spatial triangles, 12 up-triangles + 12 down-triangles, 64 full $`Z_2`$ link states, 8 gauge-invariant physical states), the shift $`S_{(1,0,0)}(x_1, x_2, x_3) = (x_1 + 1, x_2, x_3)`$ is an exact involution identical to both hyperplane glide-reflection $`R_1`$ and point inversion $`I_s`$ on $`L_s = 2`$. Moreover, all four spatial shifts $`S_{(1,0,0)}, S_{(0,1,0)}, S_{(0,0,1)}, S_{(1,1,1)}`$ are explicitly verified symmetric and strictly indefinite at $`t = +1/2`$, making $`K_4`$/$`Q_3`$ a genuine hyperplane glide-reflection counterexample.
    - $`T_{\mathrm{shift}} = S^{-1} T`$ is strictly symmetric (`rel_sym_err ≤ 2.3 × 10⁻¹⁵`) and has a **strictly negative eigenvalue** in the $`k_1 = \pi`$ odd sector for **every** tested nonzero coupling $`\beta \in \{-2.0, -1.0, -0.5, +0.25, +0.5, +1.0, +2.0, +4.0\}`$ ($`-2.945368 \times 10^{-13}`$ at $`\beta = \pm2.0`$, $`-1.113409 \times 10^{-23}`$ at $`\beta = +4.0`$).
-   - **Exact algebraic mechanism:** The closed 4-triangle tetrahedral bridge $`\{A_0, A_1, B_2, B_3\}`$ (which lifts isometrically into infinite 4D $`D_4`$) links transverse spatial edge $`e_0 = (A_0, A_1)`$ on slice 0 to shifted edge $`e_1' = (B_2, B_3)`$ on slice 1. Flipping two temporal links $`(A_0, B_2) = (A_1, B_3) = -1`$ satisfies all four slab triangles simultaneously, making the off-diagonal transition amplitude strictly larger than the diagonal amplitude ($`K(3, 4) = 21{,}774{,}177 > K(3, 3) = 19{,}700{,}577`$ at $`t = tanh(\beta) = +1/2`$). Consequently, the antisymmetric $`k_1 = \pi`$ transverse-flux state $`v = e_3 - e_4`$ gives the exact integer witness $`v^T K v = -4{,}147{,}200 < 0`$ ($`-66{,}355{,}200 / 32`$ for $`4(e_4 - e_3)`$), independently verified bit-for-bit across Rust, TypeScript `BigInt`, and Lean `4.35.0` (with an exact Sylvester congruence bridge $`w^T (D K D) w = -4{,}147{,}200 < 0`$ for every positive diagonal spatial weight $`D = V^{1/2}`$ proved inside Lean).
+   - **Exact algebraic mechanism:** The closed 4-triangle tetrahedral bridge $`\{A_0, A_1, B_2, B_3\}`$ (which lifts isometrically into infinite 4D $`D_4`$) links transverse spatial edge $`e_0 = (A_0, A_1)`$ on slice 0 to shifted edge $`e_1' = (B_2, B_3)`$ on slice 1. Flipping two temporal links $`(A_0, B_2) = (A_1, B_3) = -1`$ satisfies all four slab triangles simultaneously, making the off-diagonal transition amplitude strictly larger than the diagonal amplitude ($`K(3, 4) = 21{,}774{,}177 > K(3, 3) = 19{,}700{,}577`$ at $`t = \tanh(\beta) = +1/2`$). Consequently, the antisymmetric $`k_1 = \pi`$ transverse-flux state $`v = e_3 - e_4`$ gives the exact integer witness $`v^T K v = -4{,}147{,}200 < 0`$ ($`-66{,}355{,}200 / 32`$ for $`4(e_4 - e_3)`$), independently verified bit-for-bit across Rust, TypeScript `BigInt`, and Lean `4.35.0` (with an exact Sylvester congruence bridge $`w^T (D K D) w = -4{,}147{,}200 < 0`$ for every positive diagonal spatial weight $`D = V^{1/2}`$ proved inside Lean).
 2. **Embedded Strictly-Simple 5-Site Pyramid $`D_4`$ Subcomplex: Point Inversion $`T_{\mathrm{inv}}`$ vs Hyperplane Glide-Reflection $`T_{R_1} = P \cdot T_{\mathrm{inv}}`$:**
    - On the strictly-simple (zero self-loops, zero 2-cycles, zero periodic wrapping) embedded 5-site square-pyramid $`D_4`$ subcomplex (8 spatial edges, 13 temporal edges, 12 up + 12 down triangles, 16 physical $`Z_2`$ states), point inversion $`I_s(x_0, x_1, x_2, x_3) = (1 - x_0, 1 - x_1, -x_2, -x_3)`$ flips transverse spatial parity $`P: (x_2, x_3) \to (-x_2, -x_3)`$ (bit-reversal `rev4` on the 16 physical states).
    - $`T_{\mathrm{inv}} = I_s^{-1} T`$ has **two strictly negative eigenvalues** in the $`P = -1`$ (6D) sector for **every** tested nonzero coupling $`\beta \in \{-2.0, -1.0, -0.5, +0.25, +0.5, +1.0, +2.0, +4.0\}`$ ($`-4.556873 \times 10^{-10}`$ at $`\beta = \pm2.0`$, $`-4.950259 \times 10^{-17}`$ at $`\beta = +4.0`$, with $`(e_3 - e_{12})/\sqrt{2}`$ Rayleigh quotient $`-4.946940 \times 10^{-17}`$).
    - By contrast, the hyperplane glide-reflection operator $`T_{R_1} = P \cdot T_{\mathrm{inv}}`$ (where $`R_1(x_0, x_1, x_2, x_3) = (1 - x_0, 1 - x_1, +x_2, +x_3)`$ leaves transverse coordinates unflipped) negates the $`P = -1`$ block and IS **positive semidefinite** across all nine couplings on the 5-site pyramid. This cleanly isolates why $`K_4`$/$`Q_3`$ (where $`R_1 = I_s = S_{(1,0,0)}`$ identically and all four spatial shifts are indefinite) is the decisive hyperplane glide-reflection counterexample.
    - **Sector separation:** Projecting $`K_4`$ $`T_{\mathrm{shift}}`$ onto its 5D $`k = (0,0,0)`$ subspace ($`u = e_3 + e_4`$ gives $`+82{,}949{,}508 > 0`$) and projecting the 5-site pyramid $`T_{\mathrm{inv}}`$ onto its 10D $`P = +1`$ subspace gives positive spectra on these minimal slabs, while no general arbitrary-$`L_s`$ half-plane reflection-positivity proof exists for $`T_{\mathrm{shift}}|_{k=0}`$.
-   - On the $`\mathrm{SU}(2)`$ single-loop triangular slabs (exact Peter-Weyl $`j \le 1`$ and $`j \le 4`$ cross-checked against 32-node Gauss-Legendre Haar quadrature to $`\le 1.3 \times 10^{-11}`$), the even 6-triangle ring kernel $`c_j(\beta)^6`$ keeps $`T_{\mathrm{shift}} \ge 0`$, whereas the odd 3-triangle kernel $`c_j(\beta)^3`$ is strictly indefinite for $`\beta < 0`$ ($`\lambda_{\mathrm{min}} = -0.3454`$ at $`\beta = -2.0`$, $`-0.0201`$ at $`\beta = -1.0`$) while $`T_2 = T^{\dagger} T`$ stays strictly PSD.
+   - On the $`\mathrm{SU}(2)`$ single-loop triangular slabs (exact Peter-Weyl $`j \le 1`$ and $`j \le 4`$ cross-checked against 32-node Gauss-Legendre Haar quadrature to $`\le 1.3 \times 10^{-11}`$), the even 6-triangle ring kernel $`c_j(\beta)^6`$ keeps $`T_{\mathrm{shift}} \ge 0`$, whereas the odd 3-triangle kernel $`c_j(\beta)^3`$ is strictly indefinite for $`\beta < 0`$ ($`\lambda_{\mathrm{min}} = -0.3454`$ at $`\beta = -2.0`$, −0.0201 at $`\beta = -1.0`$) while $`T_2 = T^{\dagger} T`$ stays strictly PSD.
 3. **Paired Two-Slice Transfer Operator $`T_2 = T^{\dagger} T \ge 0`$ Unconditionally Resolves $`H_{\mathrm{even}}^{(1)} \ge 0`$:**
    - Because $`\langle\psi, T^{\dagger} T \psi\rangle = \lVert T \psi \rVert^2 \ge 0`$ unconditionally for every real $`\beta`$, every momentum $`k`$, every parity $`P`$, every gauge group $`G`$, and every spatial volume $`L_s`$, the even-lag correlator $`G(2m) = \langle\Omega | O T_2^m O | \Omega\rangle`$ satisfies **both** $`3 \times 3 H_{\mathrm{even}}^{(0)}(g_0, g_2, g_4, g_6, g_8) \ge 0`$ **and** shifted $`2 \times 2 H_{\mathrm{even}}^{(1)}(g_2, g_4, g_6) \ge 0`$ unconditionally, with monotone two-step effective mass $`m_{\mathrm{eff}}^{(2)}(2) \le m_{\mathrm{eff}}^{(2)}(0)`$.
    - **Exact primal/dual role of the Hankel blocks:** In our paired even-lag SDPs, BOTH $`3 \times 3 H_{\mathrm{even}}^{(0)}`$ and $`2 \times 2 H_{\mathrm{even}}^{(1)}`$ are **enforced in the primal feasibility set** (carrying strictly positive interior dual lifts $`Y_k \succ 0`$ in Rust's `BigInt` $`LDL^T`$ certificates and zero dual weight in Lean's analytic weak-duality certificate). The $`r_2 = g_2 / g_0`$ upper bound itself binds $`g_0 \le c0_{\mathrm{hi}}`$ and the $`2 \times 2`$ matching-Schur contraction block, $`2 \times 2 H_{\mathrm{even}}^{(1)}`$ enforces $`g_2 \ge 0`$ and $`g_2 g_6 \ge g_4^2`$ (verified non-redundant by the `broken_heven1` infeasible SDP negative control), and $`3 \times 3 H_{\mathrm{even}}^{(0)}`$ enforces monotone two-step effective mass $`m_{\mathrm{eff}}^{(2)}(2) \le m_{\mathrm{eff}}^{(2)}(0)`$.
@@ -37,7 +37,7 @@ This study resolves that question decisively by exact finite-slab block-resolved
 | $`Z_2`$ $`K_4`$/$`Q_3`$ slab dimensions | Simple-edge quotient of $`L_s = 2`$ $`D_4`$ slab with unwrapped equilateral root-triangles; 64 full states, 8 physical orbits, 12 up + 12 down + `4 + 4` spatial triangles |
 | $`Z_2`$ embedded pyramid dimensions | Strictly-simple embedded $`D_4`$ subcomplex (0 self-loops, 0 2-cycles); 16 physical orbits, 8 spatial edges, 13 temporal edges, 12 up + 12 down triangles |
 | $`\mathrm{SU}(2)`$ quadrature / Peter-Weyl | 32-node Gauss-Legendre on $`[0, \pi]`$ vs $`j \in \{0, 1/2, \text{–}., 4\}`$ Peter-Weyl ($`\max top-3 diff = 1.29 \times 10^{-11}`$) on 6-triangle ring ($`c_j^6`$) and 3-triangle odd kernel ($`c_j^3`$) |
-| Live MC lattice | Strictly-simple $`[8, 4, 4, 4]`$ $`D_4`$ (256 sites, 8,192 triangles, 256 spatial triangles/slice, 0 self-loops, 0 2-cycles) |
+| Live MC lattice | Strictly-simple [8, 4, 4, 4] $`D_4`$ (256 sites, 8,192 triangles, 256 spatial triangles/slice, 0 self-loops, 0 2-cycles) |
 | MC statistics (`smoke` / `full`) | $`\mathrm{SU}(2)`$: 25/100 (`smoke`), 50/300 (`full`); $`\mathrm{SU}(3)`$: $`15/50`$ (`smoke`), 35/140 (`full`) per hot/cold branch |
 | Staggered MC resolved channels ($`G(1) > 2 \mathrm{SE}`$) | $`2/12`$ in `smoke`, $`1/12`$ in `full` (explicitly exported as `staggered_resolved_channel_count` / `staggered_total_channel_count`) |
 | Lean toolchain | `leanprover/lean4:v4.35.0` (0 sorry, 0 custom axioms, 0 hygiene portability findings) |
@@ -50,17 +50,17 @@ This study resolves that question decisively by exact finite-slab block-resolved
 
 | $`\beta`$ | $`\lambda_{\mathrm{min}}(T_{\mathrm{shift}})`$ | Neg count | Odd Rayleigh `R_odd` | $`\lambda_{\mathrm{min}}(k = 0)`$ | $`\lambda_{\mathrm{min}}(T_2)`$ | $`T_2`$ PSD | `64 vs 8` max diff |
 | ---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: |
-| $`-2.00`$ | `-2.945368e-13` | 1 | `-2.945368e-13` | `+3.331268e-22` | `+4.857800e-41` | `true` | $`2.22 \times 10^{-16}`$ |
-| $`-1.00`$ | `-4.455047e-8` | 1 | `-4.455047e-8` | `+7.590070e-12` | `+5.760917e-23` | `true` | $`8.10 \times 10^{-20}`$ |
-| $`-0.50`$ | `-1.043177e-5` | 1 | `-1.043177e-5` | `+3.574477e-7` | `+1.277689e-13` | `true` | $`2.92 \times 10^{-16}`$ |
+| −2.00 | `-2.945368e-13` | 1 | `-2.945368e-13` | `+3.331268e-22` | `+4.857800e-41` | `true` | $`2.22 \times 10^{-16}`$ |
+| −1.00 | `-4.455047e-8` | 1 | `-4.455047e-8` | `+7.590070e-12` | `+5.760917e-23` | `true` | $`8.10 \times 10^{-20}`$ |
+| −0.50 | `-1.043177e-5` | 1 | `-1.043177e-5` | `+3.574477e-7` | `+1.277689e-13` | `true` | $`2.92 \times 10^{-16}`$ |
 | 0.00 | `-5.209243e-15` | 0 | `+0.000000e0` | `-5.209243e-15` | `-2.218018e-13` | `true` | $`2.22 \times 10^{-16}`$ |
-| $`+0.25`$ | `-4.643032e-5` | 1 | `-4.643032e-5` | `+5.639942e-6` | `+3.180894e-11` | `true` | $`1.88 \times 10^{-16}`$ |
-| $`+0.50`$ | `-1.043177e-5` | 1 | `-1.043177e-5` | `+3.574477e-7` | `+1.277689e-13` | `true` | $`1.46 \times 10^{-16}`$ |
-| $`+1.00`$ | `-4.455047e-8` | 1 | `-4.455047e-8` | `+7.590070e-12` | `+5.760916e-23` | `true` | $`2.21 \times 10^{-16}`$ |
-| $`+2.00`$ | `-2.945368e-13` | 1 | `-2.945368e-13` | `+3.331268e-22` | `+4.731049e-42` | `true` | $`2.00 \times 10^{-15}`$ |
-| $`+4.00`$ | `-1.113409e-23` | 1 | `-1.113409e-23` | `+4.760369e-43` | `-1.147944e-41` | `true` | $`7.91 \times 10^{-17}`$ |
+| +0.25 | `-4.643032e-5` | 1 | `-4.643032e-5` | `+5.639942e-6` | `+3.180894e-11` | `true` | $`1.88 \times 10^{-16}`$ |
+| +0.50 | `-1.043177e-5` | 1 | `-1.043177e-5` | `+3.574477e-7` | `+1.277689e-13` | `true` | $`1.46 \times 10^{-16}`$ |
+| +1.00 | `-4.455047e-8` | 1 | `-4.455047e-8` | `+7.590070e-12` | `+5.760916e-23` | `true` | $`2.21 \times 10^{-16}`$ |
+| +2.00 | `-2.945368e-13` | 1 | `-2.945368e-13` | `+3.331268e-22` | `+4.731049e-42` | `true` | $`2.00 \times 10^{-15}`$ |
+| +4.00 | `-1.113409e-23` | 1 | `-1.113409e-23` | `+4.760369e-43` | `-1.147944e-41` | `true` | $`7.91 \times 10^{-17}`$ |
 
-Exact $`t = tanh(\beta) = +1/2`$ ($`\beta = atanh(1/2) \approx 0.549306 > 0`$) integer kernel entries (all 64/64 entries bit-identical between Rust, TS `BigInt`, and Lean `k4SingleStepKernelHalf`):
+Exact $`t = \tanh(\beta) = +1/2`$ ($`\beta = atanh(1/2) \approx 0.549306 > 0`$) integer kernel entries (all 64/64 entries bit-identical between Rust, TS `BigInt`, and Lean `k4SingleStepKernelHalf`):
 - Diagonal $`K(3, 3) = K(4, 4) = 19{,}700{,}577`$ vs off-diagonal $`K(3, 4) = K(4, 3) = 21{,}774{,}177`$
 - Antisymmetric $`k_1 = \pi`$ witness $`v = e_3 - e_4`$: $`v^T K v = 2(19{,}700{,}577 - 21{,}774{,}177) = -4{,}147{,}200 < 0`$
 - Zero-momentum $`k = 0`$ partner $`u = e_3 + e_4`$: $`u^T K u = 2(19{,}700{,}577 + 21{,}774{,}177) = +82{,}949{,}508 > 0`$
@@ -70,25 +70,25 @@ Exact $`t = tanh(\beta) = +1/2`$ ($`\beta = atanh(1/2) \approx 0.549306 > 0`$) i
 
 | $`\beta`$ | $`\lambda_{\mathrm{min}}(T_{\mathrm{inv}})`$ | $`T_{\mathrm{inv}}`$ neg | $`(e_3 - e_{12})/\sqrt{2}`$ Rayleigh | $`\lambda_{\mathrm{min}}(T_{R_1} = P T_{\mathrm{inv}})`$ | $`T_{R_1}`$ PSD | $`\lambda_{\mathrm{min}}(P = +1)`$ | $`T_2`$ PSD |
 | ---: | ---: | ---: | ---: | ---: | :---: | ---: | :---: |
-| $`-2.00`$ | `-4.556873e-10` | 2 | `-4.395900e-10` | `-1.061999e-22` | `true` | `-6.640267e-23` | `true` |
-| $`-1.00`$ | `-1.652752e-6` | 2 | `-1.305696e-6` | `-1.990035e-18` | `true` | `-1.995584e-18` | `true` |
-| $`-0.50`$ | `-9.906434e-5` | 2 | `-6.010988e-5` | `-6.921393e-17` | `true` | `-6.908621e-17` | `true` |
+| −2.00 | `-4.556873e-10` | 2 | `-4.395900e-10` | `-1.061999e-22` | `true` | `-6.640267e-23` | `true` |
+| −1.00 | `-1.652752e-6` | 2 | `-1.305696e-6` | `-1.990035e-18` | `true` | `-1.995584e-18` | `true` |
+| −0.50 | `-9.906434e-5` | 2 | `-6.010988e-5` | `-6.921393e-17` | `true` | `-6.908621e-17` | `true` |
 | 0.00 | `-1.059171e-14` | 0 | `+0.000000e0` | `-1.059171e-14` | `true` | `-1.059171e-14` | `true` |
-| $`+0.25`$ | `-3.103938e-4` | 2 | `-1.645064e-4` | `-1.899393e-16` | `true` | `-1.927773e-16` | `true` |
-| $`+0.50`$ | `-9.906434e-5` | 2 | `-6.010988e-5` | `-1.428491e-17` | `true` | `-1.428888e-17` | `true` |
-| $`+1.00`$ | `-1.652752e-6` | 2 | `-1.305696e-6` | `-1.303802e-19` | `true` | `-1.128925e-21` | `true` |
-| $`+2.00`$ | `-4.556873e-10` | 2 | `-4.395900e-10` | `-5.603159e-21` | `true` | `-5.603159e-21` | `true` |
-| $`+4.00`$ | `-4.950259e-17` | 2 | `-4.946940e-17` | `-1.262190e-29` | `true` | `-6.858852e-41` | `true` |
+| +0.25 | `-3.103938e-4` | 2 | `-1.645064e-4` | `-1.899393e-16` | `true` | `-1.927773e-16` | `true` |
+| +0.50 | `-9.906434e-5` | 2 | `-6.010988e-5` | `-1.428491e-17` | `true` | `-1.428888e-17` | `true` |
+| +1.00 | `-1.652752e-6` | 2 | `-1.305696e-6` | `-1.303802e-19` | `true` | `-1.128925e-21` | `true` |
+| +2.00 | `-4.556873e-10` | 2 | `-4.395900e-10` | `-5.603159e-21` | `true` | `-5.603159e-21` | `true` |
+| +4.00 | `-4.950259e-17` | 2 | `-4.946940e-17` | `-1.262190e-29` | `true` | `-6.858852e-41` | `true` |
 
 ---
 
-## 4. Part 2 Paired Even-Lag Zero-Momentum $`0++`$ SDP Certificates & Live $`[8, 4, 4, 4]`$ MC
+## 4. Part 2 Paired Even-Lag Zero-Momentum 0++ SDP Certificates & Live [8, 4, 4, 4] MC
 
 Both $`3 \times 3 H_{\mathrm{even}}^{(0)}`$ and $`2 \times 2 H_{\mathrm{even}}^{(1)}`$ are enforced in the primal feasibility set of every SDP problem below (with strictly positive interior dual lifts $`Y_k \succ 0`$ in Rust's `BigInt` $`LDL^T`$ certificates and zero dual weight in Lean's decoupled analytic $`r_2`$ certificates). Every Rust `BigInt` $`LDL^T`$ certificate is independently verified bit-identically in TypeScript `BigInt`.
 
 ### 4.1 Coupled 27-Var ($`\mathrm{SU}(2)`$) and 4-Block ($`\mathrm{SU}(3)`$) Rust/TS `BigInt` $`LDL^T`$ Bounds & Live MC
 
-| $`\beta`$ | Group | Certified $`r_2`$ upper bound | Certified $`m_{\mathrm{eff}}^{(2)}`$ lower bound | Live $`[8,4,4,4]`$ MC $`r_2`$ (`raw`) | Live MC $`H_{\mathrm{even}}^{(1)}`$ $`\lambda_{\mathrm{min}}`$ (`smear`) | Containment & PSD |
+| $`\beta`$ | Group | Certified $`r_2`$ upper bound | Certified $`m_{\mathrm{eff}}^{(2)}`$ lower bound | Live [8,4,4,4] MC $`r_2`$ (`raw`) | Live MC $`H_{\mathrm{even}}^{(1)}`$ $`\lambda_{\mathrm{min}}`$ (`smear`) | Containment & PSD |
 | ---: | :---: | ---: | ---: | ---: | ---: | :---: |
 | 0.5 | $`\mathrm{SU}(2)`$ | `9,999,025 / 10,000,000` | $`4.875238 \times 10^{-5}`$ | $`-0.0115 \pm 0.0151`$ | `-1.0869e-3` (within `3 SE`) | `PASS` |
 | 1.0 | $`\mathrm{SU}(2)`$ | `9,999,859 / 10,000,000` | $`7.050050 \times 10^{-6}`$ | $`-0.0151 \pm 0.0151`$ | `+2.2679e-3` | `PASS` |

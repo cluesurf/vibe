@@ -3,9 +3,9 @@
 This technical dossier documents the exact mathematical, numerical, and formally verified audit of two open dynamical questions on the $`\{3,4,3,4\}`$ hyperbolic 24-cell cusp honeycomb and its finite modular symmetry group $`2T / A_4 / S_4`$:
 
 1. **Part 1 (`FP-05`, `FP-06`):** Exact discrete 1-loop Casimir effective potential and Goldberger-Wise bulk-scalar radion stabilization across cusp shells $`k \in [1, 30]`$ with warp factor $`\lambda_R = 3 + 2\sqrt{2}`$ ($`\eta_0 = \ln \lambda_R = 1.7627471740390861`$), testing whether the electroweak hierarchy depth $`k_{\mathrm{EW}} = 19`$ ($`\Lambda_{\mathrm{IR}}(19) = 6{,}935.54\,\mathrm{GeV}`$) emerges with zero free parameters or requires choosing an $`O(1)`$ natural bulk-scalar parameter pair.
-2. **Part 2 (`FP-08`, `FP-09`):** Exact convergent $`q`$-series evaluation of Dedekind $`\eta(\tau)`$, $`2T`$ weight-1 doublets, $`A_4`$ weight-2/4/6 triplets and singlets, and $`S_4`$ weight-2 doublets and triplets ($`< 10^{-12}`$ modular $`S/T`$ covariance across 6 moduli), paired with PMNS and CKM Yukawa texture audits at $`\tau = i`$, $`\tau = \omega`$, near-cusp $`\mathrm{Im}(\tau) \in \{1.5, 2.0, 2.5, 3.0\}`$, and controlled departures $`|\delta\tau| \in \{0.01, 0.03, 0.05, 0.10\}`$, with explicit $`(N_{\mathrm{params}}, N_{\mathrm{obs}}, N_{\mathrm{dof}})`$ counting and negative-control falsification.
+2. **Part 2 (`FP-08`, `FP-09`):** Exact convergent $`q`$-series evaluation of Dedekind $`\eta(\tau)`$, 2T weight-1 doublets, $`A_4`$ weight-2/4/6 triplets and singlets, and $`S_4`$ weight-2 doublets and triplets ($`< 10^{-12}`$ modular $`S/T`$ covariance across 6 moduli), paired with PMNS and CKM Yukawa texture audits at $`\tau = i`$, $`\tau = \omega`$, near-cusp $`\mathrm{Im}(\tau) \in \{1.5, 2.0, 2.5, 3.0\}`$, and controlled departures $`|\delta\tau| \in \{0.01, 0.03, 0.05, 0.10\}`$, with explicit $`(N_{\mathrm{params}}, N_{\mathrm{obs}}, N_{\mathrm{dof}})`$ counting and negative-control falsification.
 
-All numerical results below are synced verbatim to [`results-full.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-full.json), reproduced independently by the zero-dependency Rust crate [`src/main.rs`](../code/compute/physics/hyperbolic-radion-flavor-rust/src/main.rs) ($`0.69\,\mathrm{ms}`$ full release run, 6/6 unit tests) and the strict TypeScript reference [`hyperbolic-radion-and-modular-flavor.ts`](../code/physics/hyperbolic-radion-and-modular-flavor.ts), verified fail-closed to $`< 10^{-9}`$ parity with 10/10 live perturbed-computation mutants killed by [`test/verify/hyperbolic-radion-and-modular-flavor.ts`](../test/verify/hyperbolic-radion-and-modular-flavor.ts), and backed by 5 constructive Lean 4.35.0 theorems in [`HyperbolicRadionAndModularFlavor.lean`](../code/proof/Vibe/HyperbolicRadionAndModularFlavor.lean) (0 warnings, pure `[propext, Classical.choice, Quot.sound]`).
+All numerical results below are synced verbatim to [`results-full.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-full.json), reproduced independently by the zero-dependency Rust crate [`src/main.rs`](../code/compute/physics/hyperbolic-radion-flavor-rust/src/main.rs) (0.69 ms full release run, 6/6 unit tests) and the strict TypeScript reference [`hyperbolic-radion-and-modular-flavor.ts`](../code/physics/hyperbolic-radion-and-modular-flavor.ts), verified fail-closed to $`< 10^{-9}`$ parity with 10/10 live perturbed-computation mutants killed by [`test/verify/hyperbolic-radion-and-modular-flavor.ts`](../test/verify/hyperbolic-radion-and-modular-flavor.ts), and backed by 5 constructive Lean 4.35.0 theorems in [`HyperbolicRadionAndModularFlavor.lean`](../code/proof/Vibe/HyperbolicRadionAndModularFlavor.lean) (0 warnings, pure `[propext, Classical.choice, Quot.sound]`).
 
 ## Executive Verdict
 
@@ -31,7 +31,7 @@ The $`\{3,4,3,4\}`$ 4D hyperbolic honeycomb tiled by 24-cells has exact cusp hor
 
 ### Exact Discrete 1-Loop Casimir Effective Potential
 
-On a finite $`\{3,4,3,4\}`$ cusp slab of depth $`k \in [1, 30]`$, the radial Dirichlet bulk operator $`-\Delta_k + \nu^2`$ is the $`k \times k`$ symmetric positive-definite Toeplitz tridiagonal matrix with diagonal $`d = 2 b + \nu^2`$ and off-diagonal $`-b = -1 / \eta_0^2`$. Writing $`cosh \theta = 1 + (1/2) \eta_0^2 \nu^2`$ ($`u = e^\theta > 1`$), its determinant obeys the exact Chebyshev identity
+On a finite $`\{3,4,3,4\}`$ cusp slab of depth $`k \in [1, 30]`$, the radial Dirichlet bulk operator $`-\Delta_k + \nu^2`$ is the $`k \times k`$ symmetric positive-definite Toeplitz tridiagonal matrix with diagonal $`d = 2 b + \nu^2`$ and off-diagonal $`-b = -1 / \eta_0^2`$. Writing $`\cosh \theta = 1 + (1/2) \eta_0^2 \nu^2`$ ($`u = e^\theta > 1`$), its determinant obeys the exact Chebyshev identity
 
 ```text
 det(−Δ_k + ν²) = b^k (u^{k+1} − u^{-(k+1)}) / (u − u⁻¹)
@@ -47,12 +47,12 @@ where the first two terms are bulk cosmological and brane tension counterterms a
 
 | Species | Spin | $`\nu_{\mathrm{eff}}`$ | `dof` | Sign | Max Det Parity Err | $`V_{\mathrm{raw}}(1)`$ | $`V_{\mathrm{raw}}(19)`$ | $`V_{\mathrm{raw}}(30)`$ | $`V_{\mathrm{ren}}(1)`$ | $`V_{\mathrm{ren}}(19)`$ | $`V_{\mathrm{4D}}(1)`$ | $`V_{\mathrm{4D}}(19)`$ | Interior Min | Runaway Direction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Minimally coupled scalar | 0 | 2.0 | 1 | $`+1`$ | $`2.13 \times 10^{-14}`$ | 0.76775 | 14.5437 | 22.9624 | $`-1.176 \times 10^{-5}`$ | $`-2.591 \times 10^{-47}`$ | $`-2.744 \times 10^{-7}`$ | $`-2.083 \times 10^{-62}`$ | `false` | `attractive_collapse_to_k_1` |
-| Dirac fermion | $`1/2`$ | 0.5 | 4 | $`-1`$ | $`4.44 \times 10^{-15}`$ | 0.22488 | 10.1903 | 16.3208 | $`+6.650 \times 10^{-2}`$ | $`+2.797 \times 10^{-15}`$ | $`+4.755 \times 10^{-6}`$ | $`+3.332 \times 10^{-61}`$ | `false` | `repulsive_runaway_to_k_infty` |
-| Gauge vector | 1 | 1.0 | 3 | $`+1`$ | $`1.78 \times 10^{-15}`$ | 0.74538 | 13.0645 | 20.5913 | $`-2.597 \times 10^{-3}`$ | $`-3.601 \times 10^{-28}`$ | $`-2.072 \times 10^{-6}`$ | $`-1.562 \times 10^{-61}`$ | `false` | `attractive_collapse_to_k_1` |
+| Minimally coupled scalar | 0 | 2.0 | 1 | +1 | $`2.13 \times 10^{-14}`$ | 0.76775 | 14.5437 | 22.9624 | $`-1.176 \times 10^{-5}`$ | $`-2.591 \times 10^{-47}`$ | $`-2.744 \times 10^{-7}`$ | $`-2.083 \times 10^{-62}`$ | `false` | `attractive_collapse_to_k_1` |
+| Dirac fermion | $`1/2`$ | 0.5 | 4 | −1 | $`4.44 \times 10^{-15}`$ | 0.22488 | 10.1903 | 16.3208 | $`+6.650 \times 10^{-2}`$ | $`+2.797 \times 10^{-15}`$ | $`+4.755 \times 10^{-6}`$ | $`+3.332 \times 10^{-61}`$ | `false` | `repulsive_runaway_to_k_infty` |
+| Gauge vector | 1 | 1.0 | 3 | +1 | $`1.78 \times 10^{-15}`$ | 0.74538 | 13.0645 | 20.5913 | $`-2.597 \times 10^{-3}`$ | $`-3.601 \times 10^{-28}`$ | $`-2.072 \times 10^{-6}`$ | $`-1.562 \times 10^{-61}`$ | `false` | `attractive_collapse_to_k_1` |
 | Combined (`0 + 1/2 + 1`) | all | all | 8 | net 0 | $`\le 2.13 \times 10^{-14}`$ | n/a | n/a | n/a | n/a | n/a | $`+2.408 \times 10^{-6}`$ | $`+1.562 \times 10^{-61}`$ | `false` | `repulsive_runaway_to_k_infty` |
 
-Combined warped 4D Casimir values are $`+2.408395 \times 10^{-6}`$ at $`k = 1`$, $`+1.562095 \times 10^{-61}`$ at $`k = 19`$, and $`+3.231819 \times 10^{-95}`$ at $`k = 30`$. Per-shell Casimir densities $`V_{\mathrm{raw}}(k) / k`$ are likewise strictly monotone across $`k \in [1, 30]`$ for all three species ($`0.76775 \to 0.76541`$ for scalar, $`0.22488 \to 0.54403`$ for Dirac fermion, $`0.74538 \to 0.68638`$ for gauge vector).
+Combined warped 4D Casimir values are $`+2.408395 \times 10^{-6}`$ at $`k = 1`$, $`+1.562095 \times 10^{-61}`$ at $`k = 19`$, and $`+3.231819 \times 10^{-95}`$ at $`k = 30`$. Per-shell Casimir densities $`V_{\mathrm{raw}}(k) / k`$ are likewise strictly monotone across $`k \in [1, 30]`$ for all three species (0.76775 → 0.76541 for scalar, 0.22488 → 0.54403 for Dirac fermion, 0.74538 → 0.68638 for gauge vector).
 
 ### Exact Discrete Goldberger-Wise Bulk-Scalar BVP and Action
 
@@ -79,8 +79,8 @@ A naive $`M = 1`$ shell-step finite-volume discretization suffers severe $`O(\et
 
 | Discretization | IR Bracket $`V_{\mathrm{IR}}(19)`$ | Absolute Error vs Exact |
 | --- | --- | --- |
-| Naive coarse finite-volume ($`M = 1`$) | $`+95.767420`$ | 95.773456 |
-| Sub-shell finite-volume ($`M = 4`$) | $`+0.237538`$ | 0.243574 |
+| Naive coarse finite-volume ($`M = 1`$) | +95.767420 | 95.773456 |
+| Sub-shell finite-volume ($`M = 4`$) | +0.237538 | 0.243574 |
 | Sub-shell finite-volume ($`M = 16`$) | $`+1.620157 \times 10^{-4}`$ | $`6.198112 \times 10^{-3}`$ |
 | Sub-shell finite-volume ($`M = 64`$) | $`-5.679518 \times 10^{-3}`$ | $`3.565786 \times 10^{-4}`$ |
 | Exact transfer-matched discrete GW | $`-6.036097 \times 10^{-3}`$ | 0 |
@@ -127,11 +127,11 @@ All four slices exhibit $`O(1)`$ naturalness sensitivities (no parametric fine-t
 
 ### Exact Modular Forms and `S / T` Covariance Audit
 
-Using convergent $`q`$-series ($`q = e^{2\pi i \tau}`$, truncated well beyond machine precision so truncation error is $`< 10^{-15}`$), we evaluate Dedekind $`\eta(\tau)`$, the $`2T`$ double-cover weight-1 doublet $`Y^{(1)}_2(\tau) = (u_1(\tau), u_2(\tau))`$, the $`\Gamma_3 \cong A_4`$ weight-2 triplet $`Y^{(2)}_3(\tau) = (Y_1, Y_2, Y_3)`$, weight-4 singlets and triplet $`Y^{(4)}_1, Y^{(4)}_3`$, weight-6 singlet and triplets $`Y^{(6)}_1, Y^{(6)}_{3,1}, Y^{(6)}_{3,2}`$, and $`S_4`$ level-4 weight-2 doublet $`Y^{(2)}_2`$ and triplet $`Y^{(2)}_{3'}`$.
+Using convergent $`q`$-series ($`q = e^{2\pi i \tau}`$, truncated well beyond machine precision so truncation error is $`< 10^{-15}`$), we evaluate Dedekind $`\eta(\tau)`$, the 2T double-cover weight-1 doublet $`Y^{(1)}_2(\tau) = (u_1(\tau), u_2(\tau))`$, the $`\Gamma_3 \cong A_4`$ weight-2 triplet $`Y^{(2)}_3(\tau) = (Y_1, Y_2, Y_3)`$, weight-4 singlets and triplet $`Y^{(4)}_1, Y^{(4)}_3`$, weight-6 singlet and triplets $`Y^{(6)}_1, Y^{(6)}_{3,1}, Y^{(6)}_{3,2}`$, and $`S_4`$ level-4 weight-2 doublet $`Y^{(2)}_2`$ and triplet $`Y^{(2)}_{3'}`$.
 
-Under the Altarelli-Feruglio $`A_4`$ triplet representation $`\rho_S = (1/3)[[-1, 2, 2], [2, -1, 2], [2, 2, -1]]`$ and $`\rho_T = \mathrm{diag}(1, \omega, \omega^2)`$, the weight-2 automorphy factor is $`(c \tau + d)^2 = \tau^2 = -(-i \tau)^2`$, so $`Y(S \tau) = \tau^2 \rho_S Y(\tau) = (-i \tau)^2 (-\rho_S) Y(\tau)`$ and $`Y(T \tau) = \rho_T Y(\tau)`$. The $`2T`$ weight-1 doublet squares into the $`A_4`$ weight-2 triplet via the exact Veronese map $`(Y_1, Y_2, Y_3) = (u_1^2, -\sqrt{2} u_1 u_2, -u_2^2)`$, automatically enforcing the level-3 constraint $`Y_2^2 + 2 Y_1 Y_3 = 0`$.
+Under the Altarelli-Feruglio $`A_4`$ triplet representation $`\rho_S = (1/3)[[-1, 2, 2], [2, -1, 2], [2, 2, -1]]`$ and $`\rho_T = \mathrm{diag}(1, \omega, \omega^2)`$, the weight-2 automorphy factor is $`(c \tau + d)^2 = \tau^2 = -(-i \tau)^2`$, so $`Y(S \tau) = \tau^2 \rho_S Y(\tau) = (-i \tau)^2 (-\rho_S) Y(\tau)`$ and $`Y(T \tau) = \rho_T Y(\tau)`$. The 2T weight-1 doublet squares into the $`A_4`$ weight-2 triplet via the exact Veronese map $`(Y_1, Y_2, Y_3) = (u_1^2, -\sqrt{2} u_1 u_2, -u_2^2)`$, automatically enforcing the level-3 constraint $`Y_2^2 + 2 Y_1 Y_3 = 0`$.
 
-| Modulus Point | $`\tau`$ | $`\eta`$ Max Err | $`A_4 Y^{(2)}_3`$ $`S`$ Err | $`A_4 Y^{(2)}_3`$ $`T`$ Err | $`Y_2^2 + 2 Y_1 Y_3`$ Err | $`2T`$ Veronese Err | $`Y^{(4)}_3`$ Max Err | $`Y^{(6)}_3`$ Max Err | $`S_4`$ Max Err |
+| Modulus Point | $`\tau`$ | $`\eta`$ Max Err | $`A_4 Y^{(2)}_3`$ $`S`$ Err | $`A_4 Y^{(2)}_3`$ $`T`$ Err | $`Y_2^2 + 2 Y_1 Y_3`$ Err | 2T Veronese Err | $`Y^{(4)}_3`$ Max Err | $`Y^{(6)}_3`$ Max Err | $`S_4`$ Max Err |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `fixed_tau_i` | $`i`$ | 0.0 | $`4.68 \times 10^{-16}`$ | $`1.78 \times 10^{-16}`$ | $`2.77 \times 10^{-16}`$ | $`1.78 \times 10^{-16}`$ | $`7.17 \times 10^{-16}`$ | $`5.95 \times 10^{-16}`$ | $`3.33 \times 10^{-16}`$ |
 | `fixed_tau_omega` | $`-1/2 + i\sqrt{3}/2`$ | $`1.39 \times 10^{-17}`$ | $`5.98 \times 10^{-16}`$ | $`4.58 \times 10^{-16}`$ | $`2.48 \times 10^{-16}`$ | $`1.11 \times 10^{-15}`$ | $`9.99 \times 10^{-16}`$ | $`1.57 \times 10^{-15}`$ | $`2.63 \times 10^{-16}`$ |
@@ -153,7 +153,7 @@ Every audited texture carries explicit $`(N_{\mathrm{params}}, N_{\mathrm{obs}},
 
 | Texture | Regime | $`(N_p, N_o, N_{\mathrm{dof}})`$ | $`\vert \det M_f\vert`$ | $`m_\nu / m_3`$ | $`r_\nu = \Delta m^2_{21} / \Delta m^2_{31}`$ | $`\lVert [H_f, H_\nu/d] \rVert_F`$ | $`\sin^2\theta_{13}`$ / $`\vert V_{\mathrm{us}}\vert`$ | Structural Obstruction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `L1` Weinberg | $`\tau = i`$ | `(4, 9, +5)` | $`1.69 \times 10^{-20}`$ | $`(0, 1, 1)`$ | 1.0000 | $`1.87 \times 10^{-2}`$ | $`s_{13}^2 = 0.759`$ | Exact $`m_e = 0`$ and `(0, m, m)` degeneracy |
+| `L1` Weinberg | $`\tau = i`$ | `(4, 9, +5)` | $`1.69 \times 10^{-20}`$ | (0, 1, 1) | 1.0000 | $`1.87 \times 10^{-2}`$ | $`s_{13}^2 = 0.759`$ | Exact $`m_e = 0`$ and `(0, m, m)` degeneracy |
 | `L1` Weinberg | $`\tau = \omega`$ | `(4, 9, +5)` | $`5.19 \times 10^{-5}`$ | `(0.5, 0.5, 1)` | $`1.46 \times 10^{-16}`$ | $`1.85 \times 10^{-15}`$ | $`s_{13}^2 = 5.55 \times 10^{-32}`$ | Exact $`\mathbb{Z}_3^{ST}`$ commutation, $`\Delta m^2_{21} = 0`$, $`\theta_{13} = 0`$ |
 | `L2` Seesaw | $`\tau = i`$ | `(6, 9, +3)` | $`1.69 \times 10^{-20}`$ | singular | 0 | 0 | singular $`M_R`$ | Exact $`\det M_R(i) = 0`$ singular seesaw |
 | `L2` Seesaw | $`\tau = \omega`$ | `(6, 9, +3)` | $`5.19 \times 10^{-5}`$ | `(0.486, 0.486, 1)` | $`1.80 \times 10^{-16}`$ | $`4.04 \times 10^{-15}`$ | $`s_{13}^2 = 6.26 \times 10^{-32}`$ | Exact $`\mathbb{Z}_3^{ST}`$ commutation, $`\Delta m^2_{21} = 0`$, $`\theta_{13} = 0`$ |
@@ -162,9 +162,9 @@ Every audited texture carries explicit $`(N_{\mathrm{params}}, N_{\mathrm{obs}},
 
 #### Near-Cusp Regime ($`\tau = i \cdot \mathrm{Im}(\tau)`$) and Controlled Departures ($`\tau = \omega + \delta\tau`$, $`\tau = i + \delta\tau`$)
 
-As $`\mathrm{Im}(\tau)`$ increases along the cusp (`1.5, 2.0, 2.5, 3.0`), $`|q| = e^{-2\pi \mathrm{Im}(\tau)}`$ drops exponentially from $`8.07 \times 10^{-5}`$ to $`6.51 \times 10^{-9}`$. In `Q1`, residual $`T`$ symmetry suppresses CKM off-diagonals like Froggatt-Nielsen powers of $`|q|^{1/3}`$ ($`|V_{\mathrm{us}}|`$ falls from $`8.45 \times 10^{-4}`$ at $`\mathrm{Im}(\tau) = 1.5`$ to $`2.85 \times 10^{-5}`$ at $`\mathrm{Im}(\tau) = 3.0`$), driving $`V_{\mathrm{CKM}} \to I_3`$ far below the observed Cabibbo angle $`|V_{\mathrm{us}}| \approx 0.2250`$.
+As $`\mathrm{Im}(\tau)`$ increases along the cusp (1.5, 2.0, 2.5, 3.0), $`|q| = e^{-2\pi \mathrm{Im}(\tau)}`$ drops exponentially from $`8.07 \times 10^{-5}`$ to $`6.51 \times 10^{-9}`$. In `Q1`, residual $`T`$ symmetry suppresses CKM off-diagonals like Froggatt-Nielsen powers of $`|q|^{1/3}`$ ($`|V_{\mathrm{us}}|`$ falls from $`8.45 \times 10^{-4}`$ at $`\mathrm{Im}(\tau) = 1.5`$ to $`2.85 \times 10^{-5}`$ at $`\mathrm{Im}(\tau) = 3.0`$), driving $`V_{\mathrm{CKM}} \to I_3`$ far below the observed Cabibbo angle $`|V_{\mathrm{us}}| \approx 0.2250`$.
 
-Controlled modulus departures $`|\delta\tau| \in \{0.01, 0.03, 0.05, 0.10\}`$ cleanly lift every fixed-point degeneracy while preserving positive degrees of freedom ($`N_{\mathrm{dof}} = +3`$ for `L1`, $`+1`$ for `L2`, $`+2`$ for `Q1`):
+Controlled modulus departures $`|\delta\tau| \in \{0.01, 0.03, 0.05, 0.10\}`$ cleanly lift every fixed-point degeneracy while preserving positive degrees of freedom ($`N_{\mathrm{dof}} = +3`$ for `L1`, +1 for `L2`, +2 for `Q1`):
 
 | Texture | Regime | $`(N_p, N_o, N_{\mathrm{dof}})`$ | $`\vert \det M_f\vert`$ | $`r_\nu`$ | $`\lVert [H_f, H_\nu/d] \rVert_F`$ | $`\sin^2\theta_{13}`$ / $`\vert V_{\mathrm{us}}\vert`$ | $`J_{\mathrm{CP}}`$ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -197,7 +197,7 @@ Notice the crisp physical takeaway from `Q1`: even at $`|\delta\tau| = 0.10`$, a
 
 ## Verification Summary
 
-- **Rust release suite:** `cargo test --release` passes 6/6 tests in $`0.00 s`$ (0 warnings, empty `[dependencies]`, `#![forbid(unsafe_code)]`), generating [`results-full.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-full.json) ($`0.69\,\mathrm{ms}`$) and [`results-smoke.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-smoke.json) ($`0.51\,\mathrm{ms}`$).
+- **Rust release suite:** `cargo test --release` passes 6/6 tests in 0.00 s (0 warnings, empty `[dependencies]`, `#![forbid(unsafe_code)]`), generating [`results-full.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-full.json) (0.69 ms) and [`results-smoke.json`](../code/compute/physics/hyperbolic-radion-flavor-rust/results-smoke.json) (0.51 ms).
 - **Strict TypeScript:** `tsc --noEmit --strict --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters` passes with 0 errors and strictly deterministic execution (zero pseudorandom number generation).
-- **Fail-closed verifier:** [`test/verify/hyperbolic-radion-and-modular-flavor.ts`](../test/verify/hyperbolic-radion-and-modular-flavor.ts) passes 5/5 gates (`HRMF-1` through `HRMF-5`) in both full ($`< 10\,\mathrm{ms}`$, `~101 MB` RSS) and `--allow-smoke` ($`< 10\,\mathrm{ms}`$, `~77 MB` RSS) modes, achieving $`< 10^{-9}`$ TS-Rust parity and killing 10/10 live perturbed-computation mutants (0 survivors).
+- **Fail-closed verifier:** [`test/verify/hyperbolic-radion-and-modular-flavor.ts`](../test/verify/hyperbolic-radion-and-modular-flavor.ts) passes 5/5 gates (`HRMF-1` through `HRMF-5`) in both full (< 10 ms, `~101 MB` RSS) and `--allow-smoke` (< 10 ms, `~77 MB` RSS) modes, achieving $`< 10^{-9}`$ TS-Rust parity and killing 10/10 live perturbed-computation mutants (0 survivors).
 - **Constructive Lean 4.35.0:** `lake build Vibe.HyperbolicRadionAndModularFlavor` succeeds with 0 errors, 0 warnings, 5 public theorems, and pure `[propext, Classical.choice, Quot.sound]` axioms.

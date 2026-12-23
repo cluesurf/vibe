@@ -24,21 +24,21 @@ Evaluating $`r = I_{1/2} / I_0`$ on the $`S_4`$-reduced 4D $`D_4`$ Brillouin zon
 
 | Discrete 4D $`D_4`$ Fermion Operator | $`I_{1/2} / I_0`$ | Minimal SM `N_eff` | $`\mathrm{SM} + 3 \nu_R`$ `N_eff` | $`\mathrm{SM} + 3 \nu_R`$ $`\ell_P / a_{\mathrm{vol1}}`$ | Sign Status ($`\kappa_R = 0`$) |
 | --- | --- | --- | --- | --- | --- |
-| Wilson-Dirac ($`r_W = 1.000`$) | 0.916175 | $`-2.772`$ | $`-0.024`$ | Negative `G_ind` | Knife-edge negative (0.054% below $`11/12`$) |
-| Wilson-Dirac ($`r_W = 0.900`$) | 1.084383 | $`+4.797`$ | $`+8.050`$ | 0.3895 | Positive for both spectra |
-| Neuberger Overlap ($`m_0 = 1.000`$, $`r_W = 1`$) | 1.084753 | $`+4.814`$ | $`+8.068`$ | 0.3891 | Positive for both spectra |
-| Neuberger Overlap ($`m_0 = 1.500`$, $`r_W = 1`$) | 0.608541 | $`-16.616`$ | $`-14.790`$ | Negative `G_ind` | Negative above $`m_0^* = 1.1084`$ |
+| Wilson-Dirac ($`r_W = 1.000`$) | 0.916175 | −2.772 | −0.024 | Negative `G_ind` | Knife-edge negative (0.054% below $`11/12`$) |
+| Wilson-Dirac ($`r_W = 0.900`$) | 1.084383 | +4.797 | +8.050 | 0.3895 | Positive for both spectra |
+| Neuberger Overlap ($`m_0 = 1.000`$, $`r_W = 1`$) | 1.084753 | +4.814 | +8.068 | 0.3891 | Positive for both spectra |
+| Neuberger Overlap ($`m_0 = 1.500`$, $`r_W = 1`$) | 0.608541 | −16.616 | −14.790 | Negative `G_ind` | Negative above $`m_0^* = 1.1084`$ |
 | Naive or Staggered ($`r_W = 0`$, 48 cones) | 0.7034 per cone (0.0129 IR-wt) | Negative | Negative | Negative `G_ind` | Negative ($`\mathbb{Z}^4`$ exact 0.2500) |
-| 24-port isotropic walk $`\omega^2 = 2 (2 - 2 \cos E)`$ | 1.000000 | $`+1.000`$ | $`+4.000`$ | 0.5525 | Exact universal positive |
-| 24-port isotropic walk $`E(k)^2 = 2 arccos(1 - \Delta_0/4)^2`$ | 0.828226 | $`-6.730`$ | $`-4.245`$ | Negative `G_ind` | Negative ($`\theta^2 > 2(1 - \cos \theta)`$) |
-| Unitary Wilson walk $`E_W(k)^2`$ | 0.739815 | $`-10.708`$ | $`-8.489`$ | Negative `G_ind` | Negative |
+| 24-port isotropic walk $`\omega^2 = 2 (2 - 2 \cos E)`$ | 1.000000 | +1.000 | +4.000 | 0.5525 | Exact universal positive |
+| 24-port isotropic walk $`E(k)^2 = 2 \arccos(1 - \Delta_0/4)^2`$ | 0.828226 | −6.730 | −4.245 | Negative `G_ind` | Negative ($`\theta^2 > 2(1 - \cos \theta)`$) |
+| Unitary Wilson walk $`E_W(k)^2`$ | 0.739815 | −10.708 | −8.489 | Negative `G_ind` | Negative |
 
 Four quantitative conclusions resolve Wall 1 without ambiguity.
 
 1. The negative sign at $`r_W = 1`$ Wilson-Dirac was a knife-edge artifact of the Wilson parameter. Because $`I_W(r_W) / I_0`$ decreases monotonically with $`r_W`$, bisection pins the exact sign-crossing thresholds at $`r_W^* = 0.999667`$ ($`\mathrm{SM} + 3 \nu_R`$, only 0.033% below unity) and $`r_W^{**} = 0.960256`$ (minimal SM). Any sub-critical Wilson parameter $`0 < r_W < 0.999667`$ restores strictly positive `G_ind` for $`\mathrm{SM} + 3 \nu_R`$.
 2. Replacing Wilson fermions with exact chiral Neuberger Overlap (Ginsparg-Wilson) fermions $`D_{\mathrm{ov}}(p) = m_0 (1 + A(p) / \sqrt{A(p)^{\dagger} A(p)})`$ inside the exact doubler-free topological window $`0 < m_0 < 2`$ ($`\min M_W = 2`$ at the $`(\pi, 0, 0, 0)`$ and $`(\pi/2)^4`$ doubler points) restores strictly positive `G_ind` across the entire canonical lower half of the window. At the exact midpoint $`m_0 = 1`$, $`I_{\mathrm{ov}} / I_0 = 1.084753`$, yielding $`N_{\mathrm{eff}} = +4.814`$ ($`\ell_P / a_{\mathrm{vol1}} = 0.5037`$) for minimal SM and $`N_{\mathrm{eff}} = +8.068`$ ($`\ell_P / a_{\mathrm{vol1}} = 0.3891`$, $`a_{\mathrm{vol1}} / \ell_P = 2.570`$) for $`\mathrm{SM} + 3 \nu_R`$. Exact bisection fixes the positive-gravity chiral overlap windows at $`0 < m_0 < 1.108442`$ ($`\mathrm{SM} + 3 \nu_R`$) and $`0 < m_0 < 1.064765`$ (minimal SM), crossing universal equality $`I_{\mathrm{ov}} / I_0 = 1`$ at $`m_0 = 1.050206`$.
 3. Naive and staggered fermions ($`r_W = 0`$) fail on both lattices. On $`\mathbb{Z}^4`$, halving the Brillouin zone across 16 isotropic tastes gives $`I_{per-taste} / I_0 = 1/4 = 0.25`$ exactly. On $`D_4`$, $`S_\mu(p) = (1/3) \sin p_\mu \sum_{\nu \neq \mu} \cos p_\nu`$ produces 48 discrete Dirac cones across five symmetry orbits (1 origin cone of slope 1, 4 anisotropic $`(\pi, 0, 0, 0)`$ cones, 3 isotropic $`(\pi, \pi, 0, 0)`$ cones of slope $`1/3`$, 8 $`(\pm\pi/2)^4`$ cones, and 32 $`(\pm2\pi/3, \pm2\pi/3, \pm2\pi/3, 0)`$ cones) with total IR Jacobian weight `2616`. Both the unweighted per-cone average (0.7034) and the IR-normalized ratio (0.0129) sit well below $`11/12`$.
-4. Unitary 24-port $`D_4`$ quantum-walk dispersion splits by operator definition. The discrete kinetic operator $`\omega^2_{\mathrm{walk}}(k) = 2 (2 - 2 \cos E(k))`$ for the isotropic 24-root walk $`\cos E(k) = (1/24) \sum_r \cos(r \cdot k) = 1 - \Delta_0(k)/4`$ equals $`\Delta_0(k)`$ identically across the entire Brillouin zone ($`I / I_0 = 1.000000`$, giving $`\mathrm{SM} + 3 \nu_R`$ $`\ell_P / a_{\mathrm{vol1}} = 0.5525`$). By contrast, squaring the eigenfrequency directly ($`\Delta_{E^2}(k) = 2 [arccos(1 - \Delta_0(k)/4)]^2`$) suppresses UV modes because $`\theta^2 > 2 (1 - \cos \theta)`$ on $`(0, \pi]`$, yielding $`I / I_0 = 0.828226 < 11/12`$. Meanwhile, the bare single-vibe `BareBeat` coin $`C = D^2`$ along a single line obeys $`\cos E(k) = (1/2) \cos(k \cdot r)`$, carrying an intrinsic mass gap $`E(0) = \pi/3`$ rather than a massless chiral mode.
+4. Unitary 24-port $`D_4`$ quantum-walk dispersion splits by operator definition. The discrete kinetic operator $`\omega^2_{\mathrm{walk}}(k) = 2 (2 - 2 \cos E(k))`$ for the isotropic 24-root walk $`\cos E(k) = (1/24) \sum_r \cos(r \cdot k) = 1 - \Delta_0(k)/4`$ equals $`\Delta_0(k)`$ identically across the entire Brillouin zone ($`I / I_0 = 1.000000`$, giving $`\mathrm{SM} + 3 \nu_R`$ $`\ell_P / a_{\mathrm{vol1}} = 0.5525`$). By contrast, squaring the eigenfrequency directly ($`\Delta_{E^2}(k) = 2 [\arccos(1 - \Delta_0(k)/4)]^2`$) suppresses UV modes because $`\theta^2 > 2 (1 - \cos \theta)`$ on $`(0, \pi]`$, yielding $`I / I_0 = 0.828226 < 11/12`$. Meanwhile, the bare single-vibe `BareBeat` coin $`C = D^2`$ along a single line obeys $`\cos E(k) = (1/2) \cos(k \cdot r)`$, carrying an intrinsic mass gap $`E(0) = \pi/3`$ rather than a massless chiral mode.
 
 Pure one-loop induced gravity ($`\kappa_R = 0`$) on 4D $`D_4`$ is UV-action selective rather than universally negative. Exact chiral overlap fermions at $`m_0 = 1`$ (or $`0 < m_0 < 1.1084`$) and $`\omega^2_{\mathrm{walk}} = 2 (2 - 2 \cos E)`$ universal walks both give strictly positive Newton gravity for $`\mathrm{SM} + 3 \nu_R`$ without requiring extra scalars or a nonzero bare Regge term, whereas minimal $`\mathrm{Spin}(10)`$ (`10 H`) still requires either $`N_0 > 132`$ scalars or $`\kappa_R > 0`$.
 
@@ -46,7 +46,7 @@ Pure one-loop induced gravity ($`\kappa_R = 0`$) on 4D $`D_4`$ is UV-action sele
 
 To test what entropy per cut link $`s_{\mathrm{link}}(t)`$ the microscopic unitary rule $`U = S \circ \Phi_{\mathrm{odd}} \circ D \circ M_{\mathrm{meet}} \circ M_{\mathrm{pair}}(\zeta_{18}) \circ K \circ D \circ \Phi_{\mathrm{odd}}`$ dynamically builds beyond a single beat, `test/verify/theory-consistency-closure.ts` evaluates both live multi-beat `code/rule/bare-beat.ts` trajectories over exact $`\mathbb{Z}[\zeta_9][1/6]`$ arithmetic and finite-density multi-qutrit unitary lattices ($`3^8 = 6561`$ states, $`t = 1\text{–}16`$ beats).
 
-A structural conservation law governs every finite-density `BareBeat` state. Every layer in $`U`$ ($`\Phi_{\mathrm{odd}}`$, $`D`$, $`K`$, $`M_{\mathrm{pair}}`$, $`M_{\mathrm{meet}}`$, $`S`$) preserves both the total $`+1`$ count $`N_+`$ and the total $`-1`$ count $`N_-`$ independently. On a cut with tone filling fractions $`(\rho_+, \rho_-, \rho_0)`$, the single-link von Neumann entropy cannot exceed the charge-sector Shannon ceiling
+A structural conservation law governs every finite-density `BareBeat` state. Every layer in $`U`$ ($`\Phi_{\mathrm{odd}}`$, $`D`$, $`K`$, $`M_{\mathrm{pair}}`$, $`M_{\mathrm{meet}}`$, $`S`$) preserves both the total +1 count $`N_+`$ and the total −1 count $`N_-`$ independently. On a cut with tone filling fractions $`(\rho_+, \rho_-, \rho_0)`$, the single-link von Neumann entropy cannot exceed the charge-sector Shannon ceiling
 
 ```text
 s_max(ρ_+, ρ_-, ρ₀) = −ρ_+ ln ρ_+ − ρ_- ln ρ_- − ρ₀ ln ρ₀ ≤ ln 3
@@ -56,13 +56,13 @@ Saturating $`\ln 3`$ requires balanced `(1/3, 1/3, 1/3)` filling rather than the
 
 | Dynamical `BareBeat` System and Bipartition | Beats $`t`$ | Measured `s_link` (nats) | Fraction of $`\ln d`$ | Route 1 $`\ell_P / a_{\mathrm{vol1}}`$ ($`D_3 S^2`$) |
 | --- | --- | --- | --- | --- |
-| Live `BareBeat` vacuum $`\vert V_1\rangle`$ ($`x_0 \le 0 \Vert x_0 > 0`$) | `1..16` | 0.000000 | 0.00% of $`\ln 3`$ | Infinite ($`S = 0`$) |
-| Live `BareBeat` 1-vibe Fock state ($`D^2 = C`$) | `1..16` mean | 0.629853 (total cut) | 57.33% of $`\ln 3`$ ($`\le \ln 2`$) | Single-particle bound |
-| Live `BareBeat` 2-vibe opposite-role ($`M_{\mathrm{meet}}`$) | `1..8` max | 1.593236 (total cut) | 145.02% of $`\ln 3`$ (rank 55) | Multi-link entanglement |
-| Live `BareBeat` 2-vibe identical pair ($`M_{\mathrm{pair}}`$) | $`1 \to 4`$ | $`0.065445 \to 0.773672`$ | $`5.96\% \to 70.42\%`$ of $`\ln 3`$ | Transient resolved by $`t = 4`$ |
-| 8-qutrit 4-dock 1-line ring (balanced $`(3,3,2)`$, per edge $`S/2`$) | `5..16` mean | 0.615014 | 55.98% of $`\ln 3`$ | 0.3681 |
-| 8-qutrit 4-dock 1-line ring (balanced $`(3,3,2)`$, per slot $`S/4`$) | `5..16` mean | 0.307507 | 27.99% of $`\ln 3`$ | 0.5206 |
-| 8-qutrit 2-dock 2-line plus $`M_{\mathrm{pair}}(\zeta_{18})`$ (per link $`S/2`$) | `5..16` mean | 0.824809 | 75.08% of $`\ln 3`$ | 0.3179 |
+| Live `BareBeat` vacuum $`\vert V_1\rangle`$ ($`x_0 \le 0 \Vert x_0 > 0`$) | 1–16 | 0.000000 | 0.00% of $`\ln 3`$ | Infinite ($`S = 0`$) |
+| Live `BareBeat` 1-vibe Fock state ($`D^2 = C`$) | 1–16 mean | 0.629853 (total cut) | 57.33% of $`\ln 3`$ ($`\le \ln 2`$) | Single-particle bound |
+| Live `BareBeat` 2-vibe opposite-role ($`M_{\mathrm{meet}}`$) | 1–8 max | 1.593236 (total cut) | 145.02% of $`\ln 3`$ (rank 55) | Multi-link entanglement |
+| Live `BareBeat` 2-vibe identical pair ($`M_{\mathrm{pair}}`$) | 1 → 4 | 0.065445 → 0.773672 | $`5.96\% \to 70.42\%`$ of $`\ln 3`$ | Transient resolved by $`t = 4`$ |
+| 8-qutrit 4-dock 1-line ring (balanced (3,3,2), per edge $`S/2`$) | 5–16 mean | 0.615014 | 55.98% of $`\ln 3`$ | 0.3681 |
+| 8-qutrit 4-dock 1-line ring (balanced (3,3,2), per slot $`S/4`$) | 5–16 mean | 0.307507 | 27.99% of $`\ln 3`$ | 0.5206 |
+| 8-qutrit 2-dock 2-line plus $`M_{\mathrm{pair}}(\zeta_{18})`$ (per link $`S/2`$) | 5–16 mean | 0.824809 | 75.08% of $`\ln 3`$ | 0.3179 |
 | Exact Page curve (`12 \| 12` 24-cell equator, $`d = 3`$) | Haar steady | 1.056946 | 96.21% of $`\ln 3`$ | 0.2808 |
 | Exact Page curve (`12 \| 12` 24-cell equator, $`d = 19`$) | Haar steady | 2.902772 | 98.58% of $`\ln 19`$ | 0.1694 |
 | 5-uniform $`[[24, 1, 8]]_3`$ holographic stabilizer code | Code state | 1.098612 | 100.00% of $`\ln 3`$ | 0.2754 |
@@ -101,21 +101,21 @@ Two structural consequences stand out. First, at $`b = 1`$, $`\mathrm{SM} + 3 \n
 Theorem `thm_plm_coxeter_3434_exact_hop_and_inradius` bridges `PlanckLengthMeshRatio.lean` directly to the exact $`O^+(4,1; \mathbb{Z}[\sqrt{2}])`$ Coxeter form `2 B` in `Vibe.CoxeterTransport`. Across all 24 facets $`a \in Fin 24`$ of the base 24-cell centered at $`c_0 = (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)`$ with facet normals $`n_a`$ and adjacent cell centers $`k_a c_0 = c_0 + 2 n_a`$, exact integer arithmetic proves:
 
 1. $`2 B(c_0, c_0) = -2`$, so $`c_0`$ is a unit timelike point ($`B(c_0, c_0) = -1`$) on $`\mathbb{H}^4`$.
-2. $`2 B(k_a c_0, c_0) = -6`$ for all 24 neighbors, so $`cosh \eta_0 = -B(k_a c_0, c_0) = 3`$, fixing the exact $`\{3,4,3,4\}`$ cell-center hop distance at $`\eta_0 = arccosh(3) = \ln(3 + 2 \sqrt{2}) = 1.762747`$ and per-shell warp factor $`\lambda = 3 + 2 \sqrt{2} = (1 + \sqrt{2})^2 = 5.828427`$.
-3. For every facet midpoint vector $`m_a = c_0 + n_a \in \mathbb{Z}[\sqrt{2}]^5`$, $`2 B(m_a, n_a) = 0`$ (the point lies strictly on the facet hyperplane), $`2 B(m_a, m_a) = -4`$, and $`2 B(m_a, c_0) = -4`$. Unit-normalizing $`f_a = m_a / \sqrt{2}`$ yields $`B(f_a, f_a) = -1`$ and $`cosh r_{\mathrm{in}} = -B(f_a, c_0) = \sqrt{2}`$, fixing the exact 24-cell inradius at $`r_{\mathrm{in}} = arccosh(\sqrt{2}) = \ln(1 + \sqrt{2}) = \eta_0 / 2 = 0.881374`$ via $`2 (\sqrt{2})^2 - 1 = 3`$.
+2. $`2 B(k_a c_0, c_0) = -6`$ for all 24 neighbors, so $`\cosh \eta_0 = -B(k_a c_0, c_0) = 3`$, fixing the exact $`\{3,4,3,4\}`$ cell-center hop distance at $`\eta_0 = \mathrm{arccosh}(3) = \ln(3 + 2 \sqrt{2}) = 1.762747`$ and per-shell warp factor $`\lambda = 3 + 2 \sqrt{2} = (1 + \sqrt{2})^2 = 5.828427`$.
+3. For every facet midpoint vector $`m_a = c_0 + n_a \in \mathbb{Z}[\sqrt{2}]^5`$, $`2 B(m_a, n_a) = 0`$ (the point lies strictly on the facet hyperplane), $`2 B(m_a, m_a) = -4`$, and $`2 B(m_a, c_0) = -4`$. Unit-normalizing $`f_a = m_a / \sqrt{2}`$ yields $`B(f_a, f_a) = -1`$ and $`\cosh r_{\mathrm{in}} = -B(f_a, c_0) = \sqrt{2}`$, fixing the exact 24-cell inradius at $`r_{\mathrm{in}} = \mathrm{arccosh}(\sqrt{2}) = \ln(1 + \sqrt{2}) = \eta_0 / 2 = 0.881374`$ via $`2 (\sqrt{2})^2 - 1 = 3`$.
 
-A repository-wide audit across all seven active $`\{3,4,3,4\}`$ geometry and hierarchy files checked by `TC-4` confirms zero misattributions of `arccosh(2)` to $`\{3,4,3,4\}`$ (retired legacy wrappers `AllLoopLorentzAndScaleHierarchy.lean`, `HyperbolicHierarchyAndD4Matching.lean`, and `YukawaHierarchy.lean` are preserved under tag `v2.9.0`). Every occurrence of $`2 + \sqrt{3} = \exp(arccosh(2))`$ in the active codebase belongs to a distinct lower-dimensional or algebraic object.
+A repository-wide audit across all seven active $`\{3,4,3,4\}`$ geometry and hierarchy files checked by `TC-4` confirms zero misattributions of `arccosh(2)` to $`\{3,4,3,4\}`$ (retired legacy wrappers `AllLoopLorentzAndScaleHierarchy.lean`, `HyperbolicHierarchyAndD4Matching.lean`, and `YukawaHierarchy.lean` are preserved under tag `v2.9.0`). Every occurrence of $`2 + \sqrt{3} = \exp(\mathrm{arccosh}(2))`$ in the active codebase belongs to a distinct lower-dimensional or algebraic object.
 
 | Module or File | Quantity | Exact Value | Geometric Role |
 | --- | --- | --- | --- |
-| `Vibe/CoxeterTransport.lean` | $`2 B(k_a c_0, c_0) = -6`$ | $`cosh \eta_0 = 3`$, $`\eta_0 = 1.762747`$ | Exact $`\{3,4,3,4\}`$ cell-center hop |
-| `Vibe/CurvedHoneycombBridge.lean` | $`2 B(W c_0, W c_0) = -2`$ | Shells $`[1, 24, 456, 8376]`$ | Exact $`\{3,4,3,4\}`$ ball growth and $`O^+(4,1; \mathbb{Z}[\sqrt{2}])`$ norm |
-| `Vibe/CurvedHoneycombDiracWalk.lean` | $`cosh \eta_0 = 3`$, $`sinh \eta_0 = 2 \sqrt{2}`$ | $`\eta_0 = 1.762747`$ | Exact $`\{3,4,3,4\}`$ $`\mathrm{Spin}(4,1)`$ boost |
-| `Vibe/LoopLorentzProtectionAndHierarchy.lean` | $`\eta_0 = \ln(3 + 2 \sqrt{2})`$ | $`cosh \eta_0 = 3`$, $`\Theta(\eta_0) = 2 \pi / 3`$ | Exact $`\{3,4,3,4\}`$ hop rapidity and geodesic rhombus holonomy |
-| `Vibe/HyperbolicMorphismsAndDistortion.lean` | $`sinh \ell_{3434} = 2 \sqrt{2} \notin \mathbb{Q}(\sqrt{5})`$ | $`2 B = -2 - 16 \lVert k \rVert^2`$ | Exact $`\{3,4,3,4\}`$ geodesic step and horosphere conformal metric |
+| `Vibe/CoxeterTransport.lean` | $`2 B(k_a c_0, c_0) = -6`$ | $`\cosh \eta_0 = 3`$, $`\eta_0 = 1.762747`$ | Exact $`\{3,4,3,4\}`$ cell-center hop |
+| `Vibe/CurvedHoneycombBridge.lean` | $`2 B(W c_0, W c_0) = -2`$ | Shells [1, 24, 456, 8376] | Exact $`\{3,4,3,4\}`$ ball growth and $`O^+(4,1; \mathbb{Z}[\sqrt{2}])`$ norm |
+| `Vibe/CurvedHoneycombDiracWalk.lean` | $`\cosh \eta_0 = 3`$, $`\sinh \eta_0 = 2 \sqrt{2}`$ | $`\eta_0 = 1.762747`$ | Exact $`\{3,4,3,4\}`$ $`\mathrm{Spin}(4,1)`$ boost |
+| `Vibe/LoopLorentzProtectionAndHierarchy.lean` | $`\eta_0 = \ln(3 + 2 \sqrt{2})`$ | $`\cosh \eta_0 = 3`$, $`\Theta(\eta_0) = 2 \pi / 3`$ | Exact $`\{3,4,3,4\}`$ hop rapidity and geodesic rhombus holonomy |
+| `Vibe/HyperbolicMorphismsAndDistortion.lean` | $`\sinh \ell_{3434} = 2 \sqrt{2} \notin \mathbb{Q}(\sqrt{5})`$ | $`2 B = -2 - 16 \lVert k \rVert^2`$ | Exact $`\{3,4,3,4\}`$ geodesic step and horosphere conformal metric |
 | `Vibe/MultiscaleHierarchies.lean` | $`ballCapacity R \ge 18^R`$ | $`O(\log N)`$ binding | Exact $`\{3,4,3,4\}`$ causal ball scaling bridged to `CuspGrowth` |
 | `note/master-closure-ledger.md` | Row 28 ($`k_* = 20`$, $`4.89 \times 10^{-16}`$) | $`\lambda = 3 + 2 \sqrt{2}`$ | Consistent with `arccosh(3)` |
-| `Vibe/SixUniverseKaluzaKleinAblation.lean` | $`lambdaH2 = 2 + \sqrt{3}`$ | $`\ln \lambda_{6,4} = arccosh(2) = 1.316958`$ | 2D hyperbolic $`\{6,4\}`$ tiling control |
+| `Vibe/SixUniverseKaluzaKleinAblation.lean` | $`lambdaH2 = 2 + \sqrt{3}`$ | $`\ln \lambda_{6,4} = \mathrm{arccosh}(2) = 1.316958`$ | 2D hyperbolic $`\{6,4\}`$ tiling control |
 | `Vibe/MorseFibrationAndSubgroupDistillation3434.lean` | $`C_6`$ RACG growth `2 + √3` | $`1 < 2 + \sqrt{3} < 5 < 18`$ | 2D $`\{6,4\}`$ subgroup ablation below 3D $`Q_3`$ and 4D $`\Gamma_{24}`$ |
 
 No correction to `note/master-closure-ledger.md` is needed because the ledger already records the exact `arccosh(3)` ($`k_* = 20`$, $`\lambda^{-20} = 4.89 \times 10^{-16}`$) scaling.

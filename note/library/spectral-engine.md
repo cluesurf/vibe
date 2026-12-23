@@ -137,7 +137,7 @@ Each method is one idea.
 
 4. **Kernel polynomial method** (`chebyshevMoments`). To get a spectral
    function of a large operator without diagonalizing it, expand it in
-   Chebyshev polynomials. First scale $`H`$ into $`[-1, 1]`$ with
+   Chebyshev polynomials. First scale $`H`$ into [-1, 1] with
    `spectralBound` (the largest eigenvalue of $`H^2`$ by power iteration).
    Compute the moments $`mu_n = <probe| T_n(H/scale) |probe>`$ by the
    Chebyshev three-term recurrence, MAT-VECS only. For a non-smooth

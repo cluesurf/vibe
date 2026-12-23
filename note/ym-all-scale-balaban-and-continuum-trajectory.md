@@ -16,7 +16,7 @@ Centered-form Weyl-Gershgorin pure-interval `12 x 12` Hermitian Cholesky certifi
 
 ### $`F_1`$-Absorbed Chordal-Commutator Identity and UV Threshold Compression
 
-For any Lie algebra `su(N)` and triangular plaquette link variables $`A_1, A_2, A_3`$ with $`F_1 = A_1 + A_2 + A_3`$ and quadratic commutator $`W = (1/2)([A_1, A_2] + [A_1, A_3] + [A_2, A_3])`$, the exact non-commutative ring identity
+For any Lie algebra $`su(N)`$ and triangular plaquette link variables $`A_1, A_2, A_3`$ with $`F_1 = A_1 + A_2 + A_3`$ and quadratic commutator $`W = (1/2)([A_1, A_2] + [A_1, A_3] + [A_2, A_3])`$, the exact non-commutative ring identity
 
 ```
 2 W = [A_1, F_1] + [A_2, A_3] = [F_1, A_3] + [A_1, A_2]
@@ -60,14 +60,14 @@ For any bounded density $`1 \le q \le M = \exp(omega)`$ with $`Z = E_{\mathrm{nu
 
 ### $`\mathrm{SU}(3)`$ Depth-24 DFS Moment Enclosure and Nested-Ball Push
 
-Upgrading the pure-interval $`\mathrm{SU}(3)`$ variance-and-mean ball enclosure (`certify_su3_ve_ball_iv`) from depth-16 BFS to depth-24 DFS eliminates `~16%` to 20% of artificial box-width inflation (`vmax7` and `vmax8`), while tightening the 2D pure-interval $`\det(U) = +1`$ `su(3)` trace-projection upper bound to 1.437546 (260,443 boxes). Across the nested-ball anchor at $`beta_{\mathrm{top}} = 0.646`$ (18,643 spoke boxes, 1,013 $`B_{17}`$ hub boxes, 4,027 $`S_{13}`$ hub boxes, 488,210 pure-interval Cholesky passes, global minimum outward pivot $`3.8309 \times 10^{-4} > 0`$), 4D $`D_4`$ $`\mathrm{SU}(3)`$ $`B_{17} + S_{13}`$ mass-gap contraction pushes $`+0.020`$ strictly past `v2.16.0` (0.612):
+Upgrading the pure-interval $`\mathrm{SU}(3)`$ variance-and-mean ball enclosure (`certify_su3_ve_ball_iv`) from depth-16 BFS to depth-24 DFS eliminates ~16% to 20% of artificial box-width inflation (`vmax7` and `vmax8`), while tightening the 2D pure-interval $`\det(U) = +1`$ $`\mathfrak{su}(3)`$ trace-projection upper bound to 1.437546 (260,443 boxes). Across the nested-ball anchor at $`beta_{\mathrm{top}} = 0.646`$ (18,643 spoke boxes, 1,013 $`B_{17}`$ hub boxes, 4,027 $`S_{13}`$ hub boxes, 488,210 pure-interval Cholesky passes, global minimum outward pivot $`3.8309 \times 10^{-4} > 0`$), 4D $`D_4`$ $`\mathrm{SU}(3)`$ $`B_{17} + S_{13}`$ mass-gap contraction pushes +0.020 strictly past `v2.16.0` (0.612):
 
 - Certified $`\mathrm{SU}(3)`$ threshold: $`beta_c = 0.632`$ ($`rho_{\mathrm{hi}} = 0.997739 < 1`$, witness $`w = 1.04637`$, mass-gap lower bound $`1.1318 \times 10^{-3}`$).
 - Formal dual Collatz-Wielandt first-fail certificate: $`beta = 0.633`$ ($`rho_{\mathrm{hi}} = 1.002896 \ge 1`$, impossibility for every positive weight vector $`w > 0`$).
 
 ### Centered Kotecky-Preiss $`L^8`$ Cross-Check
 
-Pure-interval centered Kotecky-Preiss $`L^8`$ polymer verification yields $`mu_{D4}^{Haar} = 15.7332673631`$, $`mu_{D4}^{all} = 36.6884124304`$, $`\ln mu_{D4}^{all} = 3.6024609676`$, and $`beta_c = 0.036`$ (fail 0.037) for both $`\mathrm{SU}(2)`$ and $`\mathrm{SU}(3)`$.
+Pure-interval centered Kotecky-Preiss $`L^8`$ polymer verification yields $`mu_{D4}^{\mathrm{Haar}} = 15.7332673631`$, $`mu_{D4}^{all} = 36.6884124304`$, $`\ln mu_{D4}^{all} = 3.6024609676`$, and $`beta_c = 0.036`$ (fail 0.037) for both $`\mathrm{SU}(2)`$ and $`\mathrm{SU}(3)`$.
 
 ## Part 3 Live Multi-Volume $`D_4`$ Wilson-Flow Scale-Setting and Continuum Trajectory
 
@@ -77,7 +77,7 @@ Summing squared triangular plaquette bivectors across the 32 positive triangles 
 
 ### Multi-Volume $`L = 4`$ and $`L = 6`$ Continuum Scaling and `Delta(27)` Negative Control
 
-Live deterministic 4D $`D_4`$ $`\mathrm{SU}(2)`$ heatbath, over-relaxation, and persistent-state Metropolis runs paired with 44 steps of RK3 Wilson gradient flow ($`dt = 0.015`$, UV reference scale $`t_0^{(0.03)}`$ defined by $`t_0^2 <E_{D4}(t_0)> = c_{\mathrm{ref}} = 0.030`$, smearing step 6 at $`t_{\mathrm{smear}} = 0.090`$) produce zero Wilson-flow monotonicity violations (0 across all configurations and volumes), tight hot-vs-cold thermalization (`max_hot_cold_sigma = 2.01`, $`\le 0.88`$ on all $`L = 6`$ points), and close $`L = 4`$ vs $`L = 6`$ finite-volume agreement. Note two scale conventions: $`c_{\mathrm{ref}} = 0.030`$ is a `10x` smaller UV reference scale $`t_0^{(0.03)}`$ than Luscher's standard $`c = 0.30`$ (chosen on $`L = 4`$ and 6 so the flow radius $`sqrt(8 t_0) \le 1.0 a`$ stays well below `L / 2` to avoid finite-volume wrap-around), and `sigma_creutz` is measured per elementary $`D_4`$ $`A_2`$ rhombus area ($`sqrt(3) a^2`$), so the physical continuum-area string tension is $`sigma_{\mathrm{phys}} = sigma_{\mathrm{creutz}} / sqrt(3)`$.
+Live deterministic 4D $`D_4`$ $`\mathrm{SU}(2)`$ heatbath, over-relaxation, and persistent-state Metropolis runs paired with 44 steps of RK3 Wilson gradient flow ($`dt = 0.015`$, UV reference scale $`t_0^{(0.03)}`$ defined by $`t_0^2 <E_{D4}(t_0)> = c_{\mathrm{ref}} = 0.030`$, smearing step 6 at $`t_{\mathrm{smear}} = 0.090`$) produce zero Wilson-flow monotonicity violations (0 across all configurations and volumes), tight hot-vs-cold thermalization (`max_hot_cold_sigma = 2.01`, ≤ 0.88 on all $`L = 6`$ points), and close $`L = 4`$ vs $`L = 6`$ finite-volume agreement. Note two scale conventions: $`c_{\mathrm{ref}} = 0.030`$ is a `10x` smaller UV reference scale $`t_0^{(0.03)}`$ than Luscher's standard $`c = 0.30`$ (chosen on $`L = 4`$ and 6 so the flow radius $`sqrt(8 t_0) \le 1.0 a`$ stays well below `L / 2` to avoid finite-volume wrap-around), and `sigma_creutz` is measured per elementary $`D_4`$ $`A_2`$ rhombus area ($`sqrt(3) a^2`$), so the physical continuum-area string tension is $`sigma_{\mathrm{phys}} = sigma_{\mathrm{creutz}} / sqrt(3)`$.
 
 | Lattice $`L`$ | `beta` | `<P_tri>` | `hc_sigma` | $`t_0`$ | $`sqrt(sigma * t_0)`$ | $`m_{0++} sqrt(t_0)`$ |
 | --- | --- | --- | --- | --- | --- | --- |

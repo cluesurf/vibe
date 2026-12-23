@@ -12,14 +12,14 @@ The full $`D_4`$ point symmetry group is the Weyl group $`W(F_4)`$ of order $`1{
 
 | Lattice | Perimeter $`L`$ | Raw Rooted NB Loops | Oriented Orbits | Unoriented Orbits | Compression Ratio |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| $`D_4`$ | 3 | 192 | 1 | 1 | $`192.0\times`$ |
-| $`D_4`$ | 4 | 2,256 | 4 | 4 | $`564.0\times`$ |
-| $`D_4`$ | 5 | 29,760 | 9 | 7 | $`4{,}251.4\times`$ |
-| $`D_4`$ | 6 | 534,000 | 140 | 99 | $`5{,}393.9\times`$ |
-| $`\mathbb{Z}^4`$ | 4 | 48 | 1 | 1 | $`48.0\times`$ |
-| $`\mathbb{Z}^4`$ | 6 | 912 | 3 | 3 | $`304.0\times`$ |
+| $`D_4`$ | 3 | 192 | 1 | 1 | 192.0× |
+| $`D_4`$ | 4 | 2,256 | 4 | 4 | 564.0× |
+| $`D_4`$ | 5 | 29,760 | 9 | 7 | 4,251.4× |
+| $`D_4`$ | 6 | 534,000 | 140 | 99 | 5,393.9× |
+| $`\mathbb{Z}^4`$ | 4 | 48 | 1 | 1 | 48.0× |
+| $`\mathbb{Z}^4`$ | 6 | 912 | 3 | 3 | 304.0× |
 
-The 4 unoriented $`L = 4`$ orbits on $`D_4`$ are completely classified: $`w_{4,a}`$ (3-cube edge bent 4-loop, apex dot 1, multiplicity 3), $`w_{4,b}`$ (3-cube face-diagonal bent 4-loop, apex dot 0, multiplicity 3), $`w_{4,rhomb}`$ (planar $`60^{\circ}`$ rhombus, apex dot $`-1`$, multiplicity 1), and $`w_{4,sq}`$ (planar $`90^{\circ}`$ square).
+The 4 unoriented $`L = 4`$ orbits on $`D_4`$ are completely classified: $`w_{4,a}`$ (3-cube edge bent 4-loop, apex dot 1, multiplicity 3), $`w_{4,b}`$ (3-cube face-diagonal bent 4-loop, apex dot 0, multiplicity 3), $`w_{4,rhomb}`$ (planar 60° rhombus, apex dot −1, multiplicity 1), and $`w_{4,sq}`$ (planar 90° square).
 
 ## Part 2: Exact Schwinger-Dyson Equations and Reflection-Positivity Matrices
 
@@ -30,7 +30,7 @@ Under the standard Wilson action $`S_W(U) = \beta \sum_p (1 - (1/N) \mathrm{Re} 
 2. **$`\mathrm{SU}(2)`$ double-wound plaquette ($`L = 6`$, using exact Mandelstam $`2 W(A) W(B) = W(AB) + W(AB^{-1})`$):**
    $`w_{P^2} + 1/2 + (\beta/8) [ (w_{P^3} + 7 s_9) - (u_P + 7 s_7) ] = 0`$.
 3. **$`\mathrm{SU}(2)`$ $`L = 4`$ loops ($`w_{4,a}, w_{4,b}, w_{4,rhomb}`$):**
-   Exact symbolic generation yields triangle multiplicities $`2, 1, 1`$ (and 0 for $`w_{4,sq}`$) on the staple-cancellation side.
+   Exact symbolic generation yields triangle multiplicities 2, 1, 1 (and 0 for $`w_{4,sq}`$) on the staple-cancellation side.
 4. **$`\mathrm{SU}(\infty)`$ planar large-$`N`$ ($`\lambda = 4 / \beta`$):**
    $`(1/2) u_P + (1/(4\lambda)) (T_+ - T_-) = 0`$ and $`(1/2) w_{P^2} + (1/2) u_P^2 + (1/(4\lambda)) [ (w_{P^3} + 7 s_9) - (u_P + 7 s_7) ] = 0`$ (Shor-relaxed via $`[[1, u_P], [u_P, q_{PP}]] \succeq 0`$).
 5. **$`\mathrm{SU}(3)`$ exact Cayley-Hamilton ($`\mathrm{Re}(W(P)^2) = (1/3) \mathrm{Re} W(P^2) + (2/3) \mathrm{Re} W(P)`$):**
@@ -52,21 +52,21 @@ Live $`\mathrm{SU}(2)`$ Monte Carlo runs on the periodic $`L = 4`$ $`D_4`$ torus
 
 | $`\beta_{D4}`$ | $`D_4`$ $`\mathrm{SU}(2)`$ Combined `[lo, hi]` (Width) | $`\mathbb{Z}^4`$ Cont. ($`2\beta`$) Width | $`\mathbb{Z}^4`$ Bare ($`\beta`$) Width | Live $`L = 4`$ MC $`\langle P\rangle \pm \mathrm{err}`$ | $`w_{4,a}/w_{4,b}`$ | Live `SD(P)` Res | $`D_4`$ $`\mathrm{SU}(3)`$ `[lo, hi]` |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 0.20 | $`[+0.03140, +0.13614]`$ (0.1047) | 0.2432 | 0.0675 | $`+0.05039 \pm 0.00032`$ | 1.94 | `+9.54e-5` | $`[-0.1030, +0.2250]`$ |
-| 0.35 | $`[+0.04121, +0.33575]`$ (0.2945) | 0.4909 | 0.1948 | $`+0.08910 \pm 0.00039`$ | 1.87 | `-8.87e-6` | $`[-0.1813, +0.3822]`$ |
-| 0.50 | $`[+0.04485, +0.50604]`$ (0.4612) | 0.6193 | 0.3377 | $`+0.12999 \pm 0.00037`$ | 1.88 | `+4.07e-5` | $`[-0.2607, +0.5178]`$ |
-| 0.75 | $`[+0.04681, +0.65671]`$ (0.6099) | 0.7286 | 0.5190 | $`+0.20473 \pm 0.00050`$ | 1.75 | `-3.92e-5` | $`[-0.3952, +0.6320]`$ |
-| 1.00 | $`[+0.04642, +0.73881]`$ (0.6924) | 0.7862 | 0.6193 | $`+0.29812 \pm 0.00028`$ | 1.54 | `+2.66e-5` | $`[-0.5000, +0.7042]`$ |
-| 1.50 | $`[+0.06027, +0.82384]`$ (0.7636) | 0.8464 | 0.7286 | $`+0.59715 \pm 0.00060`$ | 1.13 | `+4.84e-4` | $`[-0.5000, +0.7885]`$ |
-| 2.00 | $`[+0.20878, +0.86722]`$ (0.6584) | 0.7245 | 0.7862 | $`+0.71681 \pm 0.00028`$ | 1.08 | `-3.63e-4` | $`[-0.5000, +0.8358]`$ |
-| 3.00 | $`[+0.40392, +0.91108]`$ (0.5072) | 0.5510 | 0.8464 | $`+0.81864 \pm 0.00022`$ | 1.04 | `-6.57e-4` | $`[-0.5000, +0.8867]`$ |
-| 4.00 | $`[+0.51916, +0.93322]`$ (0.4141) | 0.4466 | 0.7197 | $`+0.86617 \pm 0.00009`$ | 1.03 | `-4.02e-4` | $`[-0.5000, +0.9136]`$ |
-| 6.00 | $`[+0.64911, +0.95540]`$ (0.3063) | 0.3273 | 0.5435 | $`+0.91204 \pm 0.00010`$ | 1.02 | `+2.82e-5` | $`[-0.5000, +0.9414]`$ |
+| 0.20 | [+0.03140, +0.13614] (0.1047) | 0.2432 | 0.0675 | $`+0.05039 \pm 0.00032`$ | 1.94 | `+9.54e-5` | [-0.1030, +0.2250] |
+| 0.35 | [+0.04121, +0.33575] (0.2945) | 0.4909 | 0.1948 | $`+0.08910 \pm 0.00039`$ | 1.87 | `-8.87e-6` | [-0.1813, +0.3822] |
+| 0.50 | [+0.04485, +0.50604] (0.4612) | 0.6193 | 0.3377 | $`+0.12999 \pm 0.00037`$ | 1.88 | `+4.07e-5` | [-0.2607, +0.5178] |
+| 0.75 | [+0.04681, +0.65671] (0.6099) | 0.7286 | 0.5190 | $`+0.20473 \pm 0.00050`$ | 1.75 | `-3.92e-5` | [-0.3952, +0.6320] |
+| 1.00 | [+0.04642, +0.73881] (0.6924) | 0.7862 | 0.6193 | $`+0.29812 \pm 0.00028`$ | 1.54 | `+2.66e-5` | [-0.5000, +0.7042] |
+| 1.50 | [+0.06027, +0.82384] (0.7636) | 0.8464 | 0.7286 | $`+0.59715 \pm 0.00060`$ | 1.13 | `+4.84e-4` | [-0.5000, +0.7885] |
+| 2.00 | [+0.20878, +0.86722] (0.6584) | 0.7245 | 0.7862 | $`+0.71681 \pm 0.00028`$ | 1.08 | `-3.63e-4` | [-0.5000, +0.8358] |
+| 3.00 | [+0.40392, +0.91108] (0.5072) | 0.5510 | 0.8464 | $`+0.81864 \pm 0.00022`$ | 1.04 | `-6.57e-4` | [-0.5000, +0.8867] |
+| 4.00 | [+0.51916, +0.93322] (0.4141) | 0.4466 | 0.7197 | $`+0.86617 \pm 0.00009`$ | 1.03 | `-4.02e-4` | [-0.5000, +0.9136] |
+| 6.00 | [+0.64911, +0.95540] (0.3063) | 0.3273 | 0.5435 | $`+0.91204 \pm 0.00010`$ | 1.02 | `+2.82e-5` | [-0.5000, +0.9414] |
 
 Key empirical and certified findings:
 1. Every live $`L = 4`$ $`D_4`$ $`\mathrm{SU}(2)`$ Monte Carlo measurement (10/10 couplings, hot-vs-cold start parity $`< 0.0012`$) sits strictly inside all three certified brackets (`compact`, `expanded`, and `combined`), satisfies `SD(P)` with residual $`\le 6.6 \times 10^{-4}`$, and reproduces the exact strong-coupling $`K_4`$ double-tiling orbit ratio $`w_{4,a} / w_{4,b} = 1.94`$ at $`\beta = 0.20`$ (approaching `2:1`).
-2. At tree-level continuum-matched coupling ($`\beta_{Z4} = 2 \beta_{D4}`$) with full $`L = 6`$ SD and Gibbs-Bogoliubov parity on both lattices, $`D_4`$ strictly beats $`\mathbb{Z}^4`$ across all 10/10 couplings ($`2.32\times`$ tighter at $`\beta = 0.20`$, $`1.34\times`$ tighter at $`\beta = 0.50`$, $`1.14\times`$ tighter at $`\beta = 1.00`$, $`1.10\times`$ tighter at $`\beta = 2.00`$, and $`1.07\times`$ tighter at $`\beta = 6.00`$). At bare equal $`\beta`$, $`\mathbb{Z}^4`$ is narrower only in the strong-coupling regime ($`\beta \le 1.50`$) where $`\beta_{Z4} = \beta`$ sits at twice the bare coupling $`g_0^2`$, while $`D_4`$ becomes strictly tighter for $`\beta \ge 2.00`$.
-3. **Formal vs Exact-BigInt Certificate Scope:** Inside the Lean `4.35.0` kernel (`Vibe.D4LoopBootstrapSDP`, Theorem 4), Theorem 3 (`thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality`) is instantiated directly on 6 concrete sparse active-block rational $`LDL^T`$ dual witnesses (3 active PSD blocks for lower bounds, 5 active PSD blocks for upper bounds), kernel-proving unconditional two-sided crossover brackets $`[+0.04203, +0.50617]`$ ($`\beta = 1/2`$), $`[+0.04478, +0.73890]`$ ($`\beta = 1`$), and $`[+0.04112, +0.86729]`$ ($`\beta = 2`$) for every feasible 19-variable $`D_4`$ $`\mathrm{SU}(2)`$ expectation vector. All 6/6 full 21-block certificates ($`[+0.04485, +0.50604]`$, $`[+0.04642, +0.73881]`$, $`[+0.04197, +0.86722]`$) and all 6/6 sparse Lean-kernel certificates are independently re-verified bit-for-bit in Rust and TypeScript exact `BigInt` rational arithmetic.
+2. At tree-level continuum-matched coupling ($`\beta_{Z4} = 2 \beta_{D4}`$) with full $`L = 6`$ SD and Gibbs-Bogoliubov parity on both lattices, $`D_4`$ strictly beats $`\mathbb{Z}^4`$ across all 10/10 couplings (2.32× tighter at $`\beta = 0.20`$, 1.34× tighter at $`\beta = 0.50`$, 1.14× tighter at $`\beta = 1.00`$, 1.10× tighter at $`\beta = 2.00`$, and 1.07× tighter at $`\beta = 6.00`$). At bare equal $`\beta`$, $`\mathbb{Z}^4`$ is narrower only in the strong-coupling regime ($`\beta \le 1.50`$) where $`\beta_{Z4} = \beta`$ sits at twice the bare coupling $`g_0^2`$, while $`D_4`$ becomes strictly tighter for $`\beta \ge 2.00`$.
+3. **Formal vs Exact-BigInt Certificate Scope:** Inside the Lean `4.35.0` kernel (`Vibe.D4LoopBootstrapSDP`, Theorem 4), Theorem 3 (`thm_dlbs_rational_ldlt_psd_and_weak_sdp_duality`) is instantiated directly on 6 concrete sparse active-block rational $`LDL^T`$ dual witnesses (3 active PSD blocks for lower bounds, 5 active PSD blocks for upper bounds), kernel-proving unconditional two-sided crossover brackets [+0.04203, +0.50617] ($`\beta = 1/2`$), [+0.04478, +0.73890] ($`\beta = 1`$), and [+0.04112, +0.86729] ($`\beta = 2`$) for every feasible 19-variable $`D_4`$ $`\mathrm{SU}(2)`$ expectation vector. All 6/6 full 21-block certificates ([+0.04485, +0.50604], [+0.04642, +0.73881], [+0.04197, +0.86722]) and all 6/6 sparse Lean-kernel certificates are independently re-verified bit-for-bit in Rust and TypeScript exact `BigInt` rational arithmetic.
 
 ## Honest Crossover Bottleneck and Tier C Boundary
 

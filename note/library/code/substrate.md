@@ -73,7 +73,7 @@ The geometry layer, the base of the pipeline (`substrate -> tone -> rule -> dyna
 - `betheTree(q, depth): Uint32Array[]` and `radialBfsTree({ neighbors, radii })` build the tree substrates. `buildAddressedTree(g)` plus `routeByAddress(tree, s, t)` give address-based routing on any graph.
 - `sprinkleMinkowski({ dimension, count, rng })` and `sprinkleCurved({ manifold, count, rng })` return a `Poset` of sprinkled spacetime points, the input to the causal-set action and MCMC.
 - `busemann({ coords, ideal })` and `extractBand({ busemann, level?, half? })` extract the emergent flat horosphere layer from a hyperbolic mesh, the sheet the flat dynamics runs on.
-- `unfoldMeshShells({ throughShell, maxCells })` returns the exact integer shell counts of the {3,4,3,4} bulk ($`CANONICAL_{\mathrm{SHELLS}}`$ is $`[1, 24, 456, 8376, 153192]`$), and `shellRatios` gives the growth ratios that converge to the hyperbolic warp.
+- `unfoldMeshShells({ throughShell, maxCells })` returns the exact integer shell counts of the {3,4,3,4} bulk ($`CANONICAL_{\mathrm{SHELLS}}`$ is [1, 24, 456, 8376, 153192]), and `shellRatios` gives the growth ratios that converge to the hyperbolic warp.
 
 ## Used by
 

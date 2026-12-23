@@ -56,7 +56,7 @@ At baseline $`\beta_0`$, both controllers produce identical trajectories, identi
 
 In single-agent fixed-schedule decision problems (excluding multi-agent strategic commitment games where credibly hiding information can alter an opponent's move), evaluating deterministic policies `(m, h)` committed prior to inspecting the world schedule $`s`$ establishes two structural laws:
 
-- **Single-agent pure-outcome dominance ($`\lambda = 0`$, $`c_{\mathrm{cost}} = 0`$, $`w_{\mathrm{mis}} = 0`$):** Full access $`(6, 6)`$ maximizes expected outcome `E[U]` across all `(m, h)` in single-agent fixed-schedule tasks. Because an unrestricted planner can simulate any restricted policy, self-limitation does not raise pure single-agent outcome utility on its own. Selecting a veil requires an explicit higher-order term such as positive discovery weight $`\lambda > 0`$, bilinear evaluation cost $`c_{\mathrm{cost}} > 0`$, or finite local shell capacity.
+- **Single-agent pure-outcome dominance ($`\lambda = 0`$, $`c_{\mathrm{cost}} = 0`$, $`w_{\mathrm{mis}} = 0`$):** Full access (6, 6) maximizes expected outcome `E[U]` across all `(m, h)` in single-agent fixed-schedule tasks. Because an unrestricted planner can simulate any restricted policy, self-limitation does not raise pure single-agent outcome utility on its own. Selecting a veil requires an explicit higher-order term such as positive discovery weight $`\lambda > 0`$, bilinear evaluation cost $`c_{\mathrm{cost}} > 0`$, or finite local shell capacity.
 - **Zero-cost last-moment timing (additive, zero-latency payoffs):** Under additive leg payoffs with zero action-preparation latency, withholding a leg reading until the exact decision instant yields strictly positive pre-decision uncertainty $`H(A_t | M_{\mathrm{local}}) > 0`$ while achieving the **exact same expected outcome** ($`loss = 0`$) as full advance access. By contrast, concealing readings past the decision point trades expected outcome downward to gain higher cumulative uncertainty.
 
 ### 2.4 Evolutionary Local-Peak Trapping vs Coordinated Multi-Parameter Jump
@@ -64,7 +64,7 @@ In single-agent fixed-schedule decision problems (excluding multi-agent strategi
 On the `(m, h)` veil-parameter grid, single-step evolutionary selection (evaluating Manhattan-distance-1 neighbors $`(m \pm 1, h)`$ and $`(m, h \pm 1)`$ and advancing only to strictly fitter variants) exhibits sharp regime separation:
 
 - At pure outcome ($`\lambda = 0`$, $`c_{\mathrm{cost}} = 0`$, $`w_{\mathrm{mis}} = 0`$), unrestricted foresight is globally optimal with zero local peak traps.
-- Under positive discovery weight and cost, interior veils overtake full access even at $`w_{\mathrm{mis}} = 0`$ (for example $`(0, 6)`$ at $`F = 5.79`$ vs 2.88 full in the Rust binary-tide sweep).
+- Under positive discovery weight and cost, interior veils overtake full access even at $`w_{\mathrm{mis}} = 0`$ (for example (0, 6) at $`F = 5.79`$ vs 2.88 full in the Rust binary-tide sweep).
 - When memory-horizon mismatch carries a quadratic penalty ($`-9(m - h)^2`$ in the Lean $`Fin 5 \times Fin 5`$ model, or $`-w_{\mathrm{mis}}(m - h)^2`$ with $`w_{\mathrm{mis}} = 1.80`$ in the Rust $`7 \times 7`$ sweep) or when non-monotonic 3-action DP interaction occurs (the Chart 24 browser model at $`\lambda = 1.20`$, $`w_{\mathrm{mis}} = 0`$), strict Manhattan-distance-1 local fitness peaks arise strictly below the global interior optimum. Escaping a trapped basin requires a coordinated multi-parameter jump in `(m, h)`.
 
 ### 2.5 Finite-Speed Latency Veil and Hyperbolic Bulk Capacity
@@ -81,7 +81,7 @@ every step $`k \le T_{\mathrm{decision}}`$ occurs strictly inside the causal hor
 
 Two secondary diagnostic checks accompany the main dynamical audits and are deliberately scoped as schematic arithmetic and policy checks rather than physical derivations:
 
-- **Illustrative multiplicative tradeoff heuristic ($`F = C \times U \times A \times S / 10^8`$):** Across four integer-scaled functional factors (`0..100` each) representing reasoning capacity $`C`$, pre-decision uncertainty $`U`$, local autonomy $`A`$, and decision weight $`S`$, setting any single factor to zero collapses $`F`$ identically to 0. Evaluated on 6 hand-chosen schematic capability profiles, the balanced interior profile $`(90, 85, 95, 95)`$ gives $`F = 0.6904125`$, whereas the low-reasoning profile $`(5, 99, 20, 90)`$ and near-certain profile $`(100, 1, 99, 90)`$ both give $`F = 0.00891`$. This ratio is purely illustrative arithmetic on chosen schematic profiles showing boundary-zero collapse versus an interior peak, not an empirical physical measurement.
+- **Illustrative multiplicative tradeoff heuristic ($`F = C \times U \times A \times S / 10^8`$):** Across four integer-scaled functional factors (0–100 each) representing reasoning capacity $`C`$, pre-decision uncertainty $`U`$, local autonomy $`A`$, and decision weight $`S`$, setting any single factor to zero collapses $`F`$ identically to 0. Evaluated on 6 hand-chosen schematic capability profiles, the balanced interior profile (90, 85, 95, 95) gives $`F = 0.6904125`$, whereas the low-reasoning profile (5, 99, 20, 90) and near-certain profile (100, 1, 99, 90) both give $`F = 0.00891`$. This ratio is purely illustrative arithmetic on chosen schematic profiles showing boundary-zero collapse versus an interior peak, not an empirical physical measurement.
 - **Parameterized memoryless ($`m = 0`$) policy check (`evalZeroMemoryPolicy`):** Evaluating a cue-and-disposition policy ($`0 = cautious`$, $`1 = cue-responsive`$, $`2 = bold`$) across all 64 hidden episodic histories verifies 0 history-dependence flips, 1.0000 policy fidelity, and separation of all `3 / 3` disposition pairs on witness cues, confirming that embedded behavioral dispositions remain distinguishable without episodic state.
 
 ## 3. Verified Exhaustive Rust Benchmark (100,352 Crossings)
@@ -90,28 +90,28 @@ The deterministic Rust verifier crate (`code/compute/physics/reversible-self-vei
 
 - **48-port bipartite $`D_4`$ swap involution and bijective shift (`d4_swap_audit`):** Across all 25 active/basket partitions ($`k = 0\text{–}24`$ over both `i64` and exact cyclotomic $`\mathbb{Z}[\zeta_9]`$ registers, all 24 $`D_4`$ roots of squared norm 2), $`S_{\mathrm{veil}}^2 = I_{48}`$, $`erased_{\mathrm{bits}} = 0`$, `max_delta_norm_sq = 0`, `max_delta_sum = 0`, exact 4D $`D_4`$ momentum conservation, exact two-sided bijectivity and $`\ell^2`$/Hermitian norm conservation of the cyclic local epoch shift (`max_local_epoch_delta_norm_sq = 0`), and lossless reunion hold identically.
 - **Competence-mystery crossing sweep (`crossing_sweep`):** Averaged across all $`32 \times 64 = 2{,}048`$ regime-world pairs per `(m, h)` point:
-  - Full foresight $`(6, 6)`$ achieves expected utility 5.04 with pre-decision entropy $`H = 0.0`$ bits.
-  - Zero-cost last-moment timing $`(5, 6)`$ matches full foresight exactly (5.04, utility gap 0.0) while restoring $`H = 1.0`$ bit of pre-decision entropy, and all-leg last-moment disclosure (`last_moment_all_legs`) achieves 5.04 (0.0 gap) with $`H = 6.0`$ bits across all 6 legs.
-  - Deep veil $`(1, 3)`$ trades expected utility down to 3.04 (4 post-decision unresolved legs) while raising pre-decision entropy to $`H = 4.0`$ bits.
-- **Multi-point causal interventional separation (`causal_test` across $`(1, 3)`$, $`(2, 4)`$, $`(3, 5)`$, 64 worlds, 384 decisions each):** At every sweep point, Live Steering and Sealed Playback match on 100% of baseline actions (1.0000) with zero baseline entropy difference ($`\Delta = 0.0`$), while Sealed Playback stays at 0.0000 interventional flex under local preference perturbations $`\beta = \pm1`$. Live interventional flex is 0.3750 ($`3/8`$, $`H = 4.0`$ bits) at $`(1, 3)`$, 0.2917 ($`7/24`$, 96/384 bold and 128/384 cautious flips, $`H = 3.0`$ bits) at primary $`(2, 4)`$, and 0.2083 ($`5/24`$, $`H = 2.0`$ bits) at $`(3, 5)`$.
+  - Full foresight (6, 6) achieves expected utility 5.04 with pre-decision entropy $`H = 0.0`$ bits.
+  - Zero-cost last-moment timing (5, 6) matches full foresight exactly (5.04, utility gap 0.0) while restoring $`H = 1.0`$ bit of pre-decision entropy, and all-leg last-moment disclosure (`last_moment_all_legs`) achieves 5.04 (0.0 gap) with $`H = 6.0`$ bits across all 6 legs.
+  - Deep veil (1, 3) trades expected utility down to 3.04 (4 post-decision unresolved legs) while raising pre-decision entropy to $`H = 4.0`$ bits.
+- **Multi-point causal interventional separation (`causal_test` across (1, 3), (2, 4), (3, 5), 64 worlds, 384 decisions each):** At every sweep point, Live Steering and Sealed Playback match on 100% of baseline actions (1.0000) with zero baseline entropy difference ($`\Delta = 0.0`$), while Sealed Playback stays at 0.0000 interventional flex under local preference perturbations $`\beta = \pm1`$. Live interventional flex is 0.3750 ($`3/8`$, $`H = 4.0`$ bits) at (1, 3), 0.2917 ($`7/24`$, 96/384 bold and 128/384 cautious flips, $`H = 3.0`$ bits) at primary (2, 4), and 0.2083 ($`5/24`$, $`H = 2.0`$ bits) at (3, 5).
 - **Multi-parameter evolutionary $`7 \times 7`$ sweep (`evolution_sweep`):** Sweeping four $`(\lambda, c_{\mathrm{cost}}, w_{\mathrm{mis}})`$ points across the exact $`7 \times 7`$ grid:
-  - Pure outcome `(0.00, 0.00, 0.00)`: full foresight $`(6, 6)`$ and last-moment timing $`(5, 6)`$ tie for maximum fitness at 5.04 (with $`(6, 6)`$ selected by the `m + h` tie-breaker) with 0 local peak traps.
-  - Zero-mismatch discovery and cost `(0.65, 0.06, 0.00)`: interior veil $`(0, 6)`$ achieves 5.79 (beating $`(6, 6)`$ at 2.88) with 0 traps, isolating the role of mismatch penalty in generating diagonal traps.
-  - Primary discovery, cost, and mismatch `(0.65, 0.06, 1.80)`: global optimum moves to interior $`(2, 2)`$ at 4.69 (vs 2.88 full), with 3 interior strict Manhattan-distance-1 local peak traps (scanned over $`1 \le m, h \le 5`$) at $`(3, 3)`$ ($`F = 4.24`$, jump gain $`+0.45`$), $`(4, 4)`$ ($`F = 3.67`$, jump gain $`+1.02`$), and $`(5, 5)`$ ($`F = 2.98`$, jump gain $`+1.71`$).
-  - High-discovery ridge `(1.20, 0.06, 1.80)`: global optimum remains at $`(2, 2)`$ at 6.34 (vs 2.88 full), with the same 3 interior strict Manhattan-distance-1 local peak traps (scanned over $`1 \le m, h \le 5`$) at $`(3, 3)`$ ($`F = 5.34`$), $`(4, 4)`$ ($`F = 4.22`$), and $`(5, 5)`$ ($`F = 2.98`$).
+  - Pure outcome `(0.00, 0.00, 0.00)`: full foresight (6, 6) and last-moment timing (5, 6) tie for maximum fitness at 5.04 (with (6, 6) selected by the `m + h` tie-breaker) with 0 local peak traps.
+  - Zero-mismatch discovery and cost `(0.65, 0.06, 0.00)`: interior veil (0, 6) achieves 5.79 (beating (6, 6) at 2.88) with 0 traps, isolating the role of mismatch penalty in generating diagonal traps.
+  - Primary discovery, cost, and mismatch `(0.65, 0.06, 1.80)`: global optimum moves to interior (2, 2) at 4.69 (vs 2.88 full), with 3 interior strict Manhattan-distance-1 local peak traps (scanned over $`1 \le m, h \le 5`$) at (3, 3) ($`F = 4.24`$, jump gain +0.45), (4, 4) ($`F = 3.67`$, jump gain +1.02), and (5, 5) ($`F = 2.98`$, jump gain +1.71).
+  - High-discovery ridge `(1.20, 0.06, 1.80)`: global optimum remains at (2, 2) at 6.34 (vs 2.88 full), with the same 3 interior strict Manhattan-distance-1 local peak traps (scanned over $`1 \le m, h \le 5`$) at (3, 3) ($`F = 5.34`$), (4, 4) ($`F = 4.22`$), and (5, 5) ($`F = 2.98`$).
 - **Lieb-Robinson latency veil and bulk shell capacity (`latency_veil_audit`):** Verifies $`T_{\mathrm{decision}} < 2 d_{\mathrm{ret}} < T_{\mathrm{epoch}}`$ across all 12 radial depths $`d_{\mathrm{ret}} = 1\text{–}12`$ (with strict round-trip monotonicity) and exact $`18^D`$ radial shell capacity floor from $`D = 1`$ (18) through $`D = 6`$ (34,012,224).
 - **Schematic tradeoff heuristic and memoryless policy (`openness_and_character_audit`):** Verifies boundary-zero collapse on all 4 factor slots, interior schematic profile $`F = 0.6904125`$ above both endpoint profiles (0.00891), and zero-memory ($`m = 0`$) policy invariance across all 64 hidden histories (0 history flips, 1.0000 fidelity, `3 / 3` disposition pairs separated).
 
 | Rust Benchmark Metric (`results-full.json`) | Point / Regime | Expected Utility / Fitness | Pre-Decision $`H`$ (Bits) | Causal Flex / Traps |
 | --- | --- | ---: | ---: | --- |
-| Full Foresight | $`(6, 6)`$ across $`32 \times 64`$ | 5.04 | 0.0 | 0 unresolved legs |
-| Last-Moment Timing | $`(5, 6)`$ (1 leg) / all 6 legs | 5.04 (0.0 loss) | 1.0 / 6.0 | 0 unresolved legs |
-| Deep Veil | $`(1, 3)`$ across $`32 \times 64`$ | 3.04 | 4.0 | 4 unresolved legs |
-| Causal Test (Primary + Sweep) | $`(1, 3)`$, $`(2, 4)`$, $`(3, 5)`$ | 1.0000 baseline match | 4.0, 3.0, 2.0 ($`\Delta = 0.0`$) | 0.3750, 0.2917, 0.2083 live vs 0.0000 sealed |
-| Evolutionary Pure Outcome | $`\lambda = 0.00, c_{\mathrm{cost}} = 0.00, w_{\mathrm{mis}} = 0.00`$ | 5.04 at $`(6, 6)`$ / $`(5, 6)`$ tie | `0.0 / 1.0` | 0 local peak traps |
-| Evolutionary Zero-Mismatch | $`\lambda = 0.65, c_{\mathrm{cost}} = 0.06, w_{\mathrm{mis}} = 0.00`$ | 5.79 at $`(0, 6)`$ vs 2.88 full | 5.0 | 0 local peak traps |
-| Evolutionary Discovery + Ridge | $`\lambda = 0.65, c_{\mathrm{cost}} = 0.06, w_{\mathrm{mis}} = 1.80`$ | 4.69 at $`(2, 2)`$ vs 2.88 full | 3.0 | 3 interior traps ($`1 \le m, h \le 5`$): $`(3, 3)`$, $`(4, 4)`$, $`(5, 5)`$ |
-| Evolutionary High Discovery | $`\lambda = 1.20, c_{\mathrm{cost}} = 0.06, w_{\mathrm{mis}} = 1.80`$ | 6.34 at $`(2, 2)`$ vs 2.88 full | 3.0 | 3 interior traps ($`1 \le m, h \le 5`$): $`(3, 3)`$, $`(4, 4)`$, $`(5, 5)`$ |
+| Full Foresight | (6, 6) across $`32 \times 64`$ | 5.04 | 0.0 | 0 unresolved legs |
+| Last-Moment Timing | (5, 6) (1 leg) / all 6 legs | 5.04 (0.0 loss) | 1.0 / 6.0 | 0 unresolved legs |
+| Deep Veil | (1, 3) across $`32 \times 64`$ | 3.04 | 4.0 | 4 unresolved legs |
+| Causal Test (Primary + Sweep) | (1, 3), (2, 4), (3, 5) | 1.0000 baseline match | 4.0, 3.0, 2.0 ($`\Delta = 0.0`$) | 0.3750, 0.2917, 0.2083 live vs 0.0000 sealed |
+| Evolutionary Pure Outcome | $`\lambda = 0.00, c_{\mathrm{cost}} = 0.00, w_{\mathrm{mis}} = 0.00`$ | 5.04 at (6, 6) / (5, 6) tie | `0.0 / 1.0` | 0 local peak traps |
+| Evolutionary Zero-Mismatch | $`\lambda = 0.65, c_{\mathrm{cost}} = 0.06, w_{\mathrm{mis}} = 0.00`$ | 5.79 at (0, 6) vs 2.88 full | 5.0 | 0 local peak traps |
+| Evolutionary Discovery + Ridge | $`\lambda = 0.65, c_{\mathrm{cost}} = 0.06, w_{\mathrm{mis}} = 1.80`$ | 4.69 at (2, 2) vs 2.88 full | 3.0 | 3 interior traps ($`1 \le m, h \le 5`$): (3, 3), (4, 4), (5, 5) |
+| Evolutionary High Discovery | $`\lambda = 1.20, c_{\mathrm{cost}} = 0.06, w_{\mathrm{mis}} = 1.80`$ | 6.34 at (2, 2) vs 2.88 full | 3.0 | 3 interior traps ($`1 \le m, h \le 5`$): (3, 3), (4, 4), (5, 5) |
 | Latency Veil + Shell Capacity | $`d_{\mathrm{ret}} = 1\text{–}12`$, $`D = 1\text{–}6`$ | `12 / 12` veils hold | $`2 d_{\mathrm{ret}}`$ monotone | $`18^6 = 34{,}012{,}224`$ shell floor |
 | Memoryless Policy + Schematic $`F`$ | 64 histories, 6 profiles | $`F = 0.6904125`$ vs 0.00891 | 0 history flips | 1.0000 fidelity (`3 / 3` pairs) |
 
@@ -121,19 +121,19 @@ The offline browser workbench [`view/reversible-self-veiling-lab.html`](../view/
 
 1. **Swap Register Projection:** Visualizes the 12 port pairs on a single dock, applies `S_veil` and reunion $`S_{\mathrm{veil}}^2 = I`$ live, and checks $`\Delta\lVert \psi \rVert^2 = 0`$ and exact register identity.
 2. **Causal Interventional Test:** Compares Live Steering against Sealed Playback across all 64 deterministic worlds under $`\beta_0 \to \beta'`$ value perturbations.
-3. **Competence-Mystery Frontier and $`7 \times 7`$ Evolutionary Grid:** Sweeps all $`49 \times 64 = 3{,}136`$ Chart 24 crossings live, highlighting Full Access $`(6, 6)`$, Zero-Cost Last-Moment $`(5, 6)`$, Deep Veil $`(0, 1)`$, and single-step evolutionary lineages vs global peaks as $`\lambda`$ varies.
+3. **Competence-Mystery Frontier and $`7 \times 7`$ Evolutionary Grid:** Sweeps all $`49 \times 64 = 3{,}136`$ Chart 24 crossings live, highlighting Full Access (6, 6), Zero-Cost Last-Moment (5, 6), Deep Veil (0, 1), and single-step evolutionary lineages vs global peaks as $`\lambda`$ varies.
 
 Exact 64-world averages on the browser playground's single-regime Chart 24 model ($`\beta_0 = 0.4`$, suffix memory order, $`w_{\mathrm{mis}} = 0`$):
 
 | Configuration (Chart 24 Playground) | Controller | `E[U]` (Score) | Loss vs Full | `E[H]` (Bits) | Causal Flex (`flex / 6`) | $`\Delta\lVert \psi \rVert^2`$ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Full Access $`(6, 6)`$ | Live Steering | $`+3.319`$ | 0.000 | 0.000 | 2.672 | $`0.00 \times 10^{+0}`$ |
-| Zero-Cost Last-Moment $`(5, 6)`$ | Live Steering | $`+3.319`$ | 0.000 | 0.375 | 2.672 | $`0.00 \times 10^{+0}`$ |
-| Default Veil $`(1, 2)`$ | Live Steering | $`+2.231`$ | 1.088 | 3.188 | 3.984 | $`0.00 \times 10^{+0}`$ |
-| Default Veil $`(1, 2)`$ | Sealed Playback | $`+2.231`$ | 1.088 | 3.188 | 0.000 | $`0.00 \times 10^{+0}`$ |
-| Deep Veil $`(0, 1)`$ | Live Steering | $`+1.559`$ | 1.759 | 3.125 | 3.844 | $`0.00 \times 10^{+0}`$ |
+| Full Access (6, 6) | Live Steering | +3.319 | 0.000 | 0.000 | 2.672 | $`0.00 \times 10^{+0}`$ |
+| Zero-Cost Last-Moment (5, 6) | Live Steering | +3.319 | 0.000 | 0.375 | 2.672 | $`0.00 \times 10^{+0}`$ |
+| Default Veil (1, 2) | Live Steering | +2.231 | 1.088 | 3.188 | 3.984 | $`0.00 \times 10^{+0}`$ |
+| Default Veil (1, 2) | Sealed Playback | +2.231 | 1.088 | 3.188 | 0.000 | $`0.00 \times 10^{+0}`$ |
+| Deep Veil (0, 1) | Live Steering | +1.559 | 1.759 | 3.125 | 3.844 | $`0.00 \times 10^{+0}`$ |
 
-On the Chart 24 playground, at $`\lambda = 0.00`$, $`(6, 6)`$ achieves maximum fitness $`F = 3.319`$. At $`\lambda = 1.20`$, the global fitness optimum moves to $`(0, 3)`$ ($`F = 7.909`$), while a single-step evolutionary lineage initialized at $`(6, 6)`$ stalls at the local peak $`(0, 6)`$ with a 2.059 fitness gap below the global optimum.
+On the Chart 24 playground, at $`\lambda = 0.00`$, (6, 6) achieves maximum fitness $`F = 3.319`$. At $`\lambda = 1.20`$, the global fitness optimum moves to (0, 3) ($`F = 7.909`$), while a single-step evolutionary lineage initialized at (6, 6) stalls at the local peak (0, 6) with a 2.059 fitness gap below the global optimum.
 
 ## 5. Scope and Open Boundaries
 

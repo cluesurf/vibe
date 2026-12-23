@@ -7,14 +7,14 @@ This note documents the exact 4D $`D_4`$ Hasenfratz-Niedermayer fixed-point (per
 | Quantity | Baseline / Reference | New Certified Result | Improvement |
 | --- | --- | --- | --- |
 | $`W(F_4)`$ blocking kernel $`(w_0, w_1, w_2)`$ | Uniform `(1/16, 1/16, 1/16)` | Balanced `(2/5, 1/20, 0)` (global $`10^{-4}`$ winner) | Depth-2 leaf weight $`w_2 = 0`$, $`L_{\mathrm{max}}: 6 \to 4`$ |
-| Polar remainder radius $`e_{\mathrm{coeff}} = E[L^2] + E[L]^2`$ | $`593/16 = 37.0625`$ | $`536/25 = 21.44`$ (`(3/10, 7/120, 0): 23.96`) | $`1.729\times`$ smaller |
-| Polar Jacobian horizon $`\delta_{\mathrm{Jac}}`$ ($`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$) | 0.1558 / 0.1349 | 0.2048 / 0.1774 | `+31.5%` / `+31.5%` |
-| 2-step $`\beta_{\mathrm{UV}}^{(2)}`$ on `v2.21.0` $`10^{-3}`$ $`\delta_0`$-grid ($`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$) | 26,989 / 47,422 | 19,063 / 32,995 | $`1.416\times`$ / $`1.437\times`$ lower |
-| 2-step $`\beta_{\mathrm{UV}}^{(2)}`$ on refined $`10^{-4}`$ $`\delta_0`$-grid ($`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$) | 26,888 / 46,684 | 18,759 / 32,021 | $`1.433\times`$ / $`1.458\times`$ lower |
-| Tree-level dispersion max error ($`\vert k\vert \le 1.4`$) | $`\mathbb{Z}^4: 0.1338`$, bare $`D_4: 0.0199`$ | $`D_4`$ Perfect: $`1.860 \times 10^{-6}`$ | $`10{,}685\times`$ vs $`D_4`$, $`71{,}903\times`$ vs $`\mathbb{Z}^4`$ |
-| Universal $`C = 1`$ locality rate $`\gamma_{\mathrm{loc}}`$ (per $`a_{\mathrm{nn}}`$ / per $`V_{\mathrm{site}}^{1/4}`$) | $`\mathbb{Z}^4: 3.044`$ / 3.044 ($`\kappa = 4.1`$) | $`D_4: 3.584`$ / 3.013 ($`\kappa = 2.2`$) | `+17.7%` per $`a_{\mathrm{nn}}`$, matched (`-1.0%`) per $`V_{\mathrm{site}}^{1/4}`$ |
-| Non-Abelian $`\mathrm{SU}(2)`$ true final-`c*` FP residual (train / held-out) | 4.2332 / 4.3129 (bare $`D_4`$ Wilson) | 0.0521 / 0.0728 ($`c^* = (0.0807, 0.0158, 0.0343)`$) | $`81.31\times`$ train / $`59.28\times`$ held-out |
-| Wick-bubble spin-2 splitting $`\vert 1 - m_E / m_{T_2}\vert`$ at $`\vert q\vert = \pi/(2 a_{\mathrm{nn}})`$ | $`\mathbb{Z}^4: 1.01 \times 10^{-2}`$, $`D_4`$ Wilson: $`1.37 \times 10^{-4}`$ | $`D_4`$ 3-loop `c*`: $`6.14 \times 10^{-3}`$, exact $`G_{\mathrm{FP}}`$: $`9.08 \times 10^{-6}`$ | Exact $`G_{\mathrm{FP}}`$ $`15\times`$ vs $`D_4`$, $`1{,}113\times`$ vs $`\mathbb{Z}^4`$ |
+| Polar remainder radius $`e_{\mathrm{coeff}} = E[L^2] + E[L]^2`$ | $`593/16 = 37.0625`$ | $`536/25 = 21.44`$ (`(3/10, 7/120, 0): 23.96`) | 1.729× smaller |
+| Polar Jacobian horizon $`\delta_{\mathrm{Jac}}`$ ($`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$) | 0.1558 / 0.1349 | 0.2048 / 0.1774 | +31.5% / +31.5% |
+| 2-step $`\beta_{\mathrm{UV}}^{(2)}`$ on `v2.21.0` $`10^{-3}`$ $`\delta_0`$-grid ($`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$) | 26,989 / 47,422 | 19,063 / 32,995 | 1.416× / 1.437× lower |
+| 2-step $`\beta_{\mathrm{UV}}^{(2)}`$ on refined $`10^{-4}`$ $`\delta_0`$-grid ($`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$) | 26,888 / 46,684 | 18,759 / 32,021 | 1.433× / 1.458× lower |
+| Tree-level dispersion max error ($`\vert k\vert \le 1.4`$) | $`\mathbb{Z}^4: 0.1338`$, bare $`D_4: 0.0199`$ | $`D_4`$ Perfect: $`1.860 \times 10^{-6}`$ | 10,685× vs $`D_4`$, 71,903× vs $`\mathbb{Z}^4`$ |
+| Universal $`C = 1`$ locality rate $`\gamma_{\mathrm{loc}}`$ (per $`a_{\mathrm{nn}}`$ / per $`V_{\mathrm{site}}^{1/4}`$) | $`\mathbb{Z}^4: 3.044`$ / 3.044 ($`\kappa = 4.1`$) | $`D_4: 3.584`$ / 3.013 ($`\kappa = 2.2`$) | +17.7% per $`a_{\mathrm{nn}}`$, matched (-1.0%) per $`V_{\mathrm{site}}^{1/4}`$ |
+| Non-Abelian $`\mathrm{SU}(2)`$ true final-`c*` FP residual (train / held-out) | 4.2332 / 4.3129 (bare $`D_4`$ Wilson) | 0.0521 / 0.0728 ($`c^* = (0.0807, 0.0158, 0.0343)`$) | 81.31× train / 59.28× held-out |
+| Wick-bubble spin-2 splitting $`\vert 1 - m_E / m_{T_2}\vert`$ at $`\vert q\vert = \pi/(2 a_{\mathrm{nn}})`$ | $`\mathbb{Z}^4: 1.01 \times 10^{-2}`$, $`D_4`$ Wilson: $`1.37 \times 10^{-4}`$ | $`D_4`$ 3-loop `c*`: $`6.14 \times 10^{-3}`$, exact $`G_{\mathrm{FP}}`$: $`9.08 \times 10^{-6}`$ | Exact $`G_{\mathrm{FP}}`$ 15× vs $`D_4`$, 1,113× vs $`\mathbb{Z}^4`$ |
 
 ## Part 1: Optimal $`W(F_4)`$-Covariant 3-Weight Blocking Kernel on $`B_{16}`$
 
@@ -22,9 +22,9 @@ This note documents the exact 4D $`D_4`$ Hasenfratz-Niedermayer fixed-point (per
 
 Under $`D_4 \to 2 D_4`$, the 16 spatial cosets of $`B_{16} = D_4 / 2 D_4`$ decompose into exactly three $`W(F_4)`$ orbits:
 
-1. 1 origin coset $`(0, 0, 0, 0)`$, contributing 2-hop direct paths ($`L_0 = 2`$) with weight $`w_0`$.
+1. 1 origin coset (0, 0, 0, 0), contributing 2-hop direct paths ($`L_0 = 2`$) with weight $`w_0`$.
 2. 12 nearest-neighbor root cosets ($`r \in \Phi^+(D_4)`$), contributing 4-hop conjugated paths ($`L_1 = 4`$) with weight $`w_1`$.
-3. 3 depth-2 leaf cosets $`(1, 1, 1, 1)`$, `(1, 1, 1, -1)`, and $`(2, 0, 0, 0)`$, contributing 6-hop paths ($`L_2 = 6`$) with weight $`w_2`$.
+3. 3 depth-2 leaf cosets (1, 1, 1, 1), `(1, 1, 1, -1)`, and (2, 0, 0, 0), contributing 6-hop paths ($`L_2 = 6`$) with weight $`w_2`$.
 
 Every nonnegative normalized $`W(F_4)`$-covariant kernel satisfies $`w_0 + 12 w_1 + 3 w_2 = 1`$ ($`w_0, w_1, w_2 \ge 0`$). The exact path-length moments, Baker-Campbell-Hausdorff leading quadratic coefficient, polar remainder radius coefficient, Parseval norm $`W_2`$, linear Faddeev-Popov tree-load cross-term coefficient, and ghost-coupling constant $`K_{\mathrm{gh}}`$ are closed-form rational functions of $`(w_0, w_1, w_2)`$:
 
@@ -54,11 +54,11 @@ In `--mode full`, every kernel in the table below is certified across 100% of $`
 
 | Kernel $`(p_0, p_1, p_2) / q`$ | `e_coeff` | `c_alias_16` | $`c_{\mathrm{FP}}(0)`$ | $`\delta_{\mathrm{Gribov},\mathrm{NH}}`$ | $`10^{-3}`$ $`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$ | $`10^{-4}`$ $`\mathrm{SU}(2)`$ / $`\mathrm{SU}(3)`$ | $`10^{-4}`$ Gain vs Uniform |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Uniform `(1, 1, 1) / 16` | 37.0625 | 1.200 | 2.800 | 0.1108 | 26,989 / 47,422 | 26,888 / 46,684 | $`1.000\times`$ / $`1.000\times`$ |
-| No-leaf `(1, 1, 0) / 13` | 29.870 | 0.850 | 2.800 | 0.1128 | 22,532 / 37,884 | 21,844 / 37,884 | $`1.231\times`$ / $`1.232\times`$ |
-| High-coerc `(36, 7, 0) / 120` | 23.960 | 0.850 | 2.600 | 0.1116 | 19,063 / 32,995 | 19,001 / 32,665 | $`1.415\times`$ / $`1.429\times`$ |
-| Integer-moment `(12, 1, 0) / 24` | 19.000 | 0.500 | 2.060 | 0.1012 | 19,063 / 32,995 | 18,879 / 32,021 | $`1.424\times`$ / $`1.458\times`$ |
-| **Balanced `(8, 1, 0) / 20`** | **21.440** | **0.650** | **2.340** | **0.1069** | **19,063 / 32,995** | **18,759 / 32,021** | **$`1.433\times`$ / $`1.458\times`$** |
+| Uniform `(1, 1, 1) / 16` | 37.0625 | 1.200 | 2.800 | 0.1108 | 26,989 / 47,422 | 26,888 / 46,684 | 1.000× / 1.000× |
+| No-leaf `(1, 1, 0) / 13` | 29.870 | 0.850 | 2.800 | 0.1128 | 22,532 / 37,884 | 21,844 / 37,884 | 1.231× / 1.232× |
+| High-coerc `(36, 7, 0) / 120` | 23.960 | 0.850 | 2.600 | 0.1116 | 19,063 / 32,995 | 19,001 / 32,665 | 1.415× / 1.429× |
+| Integer-moment `(12, 1, 0) / 24` | 19.000 | 0.500 | 2.060 | 0.1012 | 19,063 / 32,995 | 18,879 / 32,021 | 1.424× / 1.458× |
+| **Balanced `(8, 1, 0) / 20`** | **21.440** | **0.650** | **2.340** | **0.1069** | **19,063 / 32,995** | **18,759 / 32,021** | **1.433× / 1.458×** |
 
 ### Live $`L = 4`$ Curved Jacobian Verification for `(8, 1, 0) / 20`
 
@@ -87,21 +87,21 @@ verified numerically to relative residual $`1.815 \times 10^{-7}`$. For Parseval
 
 ### Exact Continuum Dispersion Across All Directions
 
-Extracting the pole energy $`E(k)`$ from the unfolded Euclidean time-slice propagator $`G_{\mathrm{FP}}(t, k)`$ across $`[1,0,0]`$, $`[1,1,0]`$, and $`[1,1,1]`$ up to $`|k| = 1.4`$ confirms zero tree-level cutoff artifacts:
+Extracting the pole energy $`E(k)`$ from the unfolded Euclidean time-slice propagator $`G_{\mathrm{FP}}(t, k)`$ across [1,0,0], [1,1,0], and [1,1,1] up to $`|k| = 1.4`$ confirms zero tree-level cutoff artifacts:
 
 | Direction and $`\vert k\vert`$ | Continuum $`E`$ | $`\mathbb{Z}^4`$ Bare Rel. Err | $`D_4`$ Bare Rel. Err | $`D_4`$ Perfect Rel. Err |
 | --- | --- | --- | --- | --- |
-| $`[1,0,0]`$, 0.35 | 0.35 | $`1.006 \times 10^{-2}`$ | $`3.040 \times 10^{-7}`$ | $`3.362 \times 10^{-9}`$ |
-| $`[1,0,0]`$, 1.40 | 1.40 | $`1.338 \times 10^{-1}`$ | $`1.265 \times 10^{-3}`$ | $`1.860 \times 10^{-6}`$ |
-| $`[1,1,0]`$, 1.40 | 1.40 | $`1.009 \times 10^{-1}`$ | $`1.589 \times 10^{-2}`$ | $`3.940 \times 10^{-7}`$ |
-| $`[1,1,1]`$, 1.40 | 1.40 | $`8.984 \times 10^{-2}`$ | $`1.988 \times 10^{-2}`$ | $`1.626 \times 10^{-6}`$ |
+| [1,0,0], 0.35 | 0.35 | $`1.006 \times 10^{-2}`$ | $`3.040 \times 10^{-7}`$ | $`3.362 \times 10^{-9}`$ |
+| [1,0,0], 1.40 | 1.40 | $`1.338 \times 10^{-1}`$ | $`1.265 \times 10^{-3}`$ | $`1.860 \times 10^{-6}`$ |
+| [1,1,0], 1.40 | 1.40 | $`1.009 \times 10^{-1}`$ | $`1.589 \times 10^{-2}`$ | $`3.940 \times 10^{-7}`$ |
+| [1,1,1], 1.40 | 1.40 | $`8.984 \times 10^{-2}`$ | $`1.988 \times 10^{-2}`$ | $`1.626 \times 10^{-6}`$ |
 | **Max across BZ** | `all` | **$`1.338 \times 10^{-1}`$** | **$`1.988 \times 10^{-2}`$** | **$`1.860 \times 10^{-6}`$** |
 
 ### All-Orbit Exponential Locality on $`D_4`$ vs $`\mathbb{Z}^4`$
 
 Evaluating `rho_abs_max` across every distinct symmetry orbit in every shell (including multi-orbit shells $`D_4`$ $`r^2 = 4, 10, 12`$ and $`\mathbb{Z}^4`$ $`r^2 = 4`$) and tuning $`\kappa`$ to maximize the universal $`C = 1`$ minimax exponential decay rate gives:
 
-- **Per nearest-neighbor hop ($`a_{\mathrm{nn}}`$: `√2` on $`D_4`$, 1 on $`\mathbb{Z}^4`$):** $`\gamma_{\mathrm{loc}}(D_4) = 3.584`$ ($`\kappa_{\mathrm{opt}} = 2.2`$) vs $`\gamma_{\mathrm{loc}}(\mathbb{Z}^4) = 3.044`$ ($`\kappa_{\mathrm{opt}} = 4.1`$), `+17.7%` sharper decay per hop on $`D_4`$.
+- **Per nearest-neighbor hop ($`a_{\mathrm{nn}}`$: `√2` on $`D_4`$, 1 on $`\mathbb{Z}^4`$):** $`\gamma_{\mathrm{loc}}(D_4) = 3.584`$ ($`\kappa_{\mathrm{opt}} = 2.2`$) vs $`\gamma_{\mathrm{loc}}(\mathbb{Z}^4) = 3.044`$ ($`\kappa_{\mathrm{opt}} = 4.1`$), +17.7% sharper decay per hop on $`D_4`$.
 - **Per matched 4-volume site-density scale ($`V_{\mathrm{site}}^{1/4} = 2^{1/4}`$ on $`D_4`$, 1 on $`\mathbb{Z}^4`$):** $`\gamma_{\mathrm{vsite}}(D_4) = 3.584 \times 2^{-1/4} = 3.013`$ vs $`\gamma_{\mathrm{vsite}}(\mathbb{Z}^4) = 3.044`$, matched within 1.0% at equal physical site density while enjoying exact $`W(F_4)`$ isotropy.
 
 | $`D_4`$ Shell $`r^2`$ | $`\vert r\vert / a_{\mathrm{nn}}`$ | Multiplicity | $`\vert \rho_{\mathrm{FP}}(r) / \rho_{\mathrm{FP}}(0)\vert`$ (all-orbit max) | $`\exp(-3.5837 \vert r\vert / a_{\mathrm{nn}})`$ |
@@ -119,7 +119,7 @@ Evaluating `rho_abs_max` across every distinct symmetry orbit in every shell (in
 
 ### Exact $`W(F_4)`$ 3-Loop Action Census and Saddle-Point Minimization
 
-Enumerating minimal $`W(F_4)`$-invariant gauge loops per $`D_4`$ site gives 32 triangles ($`1\times`$ continuum $`F^2`$), 48 planar 60/120-degree rhombi ($`6\times`$ continuum $`F^2`$), and 48 twisted 6-link chairs (12 orthogonal positive-root triples times 4 orientations, $`24\times`$ continuum $`F^2`$), yielding the exact tree-level continuum normalization $`c_1 + 6 c_2 + 24 c_3 = 1`$.
+Enumerating minimal $`W(F_4)`$-invariant gauge loops per $`D_4`$ site gives 32 triangles (1× continuum $`F^2`$), 48 planar 60/120-degree rhombi (6× continuum $`F^2`$), and 48 twisted 6-link chairs (12 orthogonal positive-root triples times 4 orientations, 24× continuum $`F^2`$), yielding the exact tree-level continuum normalization $`c_1 + 6 c_2 + 24 c_3 = 1`$.
 
 Solving the nonlinear $`\mathrm{SU}(2)`$ fixed-point saddle-point problem $`S_{\mathrm{FP}}(V) = min_U [S_{\mathrm{FP}}(U) + \kappa T_{D_4}(V, U)]`$ ($`\kappa = 2.0`$) via **Riemannian Barzilai-Borwein gradient descent with Armijo backtracking** and analytic $`\mathrm{SU}(2)`$ link gradients achieves:
 
@@ -128,8 +128,8 @@ Solving the nonlinear $`\mathrm{SU}(2)`$ fixed-point saddle-point problem $`S_{\
 - Maximum stationary gradient $`\lVert \nabla S \rVert_\infty`$: $`9.80 \times 10^{-8}`$.
 - Fitted 3-loop $`W(F_4)`$ Perfect Action: $`c_1 = 0.080746`$, $`c_2 = 0.015824`$, $`c_3 = 0.034346`$ ($`c_1 + 6 c_2 + 24 c_3 = 1.000000000000`$).
 - **True final-`c*` self-consistency residual** (re-minimizing $`min_U [S(U; c^*) + \kappa T(V, U)]`$ at final `c*`):
-  - Training ensemble: 0.0521 vs bare $`D_4`$ Wilson 4.2332 (**$`81.31\times`$ reduction**).
-  - Unseen held-out ensemble: 0.0728 vs bare $`D_4`$ Wilson 4.3129 (**$`59.28\times`$ reduction**).
+  - Training ensemble: 0.0521 vs bare $`D_4`$ Wilson 4.2332 (**81.31× reduction**).
+  - Unseen held-out ensemble: 0.0728 vs bare $`D_4`$ Wilson 4.3129 (**59.28× reduction**).
 
 ### Free Massive Constituent-Gluon Wick-Bubble Rotational-Isotropy Diagnostic
 
@@ -142,7 +142,7 @@ To measure tree-level lattice rotational-symmetry breaking cleanly without Monte
 | Fitted 3-loop $`D_4`$ ($`c^* = (0.0807, 0.0158, 0.0343)`$) | 1.2801 | 3.5761 | 3.5543 | $`6.144 \times 10^{-3}`$ | $`2.860 \times 10^{-2}`$ |
 | Exact infinite-range $`D_4`$ $`G_{\mathrm{FP}}`$ | 1.2999 | 3.3997 | 3.3998 | $`9.084 \times 10^{-6}`$ | $`3.121 \times 10^{-5}`$ |
 
-Evaluating the actual fitted 3-loop action `c*` reveals an authentic physical tradeoff: the compact 3-loop fit places $`24 c_3 = 82.4\%`$ of its $`F^2`$ normalization into the 6-link twisted chair to achieve a $`59.3\times`$ held-out non-Abelian fixed-point residual drop on coarse $`L' = 2`$ fields, which remains $`1.65\times`$ more isotropic than cubic $`\mathbb{Z}^4`$ Wilson on spin-2 splitting ($`6.14 \times 10^{-3}`$ vs $`1.01 \times 10^{-2}`$) while trading away part of the bare $`D_4`$ triangle's $`W(F_4)`$ 5-design $`O(k^4)`$ isotropy ($`1.37 \times 10^{-4}`$). The exact infinite-range $`D_4`$ $`G_{\mathrm{FP}}`$ eliminates both $`O(k^4)`$ and $`O(k^6)`$ cutoff artifacts ($`9.08 \times 10^{-6}`$, $`15\times`$ below bare $`D_4`$ and $`1{,}113\times`$ below $`\mathbb{Z}^4`$).
+Evaluating the actual fitted 3-loop action `c*` reveals an authentic physical tradeoff: the compact 3-loop fit places $`24 c_3 = 82.4\%`$ of its $`F^2`$ normalization into the 6-link twisted chair to achieve a 59.3× held-out non-Abelian fixed-point residual drop on coarse $`L' = 2`$ fields, which remains 1.65× more isotropic than cubic $`\mathbb{Z}^4`$ Wilson on spin-2 splitting ($`6.14 \times 10^{-3}`$ vs $`1.01 \times 10^{-2}`$) while trading away part of the bare $`D_4`$ triangle's $`W(F_4)`$ 5-design $`O(k^4)`$ isotropy ($`1.37 \times 10^{-4}`$). The exact infinite-range $`D_4`$ $`G_{\mathrm{FP}}`$ eliminates both $`O(k^4)`$ and $`O(k^6)`$ cutoff artifacts ($`9.08 \times 10^{-6}`$, 15× below bare $`D_4`$ and 1,113× below $`\mathbb{Z}^4`$).
 
 ## Part 4: Lean `4.35.0` Formalization and Epistemic Boundaries
 

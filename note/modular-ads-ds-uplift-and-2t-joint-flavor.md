@@ -28,7 +28,7 @@ At the canonical benchmark $`alpha_{\mathrm{up}} = 0.005000000000`$, tuning $`C_
 | Observable | Full Rust Value |
 | --- | --- |
 | $`tau_{\mathrm{AdS}}`$ | `0.492065898705 + 0.875393813111 i` |
-| $`V_{\mathrm{AdS}}`$ | $`-24871128.032654915005`$ |
+| $`V_{\mathrm{AdS}}`$ | −24871128.032654915005 |
 | $`alpha_{\mathrm{up}}`$ | 0.005000000000 |
 | `alpha_cp_crit` | 0.075050463957 |
 | $`C_{\mathrm{up}}`$ | `24870968.830275408924` |
@@ -36,7 +36,7 @@ At the canonical benchmark $`alpha_{\mathrm{up}} = 0.005000000000`$, tuning $`C_
 | $`\vert tau_{\mathrm{dS}}\vert`$ | 1.004094829572 |
 | $`\vert tau_{\mathrm{dS}} - omega\vert`$ | 0.011858658720 |
 | $`\vert tau_{\mathrm{dS}} - tau_{\mathrm{AdS}}\vert`$ | 0.000419112552 |
-| $`V_{\mathrm{CFIQL}}(tau_{\mathrm{dS}})`$ | $`-24871122.547029700130`$ |
+| $`V_{\mathrm{CFIQL}}(tau_{\mathrm{dS}})`$ | −24871122.547029700130 |
 | $`V_{\mathrm{uplift}}(tau_{\mathrm{dS}})`$ | `24871122.547030702233` |
 | $`V_{\mathrm{total}}(tau_{\mathrm{dS}})`$ | $`1.002103090286 \times 10^{-6}`$ |
 | Raw gradient norm | $`8.210606015999 \times 10^{-8}`$ |
@@ -48,7 +48,7 @@ At the canonical benchmark $`alpha_{\mathrm{up}} = 0.005000000000`$, tuning $`C_
 | $`V_{\mathrm{total}}(omega)`$ barrier | `1076.819944728166` |
 | $`V_{\mathrm{total}}(i)`$ barrier | `24995323.674426790327` |
 | $`V_{\mathrm{total}}(0.5 + 3i)`$ decompactification wall | $`8.737886593209 \times 10^{20}`$ |
-| `omega` Hessian trace | $`-61901398.650424808264`$ |
+| `omega` Hessian trace | −61901398.650424808264 |
 | `omega` Hessian determinant | $`9.579457887197 \times 10^{14}`$ |
 | $`\mathrm{SL}(2, Z)`$ $`S`$ rel error | $`1.318097104965 \times 10^{-14}`$ |
 | $`\mathrm{SL}(2, Z)`$ $`T`$ rel error | $`2.246756428917 \times 10^{-15}`$ |
@@ -86,7 +86,7 @@ The warped KKLT control exhibits a positive finite tunneling barrier $`Delta V_{
 
 The 24-cell symmetry group contains the binary tetrahedral double cover $`2T = \mathrm{SL}(2, 3) = T'`$ of order 24, whose quotient $`2T / \{+1, -1\} = A_4`$ governs the bosonic triplet and singlet modular forms while its faithful spinorial doublets `2, 2', 2''` satisfy $`rho_2(S)^2 = -I_2`$, $`rho_2(S)^4 = +I_2`$, $`rho_2(T)^3 = +I_2`$, and $`(rho_2(S) rho_2(T))^3 = -I_2`$ (contrasting with $`rho_3(S)^2 = +I_3`$ on $`A_4`$).
 
-All weight-1 through weight-6 $`2T`$ vector-valued modular forms ($`Y_2^{(1)}`$, $`Y_3^{(2)}`$, $`Y_2^{(3)}`$, $`Y_{2''}^{(3)}`$, $`Y_3^{(4)}`$, $`Y_1^{(4)}`$, $`Y_{1'}^{(4)}`$, $`Y_2^{(5)}`$, $`Y_{2'}^{(5)}`$, $`Y_{2''}^{(5)}`$, $`Y_1^{(6)}`$, $`Y_{3,1}^{(6)}`$, $`Y_{3,2}^{(6)}`$) are evaluated directly from Dedekind `eta(tau)`, `eta(3 tau)`, and `eta(tau / 3)`. Live numerical verification at a generic interior point $`tau = 0.27 + 1.31 i`$ confirms:
+All weight-1 through weight-6 2T vector-valued modular forms ($`Y_2^{(1)}`$, $`Y_3^{(2)}`$, $`Y_2^{(3)}`$, $`Y_{2''}^{(3)}`$, $`Y_3^{(4)}`$, $`Y_1^{(4)}`$, $`Y_{1'}^{(4)}`$, $`Y_2^{(5)}`$, $`Y_{2'}^{(5)}`$, $`Y_{2''}^{(5)}`$, $`Y_1^{(6)}`$, $`Y_{3,1}^{(6)}`$, $`Y_{3,2}^{(6)}`$) are evaluated directly from Dedekind `eta(tau)`, `eta(3 tau)`, and `eta(tau / 3)`. Live numerical verification at a generic interior point $`tau = 0.27 + 1.31 i`$ confirms:
 
 | 2T Identity or Multiplet | Max Relative Error |
 | --- | --- |
@@ -106,7 +106,7 @@ All weight-1 through weight-6 $`2T`$ vector-valued modular forms ($`Y_2^{(1)}`$,
 
 ### Overconstrained Lepton Seesaw Sector at Uplifted tau_dS
 
-Freezing the modulus strictly to the uplifted de Sitter minimum $`tau_{\mathrm{dS}} = 0.492358674059 + 0.875093916589 i`$ (0 free modulus parameters), the $`A_4 = 2T / \{+1, -1\}`$ Type-I seesaw lepton sector assigns left-handed doublets `L ~ 3` ($`k_L = 2`$), right-handed charged leptons $`E^c \sim 3`$ ($`k_{E^c} = 4`$), right-handed neutrinos $`N^c \sim 3`$ ($`k_{N^c} = 2`$), and Higgs doublets $`H_u, H_d \sim 1`$ ($`k_{H_u} = k_{H_d} = 0`$), yielding modular weights 6 for $`M_e`$, 4 for $`M_D`$, and 4 for $`M_R`$. Candidly, this lepton sector is a minimal restricted sub-model with zero hidden parameters: $`M_e`$ omits $`Y_{3,1}^{(6)}`$, $`M_D`$ omits $`Y_{1'}^{(4)}`$, and $`M_R`$ omits $`Y_1^{(4)}`$, contrasted with the $`2T`$ spinorial quark sector below which retains 100% of symmetry-allowed operators. Its 6 real generalized-CP couplings ($`a_1 = -0.500473004369`$, $`a_2 = 1.683805646776`$, $`c_a = 0.512770697826`$, $`g_D = -48.786581253611`$, $`g_R = -1.123482422146`$, $`s_{\mathrm{nu}} = 0.002731744262`$) are fitted solely to the 7 non-CP observables ($`dof_{\mathrm{fitted}} = 1`$). The Dirac CP phase $`delta_{\mathrm{CP}}`$ is evaluated purely out of sample ($`n_{\mathrm{obs},\mathrm{measured}} = 8`$, $`dof_{\mathrm{measured}} = 2`$), while $`Sigma m_{\mathrm{nu}}`$ and $`|m_{\mathrm{bb}}|`$ are kept strictly separate as 2 unmeasured predictions.
+Freezing the modulus strictly to the uplifted de Sitter minimum $`tau_{\mathrm{dS}} = 0.492358674059 + 0.875093916589 i`$ (0 free modulus parameters), the $`A_4 = 2T / \{+1, -1\}`$ Type-I seesaw lepton sector assigns left-handed doublets `L ~ 3` ($`k_L = 2`$), right-handed charged leptons $`E^c \sim 3`$ ($`k_{E^c} = 4`$), right-handed neutrinos $`N^c \sim 3`$ ($`k_{N^c} = 2`$), and Higgs doublets $`H_u, H_d \sim 1`$ ($`k_{H_u} = k_{H_d} = 0`$), yielding modular weights 6 for $`M_e`$, 4 for $`M_D`$, and 4 for $`M_R`$. Candidly, this lepton sector is a minimal restricted sub-model with zero hidden parameters: $`M_e`$ omits $`Y_{3,1}^{(6)}`$, $`M_D`$ omits $`Y_{1'}^{(4)}`$, and $`M_R`$ omits $`Y_1^{(4)}`$, contrasted with the 2T spinorial quark sector below which retains 100% of symmetry-allowed operators. Its 6 real generalized-CP couplings ($`a_1 = -0.500473004369`$, $`a_2 = 1.683805646776`$, $`c_a = 0.512770697826`$, $`g_D = -48.786581253611`$, $`g_R = -1.123482422146`$, $`s_{\mathrm{nu}} = 0.002731744262`$) are fitted solely to the 7 non-CP observables ($`dof_{\mathrm{fitted}} = 1`$). The Dirac CP phase $`delta_{\mathrm{CP}}`$ is evaluated purely out of sample ($`n_{\mathrm{obs},\mathrm{measured}} = 8`$, $`dof_{\mathrm{measured}} = 2`$), while $`Sigma m_{\mathrm{nu}}`$ and $`|m_{\mathrm{bb}}|`$ are kept strictly separate as 2 unmeasured predictions.
 
 | Lepton Observable | Value at $`tau_{\mathrm{dS}}`$ |
 | --- | --- |
@@ -117,7 +117,7 @@ Freezing the modulus strictly to the uplifted de Sitter minimum $`tau_{\mathrm{d
 | $`\sin^2(theta_{12})`$ | 0.315801944795 |
 | $`\sin^2(theta_{13})`$ | 0.021329549696 |
 | $`\sin^2(theta_{23})`$ | 0.567470356287 |
-| $`J_{\mathrm{CP}}`$ (leptonic) | $`-0.026706389910`$ |
+| $`J_{\mathrm{CP}}`$ (leptonic) | −0.026706389910 |
 | Out-of-sample $`delta_{\mathrm{CP}}`$ (`deg`) | 234.228366399110 |
 | CP-conjugate $`delta_{\mathrm{CP}}`$ (`deg`) | 125.771633600890 |
 | $`chi^2_7`$ (fitted) | 2.939572265761 |
@@ -137,7 +137,7 @@ In `v2.17.0`, restricting quarks to $`A_4`$ at the shared lepton modulus left a 
 - Right-handed up quarks: $`u_D^c \sim 2'`$ ($`k = 5`$) and $`u_3^c \sim 1`$ ($`k = 0`$)
 - Right-handed down quarks: $`d_D^c \sim 2''`$ ($`k = 5`$) and $`d_3^c \sim 1`$ ($`k = 0`$)
 
-Because $`2' x 2 = 1'' + 3`$ contains no trivial singlet and no weight-1 singlet or 2-multiplet contraction closes the `(3, 1..2)` entries, exact $`2T`$ modular symmetry forces both $`M_u`$ and $`M_d`$ into an upper-block-triangular (`UBT-3`) texture with $`row12 = 0`$ identically, and forces the antisymmetric singlet channel to vanish in $`M_u`$ (3 dimensionless real parameters $`u_1, u_2, u_3`$) while allowing the weight-6 trivial singlet $`Y_1^{(6)}`$ in $`M_d`$ (4 dimensionless real parameters $`d_1, d_2, d_3, d_4`$). Generalized CP forces all 7 real dimensionless couplings to be strictly real (0 hidden parameters), so all CKM CP violation arises purely from the dynamically stabilized de Sitter vacuum $`tau_{\mathrm{dS}}`$:
+Because $`2' x 2 = 1'' + 3`$ contains no trivial singlet and no weight-1 singlet or 2-multiplet contraction closes the `(3, 1..2)` entries, exact 2T modular symmetry forces both $`M_u`$ and $`M_d`$ into an upper-block-triangular (`UBT-3`) texture with $`row12 = 0`$ identically, and forces the antisymmetric singlet channel to vanish in $`M_u`$ (3 dimensionless real parameters $`u_1, u_2, u_3`$) while allowing the weight-6 trivial singlet $`Y_1^{(6)}`$ in $`M_d`$ (4 dimensionless real parameters $`d_1, d_2, d_3, d_4`$). Generalized CP forces all 7 real dimensionless couplings to be strictly real (0 hidden parameters), so all CKM CP violation arises purely from the dynamically stabilized de Sitter vacuum $`tau_{\mathrm{dS}}`$:
 
 - Up-quark couplings: $`u_1 = -2.749797399692`$, $`u_2 = 0.163499047348`$, $`u_3 = -34.868930332509`$
 - Down-quark couplings: $`d_1 = -0.361556925873`$, $`d_2 = 0.019107088285`$, $`d_3 = -0.010583464047`$, $`d_4 = -25.353310111799`$
@@ -155,8 +155,8 @@ Because $`2' x 2 = 1'' + 3`$ contains no trivial singlet and no weight-1 singlet
 | $`J_{\mathrm{CP}}`$ (quark CKM) | $`3.060371551649 \times 10^{-5}`$ | `3.12e-5 +/- 0.09e-5` |
 | Quark $`chi^2`$ ($`dof_{\mathrm{quark}} = 1`$) | 0.904231676205 | |
 | Quark $`chi^2 / dof`$ | 0.904231676205 | |
-| $`M_u`$ $`2T`$ $`S`$ / $`T`$ covariance error | $`5.016771041083 \times 10^{-15}`$ / $`2.684444677828 \times 10^{-15}`$ | |
-| $`M_d`$ $`2T`$ $`S`$ / $`T`$ covariance error | $`4.183038768627 \times 10^{-14}`$ / $`1.211485945099 \times 10^{-14}`$ | |
+| $`M_u`$ 2T $`S`$ / $`T`$ covariance error | $`5.016771041083 \times 10^{-15}`$ / $`2.684444677828 \times 10^{-15}`$ | |
+| $`M_d`$ 2T $`S`$ / $`T`$ covariance error | $`4.183038768627 \times 10^{-14}`$ / $`1.211485945099 \times 10^{-14}`$ | |
 | Physical CKM $`\mathrm{SL}(2, Z)`$ $`S`$ / $`T`$ error | $`4.019208124505 \times 10^{-12}`$ / $`3.249848106593 \times 10^{-11}`$ | |
 | CP-conjugate $`J_{\mathrm{CP}}`$ antisymmetry error | 0.0 | |
 
@@ -169,8 +169,8 @@ Every continuous real parameter in both flavor sectors is counted with zero hidd
 | Sector | Real Params | Hidden Params | Fitted Obs | Measured Obs | `dof_fitted` | `dof_measured` | $`chi^2`$ | $`chi^2 / dof`$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lepton $`A_4`$ seesaw | 6 | 0 | 7 | 8 | 1 | 2 | 3.670489829034 | 1.835244914517 |
-| Quark $`2T`$ spinorial (dimless) | 7 | 0 | 8 | 8 | 1 | 1 | 0.904231676205 | 0.904231676205 |
-| Quark $`2T`$ spinorial (with $`m_t`$, $`m_b`$) | 9 | 0 | 10 | 10 | 1 | 1 | 0.904231676205 | 0.904231676205 |
+| Quark 2T spinorial (dimless) | 7 | 0 | 8 | 8 | 1 | 1 | 0.904231676205 | 0.904231676205 |
+| Quark 2T spinorial (with $`m_t`$, $`m_b`$) | 9 | 0 | 10 | 10 | 1 | 1 | 0.904231676205 | 0.904231676205 |
 | Combined Joint (dimless) | 13 | 0 | 15 | 16 | 2 | 3 | 4.574721505239 | 1.524907168413 |
 | Combined Joint (with $`m_t`$, $`m_b`$) | 15 | 0 | 17 | 18 | 2 | 3 | 4.574721505239 | 1.524907168413 |
 
@@ -184,7 +184,7 @@ Unmeasured neutrino predictions ($`Sigma m_{\mathrm{nu}} = 0.062607699615\,\math
 2. `thm_mduf_ads_to_ds_uplift_and_barrier_condition` proves the exact KKLT (2003) no-scale cancellation identity, the AdS-to-dS uplift positivity window ($`vAdS + vUp > 0`$ iff $`vUp > -vAdS`$), abstract barrier positivity ($`V_{\mathrm{barrier}} - V_{\mathrm{dS}} > 0`$ and $`V_{\mathrm{barrier}} > 0`$ under the barrier gap hypothesis), and `2 x 2` Sylvester positive-definiteness from positive Hessian trace and determinant.
 3. `thm_mduf_binary_tetrahedral_2t_presentation_and_spinor_sign` proves the exact binary tetrahedral double-cover matrix relations $`rho_2(S)^2 = -I_2`$, $`rho_2(S)^4 = +I_2`$, $`rho_2(T)^3 = +I_2`$, and $`(rho_2(S) rho_2(T))^3 = -I_2`$ together with the contrasting bosonic quotient identity $`rho_3(S)^2 = +I_3`$ on $`A_4`$.
 4. `thm_mduf_2t_tensor_decomposition_and_bilinear_covariance` proves the exact $`2 x 2 = 1' + 3`$ tensor decomposition under $`S`$ and $`T`$ and exposes exact $`S`$ and $`T`$ bilinear matrix covariance of `anti2x2`, `sym2x2Shift1`, `sym2x2Shift2`, and `colFromD` directly in the theorem return type.
-5. `thm_mduf_honest_joint_lepton_quark_dof_and_cp_flip` proves the exact zero-hidden-parameter joint lepton plus $`2T`$ quark degree-of-freedom arithmetic ($`7 - 6 = 1`$, $`8 - 6 = 2`$, $`8 - 7 = 1`$, $`10 - 9 = 1`$, $`15 - 13 = 2`$, $`16 - 13 = 3`$, $`17 - 15 = 2`$, $`18 - 15 = 3`$) and exact CP-conjugate invariance of every $`|U_{ij}|^2`$ alongside strict negation $`J_{\mathrm{CP}}(U^*) = -J_{\mathrm{CP}}(U)`$.
+5. `thm_mduf_honest_joint_lepton_quark_dof_and_cp_flip` proves the exact zero-hidden-parameter joint lepton plus 2T quark degree-of-freedom arithmetic ($`7 - 6 = 1`$, $`8 - 6 = 2`$, $`8 - 7 = 1`$, $`10 - 9 = 1`$, $`15 - 13 = 2`$, $`16 - 13 = 3`$, $`17 - 15 = 2`$, $`18 - 15 = 3`$) and exact CP-conjugate invariance of every $`|U_{ij}|^2`$ alongside strict negation $`J_{\mathrm{CP}}(U^*) = -J_{\mathrm{CP}}(U)`$.
 
 ## Candid Tier C Boundary Disclosure
 

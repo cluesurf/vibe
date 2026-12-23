@@ -4,7 +4,7 @@ Massively parallel graph reduction and reversible computation both run into the 
 
 On the $`\{3,4,3,4\}`$ hyperbolic honeycomb, the exact Coxeter geometry reverses both bottlenecks for tree-structured computations. Each horospherical cusp shell grows as $`N_D \ge 18^D`$ (`1, 18, 330, 6034, 110298, ...`, asymptotic growth rate $`\lambda_{3434} \approx 18.278745`$), and six of the 18 downward cusp facets form an independent set $`S_6`$ in the 24-cell commutation graph $`\Gamma_{24}`$. Those six facets generate an isometric 6-regular tree $`\langle S_6\rangle`$ inside the downward cusp. Static balanced binary trees and `ERA` tree exports embed into $`\langle S_6\rangle`$ with constant wire dilation 1 hop, every erasure bit transfers one hop outward into a dedicated unoccupied cusp channel with exact Stinespring von Neumann entropy conservation, and every interior cell sits at $`O(1)`$ Cheeger distance from a boundary whose outer shell always exceeds $`17/18`$ of total cumulative volume.
 
-Five unconditional algebraic and geometric headline theorems (plus a private closed-form Bennett step-ratio helper) are formalized in `code/proof/Vibe/HyperbolicInteractionNetsAndPebbling.lean` (bridged directly to `Vibe.CuspGrowth`) and cross-checked deterministically by `test/verify/hyperbolic-interaction-nets-and-pebbling.ts` across seven fail-closed gates and seven genuine perturbed-computation mutants. This module does not resolve open problems `B-19`, `B-22`, or `B-38`.
+Five unconditional algebraic and geometric headline theorems (plus a private closed-form Bennett step-ratio helper) are formalized in `code/proof/Vibe/HyperbolicInteractionNetsAndPebbling.lean` (bridged directly to `Vibe.CuspGrowth`) and cross-checked deterministically by `test/verify/hyperbolic-interaction-nets-and-pebbling.ts` across seven fail-closed gates and seven genuine perturbed-computation mutants. This module does not resolve open problems B-19, B-22, or B-38.
 
 ## Lafont Interaction Combinators and Strong Confluence
 
@@ -12,12 +12,12 @@ Lafont's Interaction Combinators provide a universal, lock-free graph-rewriting 
 
 | Active Pair | Rule Class | New Cells | Net Cell Delta | Boundary Ports | Internal Wires | Cusp Erasure Bits |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CON` with `CON` | Annihilation | 0 | $`-2`$ | 4 | 2 | 0 |
-| `DUP` with `DUP` | Annihilation | 0 | $`-2`$ | 4 | 2 | 0 |
-| `CON` with `DUP` | Commutation | 4 | $`+2`$ | 4 | 4 | 0 |
+| `CON` with `CON` | Annihilation | 0 | −2 | 4 | 2 | 0 |
+| `DUP` with `DUP` | Annihilation | 0 | −2 | 4 | 2 | 0 |
+| `CON` with `DUP` | Commutation | 4 | +2 | 4 | 4 | 0 |
 | `ERA` with `CON` | Erasure split | 2 | 0 | 2 | 0 | 1 |
 | `ERA` with `DUP` | Erasure split | 2 | 0 | 2 | 0 | 1 |
-| `ERA` with `ERA` | Vacuum pair | 0 | $`-2`$ | 0 | 0 | 1 |
+| `ERA` with `ERA` | Vacuum pair | 0 | −2 | 0 | 0 | 1 |
 
 Every rule is strictly symmetric in its two cells, preserves total boundary auxiliary ports (`arity(a) + arity(b)`), and exports one erasure bit into the cusp sink if and only if at least one partner is `ERA`. Only `CON` meeting `DUP` increases total cell count, replacing two cells with four in a $`2 \times 2`$ cross-wired grid that duplicates any `CON` tree fed into a `DUP` cascade.
 
@@ -44,9 +44,9 @@ At every node of a static balanced binary tree, one generator of $`S_6`$ leads b
 | --- | --- | --- | --- |
 | Tree nodes at $`t = 10`$ ($`2^{11} - 1`$) | 2,047 distinct $`\mathbb{H}^4`$ cells | 2,047 nodes | 2,047 nodes |
 | Minimum packing radius $`R_{\mathrm{min}}(t = 10)`$ | 10 hops (tree depth) | 32 hops | 11 hops |
-| Worst-case wire dilation at $`t = 10`$ | 1 hop (static tree) | $`\ge 4`$ hops | $`\ge 2`$ hops |
+| Worst-case wire dilation at $`t = 10`$ | 1 hop (static tree) | ≥ 4 hops | ≥ 2 hops |
 | Minimum packing radius $`R_{\mathrm{min}}(t = 20)`$ | 20 hops (tree depth) | 1,024 hops | 116 hops |
-| Worst-case wire dilation at $`t = 20`$ | 1 hop (static tree) | $`\ge 52`$ hops | $`\ge 6`$ hops |
+| Worst-case wire dilation at $`t = 20`$ | 1 hop (static tree) | ≥ 52 hops | ≥ 6 hops |
 | Asymptotic dilation $`\Delta(t)`$ | $`O(1)`$ (static trees) | $`\Omega(2^{t/2} / t)`$ | $`\Omega(2^{t/3} / t)`$ |
 
 Direct `BigInt` execution in `HINP-2` constructs all 2,047 exact $`\mathbb{H}^4`$ cell centers through depth $`t = 10`$, certifying zero collisions, exact hyperboloid norm $`2 B(c, c) = -2`$, exact 1-hop facet adjacency $`2 B(c_{\mathrm{child}}, c_{\mathrm{parent}}) = -6`$ on every tree edge, and exact 4-cycle closure of a commuting-facet $`K_{2,2}`$ square outside $`\langle S_6\rangle`$.
@@ -101,4 +101,4 @@ The Lean `4.35.0` module `code/proof/Vibe/HyperbolicInteractionNetsAndPebbling.l
 4. `thm_hinp_euclidean_dilation_lower_bound` proves the exact $`\mathbb{Z}^2`$ and $`\mathbb{Z}^3`$ L1 ball formulas, the unconditional no-constant-dilation theorem ($`\forall \Delta, \exists t \ge 1, gridBall2D (\Delta t) < 2^t \land gridBall3D (\Delta t) < 2^t`$), and the exact $`t = 10`$ (2,047-node) packing thresholds $`R_{\mathrm{min}} = 32`$ ($`\mathbb{Z}^2`$) and $`R_{\mathrm{min}} = 11`$ ($`\mathbb{Z}^3`$).
 5. `thm_hinp_cheeger_boundary_floor` proves $`17 \sum_{j < R} 18^j + 1 = 18^R`$, the unconditional $`\{3,4,3,4\}`$ cusp Cheeger floor $`17 \sum_{j < R} cuspShell j < cuspShell R`$, and the flat $`\mathbb{Z}^2`$ ($`< 2/R`$) and $`\mathbb{Z}^3`$ ($`< 3/R`$) surface-to-volume collapse below $`1/M`$ for every $`M \ge 1`$.
 
-These results establish exact combinatorial, geometric, and information-theoretic separations between $`\{3,4,3,4\}`$ and flat Euclidean grids for static binary trees and parallel tree cooling. They do not claim dilation-1 embedding of dynamic `CON-DUP` $`K_{2,2}`$ 4-cycles inside $`<S_6>`$, $`O(1)`$-hop single-cell history storage, physical chip cooling engineering, full dynamical compilation of arbitrary untyped lambda-calculus terms into the microscopic bare-beat rule $`U`$, violation of Bennett's closed-box reversible pebbling bound when boundary export is forbidden, thermodynamic work below Landauer's $`\ln 2`$ per exported bit, or resolution of open problems `B-19`, `B-22`, or `B-38`.
+These results establish exact combinatorial, geometric, and information-theoretic separations between $`\{3,4,3,4\}`$ and flat Euclidean grids for static binary trees and parallel tree cooling. They do not claim dilation-1 embedding of dynamic `CON-DUP` $`K_{2,2}`$ 4-cycles inside $`<S_6>`$, $`O(1)`$-hop single-cell history storage, physical chip cooling engineering, full dynamical compilation of arbitrary untyped lambda-calculus terms into the microscopic bare-beat rule $`U`$, violation of Bennett's closed-box reversible pebbling bound when boundary export is forbidden, thermodynamic work below Landauer's $`\ln 2`$ per exported bit, or resolution of open problems B-19, B-22, or B-38.

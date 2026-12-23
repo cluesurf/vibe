@@ -4,7 +4,7 @@
 
 This module scales the 3D $`D_4`$ horosphere atomic physics of `multiscale-3d-d4-atoms-rust` up to thousands of interacting atoms ($`N = 2{,}048`$ face-centered cubic crystal, $`N = 2{,}047`$ vacancy crystal coupled to an 18-port hyperbolic bulk tree, and $`N = 4{,}096`$ ionic cluster) while preserving exact microscopic reversibility, exact Newton third-law force balance, and sub-picoscale energy conservation.
 
-Every calculation is strictly deterministic (zero PRNGs, zero external Rust or TypeScript dependencies, `BTreeMap` serialization) and completes full generation in $`4.594 s`$ in release Rust.
+Every calculation is strictly deterministic (zero PRNGs, zero external Rust or TypeScript dependencies, `BTreeMap` serialization) and completes full generation in 4.594 s in release Rust.
 
 ## Epistemic Status and Provenance
 
@@ -29,7 +29,7 @@ The pair potential is fitted directly to the live `multiscale-3d-d4-atoms-rust` 
 | Smooth $`C^2`$ taper onset $`r_{\mathrm{on}}`$ and cutoff $`r_{\mathrm{cut}}`$ | 1.722692887267585 and 2.177483809506228 |
 | Equilibrium FCC nearest-neighbor spacing $`r_{\mathrm{nn}}`$ | 1.309403151634607 ($`a_{\mathrm{fcc}} = 1.851775695655735`$) |
 | Cohesive energy per atom `E_coh` | $`-4.544446060688782 \times 10^{-1}`$ |
-| Directional bond isotropy gain $`D_4`$ over $`\mathbb{Z}^3`$ ($`R = 3`$ and `[110]`) | $`11.097\times`$ and $`7.293\times`$ |
+| Directional bond isotropy gain $`D_4`$ over $`\mathbb{Z}^3`$ ($`R = 3`$ and `[110]`) | 11.097× and 7.293× |
 
 ## Rung 2 Genuine O(N) 3D Cartesian Quadrupole Octree FMM
 
@@ -39,12 +39,12 @@ Long-range ionic interactions across $`N = 64`$ to 4,096 atoms are evaluated wit
 
 | $`N`$ | Opening Angle $`\theta`$ | Exact $`\theta = 0`$ Error | Monopole ($`l = 0`$) Error | Quadrupole ($`l \le 2`$) Error | Quad Over Mono Gain | Max `M2L` Pair Asymmetry | Net Force $`\vert \sum F_i\vert`$ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 256 | 0.75 | $`6.18 \times 10^{-16}`$ | $`4.017 \times 10^{-1}`$ | $`2.144 \times 10^{-1}`$ | $`1.87\times`$ | $`2.48 \times 10^{-16}`$ | $`4.10 \times 10^{-15}`$ |
-| 256 | 0.55 | $`6.18 \times 10^{-16}`$ | $`2.253 \times 10^{-1}`$ | $`4.466 \times 10^{-2}`$ | $`5.04\times`$ | $`5.59 \times 10^{-17}`$ | $`6.58 \times 10^{-15}`$ |
-| 256 | 0.40 | $`6.18 \times 10^{-16}`$ | $`1.382 \times 10^{-1}`$ | $`1.375 \times 10^{-2}`$ | $`10.06\times`$ | $`1.44 \times 10^{-17}`$ | $`6.07 \times 10^{-15}`$ |
-| 1,024 | 0.75 | $`1.23 \times 10^{-15}`$ | $`4.267 \times 10^{-1}`$ | $`2.316 \times 10^{-1}`$ | $`1.84\times`$ | $`3.51 \times 10^{-16}`$ | $`1.28 \times 10^{-14}`$ |
-| 1,024 | 0.55 | $`1.23 \times 10^{-15}`$ | $`1.941 \times 10^{-1}`$ | $`3.112 \times 10^{-2}`$ | $`6.24\times`$ | $`8.78 \times 10^{-17}`$ | $`2.95 \times 10^{-14}`$ |
-| 1,024 | 0.40 | $`1.23 \times 10^{-15}`$ | $`8.164 \times 10^{-2}`$ | $`5.703 \times 10^{-3}`$ | $`14.31\times`$ | $`2.19 \times 10^{-17}`$ | $`2.23 \times 10^{-14}`$ |
+| 256 | 0.75 | $`6.18 \times 10^{-16}`$ | $`4.017 \times 10^{-1}`$ | $`2.144 \times 10^{-1}`$ | 1.87× | $`2.48 \times 10^{-16}`$ | $`4.10 \times 10^{-15}`$ |
+| 256 | 0.55 | $`6.18 \times 10^{-16}`$ | $`2.253 \times 10^{-1}`$ | $`4.466 \times 10^{-2}`$ | 5.04× | $`5.59 \times 10^{-17}`$ | $`6.58 \times 10^{-15}`$ |
+| 256 | 0.40 | $`6.18 \times 10^{-16}`$ | $`1.382 \times 10^{-1}`$ | $`1.375 \times 10^{-2}`$ | 10.06× | $`1.44 \times 10^{-17}`$ | $`6.07 \times 10^{-15}`$ |
+| 1,024 | 0.75 | $`1.23 \times 10^{-15}`$ | $`4.267 \times 10^{-1}`$ | $`2.316 \times 10^{-1}`$ | 1.84× | $`3.51 \times 10^{-16}`$ | $`1.28 \times 10^{-14}`$ |
+| 1,024 | 0.55 | $`1.23 \times 10^{-15}`$ | $`1.941 \times 10^{-1}`$ | $`3.112 \times 10^{-2}`$ | 6.24× | $`8.78 \times 10^{-17}`$ | $`2.95 \times 10^{-14}`$ |
+| 1,024 | 0.40 | $`1.23 \times 10^{-15}`$ | $`8.164 \times 10^{-2}`$ | $`5.703 \times 10^{-3}`$ | 14.31× | $`2.19 \times 10^{-17}`$ | $`2.23 \times 10^{-14}`$ |
 
 ### O(N) vs O(N²) Scaling Benchmark at Quadrupole Order
 
@@ -52,12 +52,12 @@ Evaluated at opening angle $`\theta = 0.55`$ with multipole order $`l \le 2`$:
 
 | Atoms $`N`$ | FMM Time (ms) | Direct $`O(N^2)`$ Time (ms) | Speedup | Relative $`L_2`$ Error | `M2L` Pairs | `P2P` Pairs | Direct Pairs | Net Force $`\vert \sum F_i\vert`$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 64 | 0.011 | 0.004 | $`0.34\times`$ | $`3.29 \times 10^{-16}`$ | 0 | 2,016 | 2,016 | $`2.93 \times 10^{-15}`$ |
-| 256 | 0.065 | 0.093 | $`1.42\times`$ | $`4.47 \times 10^{-2}`$ | 848 | 7,872 | 32,640 | $`6.58 \times 10^{-15}`$ |
-| 512 | 0.154 | 0.440 | $`2.85\times`$ | $`2.80 \times 10^{-2}`$ | 2,124 | 17,344 | 130,816 | $`1.17 \times 10^{-14}`$ |
-| 1,024 | 0.350 | 1.018 | $`2.91\times`$ | $`4.43 \times 10^{-2}`$ | 5,280 | 38,208 | 523,776 | $`2.13 \times 10^{-14}`$ |
-| 2,048 | 0.852 | 4.354 | $`5.11\times`$ | $`4.13 \times 10^{-2}`$ | 13,160 | 84,160 | 2,096,128 | $`4.24 \times 10^{-14}`$ |
-| 4,096 | 2.062 | 20.297 | $`9.84\times`$ | $`3.90 \times 10^{-2}`$ | 28,884 | 176,064 | 8,386,560 | $`2.14 \times 10^{-13}`$ |
+| 64 | 0.011 | 0.004 | 0.34× | $`3.29 \times 10^{-16}`$ | 0 | 2,016 | 2,016 | $`2.93 \times 10^{-15}`$ |
+| 256 | 0.065 | 0.093 | 1.42× | $`4.47 \times 10^{-2}`$ | 848 | 7,872 | 32,640 | $`6.58 \times 10^{-15}`$ |
+| 512 | 0.154 | 0.440 | 2.85× | $`2.80 \times 10^{-2}`$ | 2,124 | 17,344 | 130,816 | $`1.17 \times 10^{-14}`$ |
+| 1,024 | 0.350 | 1.018 | 2.91× | $`4.43 \times 10^{-2}`$ | 5,280 | 38,208 | 523,776 | $`2.13 \times 10^{-14}`$ |
+| 2,048 | 0.852 | 4.354 | 5.11× | $`4.13 \times 10^{-2}`$ | 13,160 | 84,160 | 2,096,128 | $`4.24 \times 10^{-14}`$ |
+| 4,096 | 2.062 | 20.297 | 9.84× | $`3.90 \times 10^{-2}`$ | 28,884 | 176,064 | 8,386,560 | $`2.14 \times 10^{-13}`$ |
 
 ## Rung 3 Macroscopic Emergent Crystal Physics
 
@@ -78,7 +78,7 @@ Computing the exact Born-Huang elastic moduli ($`C_{11}, C_{12}, C_{44}`$) and C
 
 Evaluating the equal-density $`\mathbb{Z}^3`$ simple-cubic lattice consistently at its actual spacing $`a_{\mathrm{sc}} = \Omega_0^{(1/3)} = 1.1665`$ shows Born shear instability under both conventions:
 1. Full-$`r_{\mathrm{cut}}`$ $`\mathbb{Z}^3`$-SC under the exact same pair potential and cutoff $`r_{\mathrm{cut}} = 2.1775`$ gives $`C_{11} = 0.2143`$ and $`C_{12} = C_{44} = -1.5895 < 0`$ (`z3_full_rcut_born_stable = false`).
-2. The 6-NN axial graph-stencil $`\mathbb{Z}^3`$ limit evaluated consistently at $`a_{\mathrm{sc}}`$ gives $`C_{11} = 1.6644`$ and $`C_{12} = C_{44} = 0`$ (`z3_born_stable = false`, longitudinal anisotropy 0.7321), yielding a $`2.124\times`$ elastic isotropy gain for $`D_4`$-FCC.
+2. The 6-NN axial graph-stencil $`\mathbb{Z}^3`$ limit evaluated consistently at $`a_{\mathrm{sc}}`$ gives $`C_{11} = 1.6644`$ and $`C_{12} = C_{44} = 0`$ (`z3_born_stable = false`, longitudinal anisotropy 0.7321), yielding a 2.124× elastic isotropy gain for $`D_4`$-FCC.
 
 ### Solid-to-Liquid Melting Transition
 
@@ -86,8 +86,8 @@ Thermalizing the 2,048-atom crystal at low kinetic energy ($`v_{\mathrm{solid}} 
 
 | Phase Observable ($`N = 2{,}048`$) | Crystalline Solid | Melted Liquid | Contrast Ratio |
 | --- | --- | --- | --- |
-| Lindemann RMS displacement $`\delta_L`$ | 0.01979 | 1.17525 | $`59.39\times`$ |
-| First-shell `g(r)` peak height | 12.1707 | 1.3711 | $`8.88\times`$ drop |
+| Lindemann RMS displacement $`\delta_L`$ | 0.01979 | 1.17525 | 59.39× |
+| First-shell `g(r)` peak height | 12.1707 | 1.3711 | 8.88× drop |
 
 ### Vacancy Crystal Coupled to an 18-Port Hyperbolic Bulk Heat Sink
 
@@ -99,7 +99,7 @@ Removing the central atom produces an $`N = 2{,}047`$ vacancy crystal whose 12 n
 | Equal-coupling short reflecting cavity | 676 atoms (33.02%), $`\theta = 0.45`$ | 8 | 9.99 steps ($`<< 60`$) | $`8.171 \times 10^{-14}`$ | 7.8736 | 38.61% |
 | Disconnected reflecting box | 0 atoms, $`\theta = 0`$ | 0 | closed | $`6.750 \times 10^{-14}`$ | 12.0883 | 0.00% |
 
-Past the short cavity's revival horizon ($`t_{\mathrm{revival},\mathrm{cavity}} = 9.99`$ steps vs $`steps = 60`$), the deep hyperbolic bulk suppresses late-time husk kinetic energy by $`2.606\times`$ relative to the equal-coupling short reflecting-bulk control and by $`4.000\times`$ relative to the disconnected reflecting box, with all three trajectories conserving total energy to $`< 1 \times 10^{-13}`$.
+Past the short cavity's revival horizon ($`t_{\mathrm{revival},\mathrm{cavity}} = 9.99`$ steps vs $`steps = 60`$), the deep hyperbolic bulk suppresses late-time husk kinetic energy by 2.606× relative to the equal-coupling short reflecting-bulk control and by 4.000× relative to the disconnected reflecting box, with all three trajectories conserving total energy to $`< 1 \times 10^{-13}`$.
 
 ## Rung 4 Zero-CDN Interactive 3D Browser Visualizer
 

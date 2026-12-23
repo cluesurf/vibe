@@ -6,7 +6,7 @@ This dossier synchronizes verbatim with `code/compute/physics/congruence-qldpc-q
 
 ## Part 1: Compact 4D qLDPC Congruence-Cover Tower and Dual-Cocycle Symplectic Verification
 
-We construct compact oriented 4D hyperbolic product manifolds $`M_G = Sigma_G x Sigma_G`$ over the genus-2 hyperbolic octagon surface $`Sigma_0 = <a, b, c, d | [a, b][c, d] = 1>`$ ($`chi(Sigma_0) = -2`$, $`chi(M_0) = +4`$, $`f_2(M_0) = 18`$). Every non-abelian congruence cover rung enforces $`[g_a, g_b] \neq 1`$ (eliminating the bounded weight-4 commutator 1-cycle present in every abelian cover $`Z_m`$), exact $`O(1)`$ dual-symmetric LDPC check and meta-check weights ($`w_X = w_Z = 10`$, $`w_{MX} = w_{MZ} = 16`$), exact `0/0/0` integer and $`\mathrm{GF}(3)`$ chain-complex defects, and explicit separation between primal 2-cycles $`L_Z in ker(H_X) \ rowSpan(H_Z)`$ and genuine dual 2-cocycles $`L_X in ker(H_Z) \ rowSpan(H_X)`$ with exact full `k x k` Kronecker symplectic pairing $`L_Z * L_X^T = I_k mod 3`$.
+We construct compact oriented 4D hyperbolic product manifolds $`M_G = Sigma_G x Sigma_G`$ over the genus-2 hyperbolic octagon surface $`Sigma_0 = <a, b, c, d | [a, b][c, d] = 1>`$ ($`chi(Sigma_0) = -2`$, $`chi(M_0) = +4`$, $`f_2(M_0) = 18`$). Every non-abelian congruence cover rung enforces $`[g_a, g_b] \neq 1`$ (eliminating the bounded weight-4 commutator 1-cycle present in every abelian cover $`Z_m`$), exact $`O(1)`$ dual-symmetric LDPC check and meta-check weights ($`w_X = w_Z = 10`$, $`w_{MX} = w_{MZ} = 16`$), exact 0/0/0 integer and $`\mathrm{GF}(3)`$ chain-complex defects, and explicit separation between primal 2-cycles $`L_Z in \ker(H_X) \ rowSpan(H_Z)`$ and genuine dual 2-cocycles $`L_X in \ker(H_Z) \ rowSpan(H_X)`$ with exact full `k x k` Kronecker symplectic pairing $`L_Z * L_X^T = I_k mod 3`$.
 
 ### 1.1 Compact 4D Congruence-Cover Tower (`results-full.json`)
 
@@ -23,17 +23,17 @@ Every rung satisfies the uniform constant rate floor $`k / n > 2 / 9 = 0.222222\
 
 ### 1.2 Principal Congruence Kernel $`\Gamma(p) \le \mathrm{SL}(2, Z)`$ Systolic Trace Tower
 
-In `thm_cqpe_principal_congruence_trace_lower_bound_and_systole`, every non-parabolic element `M in Gamma(p)` ($`p \ge 3`$) satisfies $`\mathrm{Tr}(M) = 2 (mod p^2)`$, hence $`|\mathrm{Tr}(M)| \ge p^2 - 2 \ge p`$ and hyperbolic geodesic length $`ell(M) = 2 arccosh(|\mathrm{Tr}(M)| / 2) \ge 2 arccosh((p^2 - 2) / 2) = Omega(\log |PSL(2, F_p)|)`$. Explicit sharpness witnesses $`gamma_{\mathrm{min}}(p)`$ achieve $`|\mathrm{Tr}(gamma_{\mathrm{min}}(p))| = p^2 - 2`$ identically across all seven odd primes:
+In `thm_cqpe_principal_congruence_trace_lower_bound_and_systole`, every non-parabolic element `M in Gamma(p)` ($`p \ge 3`$) satisfies $`\mathrm{Tr}(M) = 2 (mod p^2)`$, hence $`|\mathrm{Tr}(M)| \ge p^2 - 2 \ge p`$ and hyperbolic geodesic length $`ell(M) = 2 \mathrm{arccosh}(|\mathrm{Tr}(M)| / 2) \ge 2 \mathrm{arccosh}((p^2 - 2) / 2) = Omega(\log |PSL(2, F_p)|)`$. Explicit sharpness witnesses $`gamma_{\mathrm{min}}(p)`$ achieve $`|\mathrm{Tr}(gamma_{\mathrm{min}}(p))| = p^2 - 2`$ identically across all seven odd primes:
 
 | Prime $`p`$ | $`\vert PSL(2, F_p)\vert`$ | Sharpness Witness $`gamma_{\mathrm{min}}(p)`$ | $`\mathrm{Tr}(gamma_{\mathrm{min}})`$ | Exact $`\vert \mathrm{Tr}\vert`$ Floor $`p^2 - 2`$ | Geodesic Systole Lower Bound `ell_min` | $`ell_{\mathrm{min}} / \ln(N_p)`$ | Words Verified |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3 | 12 | `[[-2, 3], [3, -5]]` | $`-7`$ | 7 | 3.849695 | 1.549231 | `16 / 16` |
-| 5 | 60 | `[[-9, 25], [5, -14]]` | $`-23`$ | 23 | 6.267197 | 1.530696 | `16 / 16` |
-| 7 | 168 | `[[-20, 77], [7, -27]]` | $`-47`$ | 47 | 7.699389 | 1.502624 | `16 / 16` |
-| 11 | 660 | `[[-54, 319], [11, -65]]` | $`-119`$ | 119 | 9.558106 | 1.472235 | `16 / 16` |
-| 13 | 1,092 | `[[-77, 533], [13, -90]]` | $`-167`$ | 167 | 10.235916 | 1.463159 | `16 / 16` |
-| 17 | 2,448 | `[[-135, 1207], [17, -152]]` | $`-287`$ | 287 | 11.318940 | 1.450583 | `16 / 16` |
-| 19 | 3,420 | `[[-170, 1691], [19, -189]]` | $`-359`$ | 359 | 11.766629 | 1.445994 | `16 / 16` |
+| 3 | 12 | `[[-2, 3], [3, -5]]` | −7 | 7 | 3.849695 | 1.549231 | `16 / 16` |
+| 5 | 60 | `[[-9, 25], [5, -14]]` | −23 | 23 | 6.267197 | 1.530696 | `16 / 16` |
+| 7 | 168 | `[[-20, 77], [7, -27]]` | −47 | 47 | 7.699389 | 1.502624 | `16 / 16` |
+| 11 | 660 | `[[-54, 319], [11, -65]]` | −119 | 119 | 9.558106 | 1.472235 | `16 / 16` |
+| 13 | 1,092 | `[[-77, 533], [13, -90]]` | −167 | 167 | 10.235916 | 1.463159 | `16 / 16` |
+| 17 | 2,448 | `[[-135, 1207], [17, -152]]` | −287 | 287 | 11.318940 | 1.450583 | `16 / 16` |
+| 19 | 3,420 | `[[-170, 1691], [19, -189]]` | −359 | 359 | 11.766629 | 1.445994 | `16 / 16` |
 
 ### 1.3 Single-Shot Multi-Round ($`R = 1, 2, 4, 8`$) Circuit-Level Decoding Benchmark
 
@@ -88,7 +88,7 @@ Exact microscopic 2-qubit Pauli enumeration reproduces Lean Theorem 3 identicall
 
 ## Part 3: Preregistered `$0` Open-Data Human EEG / ECoG Unity-Boundary Pipeline
 
-The frozen preregistration manifest targeting Cambridge Propofol EEG (`10.17863/CAM.68959`) and OpenNeuro PRIOS intracranial ECoG (`ds004370`) carries deterministic SHA-256 `759660b6cd38e374d726e2bfa3a3df3a36204af1d803d1b54e89cabfee6056d9`. Before ingesting any real human recording, the exact Ledoit-Wolf shrinkage, Cholesky SSA/CMI, exhaustive bipartition cut, laminar non-crossing, Gaussian Wiener/Petz recovery, Page's $`L`$ trend test, 100-surrogate full-Nyquist IAAFT ($`0\text{–}=T/2`$, zero harmonic cap), and 100 deterministic Fisher-Yates channel-shuffle routines are validated on full-rank i.i.d. deterministic Box-Muller 2,048-sample neural covariance phantoms ($`fs = 204.8\,\mathrm{Hz}`$ over a $`10 s`$ epoch, Nyquist $`102.4\,\mathrm{Hz} > 80\,\mathrm{Hz}`$, `capacity_norm_awake = 0.328931`).
+The frozen preregistration manifest targeting Cambridge Propofol EEG (`10.17863/CAM.68959`) and OpenNeuro PRIOS intracranial ECoG (`ds004370`) carries deterministic SHA-256 `759660b6cd38e374d726e2bfa3a3df3a36204af1d803d1b54e89cabfee6056d9`. Before ingesting any real human recording, the exact Ledoit-Wolf shrinkage, Cholesky SSA/CMI, exhaustive bipartition cut, laminar non-crossing, Gaussian Wiener/Petz recovery, Page's $`L`$ trend test, 100-surrogate full-Nyquist IAAFT ($`0\text{–}=T/2`$, zero harmonic cap), and 100 deterministic Fisher-Yates channel-shuffle routines are validated on full-rank i.i.d. deterministic Box-Muller 2,048-sample neural covariance phantoms ($`fs = 204.8\,\mathrm{Hz}`$ over a 10 s epoch, Nyquist $`102.4\,\mathrm{Hz} > 80\,\mathrm{Hz}`$, `capacity_norm_awake = 0.328931`).
 
 ### 3.1 Four-State Propofol Sedation Phantom (`awake -> mild -> moderate -> recovery`)
 
@@ -103,16 +103,16 @@ The frozen preregistration manifest targeting Cambridge Propofol EEG (`10.17863/
 
 | Cut Fraction `p_cut` | `u_whole` | Whole-Brain `macro_margin` | Left Hemisphere Margin | Right Hemisphere Margin | Laminar Crossings |
 | --- | --- | --- | --- | --- | --- |
-| 0.00 | 0.870968 | $`+0.286488`$ | $`+0.180518`$ | $`+0.167035`$ | 0 |
-| 0.25 | 0.356610 | $`+0.117300`$ | $`+0.352258`$ | $`+0.338776`$ | 0 |
-| 0.50 | 0.072445 | $`+0.023829`$ | $`+0.446898`$ | $`+0.433415`$ | 0 |
-| 0.75 | 0.000000 | $`-0.024913`$ | $`+0.496271`$ | $`+0.482788`$ | 0 |
-| 1.00 | 0.000000 | $`-0.040097`$ | $`+0.511794`$ | $`+0.498311`$ | 0 |
+| 0.00 | 0.870968 | +0.286488 | +0.180518 | +0.167035 | 0 |
+| 0.25 | 0.356610 | +0.117300 | +0.352258 | +0.338776 | 0 |
+| 0.50 | 0.072445 | +0.023829 | +0.446898 | +0.433415 | 0 |
+| 0.75 | 0.000000 | −0.024913 | +0.496271 | +0.482788 | 0 |
+| 1.00 | 0.000000 | −0.040097 | +0.511794 | +0.498311 | 0 |
 
 ### 3.3 Preregistered Page's $`L`$ Trend Test and Three Negative Controls
 
 1. **Page's $`L`$ Ordered Sedation Trend Test ($`N = 12`$ phantom subjects, $`k = 3`$ levels $`moderate < mild < awake`$):** Under the null, $`mu_L = 144.0`$ and $`sigma_L = 4.898979`$. On the sedation phantom, $`L = 168.0`$, $`z_L = +4.898979`$, exact permutation $`p_{\mathrm{exact}} = 4.5939 \times 10^{-10} < 0.01`$, and normal-approximation $`p_{\mathrm{norm}} = 4.8168 \times 10^{-7} < 0.01`$ (`sedation_passes_p001 = true`). On the matched flat null control (three independent draws from identical awake covariance), $`L = 144.0`$, $`z_L = 0.000000`$, and $`p_{\mathrm{exact}} = 0.5401 > 0.05`$ (`flat_null_passes_no_false_positive = true`).
-2. **100-Surrogate Full-Nyquist IAAFT (10 Schreiber-Schmitz iterations, 1,024 Nyquist bins up to $`102.4\,\mathrm{Hz}`$, zero harmonic truncation):** On the final spectral-projected surrogate, single-channel full-Nyquist power spectrum is preserved to $`6.022 \times 10^{-14} < 1 \times 10^{-12}`$, and on the penultimate rank-order restoration half-step, marginal amplitude error is identically 0.0. Across all 100 surrogates, awake graded unity collapses to $`mean = 0.000000`$, $`p95 = 0.000000`$, $`\max = 0.000000`$, and exact permutation $`p = 1/101 = 0.009901 < 0.01`$ (`moderate`: $`mean = 0.000000`$, $`\max = 0.000000`$).
+2. **100-Surrogate Full-Nyquist IAAFT (10 Schreiber-Schmitz iterations, 1,024 Nyquist bins up to 102.4 Hz, zero harmonic truncation):** On the final spectral-projected surrogate, single-channel full-Nyquist power spectrum is preserved to $`6.022 \times 10^{-14} < 1 \times 10^{-12}`$, and on the penultimate rank-order restoration half-step, marginal amplitude error is identically 0.0. Across all 100 surrogates, awake graded unity collapses to $`mean = 0.000000`$, $`p95 = 0.000000`$, $`\max = 0.000000`$, and exact permutation $`p = 1/101 = 0.009901 < 0.01`$ (`moderate`: $`mean = 0.000000`$, $`\max = 0.000000`$).
 3. **100 Deterministic Spatial Channel-Label Shuffles:** Across 100 Fisher-Yates permutations of all 10 channels, whole-brain graded unity collapses to $`mean = 0.000000`$, $`p95 = 0.000000`$, $`\max = 0.000000`$, and $`p = 1/101 = 0.009901 < 0.01`$, while shuffled hemisphere unity averages $`0.008027 < 0.01`$.
 4. **Un-CSD Scalp Volume-Conduction Smudge Audit:** Midline current spread inflates inter-hemispheric mutual information on a truly split-hemisphere baseline from 0.000000 (CSD-deconvolved) to 1.182973 nats (raw un-CSD), confirming why spherical-spline CSD is mandatory on scalp EEG (`10.17863/CAM.68959`) and why intracranial ECoG (`ds004370`) serves as the spatial-localization control.
 

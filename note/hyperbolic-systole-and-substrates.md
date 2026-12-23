@@ -8,15 +8,15 @@ Every numerical table and matrix in this note is reproduced deterministically by
 
 The right-angled cell-reflection group $`W(\Gamma_{24})`$ of the ideal 24-cell honeycomb $`\{3,4,3,4\}`$ embeds directly into the integer Lorentz group $`O^+(4,1; \mathbb{Z})`$ preserving the Minkowski form $`\eta = \mathrm{diag}(-1, 1, 1, 1, 1)`$. Its twenty-four generators are the facet reflections $`R_m(x) = x - 2 (m \cdot x) m`$ across the unit-norm vectors $`m = (1, \pm1, \pm1, 0, 0)`$ (the twenty-four $`D_4`$ roots lifted to time coordinate 1, each satisfying $`m \cdot m = +1`$).
 
-Every generator $`R_m`$ has determinant $`-1`$ and spinor norm $`+1 \in (\mathbb{F}_p^\times)^2`$ modulo any odd prime $`p \ge 3`$. Reduction modulo $`p`$ maps $`W(\Gamma_{24})`$ into the index-two spinor-norm-one subgroup $`O_1(5, \mathbb{F}_p) \subset O(5, \mathbb{F}_p)`$ of exact order
+Every generator $`R_m`$ has determinant −1 and spinor norm $`+1 \in (\mathbb{F}_p^\times)^2`$ modulo any odd prime $`p \ge 3`$. Reduction modulo $`p`$ maps $`W(\Gamma_{24})`$ into the index-two spinor-norm-one subgroup $`O_1(5, \mathbb{F}_p) \subset O(5, \mathbb{F}_p)`$ of exact order
 
 ```text
 |O₁(5, 𝔽_p)| = |SO(5, 𝔽_p)| = p⁴ (p² − 1) (p⁴ − 1)
 ```
 
-while its orientation-preserving subgroup $`W^+(\Gamma_{24})`$ maps into the finite simple group $`\Omega(5, \mathbb{F}_p) \cong PSp(4, \mathbb{F}_p)`$ of order $`(1/2) p^4 (p^2 - 1) (p^4 - 1)`$. Exhaustive breadth-first closure of the twenty-four mod-3 reflections in `test/verify/hyperbolic-systole-and-substrates.ts` confirms exact surjectivity at $`p = 3`$ ($`|im(W(\Gamma_{24}))| = 51{,}840`$, with 25,920 elements of determinant $`+1`$).
+while its orientation-preserving subgroup $`W^+(\Gamma_{24})`$ maps into the finite simple group $`\Omega(5, \mathbb{F}_p) \cong PSp(4, \mathbb{F}_p)`$ of order $`(1/2) p^4 (p^2 - 1) (p^4 - 1)`$. Exhaustive breadth-first closure of the twenty-four mod-3 reflections in `test/verify/hyperbolic-systole-and-substrates.ts` confirms exact surjectivity at $`p = 3`$ ($`|im(W(\Gamma_{24}))| = 51{,}840`$, with 25,920 elements of determinant +1).
 
-For every odd prime $`p \ge 3`$, the principal congruence kernel $`\Gamma(p) = ker(W(\Gamma_{24}) \to O_1(5, \mathbb{F}_p))`$ satisfies two structural properties. Because every matrix in $`\Gamma(p)`$ is congruent to the identity modulo $`p \ge 3`$, its determinant cannot be $`-1`$, so $`\Gamma(p) \subset W^+(\Gamma_{24})`$ is automatically orientation-preserving. By Minkowski's theorem on integer congruence kernels for $`p \ge 3`$, $`\Gamma(p)`$ is also torsion-free. Since $`W(\Gamma_{24})`$ acts simply transitively on the ideal 24-cells of $`\{3,4,3,4\}`$, the quotient $`M_p = \mathbb{H}^4 / \Gamma(p)`$ is a smooth orientable hyperbolic 4-manifold tiled by $`N(p) = |\mathrm{SO}(5, \mathbb{F}_p)|`$ ideal 24-cells whenever reduction modulo $`p`$ surjects onto $`O_1(5, \mathbb{F}_p)`$, and $`N(p) \le |\mathrm{SO}(5, \mathbb{F}_p)| < p^{10}`$ holds unconditionally as an upper bound.
+For every odd prime $`p \ge 3`$, the principal congruence kernel $`\Gamma(p) = \ker(W(\Gamma_{24}) \to O_1(5, \mathbb{F}_p))`$ satisfies two structural properties. Because every matrix in $`\Gamma(p)`$ is congruent to the identity modulo $`p \ge 3`$, its determinant cannot be −1, so $`\Gamma(p) \subset W^+(\Gamma_{24})`$ is automatically orientation-preserving. By Minkowski's theorem on integer congruence kernels for $`p \ge 3`$, $`\Gamma(p)`$ is also torsion-free. Since $`W(\Gamma_{24})`$ acts simply transitively on the ideal 24-cells of $`\{3,4,3,4\}`$, the quotient $`M_p = \mathbb{H}^4 / \Gamma(p)`$ is a smooth orientable hyperbolic 4-manifold tiled by $`N(p) = |\mathrm{SO}(5, \mathbb{F}_p)|`$ ideal 24-cells whenever reduction modulo $`p`$ surjects onto $`O_1(5, \mathbb{F}_p)`$, and $`N(p) \le |\mathrm{SO}(5, \mathbb{F}_p)| < p^{10}`$ holds unconditionally as an upper bound.
 
 ### Cusp Structure and Exact Congruence Parameters
 
@@ -59,16 +59,16 @@ On the lower-bound side, every nontrivial hyperbolic element $`\gamma = I + p A 
 Removing cusps eliminates the $`4 p^2`$ cusp-torus obstruction through two distinct geometric mechanisms.
 
 1. Switching to any of the five compact regular four-dimensional hyperbolic honeycombs ($`\{5,3,3,3\}`$, $`\{3,3,3,5\}`$, $`\{5,3,3,4\}`$, $`\{4,3,3,5\}`$, or $`\{5,3,3,5\}`$) yields finite spherical vertex figures everywhere and zero flat cusps. On compact arithmetic hyperbolic 4-manifolds, Guth and Lubotzky (2014) established polynomial 2-systole growth $`sys_2 = \Omega(N^\alpha)`$ ($`\alpha > 0`$), and Londe and Leverrier (2019) built explicit constant-rate Golden codes on $`\{5,3,3,4\}`$ quotients.
-2. Performing Anderson-type four-dimensional Dehn filling (Anderson 2006) glues a solid $`D^2 \times T^2`$ into each of the `c(p)` flat $`T^3`$ cusps along a primitive slope of length $`L_{\mathrm{cusp}}(p) = 2 p \to \infty`$. Topologically, each meridional $`T^2`$ containing the filled slope becomes the boundary of $`D^2 \times S^1`$, removing the $`4 p^2`$ meridional cusp-torus ceiling while equipping the closed manifold with a negatively curved Einstein metric (though not a constant-curvature $`-1`$ hyperbolic metric on the filled region, and leaving the core $`\{0\} \times T^2`$ 2-tori unkilled by the $`T^3`$ cup-product obstruction).
+2. Performing Anderson-type four-dimensional Dehn filling (Anderson 2006) glues a solid $`D^2 \times T^2`$ into each of the `c(p)` flat $`T^3`$ cusps along a primitive slope of length $`L_{\mathrm{cusp}}(p) = 2 p \to \infty`$. Topologically, each meridional $`T^2`$ containing the filled slope becomes the boundary of $`D^2 \times S^1`$, removing the $`4 p^2`$ meridional cusp-torus ceiling while equipping the closed manifold with a negatively curved Einstein metric (though not a constant-curvature −1 hyperbolic metric on the filled region, and leaving the core $`\{0\} \times T^2`$ 2-tori unkilled by the $`T^3`$ cup-product obstruction).
 
 | 4D Hyperbolic Honeycomb | Cell $`f`$-Vector $`(f_0\text{–}f_4)`$ | Cell Symmetry Order | Cell Euler $`\chi(P)`$ | Orbifold $`\chi_{\mathrm{orb}}`$ | Cusp Status |
 | --- | --- | --- | --- | --- | --- |
-| $`\{3,4,3,4\}`$ (ideal 24-cell) | $`(1, 24, 96, 96, 0)`$ | 1,152 ($`W(F_4)`$) | 1 | `1 / 1,152` | Paracompact $`\{4,3,4\}`$ cusps ($`d_X \le 4 p^2`$) |
-| $`\{5,3,3,3\}`$ (order-3 120-cell) | $`(1, 120, 720, 1200, 600)`$ | 14,400 ($`H_4`$) | 1 | `1 / 14,400` | Compact (zero cusps, 600-cell facet shell $`t = 11`$) |
-| $`\{3,3,3,5\}`$ (dual 5-cell) | $`(1, 5, 10, 10, 5)`$ | 120 ($`A_4`$) | `1 / 120` | `1 / 14,400` | Compact (zero cusps, dual to $`\{5,3,3,3\}`$) |
-| $`\{5,3,3,4\}`$ (right-angled 120-cell) | $`(1, 120, 720, 1200, 600)`$ | 14,400 ($`H_4`$) | `17 / 2` | `17 / 28,800` | Compact (zero cusps) |
-| $`\{4,3,3,5\}`$ (dual tesseract) | $`(1, 8, 24, 32, 16)`$ | 384 ($`B_4`$) | `17 / 75` | `17 / 28,800` | Compact (zero cusps, dual to $`\{5,3,3,4\}`$) |
-| $`\{5,3,3,5\}`$ (self-dual 120-cell) | $`(1, 120, 720, 1200, 600)`$ | 14,400 ($`H_4`$) | 26 | `13 / 7,200` | Compact (zero cusps) |
+| $`\{3,4,3,4\}`$ (ideal 24-cell) | (1, 24, 96, 96, 0) | 1,152 ($`W(F_4)`$) | 1 | `1 / 1,152` | Paracompact $`\{4,3,4\}`$ cusps ($`d_X \le 4 p^2`$) |
+| $`\{5,3,3,3\}`$ (order-3 120-cell) | (1, 120, 720, 1200, 600) | 14,400 ($`H_4`$) | 1 | `1 / 14,400` | Compact (zero cusps, 600-cell facet shell $`t = 11`$) |
+| $`\{3,3,3,5\}`$ (dual 5-cell) | (1, 5, 10, 10, 5) | 120 ($`A_4`$) | `1 / 120` | `1 / 14,400` | Compact (zero cusps, dual to $`\{5,3,3,3\}`$) |
+| $`\{5,3,3,4\}`$ (right-angled 120-cell) | (1, 120, 720, 1200, 600) | 14,400 ($`H_4`$) | `17 / 2` | `17 / 28,800` | Compact (zero cusps) |
+| $`\{4,3,3,5\}`$ (dual tesseract) | (1, 8, 24, 32, 16) | 384 ($`B_4`$) | `17 / 75` | `17 / 28,800` | Compact (zero cusps, dual to $`\{5,3,3,4\}`$) |
+| $`\{5,3,3,5\}`$ (self-dual 120-cell) | (1, 120, 720, 1200, 600) | 14,400 ($`H_4`$) | 26 | `13 / 7,200` | Compact (zero cusps) |
 
 Two open boundaries remain explicit. Proving an unconditional polynomial 2-systole lower bound $`sys_2(M_p, \mathbb{F}_3) \ge c N(p)^\alpha`$ (beyond logarithmic injectivity escape) on the unfilled cusped $`\{3,4,3,4\}`$ congruence tower remains open. In addition, fixed-dimension four-dimensional hyperbolic manifolds do not achieve linear $`d = \Theta(n)`$ good-qLDPC scaling, which requires non-manifold high-dimensional expanders such as left-right Cayley complexes.
 
@@ -132,7 +132,7 @@ For every hyperbolic Coxeter group `[p, q, ...]`, Steinberg's identity $`1 / W(t
 
 ## Four-Dimensional Selection and Competitor Trade-Offs
 
-Filtering the twenty-five substrates by their computed numeric invariants ($`d = 4`$, $`E_3 = E_4 = E_5 = 0`$, $`\lambda > 1`$, flat 3D horospherical cusps, and algebraic Coxeter ring degree $`\le 2`$) selects $`\{3,4,3,4\}`$ uniquely in `test/verify/hyperbolic-systole-and-substrates.ts`.
+Filtering the twenty-five substrates by their computed numeric invariants ($`d = 4`$, $`E_3 = E_4 = E_5 = 0`$, $`\lambda > 1`$, flat 3D horospherical cusps, and algebraic Coxeter ring degree ≤ 2) selects $`\{3,4,3,4\}`$ uniquely in `test/verify/hyperbolic-systole-and-substrates.ts`.
 
 Ablating individual criteria shows that every constraint is active and exposes where competing substrates outperform $`\{3,4,3,4\}`$ when one requirement is dropped.
 

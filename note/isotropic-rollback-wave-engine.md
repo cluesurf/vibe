@@ -18,8 +18,8 @@ Because $`q' - p' = (q + p') - p' = q`$ identically before $`F(q)`$ is re-evalua
 Using exact truncating division toward zero (`tdiv`) preserves sign-inversion parity $`F(-q) = -F(q)`$ with zero DC rounding bias and maps identically onto native `i64` division in Rust, `BigInt` division in TypeScript, `Int.tdiv` in Lean `4.35.0`, and `Math.trunc` in browser JavaScript. Every lattice family matches the identical long-wavelength wave speed $`c^2 = 3/16`$ strictly inside the CFL interior:
 
 1. 4D $`D_4`$ 24-neighbor checkerboard ($`x_0 + x_1 + x_2 + x_3 \equiv 0 mod 2`$): $`F(q) = tdiv(\sum_{24} q(x + r) - 24 q(x), 32)`$, spectral radius $`|\lambda_{\mathrm{max}}| = 32`$, CFL factor $`32 / 32 = 1.0 < 4`$.
-2. 3D $`D_4`$ translation-invariant slice ($`\partial_w = 0`$, 18 neighbors): 6 axial neighbors with weight 2 plus 12 face-diagonal neighbors with weight 1, center weight $`-24`$, $`F(q) = tdiv(L, 32)`$, CFL factor $`0.75 < 4`$.
-3. 2D $`D_4`$ translation-invariant slice ($`\partial_z = \partial_w = 0`$, 9-point Mehrstellen stencil): 4 axial neighbors with weight 4 plus 4 diagonal neighbors with weight 1, center weight $`-20`$, $`F(q) = tdiv(L, 32)`$, CFL factor $`0.50 < 4`$.
+2. 3D $`D_4`$ translation-invariant slice ($`\partial_w = 0`$, 18 neighbors): 6 axial neighbors with weight 2 plus 12 face-diagonal neighbors with weight 1, center weight −24, $`F(q) = tdiv(L, 32)`$, CFL factor $`0.75 < 4`$.
+3. 2D $`D_4`$ translation-invariant slice ($`\partial_z = \partial_w = 0`$, 9-point Mehrstellen stencil): 4 axial neighbors with weight 4 plus 4 diagonal neighbors with weight 1, center weight −20, $`F(q) = tdiv(L, 32)`$, CFL factor $`0.50 < 4`$.
 4. Cubic negative controls ($`\mathbb{Z}^4`$ 8-neighbor, $`\mathbb{Z}^3`$ 6-neighbor, $`\mathbb{Z}^2`$ 4-neighbor): $`F(q) = tdiv(3 * L, 16)`$, matching $`c^2 = 3/16`$ with CFL factors 3.0, 2.25, and 1.50 respectively.
 
 ## Fourth-Moment Isotropy and Wavefront Circularity
@@ -48,7 +48,7 @@ Dimension   Equal-Radius Probe Pair        D_4 Rel Diff   Cubic Rel Diff   Reduc
 
 ## Zero-Snapshot Rollback and Netcode Benchmarks
 
-Full Rust benchmarks ([results-full.json](../code/compute/physics/isotropic-rollback-wave-rust/results-full.json), total wall time $`451.4\,\mathrm{ms}`$, 0 external dependencies, 0 `unsafe` blocks) and live TypeScript parity runs confirm 100% bit-identical 64-bit FNV-1a checksums across Rust, TypeScript, and browser JavaScript with 0 stored snapshots:
+Full Rust benchmarks ([results-full.json](../code/compute/physics/isotropic-rollback-wave-rust/results-full.json), total wall time 451.4 ms, 0 external dependencies, 0 `unsafe` blocks) and live TypeScript parity runs confirm 100% bit-identical 64-bit FNV-1a checksums across Rust, TypeScript, and browser JavaScript with 0 stored snapshots:
 
 ```text
 Lattice   Side   Sites    Ticks (Fwd+Back)   Snapshots   Mismatches   60f RAM Saved   Throughput (Site-Steps/s)   Init/Rewound Digest
@@ -79,10 +79,10 @@ Five unconditional public headline theorems are proved in [code/proof/Vibe/Isotr
 2. `thm_irwe_multistep_zero_snapshot_rollback_exact` proves inductively for every horizon $`T : \mathbb{N}`$ that $`rewindN F T (stepN F T s) = s`$ and $`stepN F T (rewindN F T s) = s`$ using zero stored snapshots, together with semigroup composition and global bijectivity.
 3. `thm_irwe_late_input_rollback_matches_authoritative` proves universally that rewinding `lag` ticks from a speculatively predicted state, applying a late remote input, and re-stepping `lag` ticks reproduces the authoritative timeline identically, and that additive momentum kicks are invertible for cancelling mispredicted inputs.
 4. `thm_irwe_d4_fourth_moment_isotropy_cancels_oa2` bridges to `Vibe.Geometry` to certify exact 2nd-moment and 256-component 4th-moment $`\mathrm{SO}(4)`$ isotropy of `d4Roots` ($`12 = 3 \times 4`$), exact 4th-moment isotropy of the derived 3D 18-neighbor and 2D 9-point $`D_4`$ slice stencils, and the exact isotropy failure of cubic `z4Roots` ($`2 \neq 0`$).
-5. `thm_irwe_lossy_bitshift_non_invertible_control` proves constructively that naive lossy arithmetic right-shift updates collapse distinct states $`(0, 0) \neq (1, 0)`$ onto $`(0, 0)`$ and admit no zero-snapshot left inverse for any $`T \ge 1`$.
+5. `thm_irwe_lossy_bitshift_non_invertible_control` proves constructively that naive lossy arithmetic right-shift updates collapse distinct states $`(0, 0) \neq (1, 0)`$ onto (0, 0) and admit no zero-snapshot left inverse for any $`T \ge 1`$.
 
 ## Epistemic Tiers and Operational Boundaries
 
 1. Tier A (Constructive Mathematics and Exact Algebraic Invariants): All five Lean `4.35.0` headline theorems, exact two-sided lifting-Verlet invertibility over $`\mathbb{Z}`$, arbitrary-horizon zero-snapshot rollback equivalence, $`D_4`$ rank-4 $`\mathrm{SO}(4)`$ 4th-moment isotropy across 4D/3D/2D stencils, and non-invertibility of lossy right-shift updates are proved unconditionally.
-2. Tier B (Deterministic Cross-Language Software Benchmarks): Bit-exact 64-bit FNV-1a state checksum parity across TypeScript, zero-dependency Rust, and browser JavaScript, live time-domain wavefront isotropy reductions ($`9.1\times`$ to $`72.0\times`$), 1,000-tick bounded evolution, multiplayer netcode rollback, live VM verification of all four browser playgrounds, and 10/10 perturbed-computation mutant kills are verified deterministically.
+2. Tier B (Deterministic Cross-Language Software Benchmarks): Bit-exact 64-bit FNV-1a state checksum parity across TypeScript, zero-dependency Rust, and browser JavaScript, live time-domain wavefront isotropy reductions (9.1× to 72.0×), 1,000-tick bounded evolution, multiplayer netcode rollback, live VM verification of all four browser playgrounds, and 10/10 perturbed-computation mutant kills are verified deterministically.
 3. Tier C (Physical Hardware and Deployment Boundaries): Exact lifting-Verlet reversibility assumes bounded energy within signed 64-bit integer range ($`|q|, |p| \ll 2^{63}`$, enforced by CFL stability and bounded impulse inputs, because unbounded non-conservative energy injection could eventually overflow fixed-width `i64` registers). Rewinding $`k`$ ticks replaces $`O(k \cdot N)`$ snapshot RAM with $`O(k \cdot N)`$ CPU re-simulation work, which is advantageous when state memory bandwidth is tighter than integer stencil throughput or when checkpoints are spaced far apart. Real-world multiplayer deployments still require deterministic input ordering, packet transport, and clock synchronization outside the reversible physics kernel.

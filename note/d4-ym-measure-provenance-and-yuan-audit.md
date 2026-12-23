@@ -60,7 +60,7 @@ The true faithful Standard Model quotient is:
 G_SM = (SU(3) x SU(2) x U(1)) / Z_6  <=  SU(5)  <=  Spin(10)
 ```
 
-In $`Z_3 x Z_2 x Z_6`$, the cyclic generator $`(1, 1, 1)`$ has exact order 6 and acts trivially on every one of the 16 left-handed Weyl states via $`2 t + 3 d + 6 Y = 0 (mod 6)`$. Every fermion obeys $`Q = T_3 + Y_{\mathrm{SM}} / 2`$ ($`Y_{\mathrm{SM}} = 2 Y_{\mathrm{GUT}}`$), yielding exact integer charges (`0, +-1`) for all 4 color singlets ($`L_L`$, $`e_R^c`$, $`nu_R^c`$) and exact fractional charges (`+-1/3, +-2/3`) for all 12 colored quark states.
+In $`Z_3 x Z_2 x Z_6`$, the cyclic generator (1, 1, 1) has exact order 6 and acts trivially on every one of the 16 left-handed Weyl states via $`2 t + 3 d + 6 Y = 0 (mod 6)`$. Every fermion obeys $`Q = T_3 + Y_{\mathrm{SM}} / 2`$ ($`Y_{\mathrm{SM}} = 2 Y_{\mathrm{GUT}}`$), yielding exact integer charges (`0, +-1`) for all 4 color singlets ($`L_L`$, $`e_R^c`$, $`nu_R^c`$) and exact fractional charges (`+-1/3, +-2/3`) for all 12 colored quark states.
 
 ---
 
@@ -72,16 +72,16 @@ For a chiral representation $`R`$, Yuan's ordered-trace asymmetry $`Delta_k(X) =
 
 | Representation | $`Delta_1\text{–}4`$ | $`Delta_5`$ Witness | First Nonzero `d(R)` | $`2 T_{\mathrm{SU}(2)}`$ | Flat Torus Cubic | K3 Grav $`\mathrm{Tr}(Y)`$ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| $`\mathrm{SU}(5)`$ `10 (+) 5bar` | $`0, 0, 0, 0`$ | $`-240`$ | 5 | 4 (even) | Pass | Pass (0) |
-| $`\mathrm{Spin}(10)`$ 16 | $`0, 0, 0, 0`$ | $`+184320`$ | 5 | 4 (even) | Pass | Pass (0) |
-| $`G_{\mathrm{SM}}`$ 15-Weyl | $`0, 0, 0, 0`$ | $`-11520`$ | 5 | 4 (even) | Pass | Pass (0) |
-| $`U(1)`$ `8(+1) (+) (-2)` | $`12, 0, 0, 0`$ | $`-48`$ | 1 | 0 | Pass ($`Delta_3 = 0`$) | **Fail ($`\mathrm{Tr}(Y) = 6 \neq 0`$)** |
+| $`\mathrm{SU}(5)`$ `10 (+) 5bar` | 0, 0, 0, 0 | −240 | 5 | 4 (even) | Pass | Pass (0) |
+| $`\mathrm{Spin}(10)`$ 16 | 0, 0, 0, 0 | +184320 | 5 | 4 (even) | Pass | Pass (0) |
+| $`G_{\mathrm{SM}}`$ 15-Weyl | 0, 0, 0, 0 | −11520 | 5 | 4 (even) | Pass | Pass (0) |
+| $`U(1)`$ `8(+1) (+) (-2)` | 12, 0, 0, 0 | −48 | 1 | 0 | Pass ($`Delta_3 = 0`$) | **Fail ($`\mathrm{Tr}(Y) = 6 \neq 0`$)** |
 
-In addition, the $`\mathrm{SU}(2)^3`$ trifundamental `2 (x) 2 (x) 2` has even doublet multiplicity $`[4, 4, 4]`$ on every single $`\mathrm{SU}(2)`$ factor (passing every individual Witten $`Z_2`$ test) yet carries odd trifundamental count 1, witnessing the non-cyclic torsion global anomaly in $`Omega_5^{\mathrm{Spin}}(B(\mathrm{SU}(2)^3))`$ (`thm_ymmp_yuan_torus_blind_spots_and_admissibility_wall`).
+In addition, the $`\mathrm{SU}(2)^3`$ trifundamental `2 (x) 2 (x) 2` has even doublet multiplicity [4, 4, 4] on every single $`\mathrm{SU}(2)`$ factor (passing every individual Witten $`Z_2`$ test) yet carries odd trifundamental count 1, witnessing the non-cyclic torsion global anomaly in $`Omega_5^{\mathrm{Spin}}(B(\mathrm{SU}(2)^3))`$ (`thm_ymmp_yuan_torus_blind_spots_and_admissibility_wall`).
 
 ### 3.2 $`D_4`$ vs $`Z^4`$ Overlap HJL Spectral Compression and Admissibility Wall
 
-At $`M = 1`$, Lean evaluates `freeD4HwSq 1` at the two extremal Brillouin-zone points `(pi/2, 0, 0, 0)` ($`1/2`$) and `(pi, pi, 0, 0)` ($`25/9`$) alongside `freeZ4HwSq 1` at $`(0, 0, 0, 0)`$ (1) and `(pi, pi, pi, pi)` (49), proving the exact extremal ratios $`50/9 = 5.556`$ vs 49.0 (`8.82x` reduction, paired with `9x` doubler-band compression `[2, 8/3]` vs $`[2, 8]`$), while Rust confirms those values are the global extremes across the full $`32^4`$ Brillouin-zone grid ($`\min = 0.500000`$, $`\max = 2.777778`$ on $`D_4`$; $`\min = 1.000000`$, $`\max = 49.000000`$ on $`Z^4`$). Across smooth deterministic $`\mathrm{SU}(2)`$ backgrounds on $`4^4`$:
+At $`M = 1`$, Lean evaluates `freeD4HwSq 1` at the two extremal Brillouin-zone points `(pi/2, 0, 0, 0)` ($`1/2`$) and `(pi, pi, 0, 0)` ($`25/9`$) alongside `freeZ4HwSq 1` at (0, 0, 0, 0) (1) and `(pi, pi, pi, pi)` (49), proving the exact extremal ratios $`50/9 = 5.556`$ vs 49.0 (`8.82x` reduction, paired with `9x` doubler-band compression `[2, 8/3]` vs [2, 8]), while Rust confirms those values are the global extremes across the full $`32^4`$ Brillouin-zone grid ($`\min = 0.500000`$, $`\max = 2.777778`$ on $`D_4`$; $`\min = 1.000000`$, $`\max = 49.000000`$ on $`Z^4`$). Across smooth deterministic $`\mathrm{SU}(2)`$ backgrounds on $`4^4`$:
 
 | Gauge Amp | $`D_4`$ Max Plaq Dev | $`D_4`$ $`lambda_{\mathrm{min}}(H_W^2)`$ | $`D_4`$ $`cond(H_W^2)`$ | $`Z^4`$ Max Plaq Dev | $`Z^4`$ $`lambda_{\mathrm{min}}(H_W^2)`$ | $`Z^4`$ $`cond(H_W^2)`$ |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

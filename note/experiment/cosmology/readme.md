@@ -26,7 +26,7 @@ The mesh grows one shell per beat. The bulk is hyperbolic, so its shells grow ge
 From the all-peace void, does a living charge-zero universe self-create using only the rule. These are the genesis prize experiments. The arrow polarizes peace into balanced pairs, conserving zero, and the control with the arrow off stays dead.
 
 - **[`E-CSM-0001`](../../../test/experiment/cosmology/arrow-from-the-wake.ts)** - the arrow is the radial growth-depth gradient of the wake itself, so a living universe forms with no arrow parameter, and flattening the gradient leaves the void dead.
-- **[`E-CSM-0021`](../../../test/experiment/cosmology/first-distinction.ts)** - the first distinction is a single balanced adjacent `(+1, -1)` pair born from two peace cells, the One splitting into noticer and noticed.
+- **[`E-CSM-0021`](../../../test/experiment/cosmology/first-distinction.ts)** - the first distinction is a single balanced adjacent (+1, -1) pair born from two peace cells, the One splitting into noticer and noticed.
 - **[`E-CSM-0042`](../../../test/experiment/cosmology/vacuum-genesis.ts)** - the peace vacuum is unstable under the arrow, a living charge-zero universe self-creates from nothing but the rule.
 - **[`E-CSM-0013`](../../../test/experiment/cosmology/discrete-genesis.ts)** - genesis runs on purely ternary integer $`\{3,4,3,4\}`$ structures with no decimals, no randomness, and no hash.
 - **[`E-CSM-0025`](../../../test/experiment/cosmology/genesis-genericity.ts)** - genesis is generic, the void self-creates a living universe at every lattice size, not a finite-size fluke.

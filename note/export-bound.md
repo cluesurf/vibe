@@ -177,7 +177,7 @@ pure present. The spectral radius bound (majorant grid-checked). The sampled min
 **Landed (2026-11-24, `E-RLT-0122`, pass):**
 
 - **E1 (`V1` under `F-G` and `ODD`)**: `V1` (the empty mesh, `E-RLT-0121`) is an exact fixed point of `F-G`, `ODD`, and the working rule on both coin placements ($`R = 2`$ and $`R = 3`$ exact balls, 0 branches split, 0 occupied slots). Every incoming slot outside a finite lump's light cone is deterministically calm ($`s_{\mathrm{in}} = 0`$ exact, 0 exceptions), giving $`Delta = \ln 37 = 3.610918`$ (slot) and $`\ln 3 = 1.098612`$ (tone), and a honeycomb Cheeger export floor $`h * Delta \ge 12.33 * \ln 37 = 44.5226`$ nats/dock/beat. Both mixer families share one vacuum `V1`.
-- **E2 ($`m_D`$ on `buildExactCusp`, period 2, floors 1 to 3)**: Symmetric across all 6 cubic neighbors of the base cusp column, lateral links between adjacent columns obey $`m_D = 10, 50, 250`$ ($`= 2 * 5^D`$) against column docks $`19, 349, 6383`$ ($`m_D / colDocks = 0.5263, 0.1433, 0.0392`$, decaying as $`(5 / 18.28)^D`$).
+- **E2 ($`m_D`$ on `buildExactCusp`, period 2, floors 1 to 3)**: Symmetric across all 6 cubic neighbors of the base cusp column, lateral links between adjacent columns obey $`m_D = 10, 50, 250`$ ($`= 2 * 5^D`$) against column docks 19, 349, 6383 ($`m_D / colDocks = 0.5263, 0.1433, 0.0392`$, decaying as $`(5 / 18.28)^D`$).
 
 **Still open:**
 

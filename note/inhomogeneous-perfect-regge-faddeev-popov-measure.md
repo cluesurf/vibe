@@ -3,7 +3,7 @@
 **Source Lab:** [code/physics/inhomogeneous-perfect-regge-faddeev-popov-measure-lab.ts](../code/physics/inhomogeneous-perfect-regge-faddeev-popov-measure-lab.ts)
 **Verification Runner:** [test/verify/inhomogeneous-perfect-regge-faddeev-popov-measure-lab.ts](../test/verify/inhomogeneous-perfect-regge-faddeev-popov-measure-lab.ts)
 **Lean `4.35.0` Formalization:** [code/proof/Vibe/InhomogeneousPerfectReggeFaddeevPopovMeasure.lean](../code/proof/Vibe/InhomogeneousPerfectReggeFaddeevPopovMeasure.lean) (3 public headline theorems, zero custom axioms)
-**Reproducibility:** 100% deterministic (zero pseudorandom generators), `19 / 19` fail-closed assertions passing in $`< 15 s`$
+**Reproducibility:** 100% deterministic (zero pseudorandom generators), `19 / 19` fail-closed assertions passing in < 15 s
 
 ## Executive Summary
 
@@ -19,7 +19,7 @@ This laboratory tests finite-$`a_0`$ diffeomorphism invariance and a Gaussian-re
 | **Part 1C (Bahr-Dittrich Dome Refinement)** | $`D_4`$ star Level 0 $`\to`$ 1 ($`N_z = 16`$) $`\to`$ 2 ($`N_z = 96`$) gauge suppression | `1.00x` $`\to`$ `2.84x` $`\to`$ `3.73x` (Schur vs FD $`\le 3.33 \times 10^{-9}`$) | **PASS** |
 | **Part 1C (Anisotropic Stretched Control)** | Stretched star bare penalty and Level 2 degradation | Bare penalty `1.26x`, Level 1 `2.77x` $`\to`$ Level 2 degrades to `1.88x` | **PASS** |
 | **Part 1C (Dispersion Isotropy)** | Angular anisotropy slope ($`D_4`$ vs stretched vs cubic $`\mathbb{Z}^4`$) | $`D_4`$: 4.002 ($`O((k a_0)^4)`$), stretched: 2.001, cubic: 2.001 | **PASS** |
-| **Part 2A (Lorentzian Causal Diamond Saddle)** | Stationary saddle, Schlafli, CM, complex-step, indefinite Hessian | $`\Vert \nabla\Vert = 1.42 \times 10^{-15}`$, Schlafli $`1.52 \times 10^{-16}`$, Hessian $`[-1.7856, 17.6272]`$ | **PASS** |
+| **Part 2A (Lorentzian Causal Diamond Saddle)** | Stationary saddle, Schlafli, CM, complex-step, indefinite Hessian | $`\Vert \nabla\Vert = 1.42 \times 10^{-15}`$, Schlafli $`1.52 \times 10^{-16}`$, Hessian [-1.7856, 17.6272] | **PASS** |
 | **Part 2A (Pure Picard-Lefschetz Invariants)** | Downward/upward Morse monotonicity and constant imaginary phase | Monotonic `true/true`, $`\max \Vert \Delta \Im I\Vert = 2.66 \times 10^{-15}`$, Jac err $`6.25 \times 10^{-11}`$ | **PASS** |
 | **Part 2A (Sign-Problem Cure & Cauchy Invariance)** | Gaussian-regulated contour phase modulus and spread across $`T \in [0, 1.5]`$ | 0.24057 $`\to`$ 0.99386 (`4.13x`), spreads $`\le 2.69 \times 10^{-5}`$ | **PASS** |
 | **Part 2A (Gauge 1 vs Gauge 2 WITH $`\Delta_{\mathrm{FP}}`$)** | Holomorphic Jacobian cancellation on $`\xi = 0`$ orbit-reduced action ($`T = 1.50`$) | $`\langle V_{4,L} \rangle`$ $`8.01 \times 10^{-13}`$, $`\langle \sum A_h \epsilon_h \rangle`$ $`7.26 \times 10^{-13}`$, $`\mathrm{Var}(q)`$ $`2.02 \times 10^{-12}`$ | **PASS** |
@@ -43,7 +43,7 @@ Every bounded patch includes the exact Hartle-Sorkin boundary curvature term $`\
 
 ### 1.2 Test 1A: Flat Inhomogeneous 2-Vertex $`D_4`$ Star with Pachner 1-5 and 2-4 Subdivisions
 
-Starting from the 16-cell star around an interior vertex $`v_0`$ with 8 boundary vertices on the anisotropic cross-polytope $`[1.00, 1.07, 0.94, 1.03]`$, we apply an exact Pachner 1-5 subdivision to the positive-orthant 4-simplex to introduce a second movable interior vertex $`v_1`$. Both interior vertices are placed off-center at $`x_{v_0} = (0.07, -0.05, 0.04, -0.03)`$ and $`x_{v_1} = (0.24, 0.21, 0.19, 0.17)`$, yielding a genuinely inhomogeneous 4D pseudomanifold with $`V = 10`$ ($`V_{\mathrm{int}} = 2`$), $`E = 37`$ ($`E_{\mathrm{int}} = 13`$), $`F_{\mathrm{int}} = 34`$, $`S = 20`$, and 0 non-manifold tetrahedra.
+Starting from the 16-cell star around an interior vertex $`v_0`$ with 8 boundary vertices on the anisotropic cross-polytope [1.00, 1.07, 0.94, 1.03], we apply an exact Pachner 1-5 subdivision to the positive-orthant 4-simplex to introduce a second movable interior vertex $`v_1`$. Both interior vertices are placed off-center at $`x_{v_0} = (0.07, -0.05, 0.04, -0.03)`$ and $`x_{v_1} = (0.24, 0.21, 0.19, 0.17)`$, yielding a genuinely inhomogeneous 4D pseudomanifold with $`V = 10`$ ($`V_{\mathrm{int}} = 2`$), $`E = 37`$ ($`E_{\mathrm{int}} = 13`$), $`F_{\mathrm{int}} = 34`$, $`S = 20`$, and 0 non-manifold tetrahedra.
 
 The 13 interior edge degrees of freedom decompose directly into $`4 V_{\mathrm{int}} = 8`$ local vertex-displacement diffeomorphism modes and $`13 - 8 = 5`$ physical curvature-bearing interior modes. Verified measurements:
 
@@ -105,7 +105,7 @@ The four interior vertex-translation diffeomorphism coordinates $`\xi \in \mathb
 
 1. **Gauge 1 (Inhomogeneous Discrete Harmonic / de Donder Gauge):**
    $`\chi^{(1)}_\alpha(s) = (g^{\alpha\alpha} / (-g)^{3/2}) \sum_\mu M_{\alpha\mu} \left[ w_{\mu,+}(s_{\mu,+} - s_{\mu,+}^{(0)}) - w_{\mu,-}(s_{\mu,-} - s_{\mu,-}^{(0)}) \right] = 0`$,
-   with unequal off-center weights $`w_{\mu,+} \neq w_{\mu,-}`$ and non-diagonal mixing matrix $`M_{\alpha\mu}`$. The gauge slice sits at a nontrivial field-dependent shift $`\xi_*^{(1)}(r, q) \neq 0`$ (verified to $`|\chi^{(1)}| = 7.22 \times 10^{-17}`$ at the saddle), carrying a strongly field-dependent holomorphic $`4 \times 4`$ Faddeev-Popov determinant $`\Delta_{\mathrm{FP}}^{(1)} = -\det(\partial \chi^{(1)} / \partial \xi) \sim e^{-13 r}`$ spanning $`[14.615, 1588.296]`$ along the sampled real $`r`$-window.
+   with unequal off-center weights $`w_{\mu,+} \neq w_{\mu,-}`$ and non-diagonal mixing matrix $`M_{\alpha\mu}`$. The gauge slice sits at a nontrivial field-dependent shift $`\xi_*^{(1)}(r, q) \neq 0`$ (verified to $`|\chi^{(1)}| = 7.22 \times 10^{-17}`$ at the saddle), carrying a strongly field-dependent holomorphic $`4 \times 4`$ Faddeev-Popov determinant $`\Delta_{\mathrm{FP}}^{(1)} = -\det(\partial \chi^{(1)} / \partial \xi) \sim e^{-13 r}`$ spanning [14.615, 1588.296] along the sampled real $`r`$-window.
 2. **Gauge 2 (Discrete Synchronous / Axial Coordinate Gauge):**
    $`\chi^{(2)}_\mu(s) = \Delta x_{v_0, \mu}(s) = 0`$,
    pinning $`\xi_*^{(2)} = 0`$ with holomorphic $`\Delta_{\mathrm{FP}}^{(2)} = 1.000`$ and signed holomorphic slice-elimination weight $`[-\det(\partial \chi^{(2)} / \partial v)]^{-1} = 16 a_0 a_1 a_2 a_3`$.
@@ -120,7 +120,7 @@ integrated against the $`\xi = 0`$ orbit-reduced Regge action ($`s_{\mu,+} = s_{
 
 - **Saddle location and action:** $`r_* = 0.00014104`$, $`q_* = 0.000000`$, $`S_L(r_*, q_*) = -4.101275`$, $`|\Re(I)| = 0.00 \times 10^0`$, $`|\nabla I| = 1.42 \times 10^{-15}`$.
 - **Saddle derivative checks:** Bordered Cayley-Menger discrepancy $`4.16 \times 10^{-17}`$, simplex Schlafli residual $`1.52 \times 10^{-16}`$, 4th-order Richardson complex-step gradient error $`2.45 \times 10^{-11}`$.
-- **Indefinite Lorentzian Hessian:** Eigenvalues $`[-1.7856, +17.6272]`$ (`indefinite = true`), displaying the negative lapse/conformal mode opposite the positive spin-2 shear mode. Because the integration contour is deformed directly onto the Lorentzian Picard-Lefschetz thimble, there is no Euclidean Wick rotation and zero Gibbons-Hawking-Perry conformal blowup.
+- **Indefinite Lorentzian Hessian:** Eigenvalues [-1.7856, +17.6272] (`indefinite = true`), displaying the negative lapse/conformal mode opposite the positive spin-2 shear mode. Because the integration contour is deformed directly onto the Lorentzian Picard-Lefschetz thimble, there is no Euclidean Wick rotation and zero Gibbons-Hawking-Perry conformal blowup.
 - **Unpreconditioned Picard-Lefschetz flow ($`\alpha = 0`$):** Downward steepest descent is strictly Morse-monotonic ($`h_{\mathrm{end}} = -0.00066`$, max imaginary phase drift $`2.66 \times 10^{-15}`$), upward steepest ascent is strictly Morse-monotonic ($`h_{\mathrm{end}} = +0.00066`$, max imaginary phase drift $`2.66 \times 10^{-15}`$), and tangent-space Jacobian transport matches finite differences to $`6.25 \times 10^{-11}`$.
 
 #### Generalized Thimble Contour Deformation ($`T = 0.00 \to 1.50`$) and Holomorphic Jacobian Verification

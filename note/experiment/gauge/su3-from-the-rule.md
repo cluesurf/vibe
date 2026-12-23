@@ -35,7 +35,7 @@ base things there are exactly three places to look.
 - **A Z3 in time, not in color.** The vacuum clock runs `(0,0) -> (1,-1) -> (-1,1) -> (0,0)`, a
   3-cycle, and that orbit alone is invariant under a relabelling that turns one end of a line by a
   3-cycle and the other end by its inverse, the way a triplet and an antitriplet would. The full clock
-  table breaks it (the inert like-signed states $`(1,1)`$ and `(-1,-1)` do not follow), which is why
+  table breaks it (the inert like-signed states (1,1) and (-1,-1) do not follow), which is why
   `E-FRC-0093` finds only the identity.
 
 ## What SU(3) would need

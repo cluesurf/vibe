@@ -2,7 +2,7 @@
 
 Three quantitative ambiguities remained open after establishing the Planck-to-mesh ratio on the 4D $`\{3,4,3,4\}`$ hyperbolic honeycomb and its local $`D_4`$ lattice in [planck-length-mesh-ratio.md](planck-length-mesh-ratio.md) and [chiral-walk-and-curved-horizon.md](chiral-walk-and-curved-horizon.md). First, for a chiral unitary walk $`V_{\mathrm{GW}}(k, m_0) = \exp(-i H_{\mathrm{GW}}(k))`$ at canonical overlap mass $`m_0 = 1`$, the chordal squared operator $`\Delta_{\mathrm{chord}} = D_{\mathrm{ov}}^{\dagger} D_{\mathrm{ov}} = 2 m_0^2 (1 - \cos E)`$ produces attractive one-loop induced gravity ($`r = 1.084753 > 11/12`$, $`N_{\mathrm{eff}} = +8.068`$, $`\ell_P / a_{\mathrm{vol1}} = 0.3891`$), while the logarithmic quasienergy operator $`\Delta_{E^2} = m_0^2 E^2`$ flips repulsive ($`r = 0.634293`$, $`N_{\mathrm{eff}} = -13.554`$). Second, dynamical many-body horizon entanglement on curved branching trees had only been measured up to 9 qutrits ($`\dim = 1{,}680`$), leaving the thermodynamic scaling of $`s_{\mathrm{link}} / \ln 3`$ and the reconciliation of `s_link`, $`m_0`$, and bare Regge stiffness $`\kappa_R`$ unresolved. Third, the $`\{3,4,3,4\}`$ warp exponents $`k_{\mathrm{EW}}`$ and $`k_\Lambda`$ needed an explicit single-convention Planck-mass audit separating algebraic power identities from actual observational matching and open stabilization scales.
 
-This note resolves all three questions with exact derivations, deterministic numerical verification in `test/verify/walk-induced-gravity-and-horizon-entropy.ts` (seven fail-closed gates, wall time $`< 0.2 s`$, RSS $`< 150 MB`$, seven negative-control mutants killed with zero survivors), and five public headline theorems in `code/proof/Vibe/WalkInducedGravityAndHorizonEntropy.lean` (zero placeholders, zero custom axioms, zero classical escapes).
+This note resolves all three questions with exact derivations, deterministic numerical verification in `test/verify/walk-induced-gravity-and-horizon-entropy.ts` (seven fail-closed gates, wall time < 0.2 s, RSS $`< 150 MB`$, seven negative-control mutants killed with zero survivors), and five public headline theorems in `code/proof/Vibe/WalkInducedGravityAndHorizonEntropy.lean` (zero placeholders, zero custom axioms, zero classical escapes).
 
 ## Discrete Trace-Log Derivation of Walk Induced Gravity
 
@@ -46,18 +46,18 @@ Theorem `thm_wig_cotangent_derivative_ordering_and_floquet_positivity` proves th
 
 | Overlap Mass $`m_0`$ | `r_chord` | $`r_{E^2}`$ | `r_excess` ($`n \neq 0`$) | `r_cot` | `r_lichOv` | `N_eff` (Chordal) | `N_eff` ($`E^2`$) | $`\ell_P / a_{\mathrm{vol1}}`$ (Chordal) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.500 | 3.895983 | 2.015633 | 1.880350 | 0.616732 | $`-0.299651`$ | $`+143.007`$ | $`+52.750`$ | 0.0924 |
-| 0.700 | 2.052684 | 1.107516 | 0.945167 | 0.397526 | $`-0.351987`$ | $`+54.529`$ | $`+9.161`$ | 0.1497 |
-| 0.800 | 1.605061 | 0.887501 | 0.717560 | 0.345524 | $`-0.384382`$ | $`+33.043`$ | $`-1.400`$ | 0.1922 |
-| 0.900 | 1.300330 | 0.738568 | 0.561762 | 0.311719 | $`-0.422268`$ | $`+18.416`$ | $`-8.549`$ | 0.2575 |
-| 1.000 | 1.084753 | 0.634293 | 0.450460 | 0.289761 | $`-0.467023`$ | $`+8.068`$ | $`-13.554`$ | 0.3891 |
-| 1.100 | 0.927866 | 0.559689 | 0.368177 | 0.276049 | $`-0.520464`$ | $`+0.538`$ | $`-17.135`$ | 1.5072 |
-| 1.200 | 0.811389 | 0.505783 | 0.305607 | 0.268456 | $`-0.585023`$ | $`-5.053`$ | $`-19.722`$ | Negative `G_ind` |
-| 1.500 | 0.608541 | 0.421706 | 0.186835 | 0.272186 | $`-0.885153`$ | $`-14.790`$ | $`-23.758`$ | Negative `G_ind` |
+| 0.500 | 3.895983 | 2.015633 | 1.880350 | 0.616732 | −0.299651 | +143.007 | +52.750 | 0.0924 |
+| 0.700 | 2.052684 | 1.107516 | 0.945167 | 0.397526 | −0.351987 | +54.529 | +9.161 | 0.1497 |
+| 0.800 | 1.605061 | 0.887501 | 0.717560 | 0.345524 | −0.384382 | +33.043 | −1.400 | 0.1922 |
+| 0.900 | 1.300330 | 0.738568 | 0.561762 | 0.311719 | −0.422268 | +18.416 | −8.549 | 0.2575 |
+| 1.000 | 1.084753 | 0.634293 | 0.450460 | 0.289761 | −0.467023 | +8.068 | −13.554 | 0.3891 |
+| 1.100 | 0.927866 | 0.559689 | 0.368177 | 0.276049 | −0.520464 | +0.538 | −17.135 | 1.5072 |
+| 1.200 | 0.811389 | 0.505783 | 0.305607 | 0.268456 | −0.585023 | −5.053 | −19.722 | Negative `G_ind` |
+| 1.500 | 0.608541 | 0.421706 | 0.186835 | 0.272186 | −0.885153 | −14.790 | −23.758 | Negative `G_ind` |
 
 Two exact conclusions follow from Gate `WIG-1`.
 
-1. The $`D_{\mathrm{ov}} = m_0 (I - V_{\mathrm{GW}})`$ lattice action sits on the Ginsparg-Wilson circle and selects the chordal operator $`\Delta_{\mathrm{chord}} = D_{\mathrm{ov}}^{\dagger} D_{\mathrm{ov}}`$ for its Seeley-DeWitt heat kernel. At $`m_0 = 1.0`$, the Ginsparg-Wilson circle chordal-versus-logarithmic dispersion excess contributes $`r_{\mathrm{excess}} = 0.450460`$, adding $`+48 \times 0.450460 = +21.622`$ to `N_eff` and flipping $`\mathrm{SM} + 3 \nu_R`$ induced gravity from repulsive $`-13.554`$ (logarithmic $`E^2`$) to attractive $`+8.068`$ ($`r_{\mathrm{chord}} = 1.084753 > 11/12`$, threshold $`m_0^* = 1.108442`$ versus 0.784176 for $`E^2`$).
+1. The $`D_{\mathrm{ov}} = m_0 (I - V_{\mathrm{GW}})`$ lattice action sits on the Ginsparg-Wilson circle and selects the chordal operator $`\Delta_{\mathrm{chord}} = D_{\mathrm{ov}}^{\dagger} D_{\mathrm{ov}}`$ for its Seeley-DeWitt heat kernel. At $`m_0 = 1.0`$, the Ginsparg-Wilson circle chordal-versus-logarithmic dispersion excess contributes $`r_{\mathrm{excess}} = 0.450460`$, adding $`+48 \times 0.450460 = +21.622`$ to `N_eff` and flipping $`\mathrm{SM} + 3 \nu_R`$ induced gravity from repulsive −13.554 (logarithmic $`E^2`$) to attractive +8.068 ($`r_{\mathrm{chord}} = 1.084753 > 11/12`$, threshold $`m_0^* = 1.108442`$ versus 0.784176 for $`E^2`$).
 2. Inserting a curvature shift directly inside the phase argument ($`r_{\mathrm{cot}} = 0.289761`$, $`N_{\mathrm{eff}} = -30.091`$) or inside the overlap sign-function kernel ($`r_{\mathrm{lichOv}} = -0.467023`$, $`N_{\mathrm{eff}} = -66.417`$ due to $`b(k) > 0`$ UV sign reversal) suppresses the fermionic contribution below $`11/12`$ at $`m_0 = 1`$. Computing the full non-perturbative curved-space overlap graviton vacuum polarization beyond the Seeley-DeWitt heat kernel of $`D_{\mathrm{ov}}^{\dagger} D_{\mathrm{ov}}`$ remains an open Tier-C problem.
 
 ## Curved-Horizon Link Entropy Scaling Beyond Nine Qutrits
@@ -74,12 +74,12 @@ Theorem `thm_wig_ternary_filling_entropy_ceiling_and_page_saturation` proves $`0
 
 | Balanced Sector and Cut ($`\vert A\vert : \vert B\vert`$) | Sector `dim` | Dynamical $`s_{\mathrm{link}} / \ln 3`$ | Exact $`s_{\mathrm{BDP}} / \ln 3`$ | $`s_{\mathrm{link}} / H_{\mathrm{th}}`$ | Route 1 $`\ell_P / a_{\mathrm{vol1}}`$ |
 | --- | --- | --- | --- | --- | --- |
-| $`N = 6`$ $`(2,2,2)`$, `2 : 4` (`1 : 2`) | 90 | 90.98% | 95.75% | 90.98% | 0.2887 |
-| $`N = 8`$ $`(3,3,2)`$, `2 : 6` (`1 : 3`) | 560 | 96.80% | 97.14% | 98.27% | 0.2799 |
-| $`N = 9`$ $`(3,3,3)`$, `3 : 6` (`1 : 2`) | 1,680 | 97.44% | 97.59% | 97.44% | 0.2790 |
-| $`N = 10`$ $`(3,3,4)`$, `2 : 8` (`1 : 4`) | 4,200 | 98.33% | 98.48% | 99.20% | 0.2777 |
-| $`N = 12`$ $`(4,4,4)`$, `3 : 9` (`1 : 3`) | 34,650 | 99.11% | 99.13% | 99.11% | 0.2766 |
-| $`N = 12`$ $`(4,4,4)`$, `2 : 10` (`1 : 5`) | 34,650 | 99.56% | 99.60% | 99.56% | 0.2760 |
+| $`N = 6`$ (2,2,2), `2 : 4` (1 : 2) | 90 | 90.98% | 95.75% | 90.98% | 0.2887 |
+| $`N = 8`$ (3,3,2), `2 : 6` (`1 : 3`) | 560 | 96.80% | 97.14% | 98.27% | 0.2799 |
+| $`N = 9`$ (3,3,3), `3 : 6` (1 : 2) | 1,680 | 97.44% | 97.59% | 97.44% | 0.2790 |
+| $`N = 10`$ (3,3,4), `2 : 8` (`1 : 4`) | 4,200 | 98.33% | 98.48% | 99.20% | 0.2777 |
+| $`N = 12`$ (4,4,4), `3 : 9` (`1 : 3`) | 34,650 | 99.11% | 99.13% | 99.11% | 0.2766 |
+| $`N = 12`$ (4,4,4), `2 : 10` (`1 : 5`) | 34,650 | 99.56% | 99.60% | 99.56% | 0.2760 |
 | Hyperbolic BDP $`D = 2`$ ($`N = 972`$, $`\vert A\vert = 3`$) | Exact | $`n/a`$ | 99.9999% | 100.00% | 0.2754 |
 | Hyperbolic BDP $`D = 3`$ ($`N = 17{,}496`$, $`\vert A\vert = 3`$) | Exact | $`n/a`$ | 100.0000% | 100.00% | 0.2754 |
 
@@ -87,10 +87,10 @@ Across fixed neutral sub-maximal fillings $`(\rho / 2, \rho / 2, 1 - \rho)`$ on 
 
 | Neutral Filling Sector ($`N = 12`$, `2 : 10`) | Excitation $`\rho`$ | $`H_{\mathrm{th}} / \ln 3`$ | Dynamical $`s_{\mathrm{link}} / \ln 3`$ | Exact $`s_{\mathrm{BDP}} / \ln 3`$ | Route 1 $`\ell_P / a_{\mathrm{vol1}}`$ |
 | --- | --- | --- | --- | --- | --- |
-| $`(1, 1, 10)`$ ($`\dim = 132`$) | 16.67% | 51.53% | 47.00% | 49.33% | 0.4017 |
-| $`(2, 2, 8)`$ ($`\dim = 2{,}970`$) | 33.33% | 78.97% | 77.93% | 78.47% | 0.3120 |
-| $`(3, 3, 6)`$ ($`\dim = 18{,}480`$) | 50.00% | 94.64% | 94.38% | 94.23% | 0.2835 |
-| $`(4, 4, 4)`$ ($`\dim = 34{,}650`$) | 66.67% | 100.00% | 99.56% | 99.60% | 0.2760 |
+| (1, 1, 10) ($`\dim = 132`$) | 16.67% | 51.53% | 47.00% | 49.33% | 0.4017 |
+| (2, 2, 8) ($`\dim = 2{,}970`$) | 33.33% | 78.97% | 77.93% | 78.47% | 0.3120 |
+| (3, 3, 6) ($`\dim = 18{,}480`$) | 50.00% | 94.64% | 94.38% | 94.23% | 0.2835 |
+| (4, 4, 4) ($`\dim = 34{,}650`$) | 66.67% | 100.00% | 99.56% | 99.60% | 0.2760 |
 | Hyperbolic BDP `(0.08, 0.08, 0.84)` ($`N = 10{,}000`$) | 16.00% | 50.12% | $`n/a`$ | 50.12% | 0.3890 |
 
 ## Three-Handle Reconciliation of the Planck Ratio
@@ -113,7 +113,7 @@ Along the continuous $`m_0 = 1.0`$ closure curve, varying the neutral horizon ex
 
 ## Discrete Warp Selection and Single-Convention Planck-Mass Audit
 
-On $`\{3,4,3,4\}`$, the exact cell-center hop warp factor is $`\lambda = 3 + 2 \sqrt{2} = (1 + \sqrt{2})^2 = 5.828427`$ ($`\eta_0 = arccosh(3) = \ln \lambda = 1.762747`$), yielding $`\lambda^{-20} = 4.8862 \times 10^{-16}`$ and $`\lambda^{-160} = 3.2492 \times 10^{-123}`$. Against version-locked PDG 2024, CODATA 2022, and Planck 2018 values, $`\Lambda \ell_P^2 = 2.845 \times 10^{-122}`$ ($`k_\Lambda = 79.38`$) and Gibbons-Hawking de Sitter entropy $`S_{\mathrm{dS}} = 3 \pi / (\Lambda \ell_P^2) = 3.313 \times 10^{122}`$.
+On $`\{3,4,3,4\}`$, the exact cell-center hop warp factor is $`\lambda = 3 + 2 \sqrt{2} = (1 + \sqrt{2})^2 = 5.828427`$ ($`\eta_0 = \mathrm{arccosh}(3) = \ln \lambda = 1.762747`$), yielding $`\lambda^{-20} = 4.8862 \times 10^{-16}`$ and $`\lambda^{-160} = 3.2492 \times 10^{-123}`$. Against version-locked PDG 2024, CODATA 2022, and Planck 2018 values, $`\Lambda \ell_P^2 = 2.845 \times 10^{-122}`$ ($`k_\Lambda = 79.38`$) and Gibbons-Hawking de Sitter entropy $`S_{\mathrm{dS}} = 3 \pi / (\Lambda \ell_P^2) = 3.313 \times 10^{122}`$.
 
 Testing the $`k_\Lambda = 4 k_{\mathrm{EW}}`$ scaling relation ($`(v_{\mathrm{EW}} / M_{\mathrm{Pl}})^8`$ versus $`\rho_\Lambda / M_{\mathrm{Pl}}^4`$) in a single consistent Planck-mass convention exposes a large numerical mismatch that was previously masked by mixing reduced $`M_{\mathrm{Pl},\mathrm{red}}`$ for $`v_{\mathrm{EW}}`$ with full $`M_{\mathrm{Pl}}`$ for $`\rho_\Lambda`$:
 
