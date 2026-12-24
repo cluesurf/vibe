@@ -1,8 +1,8 @@
 # Formal Pathways and Selection Models Into `{3, 4, 3, 4}`
 
-*Machine-checked Lean 4.35.0 proofs and deterministic computational laboratories modeling exact mathematical morphisms, dynamical cooling flows, variational selection landscapes, and hard no-go obstruction walls into the 4D hyperbolic honeycomb `{3, 4, 3, 4}`.*
+*Machine-checked Lean 4.35.0 proofs and deterministic computational laboratories modeling exact mathematical morphisms, dynamical cooling flows, conditional comparative selection landscapes, and hard no-go obstruction walls into the 4D hyperbolic honeycomb `{3, 4, 3, 4}`.*
 
-> **Epistemic boundary.** This technical dossier supplies formal proof and deterministic computational backing for the structural atlas in [pathways-into-3434.md](pathways-into-3434.md) and extends [closure-selection-and-physical-pinch.md](closure-selection-and-physical-pinch.md) without duplicating its results. Every result below separates **exact machine-checked algebraic and geometric theorems** (14 public headline theorems across 3 Lean 4.35.0 modules using only `{propext, Classical.choice, Quot.sound}`), **exact finite-ensemble variational and replicator theorems**, **deterministic numerical Riemannian flows** (with dual-method gradient cross-checks, step-halving convergence, and paired negative controls), and **open or external questions** that none of these models prove.
+> **Epistemic boundary.** This technical dossier supplies formal proof and deterministic computational backing for the structural atlas in [pathways-into-3434.md](pathways-into-3434.md) and extends [closure-selection-and-physical-pinch.md](closure-selection-and-physical-pinch.md) without duplicating its results. Every section below strictly separates **Lean 4.35.0 machine-checked theorems** (14 public headline theorems across 3 modules using only `{propext, Classical.choice, Quot.sound}`), **deterministic TypeScript computational checks** (zero PRNGs, zero silent clamps, zero wall-clock timestamps, zero fitted continuous or discrete parameters), **conditional comparative ablation over 9 representative benchmarks**, and **open or external questions** that none of these models prove.
 
 ---
 
@@ -10,9 +10,9 @@
 
 | Area | Lean 4.35.0 Module (Public Headline Theorems) | Deterministic Verification Lab |
 | :--- | :--- | :--- |
-| **Exact morphisms, switches, foldings, quotients, and horosphere crossings** | [PathwaysMorphismsInto3434.lean](../code/proof/Vibe/PathwaysMorphismsInto3434.lean) (5 theorems) | [pathways-morphisms-into-3434.ts](../test/verify/pathways-morphisms-into-3434.ts) (39 verified observables) |
-| **Cooling flows, spherical 5-design Welch floor, variational phase diagram, and replicator selection** | [PathwaysEvolutionAndSelection.lean](../code/proof/Vibe/PathwaysEvolutionAndSelection.lean) (4 theorems) | [pathways-evolution-and-selection.ts](../test/verify/pathways-evolution-and-selection.ts) (970 fail-closed assertions) |
-| **Five hard no-go obstruction walls and exact constructive escapes** | [PathwaysNoGoWalls.lean](../code/proof/Vibe/PathwaysNoGoWalls.lean) (5 theorems) | [pathways-no-go-walls.ts](../test/verify/pathways-no-go-walls.ts) (all 5 walls + escapes + negative controls) |
+| **Exact morphisms and lattice foldings** | [PathwaysMorphismsInto3434.lean](../code/proof/Vibe/PathwaysMorphismsInto3434.lean) (5 theorems) | [pathways-morphisms-into-3434.ts](../test/verify/pathways-morphisms-into-3434.ts) (39 verified observables) |
+| **Cooling flows and comparative selection** | [PathwaysEvolutionAndSelection.lean](../code/proof/Vibe/PathwaysEvolutionAndSelection.lean) (4 theorems) | [pathways-evolution-and-selection.ts](../test/verify/pathways-evolution-and-selection.ts) (4 verification modules, 1,005 assertion checks) |
+| **Five hard no-go walls and constructive escapes** | [PathwaysNoGoWalls.lean](../code/proof/Vibe/PathwaysNoGoWalls.lean) (5 theorems) | [pathways-no-go-walls.ts](../test/verify/pathways-no-go-walls.ts) (all 5 walls, escapes, and paired negative controls) |
 
 All three verification labs contain zero PRNGs, zero silent clamps, zero wall-clock timestamps, zero fitted continuous or discrete parameters ($`k_{\mathrm{continuous}} = 0`$, $`k_{\mathrm{discrete}} = 0`$), and produce bit-identical stdout across independent runs.
 
@@ -24,7 +24,7 @@ Machine-checked in [PathwaysMorphismsInto3434.lean](../code/proof/Vibe/PathwaysM
 
 ### 2.1 One-Parameter Negative-Curvature Switch (`{3, 4, 3, 3}` to `{3, 4, 3, 4}`)
 
-Parameterizing the 24 outward wall normals of the 24-cell in $`\mathbb{R}^{4, 1}`$ (signature $`(+, +, +, +, -)`$) as $`n_a(\lambda) = (r_a, \lambda)`$ for $`r_a \in D_4`$ ($`r_a \cdot r_a = 2`$) and $`\lambda \in [0, \sqrt{2})`$ gives exact algebraic inner products
+Along the 1-parameter $`D_4`$-symmetric regular 24-cell family in $`\mathbb{R}^{4, 1}`$ (signature $`(+, +, +, +, -)`$), outward wall normals $`n_a(\lambda) = (r_a, \lambda)`$ ($`r_a \in D_4`$, $`r_a \cdot r_a = 2`$, $`\lambda \in [0, \sqrt{2})`$) yield exact inner products
 
 $$
 \langle n_a(\lambda), n_a(\lambda) \rangle = 2 - \lambda^2 > 0, \qquad \langle n_a(\lambda), n_b(\lambda) \rangle = 1 - \lambda^2 \quad (r_a \cdot r_b = 1)
@@ -36,28 +36,27 @@ $$
 \cos \theta(\lambda) = -\frac{\langle n_a(\lambda), n_b(\lambda) \rangle}{\langle n_a(\lambda), n_a(\lambda) \rangle} = \frac{\lambda^2 - 1}{2 - \lambda^2}.
 $$
 
-`thm_pm_negative_curvature_switch_discontinuous_jump` proves all four regimes over $`\mathbb{Q}`$:
+`thm_pm_negative_curvature_switch_discontinuous_jump` proves over $`\mathbb{Q}`$ (with the explicit algebraic bridge equating `cosDihedral lam` to $`-\langle n_a, n_b \rangle / \langle n_a, n_a \rangle`$ for $`\lambda^2 < 2`$):
 
-- **Flat Euclidean 24-cell honeycomb (`λ = 0`):** $`\cos \theta(0) = -1/2`$ ($`\theta = 120^\circ`$, ridge valence $`3`$, flat $`\{3, 4, 3, 3\}`$).
-- **Strict open-interval gap (`0 < λ < 1`):** $`-1/2 < \cos \theta(\lambda) < 0`$ everywhere on $`(0, 1)`$, placing $`\theta(\lambda) \in (90^\circ, 120^\circ)`$ and ridge valence $`2\pi / \theta(\lambda) \in (3, 4)`$. Because no integer lies strictly between 3 and 4, no regular Coxeter 24-cell honeycomb exists strictly between flat $`\{3, 4, 3, 3\}`$ and hyperbolic $`\{3, 4, 3, 4\}`$. Crossing from flat 4D space into $`\{3, 4, 3, 4\}`$ requires a discontinuous topological jump.
-- **Simultaneous right-angled ideal lock (`λ = 1`):** $`\langle n_a(1), n_b(1) \rangle = 0`$ ($`\theta = 90^\circ`$) holds at the exact same parameter value where all 24 Klein vertices ($`\|v_k(\lambda)\|^2 = \lambda^2`$) reach the sphere at infinity $`R_v^2(1) = 1`$, with opposite walls satisfying $`\langle n_a(1), n_{-a}(1) \rangle = -3`$ (geodesic warp factor $`e^{\mathrm{arcosh}(3)} = 3 + 2\sqrt{2} \approx 5.8284`$).
-- **Ultra-ideal regime (`1 < λ < √2`):** $`\langle n_a(\lambda), n_b(\lambda) \rangle < 0`$ and $`R_v^2(\lambda) > 1`$, pushing vertices beyond $`\partial \mathcal{H}^4`$ and making adjacent walls ultra-parallel past $`\lambda = \sqrt{3/2}`$ (at $`\lambda = 1.25`$, common perpendicular distance $`d_{\mathrm{ultra}} = \mathrm{arcosh}(9/7) \approx 0.73900`$).
-- **Paired negative control (4D hypercube 8-cell):** Wall normals $`(\pm e_i, \lambda)`$ have adjacent pairing $`-\lambda^2`$, which is already orthogonal at $`\lambda = 0`$ and strictly negative for all $`\lambda > 0`$. At the hypercube ideal-vertex threshold $`\lambda = 1/2`$ ($`R_v^2 = 4\lambda^2 = 1`$), $`\cos \theta = 1/3`$ and $`2\pi / \theta \approx 5.1043`$, failing to tile $`\mathcal{H}^4`$.
+- **Flat Euclidean rescaled limit (`λ → 0⁺`):** At $`\lambda = 0`$, `cellVertexQ 0 k = 0` collapses to the origin while $`\cos \theta(0) = -1/2`$ ($`\theta = 120^\circ`$, regular honeycomb ridge valence $`s = 3`$), recovering flat $`\{3, 4, 3, 3\}`$ in the rescaled $`1/\lambda`$ tangent-space limit.
+- **Strict open-interval gap (`0 < λ < 1`):** Everywhere on $`(0, 1)`$, $`-1/2 < \cos \theta(\lambda) < 0`$, placing $`\theta(\lambda) \in (90^\circ, 120^\circ)`$ and regular honeycomb ridge valence $`2\pi / \theta(\lambda) \in (3, 4)`$. Along this 1-parameter $`D_4`$-symmetric regular 24-cell family, no regular honeycomb with integer ridge valence exists strictly between $`\{3, 4, 3, 3\}`$ and $`\{3, 4, 3, 4\}`$ (and Wall 2 in Section 4 gives the separate coarse-geometric volume-growth obstruction against any bounded-distortion map from flat 4D space).
+- **Simultaneous right-angled ideal lock (`λ = 1`):** $`\langle n_a(1), n_b(1) \rangle = 0`$ ($`\theta = 90^\circ`$) occurs at the exact parameter value where all 24 Klein vertices ($`\|v_k(\lambda)\|^2 = \lambda^2`$) reach the sphere at infinity $`R_v^2(1) = 1`$ simultaneously (each touching strictly 6 walls with $`r_a \cdot v \le 1`$ across all 24 walls), while opposite walls satisfy $`\langle n_a(1), n_{-a}(1) \rangle = -3`$ (geodesic warp factor $`e^{\mathrm{arcosh}(3)} = 3 + 2\sqrt{2} \approx 5.8284`$, checked in the TS lab).
+- **Ultra-ideal vertex regimes (`1 < λ < √2`):** All 24 vertices leave the Klein ball ($`R_v^2(\lambda) = \lambda^2 > 1`$). Lean proves the exact three-regime split for adjacent walls: acute wall intersection ($`0 < \cos \theta < 1`$) for $`1 < \lambda^2 < 3/2`$, parallel walls ($`\cos \theta = 1`$) at the rational squared threshold $`\lambda^2 = 3/2`$, and ultraparallel walls ($`1 < \cos \theta`$) for $`3/2 < \lambda^2 < 2`$ (at $`\lambda = 1.25`$, the TS lab verifies $`d_{\mathrm{ultra}} = \mathrm{arcosh}(9/7) \approx 0.73900`$).
+- **Paired negative control (4D hypercube 8-cell):** Lean proves spacelikeness $`\langle e_a(\lambda), e_a(\lambda) \rangle = 1 - \lambda^2`$ and adjacent pairing $`-\lambda^2`$ ($`0`$ at $`\lambda = 0`$, strictly negative for all $`\lambda > 0`$), ruling out $`90^\circ`$ right-angled hypercube tilings anywhere in $`\mathcal{H}^4`$. By contrast with the 24-cell's empty open interval $`(0, 1)`$, the TS lab verifies that compact non-right-angled $`\{4, 3, 3, 5\}`$ ($`\theta = 72^\circ`$) does exist at $`\lambda = \sqrt{\sqrt{5} - 2} \approx 0.485868 < 1/2`$, while the hypercube fails to tile at its ideal-vertex threshold $`\lambda = 1/2`$ ($`\cos \theta = 1/3`$, $`2\pi / \theta \approx 5.1043`$).
 
 ### 2.2 Top-Down Exact Lattice Foldings (`E₁₀`, `II₂₅,₁`, and `L₅,₂`)
 
-`thm_pm_topdown_e10_and_l52_lattice_foldings` constructs explicit integral lattice realizations and proves:
+`thm_pm_topdown_e10_and_l52_lattice_foldings` constructs explicit integral lattice realizations in Lean 4 and proves:
 
-- **9D $`E_{10} = E_8 \oplus \mathrm{II}_{1, 1}`$ ($`\det = -1`$, signature `(9, 1)`):** An explicit integral involutive isometry $`\sigma_{10} \in \mathrm{GL}(10, \mathbb{Z})`$ ($`\sigma_{10}^2 = I_{10}`$, $`\sigma_{10}^{\mathsf{T}} G_{E_{10}} \sigma_{10} = G_{E_{10}}`$) splits $`E_{10}`$ into orthogonal primitive eigenlattices $`L_+ \cong D_4 \oplus \langle -2 \rangle`$ ($`\det = -8`$, signature `(4, 1)`, ambient lattice of $`\{3, 4, 3, 4\}`$) and $`L_- \cong D_4 \oplus A_1`$ ($`\det = +8`$, 26 norm-2 roots, index $`[E_{10} : L_+ \oplus L_-] = 8`$).
-- **25D $`\mathrm{II}_{25, 1} \cong E_8^{\oplus 3} \oplus \mathrm{II}_{1, 1}`$ ($`\det = -1`$, signature `(25, 1)`):** Audited in [pathways-morphisms-into-3434.ts](../test/verify/pathways-morphisms-into-3434.ts) via $`\sigma_{26} = \sigma_{10} \oplus (-I_{16}) \in \mathrm{GL}(26, \mathbb{Z})`$, leaving primitive $`L_+ \cong D_4 \oplus \langle -2 \rangle`$ and orthogonal complement $`D_4 \oplus A_1 \oplus E_8^{\oplus 2}`$ (506 norm-2 roots).
-- **Rank-7 two-time $`L_{5, 2} = D_4 \oplus \mathrm{II}_{1, 1} \oplus \langle -2 \rangle`$ ($`\det = +8`$, signature `(5, 2)`):** Both integral slicings land on exact isometric primitive copies of $`D_4 \oplus \langle -2 \rangle`$ even though their orthogonal complements are non-isometric over $`\mathbb{Z}`$ (direct slicing orthogonal to $`\mathrm{II}_{1, 1}`$ has complement $`\det = -1`$, while sequential slicing orthogonal to $`\langle e_T \rangle \oplus \langle e + f \rangle`$ has complement $`\mathrm{diag}(-2, +2)`$ of $`\det = -4 \neq -1`$).
-- **Paired negative control:** Folding $`E_{10}`$ by one $`D_4`$ factor alone (omitting the $`A_1`$ slice) lands on rank-6 $`D_4 \oplus \mathrm{II}_{1, 1}`$ ($`\det = -4`$, signature `(5, 1)`, ambient lattice of 5D $`\{3, 3, 3, 4, 3\}`$), not 4D $`\{3, 4, 3, 4\}`$.
+- **9D $`E_{10} = E_8 \oplus \mathrm{II}_{1, 1}`$ ($`\det = -1`$, signature `(9, 1)`):** Certifies symmetry, evenness, block structure $`E_8 \oplus \mathrm{II}_{1, 1}`$, positive-definite $`E_8`$ factorization $`e_8^{\mathrm{dbl}} (e_8^{\mathrm{dbl}})^{\mathsf{T}} = 4 G_{E_8}`$ ($`\det = 256`$, $`\det G_{E_8} = 1`$, $`\det G_U = -1`$), and an explicit integral involutive isometry $`\sigma_{10} \in \mathrm{GL}(10, \mathbb{Z})`$ ($`\sigma_{10}^2 = I_{10}`$, $`\sigma_{10}^{\mathsf{T}} G_{E_{10}} \sigma_{10} = G_{E_{10}}`$) whose **full `ℤ`-saturated** $`+1`$ and $`-1`$ eigenlattices are orthogonally $`L_+ \cong D_4 \oplus \langle -2 \rangle`$ ($`\det = -8`$) and $`L_- \cong D_4 \oplus A_1`$ ($`\det = +8`$). The companion TS lab independently verifies Smith Normal Form primitivity, the 26 norm-2 roots of $`L_-`$, index $`[E_{10} : L_+ \oplus L_-] = 8`$, and the paired negative control slicing $`E_{10}`$ by one $`D_4`$ factor alone (landing on rank-6 signature-`(5, 1)` $`D_4 \oplus \mathrm{II}_{1, 1}`$, $`\det = -4`$, the ambient lattice of 5D $`\{3, 3, 3, 4, 3\}`$).
+- **25D $`\mathrm{II}_{25, 1} \cong E_8^{\oplus 3} \oplus \mathrm{II}_{1, 1}`$ ($`\det = -1`$, signature `(25, 1)`):** Verified in [pathways-morphisms-into-3434.ts](../test/verify/pathways-morphisms-into-3434.ts) via $`\sigma_{26} = \sigma_{10} \oplus (-I_{16}) \in \mathrm{GL}(26, \mathbb{Z})`$, fixing primitive $`L_+ \cong D_4 \oplus \langle -2 \rangle`$ with orthogonal complement $`D_4 \oplus A_1 \oplus E_8^{\oplus 2}`$ (506 norm-2 roots).
+- **Rank-7 two-time $`L_{5, 2} = D_4 \oplus \mathrm{II}_{1, 1} \oplus \langle -2 \rangle`$ ($`\det = +8`$, signature `(5, 2)`):** Lean proves that both integral slicings are primitive direct summands (explicit integer left inverses $`P_1 S_1 = I_5`$ and $`P_2 S_2 = I_5`$) isometric to $`D_4 \oplus \langle -2 \rangle`$ ($`\det = -8`$) while their **full `ℤ`-saturated orthogonal complements** are non-isometric over $`\mathbb{Z}`$ (complement 1 is $`\mathrm{II}_{1, 1}`$ with $`\det = -1`$, whereas complement 2 is $`\mathrm{diag}(-2, +2)`$ with $`\det = -4 \neq -1`$).
 
 ### 2.3 Quotient Maps and Horosphere Crossings
 
-- **Bethe-tree quotient and infinite antipodal escape (`thm_pm_bethe_quotient_and_chebyshev_antipodal_escape`):** Exact integer mirrors $`R_a \in O(4, 1; \mathbb{Z})`$ ($`a \in \mathrm{Fin}\, 24`$) satisfy $`R_a^2 = I_5`$ and 192 ordered (96 unordered) orthogonal commutators $`(R_a R_b)^2 = I_5`$, reducing shell 2 from Bethe $`24 \times 23 = 552`$ to $`456`$ (24 bulk 4-cycles per block). For opposite walls $`r_a \cdot r_{-a} = -2`$, the 5th coordinate of $`(R_{-a} R_a)^k c_0`$ equals the exact Chebyshev sequence $`T_k(17) = 1, 17, 577, 19601, \dots`$ ($`T_{k+2} = 34 T_{k+1} - T_k`$, Pell invariant $`T_k^2 - 288 U_{k-1}^2 = 1`$), proved strictly increasing for all $`k \in \mathbb{N}`$ and unconditionally certifying infinite order of $`R_{-a} R_a`$ in $`W_{24}`$.
-- **Universal-cover unwrapping tower (`thm_pm_congruence_quotient_tower_unwrapping`):** Modulo odd primes $`p \in \{3, 5\}`$ (and $`p = 7`$ in the TS lab), all 24 mirrors stay distinct and non-trivial and all 96 local 4-cycles survive, while antipodal order collapses from $`\infty`$ to finite order 2 ($`p = 3`$), order 3 ($`p = 5`$, inert over $`\mathbb{F}_5`$), and order 3 ($`p = 7`$, split over $`\mathbb{F}_7`$, since $`34 + 1 = 35 = 5 \times 7`$). As a negative control, reduction modulo $`p = 2`$ collapses every generator to $`I_5 \pmod{2}`$.
-- **24-cell horosphere shared-wall crossing census (`thm_pm_horosphere_shared_wall_crossing_census`):** Universally across all 24 ideal cusp vertices $`c_0`$ of a 24-cell (each touching 6 husk walls, each wall touching 6 cusps), the 24 crossing 3D horospheres partition identically into 1 self (6 shared walls), 8 nearest cusps (3 shared walls, 2D planar overlap inside the cell), 6 orthogonal cusps (1 shared wall), and 9 disjoint cusps (8 obtuse + 1 antipodal, 0 shared walls), obeying the exact incidence sum $`6 + 8 \cdot 3 + 6 \cdot 1 + 9 \cdot 0 = 36 = 6 \times 6`$.
+- **Bethe-tree quotient and infinite antipodal escape (`thm_pm_bethe_quotient_and_chebyshev_antipodal_escape`):** Lean proves that all 24 integer mirrors $`R_a \in O(4, 1; \mathbb{Z})`$ preserve the Lorentzian form, satisfy $`R_a^2 = I_5`$ and 192 ordered (96 unordered) orthogonal commutators $`(R_a R_b)^2 = I_5`$, and obey the arithmetic reduction $`24 \times 23 - 96 = 456`$ (the exact 456-element shell-2 bijection is certified in `Vibe.CuspGrowth.thm_direct_o41_ball_shells_0_1_2` and confirmed through depth 3 by the non-vacuous `8,857 <-> 8,857` matrix-to-center bijection BFS + $`\mathbb{Z}_2`$ stabilizer negative control in the TS lab). For opposite walls $`(0, \mathrm{opp}_0)`$, Lean proves by induction that the 5th coordinate of $`(R_{\mathrm{opp}_0} R_0)^k c_0`$ equals the exact Chebyshev sequence $`T_k(17) = 1, 17, 577, 19601, \dots`$ ($`T_{k+2} = 34 T_{k+1} - T_k`$), strictly increasing for all $`k \in \mathbb{N}`$ and proving infinite order in $`W_{24}`$. The TS lab verifies all 24 opposite pairs and the exact Pell invariant $`T_k^2 - 288 U_{k-1}^2 = 1`$ for $`k = 0..10`$.
+- **Universal-cover unwrapping tower (`thm_pm_congruence_quotient_tower_unwrapping`):** Lean proves for both $`p = 3`$ and $`p = 5`$ that all 24 mirrors stay non-trivial and pairwise distinct, all 24 involutions and 192 ordered local 4-cycle commutators survive, and the antipodal product $`R_{\mathrm{opp}_0} R_0`$ collapses across all 5 standard basis vectors to exact full matrix order 2 ($`p = 3`$) and exact full matrix order 3 ($`p = 5`$), whereas modulo $`p = 2`$ every mirror collapses identically to $`I_5 \pmod{2}`$. The TS lab additionally checks $`p = 7`$ (split eigenvalues $`\{2, 4\}`$, exact order 3 since $`34 + 1 = 35 = 5 \times 7`$) and orthogonal/obtuse pair orders.
+- **24-cell horosphere shared-wall crossing census (`thm_pm_horosphere_shared_wall_crossing_census`):** Lean proves universally across all 24 ideal cusp vertices $`c_0`$ of a 24-cell (each touching 6 husk walls, each wall touching 6 cusps) that the 24 crossing 3D horospheres partition identically into 1 self (6 shared walls), 8 nearest cusps (sharing a 1D geodesic edge formed by 3 shared facet walls), 6 orthogonal cusps (1 shared wall), and 9 disjoint cusps (8 obtuse + 1 antipodal, 0 shared walls), obeying the exact combinatorial incidence sum $`6 + 8 \cdot 3 + 6 \cdot 1 + 9 \cdot 0 = 36 = 6 \times 6`$.
 
 ---
 
@@ -67,7 +66,7 @@ Machine-checked in [PathwaysEvolutionAndSelection.lean](../code/proof/Vibe/Pathw
 
 ### 3.1 8D Octonion Associator-Cooling Landscape (`G₂ → SO(4)`)
 
-`thm_pes_octonion_associator_cooling_landscape` proves two universal identities over all of $`\mathbb{Q}^8`$ (exact Fano plane triples `(1,2,3), (1,4,5), (1,7,6), (2,4,6), (2,5,7), (3,4,7), (3,6,5)`):
+`thm_pes_octonion_associator_cooling_landscape` proves two universal identities over all of $`\mathbb{Q}^8`$ (exact Fano plane triples `(1,2,3), (1,4,5), (1,7,6), (2,4,6), (2,5,7), (3,4,7), (3,6,5)`), plus the non-vacuity witness $`\|[e_1, e_2, e_4]\|^2 = 4`$:
 
 1. **Eight-square norm multiplicativity:** $`\|xy\|^2 = \|x\|^2 \|y\|^2`$ for all $`x, y \in \mathbb{O}_{\mathbb{Q}}`$.
 2. **Exact associator-calibration identity:** For all pure imaginary $`u, v, w \in \mathrm{Im}\,\mathbb{O}_{\mathbb{Q}}`$,
@@ -81,7 +80,7 @@ Two structural consequences follow directly:
 - **Exact associative minimum on $`V_3(\mathrm{Im}\,\mathbb{O})`$:** For any orthonormal triple $`(u, v, w)`$, $`E_{\mathrm{assoc}}(u, v, w) = 4 (1 - \langle uv, w \rangle^2)`$, which vanishes if and only if $`w = \pm (uv)`$, meaning $`\mathrm{span}\{1, u, v, w\}`$ is a closed associative quaternion subalgebra $`\mathbb{H} \subset \mathbb{O}`$.
 - **Paired negative control (necessity of maximality):** For any pure imaginary $`u, v`$ and any scalars $`a, b`$, $`[u, v, a u + b v] = 0`$ identically. Dropping the rank-3 Stiefel orthonormality constraint allows associator cooling to collapse into 1D $`\mathbb{R}`$ or 2D $`\mathbb{C}`$ subspaces instead of 4D $`\mathbb{H}`$.
 
-In [pathways-evolution-and-selection.ts](../test/verify/pathways-evolution-and-selection.ts), deterministic RK4 + QR retraction gradient flow on $`V_3(\mathrm{Im}\,\mathbb{O})`$ (analytic Stiefel gradient cross-checked against central finite differences to $`1.721 \times 10^{-9}`$, 4th-order step-halving convergence, exact logistic decay cross-check $`E(t) = 4 / (1 + ((4 - E_0)/E_0) e^{48 t})`$ to $`7.741 \times 10^{-11}`$) drives all 32 non-associative initial frames to $`E_{\mathrm{final}} \le 5.785 \times 10^{-31}`$ (exact closed $`\mathbb{H} \subset \mathbb{O}`$), whereas all 8 unconstrained $`(S^6)^3`$ negative-control runs collapse to rank $`< 3`$ ($`\max \det \mathrm{Gram} = 3.652 \times 10^{-16}`$) while also driving $`E_{\mathrm{assoc}} \to 0`$.
+In [pathways-evolution-and-selection.ts](../test/verify/pathways-evolution-and-selection.ts), deterministic RK4 + QR retraction gradient flow on $`V_3(\mathrm{Im}\,\mathbb{O})`$ (analytic Stiefel gradient cross-checked against central finite differences to $`1.721 \times 10^{-9}`$, 4th-order step-halving convergence, exact logistic decay cross-check $`E(t) = 4 / (1 + ((4 - E_0)/E_0) e^{48 t})`$ to $`7.741 \times 10^{-11}`$) drives all 32 generic non-critical initial frames ($`\langle u_0 v_0, w_0 \rangle \neq 0`$, avoiding the measure-zero unstable fixed-point locus $`E = 4`$) to $`E_{\mathrm{final}} \le 5.785 \times 10^{-31}`$ (exact closed $`\mathbb{H} \subset \mathbb{O}`$), whereas all 8 unconstrained $`(S^6)^3`$ negative-control runs initialized in the coplanar/collinear basin ($`\langle u_0 v_0, w_0 \rangle = 0`$, $`\det \mathrm{Gram} \ge 0.1501`$) collapse to rank $`< 3`$ ($`\max \det \mathrm{Gram} = 3.652 \times 10^{-16}`$) while driving $`E_{\mathrm{assoc}} \to 0`$.
 
 ### 3.2 4D Spherical 5-Design Welch Floor (`1/8`) and What Isotropy Alone Does Not Force
 
@@ -91,20 +90,21 @@ $$
 \sum_{a, b} (v_a \cdot v_b)^4 - \frac{N^2}{8} = \left\lVert \sum_a v_a^{\otimes 4} - \frac{N}{8} J \right\rVert_F^2 \ge 0,
 $$
 
-where $`J_{ijkl} = (\delta_{ij}\delta_{kl} + \delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}) / 3`$ is the isotropic rank-4 tensor. Therefore every unit configuration in $`\mathbb{R}^4`$ satisfies the unconditional Welch floor $`\Phi_4(v) = N^{-2} \sum_{a,b} (v_a \cdot v_b)^4 \ge 1/8`$, with equality if and only if the 4th-moment tensor is exactly $`\mathrm{SO}(4)`$-isotropic.
+where $`J_{ijkl} = (\delta_{ij}\delta_{kl} + \delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}) / 3`$ is the isotropic rank-4 tensor. Because the right-hand side is a sum of squares, every unit configuration in $`\mathbb{R}^4`$ satisfies the unconditional Welch floor $`\Phi_4(v) = N^{-2} \sum_{a,b} (v_a \cdot v_b)^4 \ge 1/8`$, with equality if and only if the 4th-moment tensor is exactly $`\mathrm{SO}(4)`$-isotropic.
 
-- **Exact $`D_4`$ saturation:** The 24 rational Hurwitz unit quaternions (an exact isometric rotation of $`D_4 / \sqrt{2}`$) attain $`\Phi_4 = 72 / 576 = 1/8`$ identically.
-- **Exact antipodal $`N < 16`$ no-go:** Any antipodal unit configuration of size $`N`$ contributes at least $`2N`$ from diagonal and antipodal pairs alone, forcing $`\Phi_4 \ge 2/N > 1/8`$ whenever $`0 < N < 16`$ (in particular $`N = 8`$ hypercube normals sit at $`\Phi_4 = 1/4 = 2 \times (1/8)`$).
+- **Exact $`D_4`$ spherical 5-design saturation:** The 24 injective, antipodal rational Hurwitz unit quaternions (an exact isometric rotation of $`D_4 / \sqrt{2}`$, with antipodality certified in Lean so all odd moments of degrees 1, 3, and 5 vanish) attain $`\Phi_4 = 72 / 576 = 1/8`$ identically.
+- **Exact antipodal $`N < 16`$ no-go:** Any antipodal unit configuration of size $`N`$ contributes at least $`2N`$ from diagonal and antipodal pairs alone, forcing $`\Phi_4 \ge 2/N > 1/8`$ whenever $`0 < N < 16`$ (in particular the 8 injective hypercube normals $`\pm e_i`$ sit at $`\Phi_4 = 1/4 = 2 \times (1/8)`$).
 - **Honest empirical discovery from Riemannian relaxation:** In [pathways-evolution-and-selection.ts](../test/verify/pathways-evolution-and-selection.ts), all 8 antipodal 12-axis ($`N = 24`$) Riemannian Barzilai-Borwein + Armijo relaxations converge cleanly to the Welch floor ($`\max(\Phi_4 - 1/8) = 6.467 \times 10^{-15}`$), while $`N = 8`$ and $`N = 12`$ negative controls stay strictly trapped above $`1/4`$ and $`1/6`$. However, **0 out of 8** unconstrained $`\Phi_4`$ relaxations crystallize onto the discrete $`D_4`$ inner-product spectrum $`\{0\ (\times 18),\ 1/2\ (\times 48)\}`$. Fourth-order spherical isotropy drives 24 directions onto the continuous manifold of 24-vector spherical 5-designs, whereas selecting the rigid $`D_4`$ root crystal additionally requires Coxeter reflection closure or lattice integrality.
 
-### 3.3 Variational Phase Diagram and Replicator Selection
+### 3.3 Conditional Comparative Ablation Ledger and Replicator Reweighting
 
-`thm_pes_variational_pareto_and_weight_ablation_phase_diagram` and `thm_pes_replicator_lyapunov_and_constrained_volume_dominance` formalize the global selection models over the 9 rival substrates (`Z3_flat`, `D4_flat`, `Bethe24`, `WD4_finite`, `W24_mod3`, `Hyp3D_344`, `Hyp3D_436`, `Hyp5D_33343`, `Hyp4D_3434`) with non-negative defect vectors $`(d_{\mathrm{bind}}, d_{\mathrm{rel}}, d_{\mathrm{iso}}, d_{\mathrm{wall}}, d_{\mathrm{pinch}})`$:
+`thm_pes_variational_pareto_and_weight_ablation_phase_diagram` and `thm_pes_replicator_lyapunov_and_constrained_volume_dominance` formalize a **conditional comparative ablation ledger** over 9 representative benchmark substrates (`Z3_flat`, `D4_flat`, `Bethe24`, `WD4_finite`, `W24_mod3`, `Hyp3D_344`, `Hyp3D_436`, `Hyp5D_33343`, `Hyp4D_3434`) evaluated on five structural defect criteria $`(d_{\mathrm{bind}}, d_{\mathrm{rel}}, d_{\mathrm{iso}}, d_{\mathrm{wall}}, d_{\mathrm{pinch}})`$:
 
-- **Positive-orthant global optimality:** For every strictly positive weight vector $`w \in \mathbb{Q}_{>0}^5`$, $`F_w(\{3, 4, 3, 4\}) = 0 < F_w(X)`$ for all 8 rivals, and $`\{3, 4, 3, 4\}`$ strictly Pareto-dominates all 8 rivals.
-- **Exact weight-ablation phase diagram (negative controls):** Dropping any requirement restores specific rivals to $`F = 0`$. Setting $`w_{\mathrm{rel}} = 0`$ lets finite quotient $`W_{24} / \Gamma_3`$ tie at 0. Setting $`w_{\mathrm{bind}} = w_{\mathrm{pinch}} = 0`$ lets the loopless Bethe tree `Bethe24` tie at 0 and win raw branching volume (`23 > 18.2787`). Setting $`w_{\mathrm{wall}} = w_{\mathrm{pinch}} = 0`$ lets 5D $`\{3, 3, 3, 4, 3\}`$ tie at 0. Setting $`w_{\mathrm{iso}} = w_{\mathrm{pinch}} = 0`$ lets 3D $`\{3, 4, 4\}`$ tie at 0. Setting $`w_{\mathrm{rel}} = w_{\mathrm{iso}} = 0`$ lets flat $`\mathbb{Z}^3`$ and $`W_{24} / \Gamma_3`$ tie at 0.
-- **General discrete replicator Lyapunov takeover:** For any finite ensemble with strictly positive weights $`W(i^*) > W(j) > 0`$ ($`j \neq i^*`$) and strictly positive initial probabilities $`p_0(i) > 0`$, the discrete replicator $`p_{t+1}(i) = p_t(i) W(i) / \sum_j p_t(j) W(j)`$ preserves the simplex, increases $`p_t(i^*)`$ strictly at every step while $`p_t(i^*) < 1`$, obeys exact geometric ratio decay $`p_t(j) / p_t(i^*) = (p_0(j) / p_0(i^*)) (W(j) / W(i^*))^t`$, and satisfies $`1 - p_t(i^*) \le ((1 - p_0(i^*)) / p_0(i^*)) r^t`$.
-- **Constrained volume dominance vs unfiltered failure:** For every radius $`r \ge 1`$, $`18^r > (r + 1)^4`$ (exponential dominance over flat 4D polynomial growth, reaching $`6.684 \times 10^{10}`$ at $`r = 12`$ in the exact Steinberg/Cartier-Foata lab). Conversely, as a proved negative control, $`23^r > 19^r`$ for all $`r \ge 1`$ and for every $`M \in \mathbb{N}`$ there exists $`r`$ with $`23^r > M \cdot 19^r`$ (ratio `11.9780` at $`r = 12`$), proving unconditionally that raw volume dominance fails without the closed-plaquette binding constraint.
+- **Unified `SO(d)`-invariant Welch isotropy defect:** Both Lean and the TS lab compute $`d_{\mathrm{iso}}`$ directly from each geometric stencil using the rotation-invariant normalized Welch excess $`\Delta_4^{\mathrm{norm}}(V) = \frac{d(d+2)}{3}(\Phi_4(V) - \frac{3}{d(d+2)})`$, yielding exact rational values $`2/3`$ for `Z3_flat` and `Hyp3D_436`, $`8/27`$ for `Hyp3D_344` (strictly more isotropic than `Z3_flat`), $`16/75`$ for `Hyp5D_33343` (32 5-orthoplex normals), $`0`$ for the four $`D_4`$ stencils, and an explicit penalty $`1`$ for `Bethe24` (which has no ambient Euclidean tangent star).
+- **Direct computed graph invariants in the TS lab:** Every non-isotropy row invariant is computed directly from exact integer lattices, reflection matrices, and BFS rather than hardcoded: `Hyp3D_436` has 0 four-cycles (girth 6, 12 hexagonal 6-cycles, exact Steinberg growth rate $`(3 + \sqrt{37})/2 \approx 4.5414`$), `Hyp5D_33343` has depth-3 dual-cell BFS shells `[1, 32, 592, 8552]` ($`s_3/s_2 \approx 14.4459`$, $`|B(3)|^{1/3} \approx 20.9363`$, 160 commuting pairs, 800 dual-cell 4-cycles), `W24_mod3` has 108 commuting generator pairs (96 adjacent + 12 antipodal), 300 unordered 4-cycles, and compact period-3 flat 3-torus cusps ($`T^3`$, failing the non-compact $`6/L \to 0`$ pinch), `WD4_finite` ($`|W(D_4)| = 192`$ generated by 12 reflections) has 18 commuting reflection pairs and 114 unordered 4-cycles, and `Bethe24` has 0 commuting pairs ($`m = \infty`$, failing right-angled walls).
+- **Positive-orthant dominance and honest weight-ablation ties (conditional on the 5 chosen criteria):** Inside this 9-substrate catalog, because `{3, 4, 3, 4}` is the unique row clearing all 5 criteria (`(0, 0, 0, 0, 0)`), it is the unique strict global minimizer across $`w \in \mathbb{Q}_{>0}^5`$ and strictly Pareto-dominates the other 8 benchmarks. Lean proves the exact tie sets under five weight ablations: $`w_{\mathrm{rel}} = w_{\mathrm{iso}} = 0`$ admits `Z3_flat`, $`w_{\mathrm{rel}} = w_{\mathrm{pinch}} = 0`$ admits `W24_mod3`, $`w_{\mathrm{iso}} = w_{\mathrm{pinch}} = 0`$ admits `Hyp3D_344`, $`w_{\mathrm{iso}} = w_{\mathrm{wall}} = w_{\mathrm{pinch}} = 0`$ admits `Hyp3D_344` and `Hyp5D_33343`, and keeping only open release ($`w_{\mathrm{bind}} = w_{\mathrm{iso}} = w_{\mathrm{wall}} = w_{\mathrm{pinch}} = 0`$) admits `Bethe24` as the raw branching-volume winner (`23 > 18.2787`).
+- **Scope caveat on Wheeler prerequisites and static replicator reweighting:** The 5-prerequisite Wheeler checklist selects `{3, 4, 3, 4}` uniquely (`1/9`) inside this 9-substrate catalog, while non-regular right-angled cusped (semi-ideal or ideal) hyperbolic 4-polytopes (such as the 10-facet semi-ideal orthant $`P^4`$ and 38-facet glued pairs of ideal 24-cells) also satisfy `P1` through `P5` unless regularity, rank-4 isotropy, or minimal ideal volume is additionally enforced. Likewise, the discrete replicator theorem (`thm_pes_replicator_lyapunov_and_constrained_volume_dominance`, assuming strict initial positivity $`\forall i,\, p_0(i) > 0`$) is a static finite-catalog Boltzmann reweighting model with zero substrate-to-substrate transitions: it proves simplex conservation, strict Lyapunov increase while $`p_t(i^*) < 1`$, exact geometric ratio decay, and exponential contraction toward the minimum-energy label.
+- **Constrained volume dominance vs unfiltered failure (bridged to `Vibe.CuspGrowth`):** Lean bridges directly to `Vibe.thm_unconditional_cusp_shell_exp` and `Vibe.thm_cusp_and_ball_growth_rate_bounds` to prove unconditionally both $`(r + 1)^4 < 18^r \le \mathrm{cuspShell}(r)`$ for all $`r \ge 1`$ (shell ratio $`6.684 \times 10^{10}`$ at $`r = 12`$ in the TS lab) and the negative control $`\mathrm{ballShell}(r) < 24 \cdot 23^{r - 1}`$ for all $`r \ge 2`$ with $`\forall M \in \mathbb{N},\, \exists r \ge 1,\, M \cdot \mathrm{ballShell}(r) < 24 \cdot 23^{r - 1}`$ (alongside the asymptotic rate inequality $`19^r < 23^r`$, where $`23^{12}/19^{12} \approx 9.9013`$ and the exact Bethe-to-`{3, 4, 3, 4}` shell ratio at $`r = 12`$ is `11.9780`), proving unconditionally that raw volume growth alone cannot select $`\{3, 4, 3, 4\}`$ over the loopless Bethe tree without the binding constraint.
 
 ---
 
@@ -114,11 +114,11 @@ Machine-checked in [PathwaysNoGoWalls.lean](../code/proof/Vibe/PathwaysNoGoWalls
 
 | Wall | Proved Obstruction Theorem | Exact Constructive Escape |
 | :--- | :--- | :--- |
-| **1. Fixed-Point Trap** (`thm_pnw_wall1_fixed_point_trap_and_exogenous_ternary`) | Any finite composition of neutral-preserving maps ($`\forall f \in fs,\, f(z) = z`$) stays locked at $`z`$. On `Fin 2`, every involution fixing `0` is the identity | Adjoining one exogenous witness $`(a \neq z, r(a) \neq a)`$ forces $`|A| \ge 3`$ with unique minimum witness `Fin 3` ($`\{-1, 0, +1\}`$) |
-| **2. Quasi-Isometry Wall** (`thm_pnw_wall2_quasi_isometry_volume_growth_obstruction`) | For all $`L \ge 1, C, K, M, d \in \mathbb{N}`$, explicit witness $`r_0 = (d + 1)(M K (L + C + 1)^d (d + 1)^d + 1)`$ satisfies $`18^{r_0} > M K (L r_0 + C + 1)^d`$, ruling out any bounded-multiplicity $`(L, C)`$-coarse map from $`\{3, 4, 3, 4\}`$ into any polynomial-growth flat lattice (discharged against `Vibe.thm_unconditional_cusp_shell_exp`) | Discontinuous curvature switch ($`\lambda: 0 \to 1`$) or emergent scale dimension. Paired positive control verifies flat $`\mathbb{Z}^4 \leftrightarrow D_4`$ is $`(L = 2, C = 0)`$ bi-Lipschitz |
-| **3. Acyclic Bethe-Tree Wall** (`thm_pnw_wall3_bethe_tree_acyclicity_and_non_isomorphism`) | Every non-empty non-backtracking reduced word in $`C_2^{*24}`$ satisfies `walkFree w u ≠ u` (girth $`\infty`$, 0 cycles of any length), contrasting with 192 ordered (96 unordered) 4-cycles in $`W_{24}`$ (girth 4). No graph isomorphism or injective generator-preserving homomorphism exists | Non-injective group quotient $`C_2^{*24} \twoheadrightarrow W_{24}`$ killing the 96 adjacent commutators while keeping 360 non-commuting pairs non-trivial |
-| **4. 5D Wall-Bisection Wall** (`thm_pnw_wall4_5d_wall_bisection_and_e5_perp_length3_lift`) | In 5D $`\{3, 3, 3, 4, 3\}`$, reflecting $`c_0`$ across facet $`u_0`$ lands $`c_1`$ directly on all 5 adjacent $`120^\circ`$ walls ($`\langle c_1, u_k \rangle = 0`$) with non-trivial cell stabilizer $`C_2^5`$ | Across all 24 $`D_4`$ roots, explicit 5-orthoplex facet pairs $`u_\pm(a) \in \{\pm 1\}^5 \times \{1\}`$ with $`\langle u_+, u_- \rangle = -2`$ and $`u_+ + u_- = 2(r_a, 0, 1)`$ form length-3 conjugates $`F_a = R_{u_+} R_{u_-} R_{u_+} \in \mathrm{GL}(6, \mathbb{Z})`$ fixing $`e_4`$ and reproducing every 4D $`W_{24}`$ mirror entry-for-entry on $`e_5^\perp`$ |
-| **5. Unitary Erasure Wall** (`thm_pnw_wall5_unitary_erasure_impossibility_and_stinespring_dilation`) | Over any nontrivial star-ring $`R`$, no isometry $`U^\dagger U = I`$ implements $`e_x \mapsto e_{f(x)}`$ for any non-injective $`f : \mathrm{Fin}\, n \to \mathrm{Fin}\, n`$. Any bath $`B`$ rescuing injectivity of $`x \mapsto (f(x), g(x))`$ satisfies $`|f^{-1}(y)| \le |B|`$ | Explicit Stinespring permutation unitary $`V |x, b\rangle = |(f(x) + b) \bmod n, x\rangle`$ ($`V^\dagger V = V V^\dagger = I`$) implements $`V|x, 0\rangle = |f(x), x\rangle`$ with conditional bath entropy $`S(\rho_{\mathrm{bath}|y}) = \log_2 |f^{-1}(y)|`$ matching Landauer dissipation |
+| **1. Fixed-Point Trap** (`thm_pnw_wall1_fixed_point_trap_and_exogenous_ternary`) | Any finite composition of neutral-preserving maps ($`\forall f \in fs,\, f(z) = z`$) stays locked at $`z`$. On `Fin 2`, every involution fixing `0` is the identity | Adjoining one exogenous witness $`(a \neq z, r(a) \neq a)`$ forces $`\lvert A \rvert \ge 3`$ with unique minimum witness `Fin 3` ($`\{-1, 0, +1\}`$) |
+| **2. Quasi-Isometry Wall** (`thm_pnw_wall2_quasi_isometry_volume_growth_obstruction`) | For all $`L \ge 1, C, K, M, d \in \mathbb{N}`$, explicit witness $`r_0 = (d + 1)(M K (L + C + 1)^d (d + 1)^d + 1)`$ satisfies $`18^{r_0} > M K (L r_0 + C + 1)^d`$, ruling out any bounded-multiplicity $`(L, C)`$-coarse map obeying the ball-cardinality bound into polynomial growth (discharged against `Vibe.thm_unconditional_cusp_shell_exp`) | Discontinuous curvature switch ($`\lambda: 0 \to 1`$) or emergent scale dimension. Paired positive control in the TS lab verifies flat $`\mathbb{Z}^4 \leftrightarrow D_4`$ is $`(L = 2, C = 0)`$ bi-Lipschitz |
+| **3. Acyclic Bethe-Tree Wall** (`thm_pnw_wall3_bethe_tree_acyclicity_and_non_isomorphism`) | Every non-empty non-backtracking reduced word in $`C_2^{*24}`$ satisfies `walkFree w u ≠ u` (girth $`\infty`$, 0 cycles of any length), contrasting with 192 ordered (96 unordered) 4-cycles in $`W_{24}`$ (girth 4). No graph isomorphism or injective generator-preserving homomorphism exists | Non-injective group quotient $`C_2^{*24} \twoheadrightarrow W_{24}`$ killing the 96 adjacent commutators while keeping 360 non-commuting pairs non-trivial (verified in the TS lab) |
+| **4. 5D Wall-Bisection Wall** (`thm_pnw_wall4_5d_wall_bisection_and_e5_perp_length3_lift`) | In 5D $`\{3, 3, 3, 4, 3\}`$, reflecting $`c_0`$ across facet $`u_0`$ lands $`c_1`$ directly on all 5 adjacent $`120^\circ`$ walls ($`\langle c_1, u_k \rangle = 0`$) with non-trivial cell stabilizer $`C_2^5`$ | Across all 24 $`D_4`$ roots, explicit 5-orthoplex facet pairs $`u_\pm(a) \in \{\pm 1\}^5 \times \{1\}`$ with $`\langle u_+, u_- \rangle = -2`$ and $`u_+ + u_- = 2(r_a, 0, 1)`$ form length-3 conjugates $`F_a = R_{u_+} R_{u_-} R_{u_+}`$ (proved over $`\mathbb{Q}`$ in Lean, verified in $`\mathrm{GL}(6, \mathbb{Z})`$ with 360 non-commuting pairs in the TS lab) fixing the 5th spatial basis vector (`stdBasis6 4`) and reproducing every 4D $`W_{24}`$ mirror entry-for-entry on its orthogonal complement $`e_5^\perp`$ |
+| **5. Unitary Erasure Wall** (`thm_pnw_wall5_unitary_erasure_impossibility_and_stinespring_dilation`) | Over any commutative nontrivial star-ring $`R`$, no isometry $`U^\dagger U = I`$ implements $`e_x \mapsto e_{f(x)}`$ for any non-injective $`f : \mathrm{Fin}\, n \to \mathrm{Fin}\, n`$. Any bath $`B`$ rescuing injectivity of $`x \mapsto (f(x), g(x))`$ satisfies $`\lvert f^{-1}(y) \rvert \le \lvert B \rvert`$ | Explicit Stinespring permutation unitary $`V \lvert x, b \rangle = \lvert (f(x) + b) \bmod n, x \rangle`$ ($`V^\dagger V = V V^\dagger = I`$) implements $`V \lvert x, 0 \rangle = \lvert f(x), x \rangle`$. Under a uniform input prior on each fiber, the TS lab verifies conditional bath entropy $`S(\rho_{\mathrm{bath} \vert y}) = \log_2 \lvert f^{-1}(y) \rvert`$ matching Landauer dissipation |
 
 ---
 
@@ -144,7 +144,7 @@ lambda | <n,n>   | <na,nb> | ratio    | R_v^2   | theta(deg) | 2pi/theta | d_ult
 Open-interval (0,1) grid sweep (N=200 & N=400): min ||(RaRb)^2-I||=3.143e-2, min ||(RaRb)^3-I||=3.827e-6, max trace err=2.887e-15
 Dual-method derivative & quadrature convergence: max Richardson |dtheta'-dtheta|=7.874e-12, midpoint err(200)=9.8146e-6, err(400)=2.4538e-6, observed order=1.9999 (expected 2.0000)
 Opposite walls at lambda=1: <n_a,n_{-a}>=-3, warp e^{arcosh(3)}=3+2sqrt(2)=5.828427124746, power-iter eig(R_{-a}R_a)=33.970562748477 (17+12sqrt(2), relErr=0.00e+0)
-Negative control (4D hypercube 8-cell): <e_a,e_b>=-lambda^2 (<0 for all lambda>0, never right-angled in H^4); at ideal vertex threshold lambda=1/2 (R_v^2=1): <e_a,e_b>=-1/4, cos(theta)=0.333333, 2pi/theta=5.104299 (non-integer, fails to tile); ultra-parallel for lambda>1/sqrt(2)
+Negative control (4D hypercube 8-cell): <e_a,e_b>=-lambda^2 (<0 for all lambda>0, never right-angled in H^4); compact non-right-angled {4,3,3,5} (theta=72.0000 deg, cos(72 deg)=(sqrt(5)-1)/4=lambda^2/(1-lambda^2)) DOES exist at lambda=sqrt(sqrt(5)-2)=0.485868 < 1/2 (||(RaRb)^5-I||=1.03e-14, contrasting with the 24-cell's completely empty open interval (0,1)); at ideal vertex threshold lambda=1/2 (R_v^2=1): <e_a,e_b>=-1/4, cos(theta)=0.333333, 2pi/theta=5.104299 (non-integer, fails to tile); ultra-parallel for lambda>1/sqrt(2)
 
 --- 2. TOP-DOWN EXACT LATTICE FOLDINGS (-> D_4 (+) <-2>, det=-8, sig=(4,1)) ---
 E_8: det=1, sig=(8,0), norm-2 roots=240 (exact Cholesky+BigInt); integral involution sigma_8 in O(E_8) verified
@@ -156,6 +156,7 @@ Negative control (slice E_10 by D_4 alone, omitting A_1): yields D_4 (+) II_{1,1
 --- 3. BETHE-TREE QUOTIENT C_2^{*24} ->> W_{24} & CHEBYSHEV ANTIPODAL ESCAPE ---
 Generators: 24 involutions in O(4,1;Z), 192 ordered (96 unordered) commuting pairs, 360 non-commuting pairs; nerve cliques (f0,f1,f2,f3)=(1,24,96,96)
 Depth 0..3 shells: W_{24} BFS=[1, 24, 456, 8376] == Poincare=[1, 24, 456, 8376] vs Bethe C_2^{*24}=[1, 24, 552, 12696]
+Cell-stabilizer bijection (depth 0..3): 8857 matrices <-> 8857 centers across all 11544 transitions (2688 revisits verified by centerToMatrix exact match); negative control (Z_2={I,diag(-1,1,1,1,1)} fixing c_0): stabilizer collision caught=true
 Shell-2 quotient drop: 552 - 456 = 96 -> bulk 4-cycle density = 96 / 4 = 24 plaquettes/block
 Antipodal escape (R_{-a}R_a)^k c_0 (k=0..10, all 24 roots, Pell invariant T_k^2 - 288 U_{k-1}^2 = 1): T_k(17)=[1, 17, 577, 19601, 665857, 22619537, 768398401, 26102926097, 886731088897, 30122754096401, 1023286908188737]
 
@@ -190,12 +191,17 @@ DETERMINISTIC VERIFICATION LAB: pathways-evolution-and-selection
 [PARAMETER & REGULATOR DISCLOSURE]
   k_continuous (fitted continuous parameters) : 0
   k_discrete   (fitted discrete parameters)   : 0
-  Discrete structural test ensemble           : 9 rival substrates, 5 defect axes, 32 positive weight vectors
+  Comparative benchmark catalog & scope       : 9 benchmark substrates, 5 structural defect axes, 32 positive weight vectors
+                                                (conditional comparative ablation over this 9-substrate catalog; non-regular ideal
+                                                 4-polytopes such as P^4 and 38-facet glued 24-cells pass Wheeler P1-P5 unless
+                                                 regularity, isotropy, or minimal-volume selection is additionally enforced)
   Regulators / solver parameters              : FD h = 1.0e-6; Octonion RK4 dt in {0.04, 0.02, 0.01} (T = 2.0, ref dt = 0.0005, 32 seeds + 8 neg controls);
                                                 Welch RK4 dt in {0.2, 0.1, 0.05} (T = 6.0, ref dt = 0.0125), Riemannian BB+Armijo relax (max 4000 steps, 8 trials + N=8,12 neg controls);
-                                                Replicator beta in {0.5, 1.0, 2.0, 5.0}, ODE RK4 dt in {0.05, 0.025, 0.0125, 0.00625} (beta = 0.5, T = 10.0); shell radii r = 1..12
+                                                Direct graph/group BFS depths: Z3/D4/Hyp3D_344/Hyp3D_436 d<=4, Bethe24/Hyp5D_33343/Hyp4D_3434 d<=3, full W(D_4) |G|=192, W24_mod3 depth 2 + T^3 cusp;
+                                                Replicator beta in {0.5, 1.0, 2.0, 5.0}, ODE RK4 dt in {0.05, 0.025, 0.0125, 0.00625, 0.003125} (beta = 0.5, T = 10.0);
+                                                Shell radii r = 1..12; discrete cubic 6/L grids L in {2, 4, 8, 12}
   Randomness / silent clamps / timestamps     : ZERO PRNGs, ZERO silent clamps, ZERO wall-clock outputs
-  Independent fail-closed assertions passed   : 970
+  Total fail-closed assertion checks passed   : 1005
 
 [MODULE 1] 8D Octonion Associator-Cooling Riemannian Flow on V_3(Im O) (G_2 -> SO(4))
   Norm multiplicativity max rel err (16 pairs): 4.731e-16 (< 1e-13 PASS)
@@ -206,11 +212,11 @@ DETERMINISTIC VERIFICATION LAB: pathways-evolution-and-selection
   Exact logistic E(t) analytical cross-check  : max diff = 7.741e-11 (< 1e-10 PASS)
   32 Stiefel trajectories (T=2.0, dt=0.01)    : E_init in [1.2872, 3.7358] -> max E_final = 5.785e-31, min |<uv,w>| = 1.000000000000000
   Quaternion H subset O closure (32 trials)   : max closure res = 5.423e-16, max 64-triple assoc = 8.774e-16
-  [NEG CONTROL] Unconstrained (S^6)^3 (8 runs): min init det(Gram) = 0.1501 -> max final E = 1.073e-30, max final det(Gram) = 3.652e-16 (< 1e-10 rank<3 collapse CONFIRMED)
+  [NEG CONTROL] Unconstrained (S^6)^3 (8 runs, coplanar/collinear basin <u0 v0, w0>=0, max|<u0 v0,w0>|=1.596e-16): min init det(Gram) = 0.1501 -> max final E = 1.073e-30, max final det(Gram) = 3.652e-16 (< 1e-10 rank<3 collapse CONFIRMED)
 
 [MODULE 2] 4D S^3 Spherical 5-Design Welch Floor (1/8), D_4 Saturation & Riemannian Relaxation
   D_4 24-root exact Welch check               : Phi_4 = 0.125000000000000 (72/576 = 0.125), Frobenius res = 9.112e-17
-  Frobenius identity Phi_4-1/8 = ||T-NJ/8||^2 : max discrepancy = 4.302e-16 (< 1e-13 PASS)
+  Frobenius identity Phi_4-1/8 = (1/N^2)||T-(N/8)J||_F^2 : max discrepancy = 4.302e-16 (< 1e-13 PASS)
   Dual-method S^3 grad vs central FD err      : 7.708e-11 (< 1e-8 PASS)
   RK4 step halving (dt=0.2,0.1,0.05, T=6.0)   : errs = [5.576e-10, 3.464e-11, 2.150e-12], ratios = [16.10x, 16.11x]
   8 antipodal 12-axis (N=24) relaxations      : init excess in [2.332e-2, 1.147e-1] -> max final excess = 6.467e-15 (< 1e-12 PASS), max tensor Frob = 8.003e-8, exact D_4 spectrum count = 0/8
@@ -218,39 +224,46 @@ DETERMINISTIC VERIFICATION LAB: pathways-evolution-and-selection
   [NEG CONTROL] N=12 (6 antipodal axes)       : final Phi_4 = 0.176288492657 >= floor 0.166667 (strictly > 1/8 CONFIRMED)
 
 [MODULE 3] 9-Substrate Variational Free-Energy Landscape, Pareto Frontier & Weight Ablation
-  Substrate    | d_bind | d_rel | d_iso | d_wall | d_pinch | F(w=1) | 4-cyc | deg_angle | d_flat
-  -------------+--------+-------+-------+--------+---------+--------+-------+-----------+-------
-  Z3_flat      |      0 |     1 |   1.0 |      0 |       0 |    2.0 |    12 |        90 |      3
-  D4_flat      |      0 |     1 |   0.0 |      1 |       1 |    3.0 |  1128 |       120 |      4
-  Bethe24      |      1 |     0 |   0.0 |      0 |       1 |    2.0 |     0 |        90 |      0
-  WD4_finite   |      0 |     1 |   0.0 |      1 |       1 |    3.0 |    60 |       120 |      0
-  W24_mod3     |      0 |     1 |   0.0 |      0 |       0 |    1.0 |    96 |        90 |      3
-  Hyp3D_344    |      0 |     0 |   2.0 |      0 |       1 |    3.0 |    12 |        90 |      2
-  Hyp3D_436    |      0 |     0 |   1.0 |      1 |       1 |    3.0 |    12 |        60 |      2
-  Hyp5D_33343  |      0 |     0 |   0.0 |      1 |       1 |    2.0 |   160 |       120 |      4
-  Hyp4D_3434   |      0 |     0 |   0.0 |      0 |       0 |    0.0 |    96 |        90 |      3
-  32-vector positive weight sweep             : Hyp4D_3434 UNIQUE strict global min (F=0, rival min gap in [0.150, 5.000])
+  SO(d)-invariant Welch excess rotation check : 45-deg rotated {3,4,4} oct normals diff = 0.000e+0 (< 1e-14 PASS)
+  Direct graph/group invariants computed      : Z3 shells=[1,6,18,38,66], D4_flat shells=[1,24,144,456,1056], Bethe24 shells=[1,24,552,12696]
+                                                WD4_finite |G|=192, commuting=18, 4-cyc=114; W24_mod3 commuting=108, 4-cyc=300 (600 ordered), cusp=T^3 period 3
+                                                Hyp3D_344 shells=[1,8,44,224,1124]; Hyp3D_436 shells=[1,6,30,138,630], 4-cyc=0, 6-cyc=12 (girth 6), lambda=4.541381265
+                                                Hyp5D_33343 shells=[1,32,592,8552], s3/s2=14.4459, |B(3)|^(1/3)=20.9363 (<25), commuting=160, dual 4-cyc=800
+                                                Hyp4D_3434 shells=[1,24,456,8376], commuting=96, 4-cyc=96, non-compact E^3 cusp verified
+  Substrate    | d_bind | d_rel | d_iso        | d_wall | d_pinch | F(w=1) | 4-cyc | deg | boundary       | branching
+  -------------+--------+-------+--------------+--------+---------+--------+-------+-----+----------------+---------------------------
+  Z3_flat      |      0 |     1 |     0.666667 |      0 |       0 | 1.6667 |    12 |  90 | R^3            | poly (4r^2+2)
+  D4_flat      |      0 |     1 |     0.000000 |      1 |       1 | 3.0000 |  1128 | 120 | R^4            | poly (16r^3+8r)
+  Bethe24      |      1 |     0 | N/A (tree)*  |      1 |       1 | 4.0000 |     0 | inf | 0D Cantor      | exact 23.0
+  WD4_finite   |      0 |     1 |     0.000000 |      1 |       1 | 3.0000 |   114 |  60 | none (|G|=192) | finite (|G|=192)
+  W24_mod3     |      0 |     1 |     0.000000 |      0 |       1 | 2.0000 |   300 |  90 | T^3 (mod 3)    | finite (O(4,1;F_3))
+  Hyp3D_344    |      0 |     0 |     0.296296 |      0 |       1 | 1.2963 |    12 |  90 | E^2 cusp       | exact 5.0
+  Hyp3D_436    |      1 |     0 |     0.666667 |      1 |       1 | 3.6667 |     0 |  60 | E^2 cusp       | exact (3+sqrt37)/2
+  Hyp5D_33343  |      0 |     0 |     0.213333 |      1 |       1 | 2.2133 |   800 | 120 | E^4 cusp       | s3/s2=14.45 (|B3|^(1/3)=20.94)
+  Hyp4D_3434   |      0 |     0 |     0.000000 |      0 |       0 | 0.0000 |    96 |  90 | E^3 cusp       | exact Steinberg 18.2787
+  * Bethe24 has no ambient Euclidean tangent star (geometrically NaN) -> explicit penalty d_iso = 1.000000 in F_w.
+  32-vector positive weight sweep             : Hyp4D_3434 UNIQUE strict global min (F=0, rival min gap in [0.2833, 10.3333])
   Pareto frontier                             : [Hyp4D_3434] strictly dominates 8/8 rivals
   [NEG CONTROLS] Weight-Ablation Phase Diagram:
-    w_rel = 0                -> F=0 ties: [W24_mod3, Hyp4D_3434] | branching-volume winner: Hyp4D_3434
-    w_bind = 0, w_pinch = 0  -> F=0 ties: [Bethe24, Hyp4D_3434] | branching-volume winner: Bethe24
-    w_wall = 0, w_pinch = 0  -> F=0 ties: [Hyp5D_33343, Hyp4D_3434] | branching-volume winner: Hyp5D_33343
-    w_iso = 0, w_pinch = 0   -> F=0 ties: [Hyp3D_344, Hyp4D_3434] | branching-volume winner: Hyp4D_3434
-    w_rel = 0, w_iso = 0     -> F=0 ties: [Z3_flat, W24_mod3, Hyp4D_3434] | branching-volume winner: Hyp4D_3434
+    w_rel=0, w_iso=0             -> F=0 ties: [Z3_flat, Hyp4D_3434] | branching-volume winner: Hyp4D_3434
+    w_rel=0, w_pinch=0           -> F=0 ties: [W24_mod3, Hyp4D_3434] | branching-volume winner: Hyp4D_3434
+    w_iso=0, w_pinch=0           -> F=0 ties: [Hyp3D_344, Hyp4D_3434] | branching-volume winner: Hyp4D_3434
+    w_iso=0, w_wall=0, w_pinch=0 -> F=0 ties: [Hyp3D_344, Hyp5D_33343, Hyp4D_3434] | branching-volume winner: Hyp4D_3434
+    w_bind=w_iso=w_wall=w_pinch=0 -> F=0 ties: [Bethe24, Hyp3D_344, Hyp3D_436, Hyp5D_33343, Hyp4D_3434] | branching-volume winner: Bethe24
 
 [MODULE 4] Replicator Dynamics, Constrained Volume Dominance & Wheeler Survival Filter
   Discrete Boltzmann Replicator (9 substrates, F(w=1)):
     beta | init        | steps | p_0(3434) | p_T(3434)          | max |sum p - 1| | monotone steps
     -----+-------------+-------+-----------+--------------------+-----------------+---------------
-     0.5 | uniform     |    84 |  0.111111 |  1.000000000000000 |       2.220e-16 |             65
-     0.5 | adversarial |    84 |  0.000100 |  0.999999999999999 |       2.220e-16 |             79
-     1.0 | uniform     |    42 |  0.111111 |  1.000000000000000 |       1.110e-16 |             33
-     1.0 | adversarial |    42 |  0.000100 |  0.999999999999999 |       2.220e-16 |             40
-     2.0 | uniform     |    21 |  0.111111 |  1.000000000000000 |       1.110e-16 |             17
-     2.0 | adversarial |    21 |  0.000100 |  0.999999999999999 |       2.220e-16 |             20
-     5.0 | uniform     |     9 |  0.111111 |  1.000000000000000 |       1.110e-16 |              7
-     5.0 | adversarial |     9 |  0.000100 |  0.999999999999999 |       2.220e-16 |              8
-  Continuous Replicator ODE RK4 vs closed-form: dt=[0.05,0.025,0.0125,0.00625] errs=[1.677e-8, 1.070e-9, 6.756e-11, 4.240e-12], ratios=[15.67x, 15.84x, 15.93x], Rich=8.946e-13, fine=1.293e-12
+     0.5 | uniform     |    84 |  0.111111 |  1.000000000000000 |       1.110e-16 |             50
+     0.5 | adversarial |    84 |  0.000100 |  1.000000000000000 |       2.220e-16 |             61
+     1.0 | uniform     |    42 |  0.111111 |  1.000000000000000 |        0.000e+0 |             25
+     1.0 | adversarial |    42 |  0.000100 |  1.000000000000000 |       2.220e-16 |             31
+     2.0 | uniform     |    21 |  0.111111 |  1.000000000000000 |        0.000e+0 |             13
+     2.0 | adversarial |    21 |  0.000100 |  1.000000000000000 |       2.220e-16 |             16
+     5.0 | uniform     |     9 |  0.111111 |  1.000000000000000 |        0.000e+0 |              5
+     5.0 | adversarial |     9 |  0.000100 |  1.000000000000000 |        0.000e+0 |              7
+  Continuous Replicator ODE RK4 vs closed-form: dt=[0.05,0.025,0.0125,0.00625] errs=[6.075e-8, 3.880e-9, 2.452e-10, 1.542e-11], ratios=[15.66x, 15.82x, 15.90x], Rich=2.872e-12, fine(dt=0.003125)=1.058e-12
   Steinberg vs Cartier-Foata exact BigInt     : 13/13 identical (r=0..12), lambda_3434 = 18.27870777436598, |S12/S11 - lambda| = 3.680e-10
   Constrained Volume Dominance vs Unfiltered Bethe Negative Control (r = 1..12):
     r  | |dB_r({3,4,3,4})|   | (r+1)^4 | D_4 exact | Bethe 24*23^(r-1)    | 3434/(r+1)^4 | Bethe/3434
@@ -266,18 +279,20 @@ DETERMINISTIC VERIFICATION LAB: pathways-evolution-and-selection
      9 |        312605981592 |   10000 |     11736 |        1879463646744 |     3.126e+7 |     6.0122
     10 |       5714033394504 |   14641 |     16080 |       43227663875112 |     3.903e+8 |     7.5652
     11 |     104445146649144 |   20736 |     21384 |      994236269127576 |     5.037e+9 |     9.5192
-    12 |    1909122314088936 |   28561 |     27744 |    22867434189934248 |     6.684e+10 |    11.9780
-  Wheeler 5-Prerequisite Survival Filter Audit:
+    12 |    1909122314088936 |   28561 |     27744 |    22867434189934248 |    6.684e+10 |    11.9780
+  Discrete LxLxL cubic 6/L enumeration        : L=2: 24/8=3.0000 > L=4: 96/64=1.5000 > L=8: 384/512=0.7500 > L=12: 864/1728=0.5000 (strictly decreasing PASS)
+  Wheeler 5-Prerequisite Survival Filter Audit (P5 requires flatBoundaryDimension === 3 AND non-compact cusp):
     Z3_flat      -> ELIMINATED: P2_open_exponential_sink
     D4_flat      -> ELIMINATED: P2_open_exponential_sink, P3_right_angled_walls, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
-    Bethe24      -> ELIMINATED: P1_closed_plaquettes, P4_graviton_and_wiring_d_ge_3, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
+    Bethe24      -> ELIMINATED: P1_closed_plaquettes, P3_right_angled_walls, P4_graviton_and_wiring_d_ge_3, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
     WD4_finite   -> ELIMINATED: P2_open_exponential_sink, P3_right_angled_walls, P4_graviton_and_wiring_d_ge_3, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
-    W24_mod3     -> ELIMINATED: P2_open_exponential_sink
-    Hyp3D_344    -> ELIMINATED: P4_graviton_and_wiring_d_ge_3
-    Hyp3D_436    -> ELIMINATED: P3_right_angled_walls, P4_graviton_and_wiring_d_ge_3
+    W24_mod3     -> ELIMINATED: P2_open_exponential_sink, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
+    Hyp3D_344    -> ELIMINATED: P4_graviton_and_wiring_d_ge_3, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
+    Hyp3D_436    -> ELIMINATED: P1_closed_plaquettes, P3_right_angled_walls, P4_graviton_and_wiring_d_ge_3, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
     Hyp5D_33343  -> ELIMINATED: P3_right_angled_walls, P5_ehrenfest_and_3d_6overL_sheet_d_le_3
     Hyp4D_3434   -> SURVIVES (5/5)
-  Wheeler unique survivor                     : 1/9 -> [Hyp4D_3434]
+  Wheeler unique survivor (9-catalog scope)   : 1/9 -> [Hyp4D_3434]
+  Scope caveat                                : Non-regular ideal 4-polytopes (e.g. P^4 and 38-facet glued 24-cells) also satisfy Wheeler P1-P5 unless regularity, isotropy, or minimal-volume selection is enforced.
 
 PASS pathways-evolution-and-selection: ALL MODULES, DUAL-METHOD CHECKS, AND NEGATIVE CONTROLS PASSED
 ```
@@ -349,7 +364,8 @@ PASS pathways-no-go-walls: ALL 5 NO-GO WALLS, CONSTRUCTIVE ESCAPES, DUAL-METHOD 
 
 None of the theorems or laboratories above prove:
 
-1. **Empirical cosmological selection:** Why physical reality actually obeys the five structural defect axes (closed plaquettes, exponential open sink, rank-4 isotropy, right-angled wall bijection, and the $`d = 3`$ physical pinch) rather than being a non-regular, stochastic, or non-geometric substrate.
-2. **Continuous curvature-flow convergence on arbitrary 4D complexes:** The 1-parameter switch proves that flat $`\{3, 4, 3, 3\}`$ cannot continuously deform into $`\{3, 4, 3, 4\}`$ through regular Coxeter honeycombs, and the Welch-floor lab shows that 4th-order isotropy alone reaches the continuous spherical 5-design manifold without forcing discrete $`D_4`$ crystallization. Global convergence of discrete Ricci-plus-isotropy annealing on general 4D triangulations remains conjectural.
-3. **Full continuum 4D quantum gravity or observer dynamics from bare `U`:** The Wheeler survival filter evaluates structural prerequisites on the 9-substrate ensemble rather than constructing self-maintaining observer trajectories inside bare $`U`$.
-4. **Derivation of felt experience:** Neither algebraic morphisms nor variational selection derive qualitative experience without the independent philosophical postulate `AxiomE`.
+1. **Empirical cosmological selection:** Why physical reality actually obeys the five structural defect criteria (closed 4-cycles, exponential open sink, rank-4 isotropy, right-angled wall bijection, and the non-compact $`d = 3`$ physical pinch) rather than being an irregular, stochastic, or non-geometric substrate.
+2. **Non-regular right-angled cusped 4-polytopes:** Inside the 9-substrate benchmark catalog, `{3, 4, 3, 4}` is the unique survivor of Wheeler prerequisites `P1` through `P5`. Outside that catalog, non-regular right-angled cusped (semi-ideal or ideal) hyperbolic 4-polytopes (such as the 10-facet semi-ideal orthant $`P^4`$ and 38-facet glued pairs of ideal 24-cells) also clear `P1` through `P5` unless regularity, rank-4 isotropy, or minimal ideal volume is additionally enforced.
+3. **Continuous curvature-flow convergence on arbitrary 4D complexes:** The 1-parameter switch rules out intermediate regular honeycombs specifically along the $`D_4`$-symmetric regular 24-cell family $`n_a(\lambda) = (r_a, \lambda)`$, and the Welch-floor lab shows that 4th-order isotropy alone reaches the continuous spherical 5-design manifold without forcing discrete $`D_4`$ crystallization. Global convergence of discrete Ricci-plus-isotropy annealing on general 4D triangulations remains conjectural.
+4. **Static reweighting vs physical transitions and continuum quantum gravity:** The discrete replicator theorem is static Boltzmann reweighting over a fixed finite catalog with zero substrate-to-substrate transition dynamics. Constructing self-maintaining observer trajectories inside bare $`U`$ or continuum 4D quantum gravity remains open.
+5. **Derivation of felt experience:** Neither algebraic morphisms nor comparative selection models derive qualitative experience without the independent philosophical postulate `AxiomE`.

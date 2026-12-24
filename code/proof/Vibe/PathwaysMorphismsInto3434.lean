@@ -20,7 +20,13 @@ import Mathlib.Tactic.Ring
 
 Scope: Five exact algebraic and discrete-geometric characterizations of structural pathways and
 morphisms entering the 4D right-angled ideal 24-cell honeycomb `{3,4,3,4}` and its Coxeter group
-`W_24`:
+`W_24`.
+
+Does not prove: Dynamical or cosmological mechanisms selecting one pathway over another, continuum
+Riemannian curvature flow or hyperbolic PDE convergence, infinite-tower `p → ∞` profinite completion
+topology, or empirical claims about physical spacetime or felt experience.
+
+The five public headline theorems formalize:
 1. **Negative-Curvature Switch and Discontinuous Jump (`thm_pm_negative_curvature_switch_discontinuous_jump`):**
    Along the 1-parameter `D_4`-symmetric regular 24-cell family `wallNormalQ lam a = (r_a, lam)` in
    Minkowski `ℝ^{4,1}` (`⟨n_a, n_a⟩ = 2 - λ²`, adjacent `⟨n_a, n_b⟩ = 1 - λ²`), the exact dihedral
@@ -64,10 +70,6 @@ morphisms entering the 4D right-angled ideal 24-cell honeycomb `{3,4,3,4}` and i
    Universally across all 24 ideal cusp vertices `c_0`, every cusp meets strictly `6` walls, every wall
    meets strictly `6` cusps, the 24 cusps partition strictly as `1 (shared 6, dot 4) + 8 (shared 3, dot 2)
    + 6 (shared 1, dot 0) + 8 (shared 0, dot -2) + 1 (shared 0, dot -4)`, and `∑_c sharedWalls c_0 c = 36`.
-
-Does not prove: Dynamical or cosmological mechanisms selecting one pathway over another, continuum
-Riemannian curvature flow or hyperbolic PDE convergence, infinite-tower `p → ∞` profinite completion
-topology, or empirical claims about physical spacetime or felt experience.
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, zero bare `import Mathlib`.
 -/

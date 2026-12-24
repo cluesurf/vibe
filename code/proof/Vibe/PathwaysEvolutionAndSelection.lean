@@ -17,7 +17,16 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Dynamical Cooling Landscapes, Spherical 5-Design Floor, Variational Selection, and Replicator Takeover Into `{3,4,3,4}`
 
 Scope: Four constructive algebraic and finite-ensemble theorems formalizing the mathematical
-landscapes governing dynamical pathways and global selection into `{3,4,3,4}`:
+landscapes governing dynamical pathways and conditional comparative selection into `{3,4,3,4}`.
+
+Does not prove: Global convergence of continuous Riemannian gradient flows on `V_3(Im 𝕆)` or
+`(S³)^M`, continuous-time ODE integration error bounds, physical or cosmological selection of
+`{3,4,3,4}` in nature, substrate-to-substrate transitions in the static replicator model, why
+physical reality must obey these five defect criteria rather than an unlisted non-regular
+right-angled cusped (semi-ideal or ideal) 4-polytope (such as `P^4` or glued 24-cells), or
+derivation of felt experience without `AxiomE`.
+
+The four public headline theorems formalize:
 1. **8D Octonion Associator-Cooling Landscape (`OctQ` over `ℚ`):**
    - Exact 8-square composition algebra law `‖x y‖² = ‖x‖² ‖y‖²` for all `x, y : OctQ` under the
      standard Fano orientation `(1,2,3), (1,4,5), (1,7,6), (2,4,6), (2,5,7), (3,4,7), (3,6,5)`.
@@ -60,9 +69,9 @@ landscapes governing dynamical pathways and global selection into `{3,4,3,4}`:
      open release/volume only `w_bind = w_iso = w_wall = w_pinch = 0` admits `.Bethe24`,
      `.Hyp3D_344`, `.Hyp3D_436`, and `.Hyp5D_33343`).
    - Scope boundary: this theorem is a conditional comparative ablation ledger over 9 representative
-     benchmarks; non-regular ideal right-angled 4-polytopes (such as `P^4` and glued 24-cells) are
-     excluded by regularity and minimal volume rather than by the 4-cycle + `90°` + flat-3D criteria
-     alone.
+     benchmarks; non-regular right-angled cusped (semi-ideal or ideal) 4-polytopes (such as `P^4`
+     and glued 24-cells) are excluded by regularity and minimal volume rather than by the
+     4-cycle + `90°` + flat-3D criteria alone.
 4. **Static Replicator Lyapunov Takeover and `Vibe.CuspGrowth`-Bridged Volume Dominance:**
    - Static finite-catalog Boltzmann reweighting with zero substrate-to-substrate transitions under
      strict positivity `∀ i, 0 < p i` and `∑ p_i = 1`: exact simplex conservation, strict positivity,
@@ -79,13 +88,6 @@ landscapes governing dynamical pathways and global selection into `{3,4,3,4}`:
      `Vibe.CuspGrowth.thm_cusp_and_ball_growth_rate_bounds` directly to
      `Vibe.ballShell r < 24 * 23 ^ (r - 1)` (`r ≥ 2`) and
      `∀ M, ∃ r, 1 ≤ r ∧ M * Vibe.ballShell r < 24 * 23 ^ (r - 1)`.
-
-Does not prove: Global convergence of continuous Riemannian gradient flows on `V_3(Im 𝕆)` or
-`(S³)^M`, continuous-time ODE integration error bounds, physical or cosmological selection of
-`{3,4,3,4}` in nature, substrate-to-substrate transitions in the static replicator model, why
-physical reality must obey these five defect criteria rather than an unlisted non-regular ideal
-right-angled 4-polytope (such as `P^4` or glued 24-cells), or derivation of felt experience without
-`AxiomE`.
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, zero bare `import Mathlib`.
 -/

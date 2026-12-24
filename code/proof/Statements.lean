@@ -3985,7 +3985,33 @@ private def manifest_ClosureSelectionAndPhysicalPinch : List Unit := [
   checkHeadline (@Vibe.ClosureSelectionAndPhysicalPinch.thm_cspp_precontrast_trap_and_seven_stage_nonredundancy)
 ]
 
-/-- Complete `2,305`-theorem manifest aggregator summing ALL `416` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.PathwaysMorphismsInto3434` (5 headline theorems). -/
+private def manifest_PathwaysMorphismsInto3434 : List Unit := [
+  checkHeadline (@Vibe.PathwaysMorphismsInto3434.thm_pm_negative_curvature_switch_discontinuous_jump),
+  checkHeadline (@Vibe.PathwaysMorphismsInto3434.thm_pm_topdown_e10_and_l52_lattice_foldings),
+  checkHeadline (@Vibe.PathwaysMorphismsInto3434.thm_pm_bethe_quotient_and_chebyshev_antipodal_escape),
+  checkHeadline (@Vibe.PathwaysMorphismsInto3434.thm_pm_congruence_quotient_tower_unwrapping),
+  checkHeadline (@Vibe.PathwaysMorphismsInto3434.thm_pm_horosphere_shared_wall_crossing_census)
+]
+
+/-- `Vibe.PathwaysEvolutionAndSelection` (4 headline theorems). -/
+private def manifest_PathwaysEvolutionAndSelection : List Unit := [
+  checkHeadline (@Vibe.PathwaysEvolutionAndSelection.thm_pes_octonion_associator_cooling_landscape),
+  checkHeadline (@Vibe.PathwaysEvolutionAndSelection.thm_pes_spherical_5design_welch_floor_and_d4_minimality),
+  checkHeadline (@Vibe.PathwaysEvolutionAndSelection.thm_pes_variational_pareto_and_weight_ablation_phase_diagram),
+  checkHeadline (@Vibe.PathwaysEvolutionAndSelection.thm_pes_replicator_lyapunov_and_constrained_volume_dominance)
+]
+
+/-- `Vibe.PathwaysNoGoWalls` (5 headline theorems). -/
+private def manifest_PathwaysNoGoWalls : List Unit := [
+  checkHeadline (@Vibe.PathwaysNoGoWalls.thm_pnw_wall1_fixed_point_trap_and_exogenous_ternary),
+  checkHeadline (@Vibe.PathwaysNoGoWalls.thm_pnw_wall2_quasi_isometry_volume_growth_obstruction),
+  checkHeadline (@Vibe.PathwaysNoGoWalls.thm_pnw_wall3_bethe_tree_acyclicity_and_non_isomorphism),
+  checkHeadline (@Vibe.PathwaysNoGoWalls.thm_pnw_wall4_5d_wall_bisection_and_e5_perp_length3_lift),
+  checkHeadline (@Vibe.PathwaysNoGoWalls.thm_pnw_wall5_unitary_erasure_impossibility_and_stinespring_dilation)
+]
+
+/-- Complete `2,319`-theorem manifest aggregator summing ALL `419` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4402,4 +4428,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_YangMills3DCrossoverMassGap.length +
   manifest_ChiralD4GaugeMeasureCohomology.length +
   manifest_FourDCausalTriangulationPhaseDiagram.length +
-  manifest_ClosureSelectionAndPhysicalPinch.length
+  manifest_ClosureSelectionAndPhysicalPinch.length +
+  manifest_PathwaysMorphismsInto3434.length +
+  manifest_PathwaysEvolutionAndSelection.length +
+  manifest_PathwaysNoGoWalls.length

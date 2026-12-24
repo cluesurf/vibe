@@ -240,6 +240,6 @@ Hold the whole atlas in one operational compass:
 This atlas and its companion formal dossier [pathways-formal-models-and-evolution.md](pathways-formal-models-and-evolution.md) do not prove:
 
 - Why physical reality must obey the seven regular-closure filters or the five comparative defect criteria rather than being an irregular, stochastic, or non-geometric substrate.
-- Elimination of non-regular right-angled ideal hyperbolic 4-polytopes (such as the semi-ideal orthant $`P^4`$ or 38-facet glued pairs of ideal 24-cells) by the five Wheeler structural prerequisites alone without additionally enforcing regularity, rank-4 isotropy, or minimal ideal volume.
+- Elimination of non-regular right-angled cusped (semi-ideal or ideal) hyperbolic 4-polytopes (such as the semi-ideal orthant $`P^4`$ or 38-facet glued pairs of ideal 24-cells) by the five Wheeler structural prerequisites alone without additionally enforcing regularity, rank-4 isotropy, or minimal ideal volume.
 - Global convergence of heuristic discrete curvature-and-isotropy annealing on arbitrary embedded 4D complexes, or spontaneous crystallization onto discrete $`D_4`$ from 4th-order spherical isotropy alone.
 - Dynamical derivation of self-maintaining observers inside bare $`U`$, continuum 4D quantum gravity, or felt experience without an independent experiential postulate.

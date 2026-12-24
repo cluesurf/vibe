@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 2305,
+  "theoremCount": 2319,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 18865,
+  "definitionCount": 18995,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -45,6 +45,8 @@
     "_private.Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor.0.Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor.rho2TInv.match_1": "b1e9336df0bec357bf81eeb1c137ad5c",
     "_private.Vibe.Open3DGaugeQCAAndCollimatedBell.0.Vibe.Open3DGaugeQCAAndCollimatedBell.cube1StateEquiv": "acc74afa352cadd53155694585f9a2a0",
     "_private.Vibe.Open3DGaugeQCAAndCollimatedBell.0.Vibe.Open3DGaugeQCAAndCollimatedBell.cube2StateEquiv": "0bda4a1c6b8d0dc7df88ffbd3ab19e4a",
+    "_private.Vibe.PathwaysEvolutionAndSelection.0.Vibe.PathwaysEvolutionAndSelection.boolSign": "d998161c426d4494b403ee50f7fec757",
+    "_private.Vibe.PathwaysEvolutionAndSelection.0.Vibe.PathwaysEvolutionAndSelection.fin32ToBool5": "a0e8767f8ad571b4487f526fa361a07f",
     "_private.Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.0.Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA.spl2dStateEquiv": "7b8120c228bbcf39c393cafb7f84fde8",
     "_private.Vibe.UnifiedLinkBeatAndBellTransport.0.Vibe.UnifiedLinkBeatAndBellTransport.ulbLinkShiftDnInt": "5dc42c54ad2b79f5c0ed969f94cb2d60",
     "_private.Vibe.UnifiedLinkBeatAndBellTransport.0.Vibe.UnifiedLinkBeatAndBellTransport.ulbLinkShiftUpInt": "372e000691a94afa8eb2626205942f29",
@@ -11861,6 +11863,134 @@
     "Vibe.parityMat5": "a8f3e2301c8e83f8cf629d974d0b3e85",
     "Vibe.paritySlot": "90bda04b189cbf564edea320371c5c83",
     "Vibe.paritySlot.match_1": "5f48b1f1ac63f6c96276474bb8db0e52",
+    "Vibe.PathwaysEvolutionAndSelection.cubic3DInt": "956df88f3f0f021240acf65ffc20ab4d",
+    "Vibe.PathwaysEvolutionAndSelection.cubic3DInt.match_1": "9f8a8818b9f893b2df57f6b5c9f44531",
+    "Vibe.PathwaysEvolutionAndSelection.defectsQ": "d03bc859eaf6c669e2f6cbe0ddbe320c",
+    "Vibe.PathwaysEvolutionAndSelection.dot4Q": "ba15fe667a82dfa3238df5f727313b7e",
+    "Vibe.PathwaysEvolutionAndSelection.dotInt": "31cbe695cffcf58ce47385a9fcdcc22b",
+    "Vibe.PathwaysEvolutionAndSelection.freeEnergy": "21b3fd00bae9f6febc336338c6562c49",
+    "Vibe.PathwaysEvolutionAndSelection.gramDet3": "400e0f70ddd001812634569db7884058",
+    "Vibe.PathwaysEvolutionAndSelection.hurwitz24": "56f79f889b6cd8e2137f2fc3a7722751",
+    "Vibe.PathwaysEvolutionAndSelection.hurwitz24Int": "5385afc34635891d072fc7bda5df531c",
+    "Vibe.PathwaysEvolutionAndSelection.hurwitz24Int.match_1": "c77e87bd4eb84e0ef52d7b3b28bb7a89",
+    "Vibe.PathwaysEvolutionAndSelection.hypercube8": "7d519e15cef35792641239fe31956cd5",
+    "Vibe.PathwaysEvolutionAndSelection.hypercube8Int": "0b67be410595065f79f16635864d49d2",
+    "Vibe.PathwaysEvolutionAndSelection.hypercube8Int.match_1": "44b5fb4aa91d667bf5e2b576d217ab7e",
+    "Vibe.PathwaysEvolutionAndSelection.instReprSubstrate.repr.match_1": "c5b27e5c9f06b912c44df8d091142fd1",
+    "Vibe.PathwaysEvolutionAndSelection.isoJ4": "06c729847731fa78a0d28345e470dc0f",
+    "Vibe.PathwaysEvolutionAndSelection.isPureImag": "db8cad1d014e0dd369d9b6a93a31d672",
+    "Vibe.PathwaysEvolutionAndSelection.octa3DInt": "97a1e519215340cfa03924fb1b051242",
+    "Vibe.PathwaysEvolutionAndSelection.octAdd": "2c4568e498009c6598a65256bb7fd0e0",
+    "Vibe.PathwaysEvolutionAndSelection.octAssoc": "8e9253c127d1abd9d90142a773df876c",
+    "Vibe.PathwaysEvolutionAndSelection.octDot": "f0e403efc46ad279cc96bac2a6dc6308",
+    "Vibe.PathwaysEvolutionAndSelection.octE1": "ce34efa95a4407c10171cccd8e2b99f8",
+    "Vibe.PathwaysEvolutionAndSelection.octE2": "ea121d79ed138f7abfab0b549b5e6a15",
+    "Vibe.PathwaysEvolutionAndSelection.octE4": "b066128cbb801d02d11f345633df2ae9",
+    "Vibe.PathwaysEvolutionAndSelection.octMul": "48255e3092592bc89b2ef87a2f093067",
+    "Vibe.PathwaysEvolutionAndSelection.octNeg": "1b5763e7016410a32243c8cff0f02ffe",
+    "Vibe.PathwaysEvolutionAndSelection.octNormSq": "912c8e4def0c8cc420f398376baa357b",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ": "be3d72bef0d1b83f67c6967f6134ce56",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c0": "a5c74cfe23890f576410017772686676",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c1": "c5d40fc66d51a43c4d8f9ac65135ff3b",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c2": "774c34014ac3525ce640c24908b6a65f",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c3": "ea1ba74546d0aaea293ce7e05301fe99",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c4": "de5db126159a7a793f76e9955766105c",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c5": "c4c8519c34d4f1c20ad03522f9c31299",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c6": "7b65594913b5d7d4f6d3e0e9acbfba33",
+    "Vibe.PathwaysEvolutionAndSelection.OctQ.c7": "a9970cd1d055f8c0f35456740a0b9c97",
+    "Vibe.PathwaysEvolutionAndSelection.octScale": "9890d3401d1c57d646f2a318783788b9",
+    "Vibe.PathwaysEvolutionAndSelection.octSub": "1e1ea02f72c2fc2f489424e5f8878af2",
+    "Vibe.PathwaysEvolutionAndSelection.octZero": "5890a38b5a812eb81432341aa016d217",
+    "Vibe.PathwaysEvolutionAndSelection.orthoplex5DInt": "dee094aeb6c0c620a721a0c47ff41667",
+    "Vibe.PathwaysEvolutionAndSelection.paretoDominates": "da87a866436db3c5be90cdd0281dd6d8",
+    "Vibe.PathwaysEvolutionAndSelection.replicatorIter": "f3988c1e3820e61221aa70ab06c6f81d",
+    "Vibe.PathwaysEvolutionAndSelection.replicatorIter._f": "e14fb26eeb36828260de32def6a8196d",
+    "Vibe.PathwaysEvolutionAndSelection.replicatorIter.match_1": "a85a4de3baab77f4b55b85ac4d6cc53f",
+    "Vibe.PathwaysEvolutionAndSelection.replicatorStep": "d2c2290fe8beff2d502925b7ee397d2c",
+    "Vibe.PathwaysEvolutionAndSelection.Substrate": "53eccfc7c36515315e75e266fb96b226",
+    "Vibe.PathwaysEvolutionAndSelection.Substrate.casesOn": "6e4d4cbd7e503e155ec96ba1476385f0",
+    "Vibe.PathwaysEvolutionAndSelection.welchNormExcessInt": "b4e22894dce40641a5ce53a9cf1fcf24",
+    "Vibe.PathwaysMorphismsInto3434.antipodalPairSeq": "2327aa3174c08c6fdb8a84e75a9148ba",
+    "Vibe.PathwaysMorphismsInto3434.antipodalPairSeq._f": "abba1b18e2bfbfff08ebae8047a402fa",
+    "Vibe.PathwaysMorphismsInto3434.antipodalPairSeq.match_1": "b87142ac7d130880402773670481deeb",
+    "Vibe.PathwaysMorphismsInto3434.antipodalStepMod": "4248622866917a694115e108cd4eb7ac",
+    "Vibe.PathwaysMorphismsInto3434.basisE10Minus": "0f23815701b0d32a99461b27cfe60b75",
+    "Vibe.PathwaysMorphismsInto3434.basisE10Plus": "c2426f05fe9876cf2fc54997a76cb102",
+    "Vibe.PathwaysMorphismsInto3434.c0Int": "1c65f780f32beb504f23a64ea2c72acf",
+    "Vibe.PathwaysMorphismsInto3434.cellVertexQ": "731eb22f40d0ab801dd3656f023d80bf",
+    "Vibe.PathwaysMorphismsInto3434.cheb17": "b550ec724459d0bb626b9ed452067dba",
+    "Vibe.PathwaysMorphismsInto3434.cheb17._f": "70a8147814e50cf06d74a647cbf9a243",
+    "Vibe.PathwaysMorphismsInto3434.cheb17.match_1": "a8bf850306460c06336ed53424bfa025",
+    "Vibe.PathwaysMorphismsInto3434.cosDihedral": "6ed8047247fd495dc7e9dc0c044bb228",
+    "Vibe.PathwaysMorphismsInto3434.cuspVert2": "e3f48c49cc8e8ff1a1748673df43ba6c",
+    "Vibe.PathwaysMorphismsInto3434.cuspVert2.match_1": "bc7226f19f92a5b8b5d3945ff596288f",
+    "Vibe.PathwaysMorphismsInto3434.d4RootQ": "03fd39237a43b1e35998cfaaad24eff6",
+    "Vibe.PathwaysMorphismsInto3434.dot4Q": "03c8aa70f24360c685d89e294f0c2bc5",
+    "Vibe.PathwaysMorphismsInto3434.e8DoubledBasis": "93830c9c6540c36508583f4a5d88dc4c",
+    "Vibe.PathwaysMorphismsInto3434.eta5": "933cd0c605da75ab3eab0b1ff128a502",
+    "Vibe.PathwaysMorphismsInto3434.gramD4Minus2": "65d0a8e46836930210ee2616196e6d51",
+    "Vibe.PathwaysMorphismsInto3434.gramD4Plus2": "6321c62766a806fbc05f38d8e4fa368e",
+    "Vibe.PathwaysMorphismsInto3434.gramE10": "2ccc360e2e17bf18fa7ce18415269953",
+    "Vibe.PathwaysMorphismsInto3434.gramE8": "948dbbd8fb8320261aa68fc93220935d",
+    "Vibe.PathwaysMorphismsInto3434.gramL52": "22340af3fc584181e7d2793d6555b560",
+    "Vibe.PathwaysMorphismsInto3434.gramU": "e505e6f152bb3105d6d6161499be7c94",
+    "Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ": "ea27fd46255d8bfc69c750bd37c77bdf",
+    "Vibe.PathwaysMorphismsInto3434.mink41Q": "ec6e8f0180559b47565649110431d8a6",
+    "Vibe.PathwaysMorphismsInto3434.mirror5Int": "c4b1e697c1d5ee38a93ca1078515e54f",
+    "Vibe.PathwaysMorphismsInto3434.mirror5Mod": "b0c3485035d7bd8c80387a959237b52f",
+    "Vibe.PathwaysMorphismsInto3434.normSq4Q": "5cf66b3419f3b786cdfed02db9fd590d",
+    "Vibe.PathwaysMorphismsInto3434.nVec5": "e0adf3ca35ec1b47d41ba509be74ced2",
+    "Vibe.PathwaysMorphismsInto3434.opp0": "86abb83fdd70822d06e16bae684abfc0",
+    "Vibe.PathwaysMorphismsInto3434.sharedWalls": "3fc422bed7f43756a33b3ae73ce39ae1",
+    "Vibe.PathwaysMorphismsInto3434.sigmaE10": "98c1bd3ab44bfd8fb0d8304b88eede8e",
+    "Vibe.PathwaysMorphismsInto3434.sliceL52Comp1": "d8b40c7384b72ecc5cbf487fce2899cf",
+    "Vibe.PathwaysMorphismsInto3434.sliceL52Comp2": "bf7c0b0a77f55be5c099f125b92ab9a8",
+    "Vibe.PathwaysMorphismsInto3434.sliceL52Sub1": "1b074e769deb55ca0e7b3baa5323416d",
+    "Vibe.PathwaysMorphismsInto3434.sliceL52Sub2": "ced0f883cbb73c2949c10d7272a4b18c",
+    "Vibe.PathwaysMorphismsInto3434.stdBasis5": "67a06cbb05a01c86f777b4d048840fb1",
+    "Vibe.PathwaysMorphismsInto3434.wallNormalQ": "deefbb4884007d95c88338762eb4180c",
+    "Vibe.PathwaysMorphismsInto3434.wallTouchesCusp": "387b030d91c47adef2db160619e40989",
+    "Vibe.PathwaysMorphismsInto3434.z4RootOf": "53bf055a0152eb77dd64aa9ab47b28b6",
+    "Vibe.PathwaysMorphismsInto3434.z4RootOf.match_1": "352baf645dd91b67f4cccb7389cbccc6",
+    "Vibe.PathwaysNoGoWalls.adjFreeRed": "d9e8860055d6a84873c9f9d388cb110f",
+    "Vibe.PathwaysNoGoWalls.adjW24Orbit": "bdaa71364ac30432cf81c7295c8304f5",
+    "Vibe.PathwaysNoGoWalls.baseCenter41Int": "bda6acb83464911e2d6d5625b2242081",
+    "Vibe.PathwaysNoGoWalls.d4CoordOf": "b7e720b3d29539b7e0e196211b0323fe",
+    "Vibe.PathwaysNoGoWalls.d4CoordOf.match_1": "ed66d17609d818ccf50235da75e11727",
+    "Vibe.PathwaysNoGoWalls.dilateInv": "f6569d0d34546f8827f47405a8c9071f",
+    "Vibe.PathwaysNoGoWalls.dilateMat": "5aa89944e8df2eb9446a94645c052f30",
+    "Vibe.PathwaysNoGoWalls.dilatePerm": "a6979e64419149de769ec924d9ca8ed5",
+    "Vibe.PathwaysNoGoWalls.embed4Dto5D": "4fe462c651071bfd6e00c77d55597110",
+    "Vibe.PathwaysNoGoWalls.embed4Dto5D.match_1": "208126af1382b8ff5894418a6228d992",
+    "Vibe.PathwaysNoGoWalls.eVec": "aa0aa2e774a88422c3943495f5fddcfd",
+    "Vibe.PathwaysNoGoWalls.liftWall5D": "2a3173013f68cbe0e8575a9a8c9dddaf",
+    "Vibe.PathwaysNoGoWalls.mink41Int": "c905d0d25375f1178fad7b9284bb6bf6",
+    "Vibe.PathwaysNoGoWalls.mink41Q": "82c801e886d6e5dca459a09f91f16c93",
+    "Vibe.PathwaysNoGoWalls.mink51Q": "a80e674a906ea7cc3bcc604797a81437",
+    "Vibe.PathwaysNoGoWalls.noAdjDup": "f8fc1088767a77114f2a2ae0e88c6fc4",
+    "Vibe.PathwaysNoGoWalls.noAdjDup._f": "581a8fbd67835f8808d89d8c583de2fb",
+    "Vibe.PathwaysNoGoWalls.noAdjDup.match_1": "620cad652ab4191e215e65e07506a645",
+    "Vibe.PathwaysNoGoWalls.ortho5CenterQ": "f79fc640d03224f912b69d35288551a8",
+    "Vibe.PathwaysNoGoWalls.ortho5Wall0Q": "a0b879daf6e071f4da27d71b0694d2d7",
+    "Vibe.PathwaysNoGoWalls.ortho5WallAdjQ": "0935c0574b4647c80625d9ea5fcd4da3",
+    "Vibe.PathwaysNoGoWalls.qiWitnessRadius": "f49a300d582811ee0ce8f69e2532aac9",
+    "Vibe.PathwaysNoGoWalls.ReducedWord24": "f1c31c526efe126e3c063f02995c7cb1",
+    "Vibe.PathwaysNoGoWalls.reflect41Int": "fa55f0b48419e920954c6944fda35f77",
+    "Vibe.PathwaysNoGoWalls.reflect41Q": "80ac43bc2557355410cb789e3ae68d5b",
+    "Vibe.PathwaysNoGoWalls.reflect51Q": "a7fbecd139552937cc59363a94bb4f1e",
+    "Vibe.PathwaysNoGoWalls.stdBasis6": "58700d872f6bfc092fcb397e1c2e6d20",
+    "Vibe.PathwaysNoGoWalls.stepFree": "527fbaaaacce26966da7113eec6ed5c5",
+    "Vibe.PathwaysNoGoWalls.stepFree.match_1": "37ad27df25160d65defb48cc5200b8d4",
+    "Vibe.PathwaysNoGoWalls.stepFreeRed": "f377a87d2ec650cfa78ac0500e1dc016",
+    "Vibe.PathwaysNoGoWalls.uMinus5D": "fb87d06ed520bf0eb66cd1131dd2cf01",
+    "Vibe.PathwaysNoGoWalls.uMinus5DInt": "161a1a49f4d0b45b2c6a8ef5dac8c466",
+    "Vibe.PathwaysNoGoWalls.uPlus5D": "9d91eed1d64bd0eb05bd6f81459a034e",
+    "Vibe.PathwaysNoGoWalls.uPlus5DInt": "521267c175439b3ce109ff121a687a13",
+    "Vibe.PathwaysNoGoWalls.W24Orbit": "e27f155c17acebd975e9c6b0e90ed8d8",
+    "Vibe.PathwaysNoGoWalls.walkFree": "92c500ff7f83f154888d075174e3c6b7",
+    "Vibe.PathwaysNoGoWalls.walkW24": "4667679bd116e009fb94f8bc99b54ed8",
+    "Vibe.PathwaysNoGoWalls.wallNormal41Int": "33aa093ae55979119ce41bcfc1b59ec8",
+    "Vibe.PathwaysNoGoWalls.wallNormal41Q": "51612d40746dd6ca16e4fb13ab0ca109",
     "Vibe.Pauli4": "2765e6242994f910f0f955fb16516d57",
     "Vibe.Pauli4.casesOn": "be86e6463a79a2feebeb946c2d8a4581",
     "Vibe.Pauli4.iPow": "f203626df4ae99ed16e258e331bfec74",
@@ -34685,6 +34815,159 @@
         "Quot.sound"
       ],
       "defBodyHash": "6c70a23acce010da97b9d0e49a268a369981e75ffeb5c56aeff828d85b043ff5"
+    },
+    {
+      "name": "Vibe.PathwaysEvolutionAndSelection.thm_pes_octonion_associator_cooling_landscape",
+      "module": "Vibe.PathwaysEvolutionAndSelection",
+      "signature": "(∀ (x y : Vibe.PathwaysEvolutionAndSelection.OctQ), Vibe.PathwaysEvolutionAndSelection.octNormSq (Vibe.PathwaysEvolutionAndSelection.octMul x y) = Vibe.PathwaysEvolutionAndSelection.octNormSq x * Vibe.PathwaysEvolutionAndSelection.octNormSq y) ∧ (∀ (u v w : Vibe.PathwaysEvolutionAndSelection.OctQ), Vibe.PathwaysEvolutionAndSelection.isPureImag u → Vibe.PathwaysEvolutionAndSelection.isPureImag v → Vibe.PathwaysEvolutionAndSelection.isPureImag w → Vibe.PathwaysEvolutionAndSelection.octNormSq (Vibe.PathwaysEvolutionAndSelection.octAssoc u v w) = 4 * (Vibe.PathwaysEvolutionAndSelection.gramDet3 u v w - Vibe.PathwaysEvolutionAndSelection.octDot (Vibe.PathwaysEvolutionAndSelection.octMul u v) w ^ 2)) ∧ (∀ (u v w : Vibe.PathwaysEvolutionAndSelection.OctQ), Vibe.PathwaysEvolutionAndSelection.isPureImag u → Vibe.PathwaysEvolutionAndSelection.isPureImag v → Vibe.PathwaysEvolutionAndSelection.isPureImag w → Vibe.PathwaysEvolutionAndSelection.octNormSq u = 1 → Vibe.PathwaysEvolutionAndSelection.octNormSq v = 1 → Vibe.PathwaysEvolutionAndSelection.octNormSq w = 1 → Vibe.PathwaysEvolutionAndSelection.octDot u v = 0 → Vibe.PathwaysEvolutionAndSelection.octDot u w = 0 → Vibe.PathwaysEvolutionAndSelection.octDot v w = 0 → Vibe.PathwaysEvolutionAndSelection.octNormSq (Vibe.PathwaysEvolutionAndSelection.octAssoc u v w) = 4 * (1 - Vibe.PathwaysEvolutionAndSelection.octDot (Vibe.PathwaysEvolutionAndSelection.octMul u v) w ^ 2) ∧ (Vibe.PathwaysEvolutionAndSelection.octAssoc u v w = Vibe.PathwaysEvolutionAndSelection.octZero ↔ w = Vibe.PathwaysEvolutionAndSelection.octMul u v ∨ w = Vibe.PathwaysEvolutionAndSelection.octNeg (Vibe.PathwaysEvolutionAndSelection.octMul u v))) ∧ (∀ (u v : Vibe.PathwaysEvolutionAndSelection.OctQ), Vibe.PathwaysEvolutionAndSelection.isPureImag u → Vibe.PathwaysEvolutionAndSelection.isPureImag v → ∀ (a b : ℚ), Vibe.PathwaysEvolutionAndSelection.octAssoc u v (Vibe.PathwaysEvolutionAndSelection.octAdd (Vibe.PathwaysEvolutionAndSelection.octScale a u) (Vibe.PathwaysEvolutionAndSelection.octScale b v)) = Vibe.PathwaysEvolutionAndSelection.octZero) ∧ Vibe.PathwaysEvolutionAndSelection.octNormSq (Vibe.PathwaysEvolutionAndSelection.octAssoc Vibe.PathwaysEvolutionAndSelection.octE1 Vibe.PathwaysEvolutionAndSelection.octE2 Vibe.PathwaysEvolutionAndSelection.octE4) = 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "946abe7cef801a84e36e0fc28376959fe5eb475e348e7cb396cc9ae902868937"
+    },
+    {
+      "name": "Vibe.PathwaysEvolutionAndSelection.thm_pes_replicator_lyapunov_and_constrained_volume_dominance",
+      "module": "Vibe.PathwaysEvolutionAndSelection",
+      "signature": "(∀ (n : ℕ) (iStar : Fin n) (W p : Fin n → ℚ), (∀ (i : Fin n), 0 < W i) → (∀ (j : Fin n), j ≠ iStar → W j < W iStar) → (∀ (i : Fin n), 0 < p i) → ∑ i, p i = 1 → (∀ (t : ℕ), ∑ i, Vibe.PathwaysEvolutionAndSelection.replicatorIter W p t i = 1 ∧ ∀ (i : Fin n), 0 < Vibe.PathwaysEvolutionAndSelection.replicatorIter W p t i) ∧ (p iStar < 1 → ∀ (t : ℕ), Vibe.PathwaysEvolutionAndSelection.replicatorIter W p t iStar < Vibe.PathwaysEvolutionAndSelection.replicatorIter W p (t + 1) iStar) ∧ (∀ (t : ℕ) (j : Fin n), Vibe.PathwaysEvolutionAndSelection.replicatorIter W p t j / Vibe.PathwaysEvolutionAndSelection.replicatorIter W p t iStar = p j / p iStar * (W j / W iStar) ^ t) ∧ ∀ (r : ℚ), (∀ (j : Fin n), j ≠ iStar → W j ≤ r * W iStar) → ∀ (t : ℕ), 1 - Vibe.PathwaysEvolutionAndSelection.replicatorIter W p t iStar ≤ (1 - p iStar) / p iStar * r ^ t) ∧ (∀ (r : ℕ), 1 ≤ r → (r + 1) ^ 4 < 18 ^ r ∧ (r + 1) ^ 4 < Vibe.cuspShell r) ∧ (∀ (r : ℕ), 1 ≤ r → 19 ^ r < 23 ^ r) ∧ (∀ (M : ℕ), ∃ r, M * 19 ^ r < 23 ^ r) ∧ (∀ (r : ℕ), 2 ≤ r → Vibe.ballShell r < 24 * 23 ^ (r - 1)) ∧ ∀ (M : ℕ), ∃ r, 1 ≤ r ∧ M * Vibe.ballShell r < 24 * 23 ^ (r - 1)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "5d771cbc854df0cec09079c3081f6278ef3c61333e924618a6b7115b313ce697"
+    },
+    {
+      "name": "Vibe.PathwaysEvolutionAndSelection.thm_pes_spherical_5design_welch_floor_and_d4_minimality",
+      "module": "Vibe.PathwaysEvolutionAndSelection",
+      "signature": "(∀ (N : ℕ) (v : Fin N → Fin 4 → ℚ), (∀ (a : Fin N), Vibe.PathwaysEvolutionAndSelection.dot4Q (v a) (v a) = 1) → ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (v a) (v b) ^ 4 - ↑N ^ 2 / 8 = ∑ i, ∑ j, ∑ k, ∑ l, (∑ a, v a i * v a j * v a k * v a l - ↑N / 8 * Vibe.PathwaysEvolutionAndSelection.isoJ4 i j k l) ^ 2 ∧ ↑N ^ 2 ≤ 8 * ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (v a) (v b) ^ 4 ∧ (8 * ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (v a) (v b) ^ 4 = ↑N ^ 2 ↔ ∀ (i j k l : Fin 4), ∑ a, v a i * v a j * v a k * v a l = ↑N / 8 * Vibe.PathwaysEvolutionAndSelection.isoJ4 i j k l)) ∧ (Function.Injective Vibe.PathwaysEvolutionAndSelection.hurwitz24 ∧ (∀ (a : Fin 24), Vibe.PathwaysEvolutionAndSelection.dot4Q (Vibe.PathwaysEvolutionAndSelection.hurwitz24 a) (Vibe.PathwaysEvolutionAndSelection.hurwitz24 a) = 1) ∧ (∀ (a : Fin 24), ∃ b, b ≠ a ∧ ∀ (i : Fin 4), Vibe.PathwaysEvolutionAndSelection.hurwitz24 b i = -Vibe.PathwaysEvolutionAndSelection.hurwitz24 a i) ∧ 8 * ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (Vibe.PathwaysEvolutionAndSelection.hurwitz24 a) (Vibe.PathwaysEvolutionAndSelection.hurwitz24 b) ^ 4 = 24 ^ 2) ∧ (∀ (N : ℕ) (v : Fin N → Fin 4 → ℚ), (∀ (a : Fin N), Vibe.PathwaysEvolutionAndSelection.dot4Q (v a) (v a) = 1) → (∀ (a : Fin N), ∃ b, b ≠ a ∧ ∀ (i : Fin 4), v b i = -v a i) → 2 * ↑N ≤ ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (v a) (v b) ^ 4 ∧ (0 < N → N < 16 → ↑N ^ 2 < 8 * ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (v a) (v b) ^ 4)) ∧ Function.Injective Vibe.PathwaysEvolutionAndSelection.hypercube8 ∧ (∀ (a : Fin 8), Vibe.PathwaysEvolutionAndSelection.dot4Q (Vibe.PathwaysEvolutionAndSelection.hypercube8 a) (Vibe.PathwaysEvolutionAndSelection.hypercube8 a) = 1) ∧ ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (Vibe.PathwaysEvolutionAndSelection.hypercube8 a) (Vibe.PathwaysEvolutionAndSelection.hypercube8 b) ^ 4 = 16 ∧ 8 ^ 2 < 8 * ∑ a, ∑ b, Vibe.PathwaysEvolutionAndSelection.dot4Q (Vibe.PathwaysEvolutionAndSelection.hypercube8 a) (Vibe.PathwaysEvolutionAndSelection.hypercube8 b) ^ 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b602c8f7e5f4d09721b7ef24814e572fd0502288a94f7cecf950d5435cd01c21"
+    },
+    {
+      "name": "Vibe.PathwaysEvolutionAndSelection.thm_pes_variational_pareto_and_weight_ablation_phase_diagram",
+      "module": "Vibe.PathwaysEvolutionAndSelection",
+      "signature": "((Function.Injective Vibe.PathwaysEvolutionAndSelection.cubic3DInt ∧ ∀ (a : Fin 6), Vibe.PathwaysEvolutionAndSelection.dotInt (Vibe.PathwaysEvolutionAndSelection.cubic3DInt a) (Vibe.PathwaysEvolutionAndSelection.cubic3DInt a) = 1) ∧ (Function.Injective Vibe.PathwaysEvolutionAndSelection.octa3DInt ∧ ∀ (a : Fin 8), Vibe.PathwaysEvolutionAndSelection.dotInt (Vibe.PathwaysEvolutionAndSelection.octa3DInt a) (Vibe.PathwaysEvolutionAndSelection.octa3DInt a) = 3) ∧ (Function.Injective Vibe.PathwaysEvolutionAndSelection.orthoplex5DInt ∧ ∀ (a : Fin 32), Vibe.PathwaysEvolutionAndSelection.dotInt (Vibe.PathwaysEvolutionAndSelection.orthoplex5DInt a) (Vibe.PathwaysEvolutionAndSelection.orthoplex5DInt a) = 5) ∧ (Function.Injective Vibe.PathwaysEvolutionAndSelection.hurwitz24Int ∧ ∀ (a : Fin 24), Vibe.PathwaysEvolutionAndSelection.dotInt (Vibe.PathwaysEvolutionAndSelection.hurwitz24Int a) (Vibe.PathwaysEvolutionAndSelection.hurwitz24Int a) = 4) ∧ Vibe.PathwaysEvolutionAndSelection.welchNormExcessInt 3 6 1 Vibe.PathwaysEvolutionAndSelection.cubic3DInt = 2 / 3 ∧ Vibe.PathwaysEvolutionAndSelection.welchNormExcessInt 3 8 3 Vibe.PathwaysEvolutionAndSelection.octa3DInt = 8 / 27 ∧ Vibe.PathwaysEvolutionAndSelection.welchNormExcessInt 5 32 5 Vibe.PathwaysEvolutionAndSelection.orthoplex5DInt = 16 / 75 ∧ Vibe.PathwaysEvolutionAndSelection.welchNormExcessInt 4 24 4 Vibe.PathwaysEvolutionAndSelection.hurwitz24Int = 0 ∧ Vibe.PathwaysEvolutionAndSelection.welchNormExcessInt 3 8 3 Vibe.PathwaysEvolutionAndSelection.octa3DInt < Vibe.PathwaysEvolutionAndSelection.welchNormExcessInt 3 6 1 Vibe.PathwaysEvolutionAndSelection.cubic3DInt) ∧ (∀ (w1 w2 w3 w4 w5 : ℚ), 0 < w1 → 0 < w2 → 0 < w3 → 0 < w4 → 0 < w5 → Vibe.PathwaysEvolutionAndSelection.freeEnergy (w1, w2, w3, w4, w5) Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 = 0 ∧ ∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), s ≠ Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 → 0 < Vibe.PathwaysEvolutionAndSelection.freeEnergy (w1, w2, w3, w4, w5) s) ∧ ((∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), s ≠ Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 → Vibe.PathwaysEvolutionAndSelection.paretoDominates Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 s) ∧ ∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), ¬Vibe.PathwaysEvolutionAndSelection.paretoDominates s Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434) ∧ (∀ (w1 w4 w5 : ℚ), 0 < w1 → 0 < w4 → 0 < w5 → ∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), Vibe.PathwaysEvolutionAndSelection.freeEnergy (w1, 0, 0, w4, w5) s = 0 ↔ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Z3_flat) ∧ (∀ (w1 w3 w4 : ℚ), 0 < w1 → 0 < w3 → 0 < w4 → ∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), Vibe.PathwaysEvolutionAndSelection.freeEnergy (w1, 0, w3, w4, 0) s = 0 ↔ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.W24_mod3) ∧ (∀ (w1 w2 w4 : ℚ), 0 < w1 → 0 < w2 → 0 < w4 → ∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), Vibe.PathwaysEvolutionAndSelection.freeEnergy (w1, w2, 0, w4, 0) s = 0 ↔ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp3D_344) ∧ (∀ (w1 w2 : ℚ), 0 < w1 → 0 < w2 → ∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), Vibe.PathwaysEvolutionAndSelection.freeEnergy (w1, w2, 0, 0, 0) s = 0 ↔ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp3D_344 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp5D_33343) ∧ ∀ (w2 : ℚ), 0 < w2 → ∀ (s : Vibe.PathwaysEvolutionAndSelection.Substrate), Vibe.PathwaysEvolutionAndSelection.freeEnergy (0, w2, 0, 0, 0) s = 0 ↔ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp4D_3434 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Bethe24 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp3D_344 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp3D_436 ∨ s = Vibe.PathwaysEvolutionAndSelection.Substrate.Hyp5D_33343",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6513609c09a4776e52941e0f1e2cfd85752b7269a1a62844207eeb67d0243f5f"
+    },
+    {
+      "name": "Vibe.PathwaysMorphismsInto3434.thm_pm_bethe_quotient_and_chebyshev_antipodal_escape",
+      "module": "Vibe.PathwaysMorphismsInto3434",
+      "signature": "((∀ (a : Fin 24), Vibe.PathwaysMorphismsInto3434.mirror5Int a * Vibe.PathwaysMorphismsInto3434.mirror5Int a = 1) ∧ (∀ (a : Fin 24), (Vibe.PathwaysMorphismsInto3434.mirror5Int a).transpose * Matrix.diagonal Vibe.PathwaysMorphismsInto3434.eta5 * Vibe.PathwaysMorphismsInto3434.mirror5Int a = Matrix.diagonal Vibe.PathwaysMorphismsInto3434.eta5) ∧ ∀ (a b : Fin 24), Vibe.adj24 a b = true → (Vibe.PathwaysMorphismsInto3434.mirror5Int a * Vibe.PathwaysMorphismsInto3434.mirror5Int b) ^ 2 = 1) ∧ ({p | Vibe.adj24 p.1 p.2 = true}.card = 192 ∧ {p | ↑p.1 < ↑p.2 ∧ Vibe.adj24 p.1 p.2 = true}.card = 96 ∧ 24 * 23 - 96 = 456) ∧ Vibe.dot4 (Vibe.d4RootOf ⟨0, ⋯⟩) (Vibe.d4RootOf Vibe.PathwaysMorphismsInto3434.opp0) = -2 ∧ (∀ (k : ℕ), ((Vibe.PathwaysMorphismsInto3434.mirror5Int Vibe.PathwaysMorphismsInto3434.opp0 * Vibe.PathwaysMorphismsInto3434.mirror5Int ⟨0, ⋯⟩) ^ k).mulVec Vibe.PathwaysMorphismsInto3434.c0Int = ![(Vibe.PathwaysMorphismsInto3434.antipodalPairSeq k).1, (Vibe.PathwaysMorphismsInto3434.antipodalPairSeq k).1, 0, 0, (Vibe.PathwaysMorphismsInto3434.antipodalPairSeq k).2]) ∧ (∀ (k : ℕ), (Vibe.PathwaysMorphismsInto3434.antipodalPairSeq k).2 = Vibe.PathwaysMorphismsInto3434.cheb17 k) ∧ (∀ (k : ℕ), ((Vibe.PathwaysMorphismsInto3434.mirror5Int Vibe.PathwaysMorphismsInto3434.opp0 * Vibe.PathwaysMorphismsInto3434.mirror5Int ⟨0, ⋯⟩) ^ k).mulVec Vibe.PathwaysMorphismsInto3434.c0Int 4 = Vibe.PathwaysMorphismsInto3434.cheb17 k) ∧ (∀ (k : ℕ), 1 ≤ Vibe.PathwaysMorphismsInto3434.cheb17 k ∧ Vibe.PathwaysMorphismsInto3434.cheb17 k < Vibe.PathwaysMorphismsInto3434.cheb17 (k + 1)) ∧ ∀ (k : ℕ), 1 ≤ k → ((Vibe.PathwaysMorphismsInto3434.mirror5Int Vibe.PathwaysMorphismsInto3434.opp0 * Vibe.PathwaysMorphismsInto3434.mirror5Int ⟨0, ⋯⟩) ^ k).mulVec Vibe.PathwaysMorphismsInto3434.c0Int ≠ Vibe.PathwaysMorphismsInto3434.c0Int",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "2673c6d83683decd15e20615d022f8f88f9d629a71b85e0d372f31a5516e12ce"
+    },
+    {
+      "name": "Vibe.PathwaysMorphismsInto3434.thm_pm_congruence_quotient_tower_unwrapping",
+      "module": "Vibe.PathwaysMorphismsInto3434",
+      "signature": "((∀ (a : Fin 24) (k i : Fin 5), Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 a (Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) i = Vibe.PathwaysMorphismsInto3434.stdBasis5 k i) ∧ (∀ (a : Fin 24), ∃ k, Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ≠ Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ∧ (∀ (a b : Fin 24), a ≠ b → ∃ k, Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ≠ Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 b (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) ∧ (∀ (a b : Fin 24), Vibe.adj24 a b = true → ∀ (k i : Fin 5), Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 a (Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 b (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) i = Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 b (Vibe.PathwaysMorphismsInto3434.mirror5Mod 3 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) i) ∧ (∃ k, Vibe.PathwaysMorphismsInto3434.antipodalStepMod 3 (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ≠ Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ∧ ∀ (k i : Fin 5), (Vibe.PathwaysMorphismsInto3434.antipodalStepMod 3)^[2] (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) i = Vibe.PathwaysMorphismsInto3434.stdBasis5 k i) ∧ ((∀ (a : Fin 24) (k i : Fin 5), Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 a (Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) i = Vibe.PathwaysMorphismsInto3434.stdBasis5 k i) ∧ (∀ (a : Fin 24), ∃ k, Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ≠ Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ∧ (∀ (a b : Fin 24), a ≠ b → ∃ k, Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ≠ Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 b (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) ∧ (∀ (a b : Fin 24), Vibe.adj24 a b = true → ∀ (k i : Fin 5), Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 a (Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 b (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) i = Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 b (Vibe.PathwaysMorphismsInto3434.mirror5Mod 5 a (Vibe.PathwaysMorphismsInto3434.stdBasis5 k)) i) ∧ (∃ k, Vibe.PathwaysMorphismsInto3434.antipodalStepMod 5 (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ≠ Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ∧ (∃ k, (Vibe.PathwaysMorphismsInto3434.antipodalStepMod 5)^[2] (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ≠ Vibe.PathwaysMorphismsInto3434.stdBasis5 k) ∧ ∀ (k i : Fin 5), (Vibe.PathwaysMorphismsInto3434.antipodalStepMod 5)^[3] (Vibe.PathwaysMorphismsInto3434.stdBasis5 k) i = Vibe.PathwaysMorphismsInto3434.stdBasis5 k i) ∧ ∀ (a : Fin 24) (v : Fin 5 → ℤ) (i : Fin 5), Vibe.PathwaysMorphismsInto3434.mirror5Mod 2 a v i = v i % 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "fdc51dab558386158a08b5880801d91baf0c867dc14cff796be32e4b18092266"
+    },
+    {
+      "name": "Vibe.PathwaysMorphismsInto3434.thm_pm_horosphere_shared_wall_crossing_census",
+      "module": "Vibe.PathwaysMorphismsInto3434",
+      "signature": "((∀ (c1 c2 : Fin 24), Vibe.PathwaysMorphismsInto3434.cuspVert2 c1 = Vibe.PathwaysMorphismsInto3434.cuspVert2 c2 → c1 = c2) ∧ ∀ (c : Fin 24), Vibe.dot4 (Vibe.PathwaysMorphismsInto3434.cuspVert2 c) (Vibe.PathwaysMorphismsInto3434.cuspVert2 c) = 4) ∧ (∀ (a : Fin 24), {c | Vibe.PathwaysMorphismsInto3434.wallTouchesCusp a c = true}.card = 6) ∧ ∀ (c0 : Fin 24), Vibe.PathwaysMorphismsInto3434.sharedWalls c0 c0 = 6 ∧ {c | Vibe.dot4 (Vibe.PathwaysMorphismsInto3434.cuspVert2 c0) (Vibe.PathwaysMorphismsInto3434.cuspVert2 c) = 4 ∧ Vibe.PathwaysMorphismsInto3434.sharedWalls c0 c = 6}.card = 1 ∧ {c | Vibe.dot4 (Vibe.PathwaysMorphismsInto3434.cuspVert2 c0) (Vibe.PathwaysMorphismsInto3434.cuspVert2 c) = 2 ∧ Vibe.PathwaysMorphismsInto3434.sharedWalls c0 c = 3}.card = 8 ∧ {c | Vibe.dot4 (Vibe.PathwaysMorphismsInto3434.cuspVert2 c0) (Vibe.PathwaysMorphismsInto3434.cuspVert2 c) = 0 ∧ Vibe.PathwaysMorphismsInto3434.sharedWalls c0 c = 1}.card = 6 ∧ {c | Vibe.dot4 (Vibe.PathwaysMorphismsInto3434.cuspVert2 c0) (Vibe.PathwaysMorphismsInto3434.cuspVert2 c) = -2 ∧ Vibe.PathwaysMorphismsInto3434.sharedWalls c0 c = 0}.card = 8 ∧ {c | Vibe.dot4 (Vibe.PathwaysMorphismsInto3434.cuspVert2 c0) (Vibe.PathwaysMorphismsInto3434.cuspVert2 c) = -4 ∧ Vibe.PathwaysMorphismsInto3434.sharedWalls c0 c = 0}.card = 1 ∧ ∑ c, Vibe.PathwaysMorphismsInto3434.sharedWalls c0 c = 36",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "0158db2106c810a5096483e16338772fed4f98a71bfd2ff6d132b8aa6bfeba92"
+    },
+    {
+      "name": "Vibe.PathwaysMorphismsInto3434.thm_pm_negative_curvature_switch_discontinuous_jump",
+      "module": "Vibe.PathwaysMorphismsInto3434",
+      "signature": "(∀ (lam : ℚ) (a : Fin 24), Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a) = 2 - lam ^ 2 ∧ (0 < Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a) ↔ lam ^ 2 < 2)) ∧ ((∀ (lam : ℚ) (a b : Fin 24), Vibe.adj24 a b = true → Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam b) = 1 - lam ^ 2) ∧ ∀ (lam : ℚ), lam ^ 2 < 2 → ∀ (a b : Fin 24), Vibe.adj24 a b = true → Vibe.PathwaysMorphismsInto3434.cosDihedral lam = -Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam b) / Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.wallNormalQ lam a)) ∧ (Vibe.PathwaysMorphismsInto3434.cosDihedral 0 = -(1 / 2) ∧ (∀ (lam : ℚ), 0 < lam → lam < 1 → -(1 / 2) < Vibe.PathwaysMorphismsInto3434.cosDihedral lam ∧ Vibe.PathwaysMorphismsInto3434.cosDihedral lam < 0) ∧ Vibe.PathwaysMorphismsInto3434.cosDihedral 1 = 0 ∧ (∀ (a b : Fin 24), Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b) = -2 → Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.wallNormalQ 1 a) (Vibe.PathwaysMorphismsInto3434.wallNormalQ 1 b) = -3) ∧ (∀ (lam : ℚ), 1 < lam → lam ^ 2 < 3 / 2 → 0 < Vibe.PathwaysMorphismsInto3434.cosDihedral lam ∧ Vibe.PathwaysMorphismsInto3434.cosDihedral lam < 1) ∧ (∀ (lam : ℚ), lam ^ 2 = 3 / 2 → Vibe.PathwaysMorphismsInto3434.cosDihedral lam = 1) ∧ (∀ s < 2, (s - 1) / (2 - s) = 1 ↔ s = 3 / 2) ∧ ∀ (lam : ℚ), 3 / 2 < lam ^ 2 → lam ^ 2 < 2 → 1 < Vibe.PathwaysMorphismsInto3434.cosDihedral lam) ∧ ((∀ (lam : ℚ) (k : Fin 24), Vibe.PathwaysMorphismsInto3434.normSq4Q (Vibe.PathwaysMorphismsInto3434.cellVertexQ lam k) = lam ^ 2) ∧ (∀ (lam : ℚ), 1 < lam → ∀ (k : Fin 24), 1 < Vibe.PathwaysMorphismsInto3434.normSq4Q (Vibe.PathwaysMorphismsInto3434.cellVertexQ lam k)) ∧ ∀ (k : Fin 24), {a | Vibe.PathwaysMorphismsInto3434.dot4Q (Vibe.PathwaysMorphismsInto3434.d4RootQ a) (Vibe.PathwaysMorphismsInto3434.cellVertexQ 1 k) = 1}.card = 6 ∧ ∀ (a : Fin 24), Vibe.PathwaysMorphismsInto3434.dot4Q (Vibe.PathwaysMorphismsInto3434.d4RootQ a) (Vibe.PathwaysMorphismsInto3434.cellVertexQ 1 k) ≤ 1) ∧ (∀ (lam : ℚ) (a : Fin 8), Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam a) = 1 - lam ^ 2) ∧ ∀ (lam : ℚ) (a b : Fin 8), Vibe.dot4 (Vibe.PathwaysMorphismsInto3434.z4RootOf a) (Vibe.PathwaysMorphismsInto3434.z4RootOf b) = 0 → Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam b) = -lam ^ 2 ∧ (lam = 0 → Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam b) = 0) ∧ (0 < lam → Vibe.PathwaysMorphismsInto3434.mink41Q (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam a) (Vibe.PathwaysMorphismsInto3434.hypercubeNormalQ lam b) < 0)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6d26e30565f295722b2b85c7fbd682117fa6457b05c22ba4e741ac8a092abc27"
+    },
+    {
+      "name": "Vibe.PathwaysMorphismsInto3434.thm_pm_topdown_e10_and_l52_lattice_foldings",
+      "module": "Vibe.PathwaysMorphismsInto3434",
+      "signature": "(Vibe.PathwaysMorphismsInto3434.gramE10.transpose = Vibe.PathwaysMorphismsInto3434.gramE10 ∧ (∀ (i : Fin 10), Even (Vibe.PathwaysMorphismsInto3434.gramE10 i i)) ∧ Vibe.PathwaysMorphismsInto3434.gramE10.det = -1 ∧ Vibe.PathwaysMorphismsInto3434.e8DoubledBasis * Vibe.PathwaysMorphismsInto3434.e8DoubledBasis.transpose = 4 • Vibe.PathwaysMorphismsInto3434.gramE8 ∧ Vibe.PathwaysMorphismsInto3434.e8DoubledBasis.det = 256 ∧ Vibe.PathwaysMorphismsInto3434.gramE8.det = 1 ∧ Vibe.PathwaysMorphismsInto3434.gramU.det = -1 ∧ (Matrix.reindex finSumFinEquiv finSumFinEquiv) (Matrix.fromBlocks Vibe.PathwaysMorphismsInto3434.gramE8 0 0 Vibe.PathwaysMorphismsInto3434.gramU) = Vibe.PathwaysMorphismsInto3434.gramE10) ∧ (Vibe.PathwaysMorphismsInto3434.sigmaE10 * Vibe.PathwaysMorphismsInto3434.sigmaE10 = 1 ∧ Vibe.PathwaysMorphismsInto3434.sigmaE10.transpose * Vibe.PathwaysMorphismsInto3434.gramE10 * Vibe.PathwaysMorphismsInto3434.sigmaE10 = Vibe.PathwaysMorphismsInto3434.gramE10) ∧ (Vibe.PathwaysMorphismsInto3434.sigmaE10 * Vibe.PathwaysMorphismsInto3434.basisE10Plus = Vibe.PathwaysMorphismsInto3434.basisE10Plus ∧ Vibe.PathwaysMorphismsInto3434.sigmaE10 * Vibe.PathwaysMorphismsInto3434.basisE10Minus = -Vibe.PathwaysMorphismsInto3434.basisE10Minus ∧ (∀ (v : Fin 10 → ℤ), Vibe.PathwaysMorphismsInto3434.sigmaE10.mulVec v = v → ∃ c, Vibe.PathwaysMorphismsInto3434.basisE10Plus.mulVec c = v) ∧ (∀ (v : Fin 10 → ℤ), Vibe.PathwaysMorphismsInto3434.sigmaE10.mulVec v = -v → ∃ c, Vibe.PathwaysMorphismsInto3434.basisE10Minus.mulVec c = v) ∧ Vibe.PathwaysMorphismsInto3434.basisE10Plus.transpose * Vibe.PathwaysMorphismsInto3434.gramE10 * Vibe.PathwaysMorphismsInto3434.basisE10Plus = Vibe.PathwaysMorphismsInto3434.gramD4Minus2 ∧ Vibe.PathwaysMorphismsInto3434.basisE10Minus.transpose * Vibe.PathwaysMorphismsInto3434.gramE10 * Vibe.PathwaysMorphismsInto3434.basisE10Minus = Vibe.PathwaysMorphismsInto3434.gramD4Plus2 ∧ Vibe.PathwaysMorphismsInto3434.basisE10Plus.transpose * Vibe.PathwaysMorphismsInto3434.gramE10 * Vibe.PathwaysMorphismsInto3434.basisE10Minus = 0 ∧ Vibe.PathwaysMorphismsInto3434.gramD4Minus2.det = -8 ∧ Vibe.PathwaysMorphismsInto3434.gramD4Plus2.det = 8) ∧ Vibe.PathwaysMorphismsInto3434.gramL52.transpose = Vibe.PathwaysMorphismsInto3434.gramL52 ∧ (∀ (i : Fin 7), Even (Vibe.PathwaysMorphismsInto3434.gramL52 i i)) ∧ Vibe.PathwaysMorphismsInto3434.gramL52.det = 8 ∧ (Vibe.PathwaysMorphismsInto3434.sliceL52Sub1.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Sub1 = Vibe.PathwaysMorphismsInto3434.gramD4Minus2 ∧ Vibe.PathwaysMorphismsInto3434.sliceL52Sub1.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Comp1 = 0 ∧ Vibe.PathwaysMorphismsInto3434.sliceL52Comp1.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Comp1 = Vibe.PathwaysMorphismsInto3434.gramU ∧ (Vibe.PathwaysMorphismsInto3434.sliceL52Comp1.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Comp1).det = -1 ∧ (∀ (v : Fin 7 → ℤ), Vibe.PathwaysMorphismsInto3434.sliceL52Sub1.transpose.mulVec (Vibe.PathwaysMorphismsInto3434.gramL52.mulVec v) = 0 → ∃ c, Vibe.PathwaysMorphismsInto3434.sliceL52Comp1.mulVec c = v) ∧ ∃ P1, P1 * Vibe.PathwaysMorphismsInto3434.sliceL52Sub1 = 1) ∧ Vibe.PathwaysMorphismsInto3434.sliceL52Sub2.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Sub2 = Vibe.PathwaysMorphismsInto3434.gramD4Minus2 ∧ Vibe.PathwaysMorphismsInto3434.sliceL52Sub2.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Comp2 = 0 ∧ Vibe.PathwaysMorphismsInto3434.sliceL52Comp2.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Comp2 = Matrix.diagonal ![-2, 2] ∧ (Vibe.PathwaysMorphismsInto3434.sliceL52Comp2.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Comp2).det = -4 ∧ (Vibe.PathwaysMorphismsInto3434.sliceL52Comp2.transpose * Vibe.PathwaysMorphismsInto3434.gramL52 * Vibe.PathwaysMorphismsInto3434.sliceL52Comp2).det ≠ -1 ∧ (∀ (v : Fin 7 → ℤ), Vibe.PathwaysMorphismsInto3434.sliceL52Sub2.transpose.mulVec (Vibe.PathwaysMorphismsInto3434.gramL52.mulVec v) = 0 → ∃ c, Vibe.PathwaysMorphismsInto3434.sliceL52Comp2.mulVec c = v) ∧ ∃ P2, P2 * Vibe.PathwaysMorphismsInto3434.sliceL52Sub2 = 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "d0acfe7e56efb6aaa0a602e89d8becafeb945505c47a132f0528175d27518d2a"
+    },
+    {
+      "name": "Vibe.PathwaysNoGoWalls.thm_pnw_wall1_fixed_point_trap_and_exogenous_ternary",
+      "module": "Vibe.PathwaysNoGoWalls",
+      "signature": "(∀ {α : Type} (z : α) (fs : List (α → α)), (∀ f ∈ fs, f z = z) → List.foldr (fun f g ↦ f ∘ g) id fs z = z) ∧\n  (∀ {α : Type} (z a : α) (fs : List (α → α)), (∀ f ∈ fs, f z = z) → a ≠ z → List.foldr (fun f g ↦ f ∘ g) id fs z ≠ a) ∧\n    (∀ (r : Fin 2 → Fin 2), r 0 = 0 → (∀ (x : Fin 2), r (r x) = x) → ∀ (x : Fin 2), r x = x) ∧\n      (∀ {A : Type} [inst : Fintype A] [DecidableEq A] (z a : A) (r : A → A), r z = z → (∀ (x : A), r (r x) = x) → a ≠ z → r a ≠ a → 3 ≤ Fintype.card A) ∧\n        have r3 := ![0, 2, 1];\n        r3 0 = 0 ∧ (∀ (x : Fin 3), r3 (r3 x) = x) ∧ 1 ≠ 0 ∧ r3 1 ≠ 1 ∧ Fintype.card (Fin 3) = 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.PathwaysNoGoWalls.thm_pnw_wall2_quasi_isometry_volume_growth_obstruction",
+      "module": "Vibe.PathwaysNoGoWalls",
+      "signature": "(∀ (L C K M d : ℕ), M * K * (L * Vibe.PathwaysNoGoWalls.qiWitnessRadius L C K M d + C + 1) ^ d < 18 ^ Vibe.PathwaysNoGoWalls.qiWitnessRadius L C K M d) ∧ (∀ (L C K M d : ℕ), 1 ≤ L → ∀ (ballX ballY : ℕ → ℕ), (∀ (r : ℕ), 18 ^ r ≤ ballX r) → (∀ (R : ℕ), ballY R ≤ K * (R + 1) ^ d) → (∀ (r : ℕ), ballX r ≤ M * ballY (L * r + C)) → False) ∧ ∀ (L C K M d : ℕ), 1 ≤ L → ∀ (ball3434 ballY : ℕ → ℕ), (∀ (r : ℕ), Vibe.cuspShell r ≤ ball3434 r) → (∀ (R : ℕ), ballY R ≤ K * (R + 1) ^ d) → (∀ (r : ℕ), ball3434 r ≤ M * ballY (L * r + C)) → False",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f8cc2b1642f7f8650c05f2129e728a963eaa40f47b028cc65d5413556530e887"
+    },
+    {
+      "name": "Vibe.PathwaysNoGoWalls.thm_pnw_wall3_bethe_tree_acyclicity_and_non_isomorphism",
+      "module": "Vibe.PathwaysNoGoWalls",
+      "signature": "(∀ (g : Fin 24) (w : List (Fin 24)), Vibe.PathwaysNoGoWalls.noAdjDup w → Vibe.PathwaysNoGoWalls.noAdjDup (Vibe.PathwaysNoGoWalls.stepFree g w) ∧ Vibe.PathwaysNoGoWalls.stepFree g (Vibe.PathwaysNoGoWalls.stepFree g w) = w) ∧ (∀ (w : List (Fin 24)), Vibe.PathwaysNoGoWalls.noAdjDup w → Vibe.PathwaysNoGoWalls.walkFree w [] = w.reverse) ∧ (∀ (w u : List (Fin 24)), Vibe.PathwaysNoGoWalls.noAdjDup w → w ≠ [] → Vibe.PathwaysNoGoWalls.walkFree w u ≠ u) ∧ (∀ (a b c d : Fin 24), a ≠ b → b ≠ c → c ≠ d → Vibe.PathwaysNoGoWalls.stepFree d (Vibe.PathwaysNoGoWalls.stepFree c (Vibe.PathwaysNoGoWalls.stepFree b (Vibe.PathwaysNoGoWalls.stepFree a []))) ≠ []) ∧ ((List.flatMap (fun a ↦ List.filter (fun b ↦ Vibe.adj24 a b) (List.finRange 24)) (List.finRange 24)).length = 192 ∧ ∀ (a b : Fin 24), Vibe.adj24 a b = true → ∀ (v : Fin 5 → ℤ), Vibe.PathwaysNoGoWalls.reflect41Int b (Vibe.PathwaysNoGoWalls.reflect41Int a (Vibe.PathwaysNoGoWalls.reflect41Int b (Vibe.PathwaysNoGoWalls.reflect41Int a v))) = v) ∧ (∀ (φ : Vibe.PathwaysNoGoWalls.ReducedWord24 → Fin 5 → ℤ), (∀ (g : Fin 24) (w : Vibe.PathwaysNoGoWalls.ReducedWord24), φ (Vibe.PathwaysNoGoWalls.stepFreeRed g w) = Vibe.PathwaysNoGoWalls.reflect41Int g (φ w)) → ¬Function.Injective φ) ∧ (∀ (ψ : Vibe.PathwaysNoGoWalls.W24Orbit → Vibe.PathwaysNoGoWalls.ReducedWord24), Function.Injective ψ → (∀ (x y : Vibe.PathwaysNoGoWalls.W24Orbit), Vibe.PathwaysNoGoWalls.adjW24Orbit x y → Vibe.PathwaysNoGoWalls.adjFreeRed (ψ x) (ψ y)) → False) ∧ ∀ (f : Vibe.PathwaysNoGoWalls.ReducedWord24 → Vibe.PathwaysNoGoWalls.W24Orbit) (fInv : Vibe.PathwaysNoGoWalls.W24Orbit → Vibe.PathwaysNoGoWalls.ReducedWord24), (∀ (y : Vibe.PathwaysNoGoWalls.W24Orbit), f (fInv y) = y) → (∀ (u v : Vibe.PathwaysNoGoWalls.ReducedWord24), Vibe.PathwaysNoGoWalls.adjFreeRed u v ↔ Vibe.PathwaysNoGoWalls.adjW24Orbit (f u) (f v)) → False",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f0701174407342ba031cab282856cca4ead59acfa88f12158c49f34638471118"
+    },
+    {
+      "name": "Vibe.PathwaysNoGoWalls.thm_pnw_wall4_5d_wall_bisection_and_e5_perp_length3_lift",
+      "module": "Vibe.PathwaysNoGoWalls",
+      "signature": "(Vibe.PathwaysNoGoWalls.mink51Q Vibe.PathwaysNoGoWalls.ortho5Wall0Q Vibe.PathwaysNoGoWalls.ortho5Wall0Q = 4 ∧ (∀ (k : Fin 5), Vibe.PathwaysNoGoWalls.mink51Q Vibe.PathwaysNoGoWalls.ortho5Wall0Q (Vibe.PathwaysNoGoWalls.ortho5WallAdjQ k) = 2) ∧ (∀ (k : Fin 5), Vibe.PathwaysNoGoWalls.mink51Q (Vibe.PathwaysNoGoWalls.reflect51Q Vibe.PathwaysNoGoWalls.ortho5Wall0Q Vibe.PathwaysNoGoWalls.ortho5CenterQ) (Vibe.PathwaysNoGoWalls.ortho5WallAdjQ k) = 0) ∧ ∀ (k : Fin 5) (j : Fin 6), Vibe.PathwaysNoGoWalls.reflect51Q Vibe.PathwaysNoGoWalls.ortho5Wall0Q (Vibe.PathwaysNoGoWalls.reflect51Q (Vibe.PathwaysNoGoWalls.ortho5WallAdjQ k) (Vibe.PathwaysNoGoWalls.reflect51Q Vibe.PathwaysNoGoWalls.ortho5Wall0Q (Vibe.PathwaysNoGoWalls.stdBasis6 j))) = (if ↑j = ↑k then -1 else 1) • Vibe.PathwaysNoGoWalls.stdBasis6 j) ∧ (∀ (a : Fin 24) (i : Fin 5), (Vibe.PathwaysNoGoWalls.uPlus5D a ⟨↑i, ⋯⟩ = 1 ∨ Vibe.PathwaysNoGoWalls.uPlus5D a ⟨↑i, ⋯⟩ = -1) ∧ (Vibe.PathwaysNoGoWalls.uMinus5D a ⟨↑i, ⋯⟩ = 1 ∨ Vibe.PathwaysNoGoWalls.uMinus5D a ⟨↑i, ⋯⟩ = -1)) ∧ (∀ (a : Fin 24), Vibe.PathwaysNoGoWalls.uPlus5D a 5 = 1 ∧ Vibe.PathwaysNoGoWalls.uMinus5D a 5 = 1) ∧ (∀ (a : Fin 24), Vibe.PathwaysNoGoWalls.mink51Q (Vibe.PathwaysNoGoWalls.uPlus5D a) (Vibe.PathwaysNoGoWalls.uPlus5D a) = 4 ∧ Vibe.PathwaysNoGoWalls.mink51Q (Vibe.PathwaysNoGoWalls.uMinus5D a) (Vibe.PathwaysNoGoWalls.uMinus5D a) = 4 ∧ Vibe.PathwaysNoGoWalls.mink51Q (Vibe.PathwaysNoGoWalls.uPlus5D a) (Vibe.PathwaysNoGoWalls.uMinus5D a) = -2) ∧ (∀ (a : Fin 24), Vibe.PathwaysNoGoWalls.uPlus5D a + Vibe.PathwaysNoGoWalls.uMinus5D a = 2 • Vibe.PathwaysNoGoWalls.embed4Dto5D (Vibe.PathwaysNoGoWalls.wallNormal41Q a)) ∧ (∀ (a : Fin 24), Vibe.PathwaysNoGoWalls.liftWall5D a (Vibe.PathwaysNoGoWalls.stdBasis6 4) = Vibe.PathwaysNoGoWalls.stdBasis6 4) ∧ (∀ (a : Fin 24) (x : Fin 5 → ℚ), Vibe.PathwaysNoGoWalls.liftWall5D a (Vibe.PathwaysNoGoWalls.embed4Dto5D x) = Vibe.PathwaysNoGoWalls.embed4Dto5D (Vibe.PathwaysNoGoWalls.reflect41Q a x)) ∧ (∀ (a : Fin 24) (x : Fin 6 → ℚ), Vibe.PathwaysNoGoWalls.liftWall5D a (Vibe.PathwaysNoGoWalls.liftWall5D a x) = x) ∧ ∀ (a b : Fin 24), Vibe.adj24 a b = true → ∀ (x : Fin 6 → ℚ), Vibe.PathwaysNoGoWalls.liftWall5D a (Vibe.PathwaysNoGoWalls.liftWall5D b x) = Vibe.PathwaysNoGoWalls.liftWall5D b (Vibe.PathwaysNoGoWalls.liftWall5D a x)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "cdeb8e650382c9136f40fcc1f308af50cc7de48305d9687ec3804da64da077cb"
+    },
+    {
+      "name": "Vibe.PathwaysNoGoWalls.thm_pnw_wall5_unitary_erasure_impossibility_and_stinespring_dilation",
+      "module": "Vibe.PathwaysNoGoWalls",
+      "signature": "(∀ {n : ℕ} {R : Type} [inst : CommRing R] [inst_1 : StarRing R] [Nontrivial R] (f : Fin n → Fin n), (∃ x y, x ≠ y ∧ f x = f y) → ∀ (U : Matrix (Fin n) (Fin n) R), U.conjTranspose * U = 1 → ¬∀ (x : Fin n), U.mulVec (Vibe.PathwaysNoGoWalls.eVec x) = Vibe.PathwaysNoGoWalls.eVec (f x)) ∧ (∀ {n : ℕ} [inst : NeZero n] {R : Type} [inst_1 : CommRing R] [inst_2 : StarRing R] (f : Fin n → Fin n), (∀ (p : Fin n × Fin n), Vibe.PathwaysNoGoWalls.dilateInv f (Vibe.PathwaysNoGoWalls.dilatePerm f p) = p) ∧ (∀ (q : Fin n × Fin n), Vibe.PathwaysNoGoWalls.dilatePerm f (Vibe.PathwaysNoGoWalls.dilateInv f q) = q) ∧ (Vibe.PathwaysNoGoWalls.dilateMat f).conjTranspose * Vibe.PathwaysNoGoWalls.dilateMat f = 1 ∧ Vibe.PathwaysNoGoWalls.dilateMat f * (Vibe.PathwaysNoGoWalls.dilateMat f).conjTranspose = 1 ∧ ∀ (x : Fin n), (Vibe.PathwaysNoGoWalls.dilateMat f).mulVec (Vibe.PathwaysNoGoWalls.eVec (x, 0)) = Vibe.PathwaysNoGoWalls.eVec (f x, x)) ∧ ∀ {n : ℕ} {B : Type} [inst : Fintype B] [DecidableEq B] (f : Fin n → Fin n) (g : Fin n → B) (y : Fin n), (Function.Injective fun x ↦ (f x, g x)) → {x | f x = y}.card ≤ Fintype.card B",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f833f48ac08904b8b98e54856f5241f7c312842ea6e44ac93fa58d8821e0de7e"
     },
     {
       "name": "Vibe.PhysicsWallsAndIdentifiability.thm_pw_balanced_2x2_valence_arousal_orthogonality",
