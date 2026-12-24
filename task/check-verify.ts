@@ -428,6 +428,9 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/chiral-d4-gauge-measure-cohomology-lab.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/four-d-causal-triangulation-phase-diagram-lab.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/closure-selection-and-physical-pinch.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/pathways-morphisms-into-3434.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/pathways-evolution-and-selection.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/pathways-no-go-walls.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
